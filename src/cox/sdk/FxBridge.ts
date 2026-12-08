@@ -162,7 +162,9 @@ export class FxBridge {
         const source = this.unitOf(from);
         if (!source) return;
         const target: Unit | { x: number; y: number; z: number } =
-            to instanceof SimPlayer ? this.player : { ...toTrainer(to), z: 0 };
+            to instanceof SimPlayer
+                ? this.player
+                : { ...toTrainer(to), z: this.region.groundHeight(toTrainer(to).x + 0.5, toTrainer(to).y - 0.5) };
         const visual = new Projectile(null, 0, source, target as never, "magic", {
             setDelay: Math.max(1, ticks),
             visuals: { spotAnim: { id: gv(spot as Gameval) } },

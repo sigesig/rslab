@@ -6,6 +6,7 @@ import { chat } from "../../app/chat";
 import { toTrainer } from "./coords";
 import { RegionScene } from "./RegionScene";
 import { applyRoomCollision } from "./mapCollision";
+import { COLLISION } from "../../generated/collision";
 
 /**
  * One raid room as a trainer region: the room's cache scene and collision on the 64x64 grid of
@@ -51,6 +52,25 @@ export abstract class RoomRegion extends Region {
 
     getName() {
         return this.title;
+    }
+
+    /** The cache floor's height under a trainer-space point, between its tile corners (3D view only; cache heights grow downwards). */
+    override groundHeight(x: number, y: number): number {
+        const data = COLLISION[this.room];
+        if (!data?.ground || !Settings.use3dView) return 0;
+        const gx = x - data.x;
+        const gz = 63 - y - data.y;
+        const x0 = Math.floor(gx);
+        const z0 = Math.floor(gz);
+        const corner = (cx: number, cz: number) => {
+            const row = data.ground![Math.max(0, Math.min(data.ground!.length - 1, cz))];
+            return row[Math.max(0, Math.min(row.length - 1, cx))];
+        };
+        const fx = gx - x0;
+        const fz = gz - z0;
+        const south = corner(x0, z0) * (1 - fx) + corner(x0 + 1, z0) * fx;
+        const north = corner(x0, z0 + 1) * (1 - fx) + corner(x0 + 1, z0 + 1) * fx;
+        return -(south * (1 - fz) + north * fz) / 128;
     }
 
     get width() {

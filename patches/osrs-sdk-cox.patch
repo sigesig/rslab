@@ -1,5 +1,5 @@
 diff --git a/packages/osrs-sdk-assets/src/adapter.mts b/packages/osrs-sdk-assets/src/adapter.mts
-index 82744ea..c09a923 100644
+index 82744ea..679c663 100644
 --- a/packages/osrs-sdk-assets/src/adapter.mts
 +++ b/packages/osrs-sdk-assets/src/adapter.mts
 @@ -213,19 +213,31 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
@@ -106,7 +106,7 @@ index 82744ea..c09a923 100644
          ...placements.filter((placement) => available.has(placement.assetId)),
        ],
      };
-@@ -853,6 +873,32 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
+@@ -853,6 +873,35 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
          assets.push({ id: `model-${modelId}`, payload: modelPayload });
        }
  
@@ -116,7 +116,10 @@ index 82744ea..c09a923 100644
 +      for (const locAsset of uniqueEntries(CACHE_ASSETS.locs ?? {}).map(([, entry]) => entry)) {
 +        const definition = await cache.getDef(IndexType.CONFIGS.id, ConfigType.OBJECT.id, locAsset.id);
 +        if (!definition) throw new Error(`Missing location definition ${locAsset.id}`);
-+        const model = await definition.getModel(cache, OBJECT_TYPE.INTERACTABLE, 0);
++        // Ground decor (floor plates) only has a model for its own shape.
++        const types: number[] | undefined = definition.objectTypes;
++        const shape = types?.length && !types.includes(OBJECT_TYPE.INTERACTABLE) ? types[0] : OBJECT_TYPE.INTERACTABLE;
++        const model = await definition.getModel(cache, shape, 0);
 +        if (!model?.vertexCount) throw new Error(`Location ${locAsset.id} has no model`);
 +        const group = { getMergedModel: () => model };
 +        const locPayload = await attachTextures(
@@ -139,7 +142,7 @@ index 82744ea..c09a923 100644
        const spotAnimIds = uniqueEntries(CACHE_ASSETS.spotAnims)
          .map(([, entry]) => entry)
          .map(({ id }) => id);
-@@ -961,7 +1007,25 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
+@@ -961,7 +1010,25 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
        // The placement payloads were inputs to compilation only. Do not publish
        // them: runtime has no fallback path and shipping them would make the
        // manifest (and accidental client fetch surface) scale with scene objects.
@@ -271,6 +274,19 @@ index 87e2672..8d2606c 100644
      } else if (!e.shiftKey && players.length) {
        this.redClick();
        inputController.queueAction(() => this.playerAttackClick(players[0]));
+diff --git a/src/sdk/Entity.ts b/src/sdk/Entity.ts
+index 4cb6db6..1d3e48a 100644
+--- a/src/sdk/Entity.ts
++++ b/src/sdk/Entity.ts
+@@ -77,7 +77,7 @@ export class Entity extends Renderable {
+   getPerceivedLocation(tickPercent: number) {
+     return {
+       ...this.location,
+-      z: 0,
++      z: this.region?.groundHeight(this.location.x + this.size / 2, this.location.y - this.size / 2) ?? 0,
+     };
+   }
+ 
 diff --git a/src/sdk/Item.ts b/src/sdk/Item.ts
 index ffc32d9..b3ea1e8 100644
 --- a/src/sdk/Item.ts
@@ -415,10 +431,10 @@ index 1ac513b..383d255 100644
            // Check neighbouring squares for diagonal moves
            let neighbourX = parentNode.x;
 diff --git a/src/sdk/Region.ts b/src/sdk/Region.ts
-index 6d155c4..51a43c6 100644
+index 6d155c4..b466b38 100644
 --- a/src/sdk/Region.ts
 +++ b/src/sdk/Region.ts
-@@ -206,6 +206,69 @@ export abstract class Region {
+@@ -206,6 +206,74 @@ export abstract class Region {
      }
    }
  
@@ -434,6 +450,11 @@ index 6d155c4..51a43c6 100644
 +  static readonly MAP_WALL_E = 4;
 +  static readonly MAP_WALL_S = 8;
 +  static readonly MAP_WALL_W = 16;
++
++  /** Floor height (tiles) under a point in trainer space, for rooms whose floor isn't flat. */
++  groundHeight(_x: number, _y: number): number {
++    return 0;
++  }
 +
 +  setMapCollision(move: Uint8Array | null, los: Uint8Array | null) {
 +    this.mapMove = move;
@@ -488,6 +509,39 @@ index 6d155c4..51a43c6 100644
    getTileCollisionFlagLocations(): Location[] {
      const locations: Location[] = [];
      const flags = this.getTileCollisionFlags();
+diff --git a/src/sdk/Unit.ts b/src/sdk/Unit.ts
+index ccca84a..06c36ac 100644
+--- a/src/sdk/Unit.ts
++++ b/src/sdk/Unit.ts
+@@ -399,11 +399,9 @@ export abstract class Unit extends Renderable {
+ 
+   getPerceivedLocation(_tickPercent: number) {
+     const alpha = Math.min(1, Math.max(0, (window.performance.now() - this.renderPositionTimestamp) / 20));
+-    return {
+-      x: this.renderFromLocation.x + (this.perceivedLocation.x - this.renderFromLocation.x) * alpha,
+-      y: this.renderFromLocation.y + (this.perceivedLocation.y - this.renderFromLocation.y) * alpha,
+-      z: 0,
+-    };
++    const x = this.renderFromLocation.x + (this.perceivedLocation.x - this.renderFromLocation.x) * alpha;
++    const y = this.renderFromLocation.y + (this.perceivedLocation.y - this.renderFromLocation.y) * alpha;
++    return { x, y, z: this.region?.groundHeight(x + this.size / 2, y - this.size / 2) ?? 0 };
+   }
+ 
+   private getTargetRotation(tickPercent: number) {
+diff --git a/src/sdk/Viewport3d.ts b/src/sdk/Viewport3d.ts
+index 2f2f257..72f4b13 100644
+--- a/src/sdk/Viewport3d.ts
++++ b/src/sdk/Viewport3d.ts
+@@ -516,7 +516,8 @@ export class Viewport3d implements ViewportDelegate {
+   }
+ 
+   private applyCameraFocalPosition({ x, y }: CameraFocalPosition) {
+-    this.pivot.position.set(x, 0, y);
++    const region = Trainer.player?.region;
++    this.pivot.position.set(x, region ? region.groundHeight(x + 0.5, y - 0.5) : 0, y);
+   }
+ 
+   draw3dScene(world: World, region: Region) {
 diff --git a/src/sdk/controlpanels/InventoryControls.ts b/src/sdk/controlpanels/InventoryControls.ts
 index 89f297b..d5dffad 100644
 --- a/src/sdk/controlpanels/InventoryControls.ts
@@ -509,3 +563,53 @@ index 89f297b..d5dffad 100644
          if (inventoryItem.selected) {
            context.beginPath();
            context.fillStyle = "#D1BB7773";
+diff --git a/src/sdk/rendering/CacheRenderModel.ts b/src/sdk/rendering/CacheRenderModel.ts
+index dec613d..6e74cd0 100644
+--- a/src/sdk/rendering/CacheRenderModel.ts
++++ b/src/sdk/rendering/CacheRenderModel.ts
+@@ -483,7 +483,7 @@ export class CacheRenderModel implements Model, RenderableListener {
+         this.outline,
+         this.renderable.outlineRenderOrder ?? GroundOverlayRenderOrder.ENTITY_INDICATOR,
+       );
+-      this.outline.position.set(location.x, -0.49, location.y);
++      this.outline.position.set(location.x, location.z - 0.49, location.y);
+       this.outline.rotation.set(0, 0, 0);
+     }
+     if (this.clickbox) {
+@@ -494,7 +494,7 @@ export class CacheRenderModel implements Model, RenderableListener {
+         this.clickbox.scale.copy(this.root.scale);
+       } else {
+         const clickboxHeight = this.renderable.clickboxHeight ?? this.renderable.size;
+-        this.clickbox.position.set(location.x + this.renderable.size / 2, clickboxHeight / 2 - 0.49, location.y - this.renderable.size / 2);
++        this.clickbox.position.set(location.x + this.renderable.size / 2, location.z + clickboxHeight / 2 - 0.49, location.y - this.renderable.size / 2);
+         this.clickbox.rotation.set(0, 0, 0);
+       }
+       this.clickbox.visible = this.renderable.selectable;
+diff --git a/src/sdk/weapons/Projectile.ts b/src/sdk/weapons/Projectile.ts
+index 85a16dc..4fd990b 100644
+--- a/src/sdk/weapons/Projectile.ts
++++ b/src/sdk/weapons/Projectile.ts
+@@ -252,7 +252,8 @@ export class ProjectileGraphic extends Renderable {
+       y: projectile.from.location.y - (projectile.from.size - 1) / 2,
+     };
+     const visuals = projectile.options.visuals;
+-    this.startHeight = projectile.from.height * 0.75 + visuals.verticalOffset;
++    this.startHeight =
++      projectile.from.height * 0.75 + visuals.verticalOffset + (projectile.from.getPerceivedLocation(0).z ?? 0);
+     this.interpolator = visuals.motionInterpolator ?? new LinearProjectileMotionInterpolator();
+     this.image = projectile.weapon?.image;
+     const clientTicksPerGameTick = Math.max(1, Math.round(Settings.tickMs / CLIENT_CYCLE_MS));
+@@ -290,11 +291,11 @@ export class ProjectileGraphic extends Renderable {
+   getTargetDestination(tickPercent = 0): Location3 {
+     const target = this.projectile.to;
+     if (targetIsLocation(target)) return target;
+-    const { x, y } = target.getPerceivedLocation(tickPercent);
++    const { x, y, z } = target.getPerceivedLocation(tickPercent);
+     return {
+       x: x + (target.size - 1) / 2,
+       y: y - (target.size - 1) / 2,
+-      z: target.height * 0.5,
++      z: target.height * 0.5 + (z ?? 0),
+     };
+   }
+ 

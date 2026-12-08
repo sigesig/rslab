@@ -299,6 +299,73 @@ export const HET_SPOTANIMS = [
 
 export const HET_ORB_SEQS = ["seq.toa_het_orb_walk01"] as const satisfies readonly Gameval[];
 
+export const SCARAB_SEQS = [
+    "seq.npc_scarab_idle",
+    "seq.npc_scarab_walk",
+    "seq.npc_scarab_ranged_attack",
+    "seq.npc_scarab_death",
+    "seq.npc_scarab_spawn",
+] as const satisfies readonly Gameval[];
+
+/** Path of Scabaras: plates, buttons and glows the room lays down. */
+export const SCABARAS_LOCS = [
+    "loc.toa_scabaras_simonsays_button",
+    "loc.toa_scabaras_simonsays_tile_up",
+    "loc.toa_scabaras_simonsays_tile_down",
+    "loc.toa_scabaras_simonsays_tile_down_player",
+    "loc.toa_scabaras_totaltiles_tablet",
+    "loc.toa_scabaras_lightsout_tile_off",
+    "loc.toa_scabaras_stepping_stone",
+    "loc.toa_scabaras_totaltiles_tile1",
+    "loc.toa_scabaras_totaltiles_tile2",
+    "loc.toa_scabaras_totaltiles_tile3",
+    "loc.toa_scabaras_totaltiles_tile4",
+    "loc.toa_scabaras_totaltiles_tile5",
+    "loc.toa_scabaras_totaltiles_tile6",
+    "loc.toa_scabaras_totaltiles_tile7",
+    "loc.toa_scabaras_totaltiles_tile8",
+    "loc.toa_scabaras_totaltiles_tile9",
+    "loc.toa_scabaras_memorygame_button1",
+    "loc.toa_scabaras_memorygame_button2",
+    "loc.toa_scabaras_memorygame_button3",
+    "loc.toa_scabaras_memorygame_button4",
+    "loc.toa_scabaras_memorygame_button5",
+    "loc.toa_scabaras_memorygame_button6",
+    "loc.toa_scabaras_memorygame_button7",
+    "loc.toa_scabaras_memorygame_button8",
+    "loc.toa_scabaras_memorygame_button9",
+    "loc.toa_scabaras_memorygame_tile1",
+    "loc.toa_scabaras_memorygame_tile2",
+    "loc.toa_scabaras_memorygame_tile3",
+    "loc.toa_scabaras_memorygame_tile4",
+    "loc.toa_scabaras_memorygame_tile5",
+    "loc.toa_scabaras_memorygame_tile6",
+    "loc.toa_scabaras_memorygame_tile7",
+    "loc.toa_scabaras_memorygame_tile8",
+    "loc.toa_scabaras_memorygame_tile9",
+] as const satisfies readonly Gameval[];
+
+/** Glow overlays (animated). */
+export const SCABARAS_GLOWS = [
+    "loc.toa_scabaras_fx01",
+    "loc.toa_scabaras_fx03",
+    "loc.toa_scabaras_fx04",
+    "loc.toa_scabaras_fx05",
+    "loc.toa_scabaras_fx06",
+    "loc.toa_scabaras_fx07",
+    "loc.toa_scabaras_fx08",
+    "loc.toa_scabaras_fx09",
+    "loc.toa_scabaras_fx10",
+    "loc.toa_scabaras_fx11",
+    "loc.toa_scabaras_fx12",
+] as const satisfies readonly Gameval[];
+
+export const SCABARAS_SPOTANIMS = [
+    "spotanim.ga_beast_rock_fall",
+    "spotanim.mm_roofcollapse",
+    "spotanim.toa_scarab_ranged_projectile01",
+] as const satisfies readonly Gameval[];
+
 /** Player sequences rooms play (picking, chopping); the SDK's own poses stay as they are. */
 export const PLAYER_SEQS = [
     "seq.human_pickuptable",
@@ -310,6 +377,9 @@ export const PLAYER_SEQS = [
     "seq.human_rockhammer_hit",
     "seq.human_mining_het_dragon_pickaxe",
     "seq.human_pickupfloor",
+    "seq.human_longcrawl",
+    "seq.human_spot_jump",
+    "seq.toa_flip_tile",
     "seq.human_pickpocket",
 ] as const satisfies readonly Gameval[];
 
@@ -376,6 +446,7 @@ export const COX_ASSETS = {
         tightrope: { ...ROOMS.tightrope, swaps: { [gv("loc.raids_tightrope_keystone_loc")]: -1 } },
         vespula: { ...ROOMS.vespula, swaps: { [gv("loc.raids_vespula_herb_empty")]: -1 } },
         akkha: ROOMS.akkha,
+        scabaras: ROOMS.scabaras,
         het: { ...ROOMS.het, swaps: { [gv("loc.toa_het_statue_parent")]: gv("loc.toa_het_statue_pickaxe_dragon01") } },
     },
     npcs: {
@@ -424,6 +495,9 @@ export const COX_ASSETS = {
         akkhaOrbBurn: { id: gv("npc.akkha_trail_orb_burn"), animations: animationsOf(ORB_SEQS) },
         akkhaOrbFreeze: { id: gv("npc.akkha_trail_orb_freeze"), animations: animationsOf(ORB_SEQS) },
         akkhaUnstableOrb: { id: gv("npc.akkha_enrage_orb"), animations: animationsOf(ORB_SEQS) },
+        scabarasScarab: { id: gv("npc.toa_scabaras_scarab"), animations: animationsOf(SCARAB_SEQS) },
+        scabarasObelisk: { id: gv("npc.toa_scabaras_guesser_obelisk") },
+        scabarasObeliskLit: { id: gv("npc.toa_scabaras_guesser_obelisk_hit") },
         hetSeal: { id: gv("npc.toa_het_goal") },
         hetSealWeak: { id: gv("npc.toa_het_goal_vulnerable") },
         hetOrb: { id: gv("npc.toa_het_orb"), animations: animationsOf(HET_ORB_SEQS) },
@@ -461,11 +535,14 @@ export const COX_ASSETS = {
         keystone: { id: gv("loc.raids_tightrope_keystone_loc") },
         ...Object.fromEntries(Object.values(AKKHA_GLOWS).map((name) => [name.slice(4), { id: gv(name), animations: animationsOf(GLOW_SEQS) }])),
         ...Object.fromEntries(Object.values(AKKHA_PILLARS).flat().map((name) => [name.slice(4), { id: gv(name) }])),
+        ...Object.fromEntries(SCABARAS_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
+        ...Object.fromEntries(SCABARAS_GLOWS.map((name) => [name.slice(4), { id: gv(name), animations: animationsOf(["seq.toa_tile_glow_idle"]) }])),
+        scabarasBarrier: { id: gv("loc.toa_scabaras_barrier"), animations: animationsOf(["seq.gateway_tomb01_barrier01_idle01"]) },
         ...Object.fromEntries(HET_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
     },
     items: {
         dragonPickaxe: { id: gv("obj.dragon_pickaxe") },
     },
     playerAnimations: Object.fromEntries(PLAYER_SEQS.map((name) => [name.slice("seq.".length), { id: gv(name) }])),
-    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
+    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
 } as const satisfies CacheAssets;

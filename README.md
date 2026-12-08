@@ -9,7 +9,8 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
 - Engine: [OldSchoolSDK](https://github.com/OldSchoolSDK/osrs-sdk) (GPL-3), pinned in
   `scripts/setup-deps.sh` and patched by `patches/osrs-sdk-cox.patch`: animated locs (Olm is
   made of them), single-room scenes cut from a cache region (`rooms` assets: one plane and tile
-  rectangle or several planes seen from above, optionally showing some locs as others, e.g. planted roots), static map collision
+  rectangle or several planes seen from above, optionally showing some locs as others, e.g. planted roots), floor
+  heights for rooms that aren't flat (units, outlines, projectiles and the camera follow the floor), static map collision
   with walls in pathing, NPC steps and line of sight, and left-click options on NPCs that can't
   be attacked (feeding a grub, picking a blossom).
   This directory is GPL-3 for that reason (`LICENSE`).
@@ -43,7 +44,9 @@ clock running. Resource and scavenger rooms are listed but skipped: the raid loa
 
 ### Tombs of Amascut
 
-`?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
+`?room=scabaras` is the Path of Scabaras (pass a barrier; sequence, additions, lights out and obelisk
+rooms on two branches, each first room opening the other branch's second room, the crawl hole and
+stepping stone between them, then the matching floor), `?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
 bounce the beam into the shielded statue, then mine the seal while it is weak) and `?room=akkha` is Akkha. ToA rooms take the raid's invocations and the room's path
 level from the address: `&inv=keep_back,stay_vigilant,feeling_special&path=2` (keys in
 `src/toa/invocations.ts`; single-choice groups and prerequisites follow the lobby). The raid
@@ -55,6 +58,7 @@ level is the sum of the invocations and scales hitpoints (+0.4% a level), max hi
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
 
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
+- Path of Scabaras: puzzle rules, rock damage and scarab top-ups (one a side every 10 ticks) come from the server port; the stepping stone between the second rooms is not in the rev 236 map, so the sim places it where the server expects it.
 - Path of Het: the four mirror and barrier drafts, beam timing (first shot 10 ticks in, then every 9), orb waves (2 every 7 ticks) and seal damage come from the server port; the wiki only gives the solo seal hitpoints.
 - Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
