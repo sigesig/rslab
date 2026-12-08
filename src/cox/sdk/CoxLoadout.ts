@@ -183,3 +183,6 @@ export const tightropeLoadout: Loadout = { ...olmLoadout, name: "Tightrope / Max
 
 /** Jewelled crabs: scythe paints red, twisted bow green, shadow blue; the room's hammer stuns them. */
 export const crabsLoadout: Loadout = { ...olmLoadout, name: "Jewelled crabs / Max" };
+
+/** Thieving: room to carry grubs, so the Olm kit with its spare slots. */
+export const thievingLoadout: Loadout = { ...olmLoadout, name: "Thieving / Max" };

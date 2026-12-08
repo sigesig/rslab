@@ -215,6 +215,8 @@ export const BARRIER_SEQS = ["seq.castlewars_portalglow"] as const satisfies rea
 export const CRAB_SEQS = ["seq.horror_crab_ready", "seq.horror_crab_walk", "seq.horror_crab_attack", "seq.horror_crab_hide"] as const satisfies readonly Gameval[];
 export const ENERGY_SEQS = ["seq.stoneglow"] as const satisfies readonly Gameval[];
 
+export const SCAVENGER_SEQS = ["seq.skavid_ready", "seq.raids_thievingchests_eat", "seq.raids_thievingchests_sleeping"] as const satisfies readonly Gameval[];
+
 export const ICE_DEMON_SEQS = ["seq.demon_ready", "seq.demon_walk", "seq.demon_attack", "seq.demon_casting", "seq.demon_death"] as const satisfies readonly Gameval[];
 
 /** Player sequences rooms play (picking, chopping); the SDK's own poses stay as they are. */
@@ -226,6 +228,7 @@ export const PLAYER_SEQS = [
     "seq.human_createfire",
     "seq.human_walk_logbalance",
     "seq.human_rockhammer_hit",
+    "seq.human_pickpocket",
 ] as const satisfies readonly Gameval[];
 
 export const ROOM_SPOTANIMS = [
@@ -287,6 +290,7 @@ export const COX_ASSETS = {
                 [gv("loc.raids_lasercrabs_hammer")]: -1,
             },
         },
+        thieving: { ...ROOMS.thieving, swaps: { [gv("loc.raids_thievingchest_closed")]: -1 } },
         tightrope: { ...ROOMS.tightrope, swaps: { [gv("loc.raids_tightrope_keystone_loc")]: -1 } },
         vespula: { ...ROOMS.vespula, swaps: { [gv("loc.raids_vespula_herb_empty")]: -1 } },
     },
@@ -323,6 +327,8 @@ export const COX_ASSETS = {
         energyRed: { id: gv("npc.raids_lasercrabs_energy_red"), animations: animationsOf(ENERGY_SEQS) },
         energyGreen: { id: gv("npc.raids_lasercrabs_energy_green"), animations: animationsOf(ENERGY_SEQS) },
         energyBlue: { id: gv("npc.raids_lasercrabs_energy_blue"), animations: animationsOf(ENERGY_SEQS) },
+        scavenger: { id: gv("npc.raids_thievingchest_beast_active"), animations: animationsOf(SCAVENGER_SEQS) },
+        scavengerAsleep: { id: gv("npc.raids_thievingchest_beast_sleeping"), animations: animationsOf(SCAVENGER_SEQS) },
         deathlyRanger: { id: gv("npc.raids_tightrope_ranger"), animations: animationsOf(DEATHLY_RANGER_SEQS) },
         deathlyMage: { id: gv("npc.raids_tightrope_mage"), animations: animationsOf(DEATHLY_MAGE_SEQS) },
         vespineSoldier: { id: gv("npc.raids_vespula_vespine_walking"), animations: animationsOf(SOLDIER_SEQS) },
@@ -353,6 +359,10 @@ export const COX_ASSETS = {
         crystalYellow: { id: gv("loc.raids_lasercrabs_smallcrystal_yellow") },
         crystalWhite: { id: gv("loc.raids_lasercrabs_smallcrystal_white") },
         crabHammer: { id: gv("loc.raids_lasercrabs_hammer") },
+        chestClosed: { id: gv("loc.raids_thievingchest_closed") },
+        chestOpen: { id: gv("loc.raids_thievingchest_open") },
+        troughEmpty: { id: gv("loc.raids_thievingchest_foodtrough_empty") },
+        troughFull: { id: gv("loc.raids_thievingchest_foodtrough_full") },
         keystone: { id: gv("loc.raids_tightrope_keystone_loc") },
     },
     items: {

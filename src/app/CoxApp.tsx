@@ -20,10 +20,11 @@ import { ShamansRegion } from "../cox/sdk/ShamansRegion";
 import { IceDemonRegion } from "../cox/sdk/IceDemonRegion";
 import { TightropeRegion } from "../cox/sdk/TightropeRegion";
 import { CrabsRegion } from "../cox/sdk/CrabsRegion";
-import { olmLoadout, tektonLoadout, vanguardsLoadout, vasaLoadout, vespulaLoadout, muttadilesLoadout, guardiansLoadout, mysticsLoadout, shamansLoadout, iceDemonLoadout, tightropeLoadout, crabsLoadout } from "../cox/sdk/CoxLoadout";
+import { ThievingRegion } from "../cox/sdk/ThievingRegion";
+import { olmLoadout, tektonLoadout, vanguardsLoadout, vasaLoadout, vespulaLoadout, muttadilesLoadout, guardiansLoadout, mysticsLoadout, shamansLoadout, iceDemonLoadout, tightropeLoadout, crabsLoadout, thievingLoadout } from "../cox/sdk/CoxLoadout";
 import { chat } from "./chat";
 
-type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion | IceDemonRegion | TightropeRegion | CrabsRegion;
+type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion | IceDemonRegion | TightropeRegion | CrabsRegion | ThievingRegion;
 
 const ROOMS = {
     tekton: { title: "Tekton", loadouts: [tektonLoadout], create: () => new TektonRegion([tektonLoadout]) },
@@ -37,6 +38,7 @@ const ROOMS = {
     iceDemon: { title: "Ice demon", loadouts: [iceDemonLoadout], create: () => new IceDemonRegion([iceDemonLoadout]) },
     tightrope: { title: "Tightrope", loadouts: [tightropeLoadout], create: () => new TightropeRegion([tightropeLoadout]) },
     crabs: { title: "Jewelled crabs", loadouts: [crabsLoadout], create: () => new CrabsRegion([crabsLoadout]) },
+    thieving: { title: "Thieving", loadouts: [thievingLoadout], create: () => new ThievingRegion([thievingLoadout]) },
     olm: { title: "Great Olm", loadouts: [olmLoadout], create: () => new OlmRegion([olmLoadout]) },
 } as const;
 

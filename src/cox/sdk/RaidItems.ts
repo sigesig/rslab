@@ -284,3 +284,69 @@ export function canSmash(player: Player): boolean {
     const weapon = player.equipment.weapon?.itemName as string | undefined;
     return player.inventory.some((item) => item instanceof Hammer) || (!!weapon && BLUNT_WEAPONS.includes(weapon));
 }
+
+const GRUBS_ICON = `item-icons/${gv("obj.raids_thievingchest_grubs")}.png`;
+const BAT_ICON = `item-icons/${gv("obj.raids_bat6_raw")}.png`;
+
+/** Cavern grubs, stackable to 28 a slot (wiki), for the corrupted scavenger's trough. */
+export class CavernGrubs extends Item {
+    constructor(quantity = 1) {
+        super();
+        this.quantity = quantity;
+        this.inventorySprite = ImageLoader.createImage(GRUBS_ICON);
+    }
+
+    override get itemName(): ItemName {
+        return "Cavern grubs" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return GRUBS_ICON;
+    }
+}
+
+/** A raw psykk bat from the thieving room's roost chest. */
+export class RawPsykkBat extends Item {
+    constructor() {
+        super();
+        this.inventorySprite = ImageLoader.createImage(BAT_ICON);
+    }
+
+    override get cacheItemId() {
+        return gv("obj.raids_bat6_raw");
+    }
+
+    override get itemName(): ItemName {
+        return "Raw psykk bat" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return BAT_ICON;
+    }
+}
+
+const isGrubs = (item: Item | null): item is CavernGrubs => item instanceof CavernGrubs;
+
+export function grubCount(player: Player): number {
+    return countStacks(player.inventory, isGrubs);
+}
+
+/** Adds up to [amount] grubs (stacks of [stack]); returns how many fit. */
+export function addGrubs(player: Player, amount: number, stack: number): number {
+    return addToStacks(player.inventory, isGrubs, (n) => new CavernGrubs(n), amount, stack);
+}
+
+export function takeGrubs(player: Player, amount: number): number {
+    return takeFromStacks(player.inventory, isGrubs, amount);
+}
+
+/** Puts up to [amount] raw bats in free slots; returns how many fit. */
+export function addBats(player: Player, amount: number): number {
+    let added = 0;
+    for (let slot = 0; slot < player.inventory.length && added < amount; slot++) {
+        if (player.inventory[slot]) continue;
+        player.inventory[slot] = new RawPsykkBat();
+        added++;
+    }
+    return added;
+}

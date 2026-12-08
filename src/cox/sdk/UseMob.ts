@@ -89,9 +89,12 @@ export class UseMob extends Mob {
     override drawHPBar(context: OffscreenCanvasRenderingContext2D, scale: number, verticalOffset?: number) {
         if (!this.spec?.bar) return;
         const { now, max } = this.spec.bar();
+        const [kept, keptMax] = [this.currentStats.hitpoint, this.stats.hitpoint];
         this.stats.hitpoint = max;
         this.currentStats.hitpoint = Math.max(0, now);
         super.drawHPBar(context, scale, verticalOffset);
+        this.currentStats.hitpoint = kept;
+        this.stats.hitpoint = keptMax;
     }
 
     override getPerceivedRotation(tickPercent: number) {
