@@ -433,6 +433,67 @@ export const CRONDIS_LOCS = [
 /** The ground model of the Path of Crondis water container (its item's inventory model). */
 export const WATER_CONTAINER_MODEL = 46070;
 
+export const ZEBAK_SEQS = [
+    "seq.npc_zebak01_idle",
+    "seq.npc_zebak01_attack_melee",
+    "seq.npc_zebak01_attack_melee_enraged",
+    "seq.npc_zebak01_attack_ranged",
+    "seq.npc_zebak01_attack_ranged_enraged",
+    "seq.npc_zebak01_attack_roar",
+    "seq.npc_zebak01_attack_tail",
+    "seq.npc_zebak01_death",
+] as const satisfies readonly Gameval[];
+
+export const ZEBAK_TAIL_SEQS = [
+    "seq.npc_zebak02_idle",
+    "seq.npc_zebak02_attack_melee",
+    "seq.npc_zebak02_attack_melee_enraged",
+    "seq.npc_zebak02_attack_ranged",
+    "seq.npc_zebak02_attack_ranged_enraged",
+    "seq.npc_zebak02_attack_roar",
+    "seq.npc_zebak02_attack_tail",
+    "seq.npc_zebak02_death",
+] as const satisfies readonly Gameval[];
+
+export const WAVE_SEQS = ["seq.ds2_tidal_proj", "seq.ds2_tidal_despawn"] as const satisfies readonly Gameval[];
+export const WATER_CROC_SEQS = ["seq.swampbubs"] as const satisfies readonly Gameval[];
+export const BLOOD_CLOUD_SEQS = ["seq.tob_blood_spawn_idle", "seq.tob_blood_spawn_walk", "seq.tob_blood_spawn_death"] as const satisfies readonly Gameval[];
+
+export const ZEBAK_LOCS = [
+    "loc.toa_zebak_vomit01",
+    "loc.toa_zebak_vomit02",
+    "loc.toa_zebak_vomit03",
+    "loc.toa_zebak_vomit04",
+    "loc.toa_zebak_vomit05",
+    "loc.toa_zebak_vomit06",
+    "loc.toa_zebak_vomit07",
+    "loc.bloodsplatter1",
+    "loc.bloodsplatter2",
+    "loc.bloodsplatter3",
+] as const satisfies readonly Gameval[];
+
+export const ZEBAK_SPOTANIMS = [
+    "spotanim.zebak_mage_projanim_initial",
+    "spotanim.zebak_range_projanim_initial",
+    "spotanim.zebak_mage_split",
+    "spotanim.zebak_ranged_split",
+    "spotanim.zebak_mage_projanim_split",
+    "spotanim.zebak_ranged_fragment01",
+    "spotanim.fireblast_impact",
+    "spotanim.darkbow_smoke_arrow_impact",
+    "spotanim.spell_blood_barrage_impact",
+    "spotanim.zebak_vomit_projectile0",
+    "spotanim.tob_xarpus_acidspit",
+    "spotanim.zebak_safespot_travel",
+    "spotanim.zebak_waterjug_travel",
+    "spotanim.zebak_roar_wave_dust",
+    "spotanim.zebak_waterjug_break",
+    "spotanim.zebak_waterjug_splash_travel",
+    "spotanim.waterstrike_impact",
+    "spotanim.watersplash",
+    "spotanim.zebak_rock_fall",
+] as const satisfies readonly Gameval[];
+
 export const CRONDIS_SPOTANIMS = ["spotanim.crondis_column_trap_anim"] as const satisfies readonly Gameval[];
 
 export const APMEKEN_SPOTANIMS = [
@@ -553,6 +614,9 @@ export const PLAYER_SEQS = [
     "seq.human_poh_build",
     "seq.farming_ingredient_sprinkle",
     "seq.human_knockdown",
+    "seq.agilityarena_player_spikedback",
+    "seq.human_swim",
+    "seq.human_swim_ready",
 ] as const satisfies readonly Gameval[];
 
 export const ROOM_SPOTANIMS = [
@@ -638,6 +702,7 @@ export const COX_ASSETS = {
                 [gv("loc.toa_crondis_row_trap_fire")]: -1,
             },
         },
+        zebak: ROOMS.zebak,
         het: { ...ROOMS.het, swaps: { [gv("loc.toa_het_statue_parent")]: gv("loc.toa_het_statue_pickaxe_dragon01") } },
     },
     npcs: {
@@ -710,6 +775,16 @@ export const COX_ASSETS = {
         babaRubble: { id: gv("npc.toa_baba_rubble") },
         crocodile: { id: gv("npc.toa_crondis_crocodile"), animations: animationsOf(CROC_SEQS) },
         ...Object.fromEntries(CRONDIS_PALMS.map((name) => [name.slice(4), { id: gv(name) }])),
+        zebak: { id: gv("npc.toa_zebak"), animations: animationsOf(ZEBAK_SEQS) },
+        zebakTail: { id: gv("npc.toa_zebak_tail"), animations: animationsOf(ZEBAK_TAIL_SEQS) },
+        zebakJug: { id: gv("npc.toa_zebak_jug") },
+        zebakJugRolling: { id: gv("npc.toa_zebak_jug_rolling") },
+        zebakBoulder: { id: gv("npc.toa_zebak_safespot") },
+        zebakWave: { id: gv("npc.toa_zebak_wave"), animations: animationsOf(WAVE_SEQS) },
+        zebakWaveBloody: { id: gv("npc.toa_zebak_wave_bloody"), animations: animationsOf(WAVE_SEQS) },
+        zebakWaterCroc: { id: gv("npc.toa_zebak_watercroc"), animations: animationsOf(WATER_CROC_SEQS) },
+        zebakBloodCloud: { id: gv("npc.toa_zebak_blood_cloud"), animations: animationsOf(BLOOD_CLOUD_SEQS) },
+        zebakBloodCloudSmall: { id: gv("npc.toa_zebak_blood_cloud_small"), animations: animationsOf(BLOOD_CLOUD_SEQS) },
         hetSeal: { id: gv("npc.toa_het_goal") },
         hetSealWeak: { id: gv("npc.toa_het_goal_vulnerable") },
         hetOrb: { id: gv("npc.toa_het_orb"), animations: animationsOf(HET_ORB_SEQS) },
@@ -757,6 +832,7 @@ export const COX_ASSETS = {
         crondisRowTrap: { id: gv("loc.toa_crondis_row_trap"), animations: animationsOf(["seq.crondis_spear_trap_activate"]) },
         crondisRowTrapFire: { id: gv("loc.toa_crondis_row_trap_fire"), animations: animationsOf(["seq.crondis_spear_trap_spear02"]) },
         ...Object.fromEntries(HET_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
+        ...Object.fromEntries(ZEBAK_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
     },
     models: {
         waterContainer: { id: WATER_CONTAINER_MODEL },
@@ -765,5 +841,5 @@ export const COX_ASSETS = {
         dragonPickaxe: { id: gv("obj.dragon_pickaxe") },
     },
     playerAnimations: Object.fromEntries(PLAYER_SEQS.map((name) => [name.slice("seq.".length), { id: gv(name) }])),
-    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS, ...KEPHRI_SPOTANIMS, ...APMEKEN_SPOTANIMS, ...BABA_SPOTANIMS, ...CRONDIS_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
+    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS, ...KEPHRI_SPOTANIMS, ...APMEKEN_SPOTANIMS, ...BABA_SPOTANIMS, ...CRONDIS_SPOTANIMS, ...ZEBAK_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
 } as const satisfies CacheAssets;

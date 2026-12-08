@@ -563,6 +563,19 @@ index 89f297b..d5dffad 100644
          if (inventoryItem.selected) {
            context.beginPath();
            context.fillStyle = "#D1BB7773";
+diff --git a/src/sdk/rendering/CacheRenderInstancedModel.ts b/src/sdk/rendering/CacheRenderInstancedModel.ts
+index 637e62d..c62b3c4 100644
+--- a/src/sdk/rendering/CacheRenderInstancedModel.ts
++++ b/src/sdk/rendering/CacheRenderInstancedModel.ts
+@@ -14,7 +14,7 @@ import { cacheColorsToRgba, normalizeCacheAlpha } from "./utils/colors";
+ // Animated instances cannot all mutate one shared geometry when their start
+ // delays differ. A pool therefore owns one pre-posed geometry per cache frame;
+ // instances move between frame buckets while retaining their own clock.
+-const DEFAULT_MAX_INSTANCES = 256;
++const DEFAULT_MAX_INSTANCES = 1024;
+ let hiddenMatrixValue: THREE.Matrix4 | undefined;
+ const hiddenMatrix = () => hiddenMatrixValue ??= new THREE.Matrix4().makeScale(0, 0, 0);
+ 
 diff --git a/src/sdk/rendering/CacheRenderModel.ts b/src/sdk/rendering/CacheRenderModel.ts
 index dec613d..6e74cd0 100644
 --- a/src/sdk/rendering/CacheRenderModel.ts

@@ -47,7 +47,7 @@ clock running. Resource and scavenger rooms are listed but skipped: the raid loa
 `?room=scabaras` is the Path of Scabaras (pass a barrier; sequence, additions, lights out and obelisk
 rooms on two branches, each first room opening the other branch's second room, the crawl hole and
 stepping stone between them, then the matching floor), `?room=kephri` is Kephri (dropped fireballs,
-dung strikes, egg clutches, two stuns with swarms, guardians and bomber scarabs, then her final phase), `?room=apmeken` is the Path of Apmeken (take a hammer and potions, eight baboon waves where brawlers, throwers and mages take max hits from the style that beats theirs, shamans with thralls, volatile and cursed baboons, and Apmeken's Sight calling a roof support to repair or a vent to pour a potion on), `?room=baba` is Ba-Ba (melee autos, rockfall and rock throws you hide from behind rubble, sarcophagi or a baboon, shockwaves and stomps, baboon discharges that break open sarcophagi, and the rolling-stones phases at 66% and 33% with a cracked boulder per row), `?room=crondis` is the Path of Crondis (take a water container, fill it at the four waterfalls past the spear walls and acid trails, water the palm to 175 while crocodiles bite it and you, each hazard hit spilling water and making the next bite hurt more), `?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
+dung strikes, egg clutches, two stuns with swarms, guardians and bomber scarabs, then her final phase), `?room=apmeken` is the Path of Apmeken (take a hammer and potions, eight baboon waves where brawlers, throwers and mages take max hits from the style that beats theirs, shamans with thralls, volatile and cursed baboons, and Apmeken's Sight calling a roof support to repair or a vent to pour a potion on), `?room=baba` is Ba-Ba (melee autos, rockfall and rock throws you hide from behind rubble, sarcophagi or a baboon, shockwaves and stomps, baboon discharges that break open sarcophagi, and the rolling-stones phases at 66% and 33% with a cracked boulder per row), `?room=crondis` is the Path of Crondis (take a water container, fill it at the four waterfalls past the spear walls and acid trails, water the palm to 175 while crocodiles bite it and you, each hazard hit spilling water and making the next bite hurt more), `?room=zebak` is Zebak (ranged and magic autos that split over the island, melee with a bleed from beside his head, the Great Roar with three boulders, acid and water jugs you push, pull or hit into a boulder to clear the tiles behind it, Tidal Waves rows with a gap that wash you into the crocodile water until you climb the rock steps, and with Not Just a Head blood barrages and blood clouds), `?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
 bounce the beam into the shielded statue, then mine the seal while it is weak) and `?room=akkha` is Akkha. ToA rooms take the raid's invocations and the room's path
 level from the address: `&inv=keep_back,stay_vigilant,feeling_special&path=2` (keys in
 `src/toa/invocations.ts`; single-choice groups and prerequisites follow the lobby). The raid
@@ -84,6 +84,13 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   bites 2-5 every 7 ticks), hazard hit 4-12. A hazard hit also drains 2 prayer (wiki strategy page;
   the server drains none). Empty asks no confirmation, and the container can't be used on the palm
   or a waterfall (left-click only, so the wiki's 1-tick-per-trip saving isn't possible).
+- Zebak: timings, boulder and jug placement and wave gaps from the server port. Wiki over server:
+  acid hurts 1-3, then 3-6, then 6-10 a tick the longer you stand in it (the server: 6-10 from the
+  first tick) and poisons for 2; a blood barrage does 8-11 (raid-level scaled), Protect from Magic
+  blocks it and otherwise he heals twice the damage (the server: 3-5, heals 5); blood clouds lose
+  2 hitpoints every tick (the server: 2 per tile moved). Protect from Melee halves a water
+  crocodile's bite (wiki: "partially blocked"; the server blocks it fully). Swimming shows the swim
+  sequence over the normal walk (the engine has no per-player stand/walk set).
 - Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.
