@@ -177,3 +177,6 @@ export const iceDemonLoadout: Loadout = {
     name: "Ice demon / Max",
     inventory: olmLoadout.inventory.map((id, slot) => (slot === 22 ? gv("obj.dragon_axe") : slot === 23 ? gv("obj.tinderbox") : id)),
 };
+
+/** Tightrope: twisted bow to pick off the deathly mages and rangers from cover before crossing. */
+export const tightropeLoadout: Loadout = { ...olmLoadout, name: "Tightrope / Max" };

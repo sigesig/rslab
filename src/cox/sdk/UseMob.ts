@@ -13,6 +13,8 @@ export interface UseMobSpec {
     pose?: () => number;
     /** Fixed facing in radians (a loc's orientation). */
     rotation?: number;
+    /** Where its model sits off its tile, in tiles (a loc longer than it is wide). */
+    shift?: { x: number; y: number };
     /** A meter shown as its health bar, or none. */
     bar?: () => { now: number; max: number };
 }
@@ -94,6 +96,12 @@ export class UseMob extends Mob {
 
     override getPerceivedRotation(tickPercent: number) {
         return this.spec?.rotation ?? super.getPerceivedRotation(tickPercent);
+    }
+
+    override getPerceivedLocation(tickPercent: number) {
+        const at = super.getPerceivedLocation(tickPercent);
+        const shift = this.spec?.shift;
+        return shift ? { ...at, x: at.x + shift.x, y: at.y + shift.y } : at;
     }
 
     override get idlePoseId() {

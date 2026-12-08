@@ -37,6 +37,8 @@ export interface MonsterSpec {
     regenTicks: number;
     /** Runs one attack on the mob's target; false holds it. */
     attack: (mob: MonsterMob) => boolean;
+    /** Never walks: it fights from where it stands (the tightrope guardians on their ledges). */
+    stationary?: boolean;
     /** False for npcs with no Attack option (shaman spawn, a frozen demon). */
     targetable?: boolean | (() => boolean);
     /** The model to show when it changes with the fight (frozen, thawed); defaults to [npc]. */
@@ -115,7 +117,7 @@ export class MonsterMob extends Mob {
     }
 
     override canMove() {
-        return this.busy <= 0 && this.currentStats.hitpoint > 0 && !this.isDying();
+        return !this.spec?.stationary && this.busy <= 0 && this.currentStats.hitpoint > 0 && !this.isDying();
     }
 
     override attackIfPossible() {

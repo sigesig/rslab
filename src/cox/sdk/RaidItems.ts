@@ -205,3 +205,43 @@ export function addKindling(player: Player, amount: number, stack: number): numb
 export function takeKindling(player: Player, amount: number): number {
     return takeFromStacks(player.inventory, isKindling, amount);
 }
+
+const KEYSTONE_ICON = `item-icons/${gv("obj.raids_tightrope_keystone")}.png`;
+
+/** The keystone crystal from past the tightrope; it dispels the room's barrier. */
+export class KeystoneCrystal extends Item {
+    constructor() {
+        super();
+        this.inventorySprite = ImageLoader.createImage(KEYSTONE_ICON);
+    }
+
+    override get cacheItemId() {
+        return gv("obj.raids_tightrope_keystone");
+    }
+
+    override get itemName(): ItemName {
+        return "Keystone crystal" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return KEYSTONE_ICON;
+    }
+}
+
+const isKeystone = (item: Item | null): item is KeystoneCrystal => item instanceof KeystoneCrystal;
+
+/** Puts the keystone in a free slot; false when the inventory is full. */
+export function addKeystone(player: Player): boolean {
+    const slot = player.inventory.findIndex((item) => !item);
+    if (slot < 0) return false;
+    player.inventory[slot] = new KeystoneCrystal();
+    return true;
+}
+
+/** Takes the keystone out of the inventory; false when the player has none. */
+export function takeKeystone(player: Player): boolean {
+    const slot = player.inventory.findIndex(isKeystone);
+    if (slot < 0) return false;
+    (player.inventory as (Item | null)[])[slot] = null;
+    return true;
+}

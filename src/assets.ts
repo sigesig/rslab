@@ -208,6 +208,10 @@ export const SHAMAN_SEQS = [
 
 export const SPAWN_SEQS = ["seq.shay_lizard_warrior_ready", "seq.shay_lizard_warrior_walk", "seq.shay_lizard_warrior_death"] as const satisfies readonly Gameval[];
 
+export const DEATHLY_RANGER_SEQS = ["seq.human_ready", "seq.human_walk_f", "seq.human_bow", "seq.human_death"] as const satisfies readonly Gameval[];
+export const DEATHLY_MAGE_SEQS = ["seq.human_staffready", "seq.human_halberdwalk_f", "seq.human_caststrike_staff", "seq.human_death"] as const satisfies readonly Gameval[];
+export const BARRIER_SEQS = ["seq.castlewars_portalglow"] as const satisfies readonly Gameval[];
+
 export const ICE_DEMON_SEQS = ["seq.demon_ready", "seq.demon_walk", "seq.demon_attack", "seq.demon_casting", "seq.demon_death"] as const satisfies readonly Gameval[];
 
 /** Player sequences rooms play (picking, chopping); the SDK's own poses stay as they are. */
@@ -217,6 +221,7 @@ export const PLAYER_SEQS = [
     "seq.human_blunt_spike",
     "seq.human_blunt_pound",
     "seq.human_createfire",
+    "seq.human_walk_logbalance",
 ] as const satisfies readonly Gameval[];
 
 export const ROOM_SPOTANIMS = [
@@ -249,6 +254,9 @@ export const ROOM_SPOTANIMS = [
     "spotanim.raids_icedemon_iceball_hit",
     "spotanim.ice_burst_travel",
     "spotanim.ice_burst_impact",
+    "spotanim.rune_arrow_travel",
+    "spotanim.waterblast_travel",
+    "spotanim.waterblast_impact",
 ] as const satisfies readonly Gameval[];
 
 export const COX_ASSETS = {
@@ -264,6 +272,7 @@ export const COX_ASSETS = {
         mystics: ROOMS.mystics,
         shamans: ROOMS.shamans,
         iceDemon: { ...ROOMS.iceDemon, swaps: { [gv("loc.raids_icedemon_brazier_unlit")]: -1, [gv("loc.raids_woodsource_roots")]: -1 } },
+        tightrope: { ...ROOMS.tightrope, swaps: { [gv("loc.raids_tightrope_keystone_loc")]: -1 } },
         vespula: { ...ROOMS.vespula, swaps: { [gv("loc.raids_vespula_herb_empty")]: -1 } },
     },
     npcs: {
@@ -291,6 +300,8 @@ export const COX_ASSETS = {
         iceDemon: { id: gv("npc.raids_icedemon_combat"), animations: animationsOf(ICE_DEMON_SEQS) },
         iceDemonFrozen: { id: gv("npc.raids_icedemon_noncombat"), animations: animationsOf(ICE_DEMON_SEQS) },
         icefiend: { id: gv("npc.raids_icefiend") },
+        deathlyRanger: { id: gv("npc.raids_tightrope_ranger"), animations: animationsOf(DEATHLY_RANGER_SEQS) },
+        deathlyMage: { id: gv("npc.raids_tightrope_mage"), animations: animationsOf(DEATHLY_MAGE_SEQS) },
         vespineSoldier: { id: gv("npc.raids_vespula_vespine_walking"), animations: animationsOf(SOLDIER_SEQS) },
     },
     locs: {
@@ -312,6 +323,8 @@ export const COX_ASSETS = {
         saplingDepleted: { id: gv("loc.raids_woodsource_roots_depleted") },
         meatTree: { id: gv("loc.raids_meat_tree_empty") },
         meatTreeFelled: { id: gv("loc.raids_meat_tree_full") },
+        tightropeBarrier: { id: gv("loc.raids_tightrope_barrier"), animations: animationsOf(BARRIER_SEQS) },
+        keystone: { id: gv("loc.raids_tightrope_keystone_loc") },
     },
     items: {
         dragonPickaxe: { id: gv("obj.dragon_pickaxe") },
