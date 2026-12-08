@@ -5,7 +5,7 @@ import { Tile } from "./tile.js";
 /** What a renderer shows. Names are the cache gameval symbols the server content uses. */
 export type FxEvent =
     | { kind: "projectile"; from: SimNpc; to: SimPlayer | Tile; spot: string; ticks: number }
-    | { kind: "spot"; at: SimPlayer | Tile; spot: string }
+    | { kind: "spot"; at: SimPlayer | Tile; spot: string; height?: number }
     | { kind: "loc-add"; loc: SimLoc }
     | { kind: "loc-del"; loc: SimLoc }
     | { kind: "loc-anim"; part: string; seq: string }
@@ -56,8 +56,9 @@ export class Fx {
         this.events.push({ kind: "projectile", from, to, spot, ticks });
     }
 
-    spot(spot: string, at: SimPlayer | Tile): void {
-        this.events.push({ kind: "spot", at, spot });
+    /** A graphic on a tile or player; [height] in cache units (128 a tile) above the floor. */
+    spot(spot: string, at: SimPlayer | Tile, height?: number): void {
+        this.events.push({ kind: "spot", at, spot, height });
     }
 
     message(text: string, colour?: string): void {

@@ -114,7 +114,7 @@ export class FxBridge {
                     this.projectile(e.from, e.to, e.spot, e.ticks);
                     break;
                 case "spot":
-                    this.spot(e.spot, e.at);
+                    this.spot(e.spot, e.at, e.height);
                     break;
                 case "message":
                     chat.push(e.text, e.colour);
@@ -170,12 +170,12 @@ export class FxBridge {
         this.region.addProjectileGraphic(visual.graphic);
     }
 
-    private spot(spot: string, at: SimPlayer | Tile) {
+    private spot(spot: string, at: SimPlayer | Tile, height = 0) {
         const id = gv(spot as Gameval);
         if (at instanceof SimPlayer || ON_PLAYER.has(spot)) {
             this.player.addSpotAnim({ id, channel: "room" });
             return;
         }
-        this.region.addEntity(new GraphicsObject(this.region, toTrainer(at), id, { height: 0, delay: 0 }));
+        this.region.addEntity(new GraphicsObject(this.region, toTrainer(at), id, { height: height / 128, delay: 0 }));
     }
 }

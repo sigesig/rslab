@@ -150,6 +150,7 @@ class AkkhaController extends MonsterRoomController {
                     model: () => AKKHA_GLOWS[q],
                     pose: () => 1,
                     noOutline: true,
+                    passable: true,
                 });
                 this.glows.set(e.loc.id, glow);
                 this.region.addMob(glow);
@@ -264,6 +265,7 @@ class AkkhaController extends MonsterRoomController {
                     model: () => model,
                     pose: () => 2,
                     noOutline: true,
+                    passable: true,
                 });
                 this.orbMobs.set(npc, added);
                 this.region.addMob(added);

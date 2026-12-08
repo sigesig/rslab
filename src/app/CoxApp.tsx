@@ -22,6 +22,7 @@ import { TightropeRegion } from "../cox/sdk/TightropeRegion";
 import { CrabsRegion } from "../cox/sdk/CrabsRegion";
 import { ThievingRegion } from "../cox/sdk/ThievingRegion";
 import { AkkhaRegion, akkhaLoadout } from "../toa/sdk/AkkhaRegion";
+import { HetRegion, hetLoadout } from "../toa/sdk/HetRegion";
 import { olmLoadout, tektonLoadout, vanguardsLoadout, vasaLoadout, vespulaLoadout, muttadilesLoadout, guardiansLoadout, mysticsLoadout, shamansLoadout, iceDemonLoadout, tightropeLoadout, crabsLoadout, thievingLoadout } from "../cox/sdk/CoxLoadout";
 import { chat } from "./chat";
 import { raidEvents } from "./raidEvents";
@@ -32,7 +33,7 @@ import { raidLoadout } from "../cox/sdk/CoxLoadout";
 import { Entity } from "osrs-sdk";
 import type { Loadout } from "osrs-sdk";
 
-type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion | IceDemonRegion | TightropeRegion | CrabsRegion | ThievingRegion | AkkhaRegion;
+type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion | IceDemonRegion | TightropeRegion | CrabsRegion | ThievingRegion | AkkhaRegion | HetRegion;
 
 const ROOMS = {
     tekton: { title: "Tekton", loadouts: [tektonLoadout], create: (loadouts: Loadout[] = [tektonLoadout]) => new TektonRegion(loadouts) },
@@ -48,11 +49,12 @@ const ROOMS = {
     crabs: { title: "Jewelled crabs", loadouts: [crabsLoadout], create: (loadouts: Loadout[] = [crabsLoadout]) => new CrabsRegion(loadouts) },
     thieving: { title: "Thieving", loadouts: [thievingLoadout], create: (loadouts: Loadout[] = [thievingLoadout]) => new ThievingRegion(loadouts) },
     olm: { title: "Great Olm", loadouts: [olmLoadout], create: (loadouts: Loadout[] = [olmLoadout]) => new OlmRegion(loadouts) },
+    het: { title: "Path of Het", loadouts: [hetLoadout], create: (loadouts: Loadout[] = [hetLoadout]) => new HetRegion(loadouts) },
     akkha: { title: "Akkha", loadouts: [akkhaLoadout], create: (loadouts: Loadout[] = [akkhaLoadout]) => new AkkhaRegion(loadouts) },
 } as const;
 
 type RoomKey = keyof typeof ROOMS;
-const TOA_ROOMS: RoomKey[] = ["akkha"];
+const TOA_ROOMS: RoomKey[] = ["het", "akkha"];
 
 /** A chained solo raid: its seed, which of its rooms this page plays, and the rooms in order. */
 interface RaidRun {

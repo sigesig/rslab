@@ -43,7 +43,8 @@ clock running. Resource and scavenger rooms are listed but skipped: the raid loa
 
 ### Tombs of Amascut
 
-`?room=akkha` is Akkha (Path of Het). ToA rooms take the raid's invocations and the room's path
+`?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
+bounce the beam into the shielded statue, then mine the seal while it is weak) and `?room=akkha` is Akkha. ToA rooms take the raid's invocations and the room's path
 level from the address: `&inv=keep_back,stay_vigilant,feeling_special&path=2` (keys in
 `src/toa/invocations.ts`; single-choice groups and prerequisites follow the lobby). The raid
 level is the sum of the invocations and scales hitpoints (+0.4% a level), max hits and accuracy
@@ -54,6 +55,7 @@ level is the sum of the invocations and scales hitpoints (+0.4% a level), max hi
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
 
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
+- Path of Het: the four mirror and barrier drafts, beam timing (first shot 10 ticks in, then every 9), orb waves (2 every 7 ticks) and seal damage come from the server port; the wiki only gives the solo seal hitpoints.
 - Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.

@@ -36,6 +36,7 @@ export const ROOMS = {
     },
     /** ToA rooms: the challenge area's map region (ToaRoomsTable), framed with the entrance. */
     akkha: { id: 14676, plane: 1, planes: [0, 1], x: 18, y: 16, width: 40, height: 32 },
+    het: { id: 14674, plane: 0, x: 10, y: 16, width: 46, height: 32 },
 } as const;
 
 export type RoomName = keyof typeof ROOMS;

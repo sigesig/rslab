@@ -19,6 +19,10 @@ export interface UseMobSpec {
     bar?: () => { now: number; max: number } | null;
     /** No tile outline (small moving things like orbs). */
     noOutline?: boolean;
+    /** Takes no space: the player walks over it (orbs). */
+    passable?: boolean;
+    /** Several right-click options, the first being the left click; replaces [option]. */
+    options?: () => { option: string; use: () => void }[];
 }
 
 const reference = (model: Gameval): CacheRenderReference =>
@@ -74,7 +78,19 @@ export class UseMob extends Mob {
         }
     }
 
+    override get consumesSpace() {
+        return !this.spec?.passable;
+    }
+
     override contextActions() {
+        if (this.spec?.options)
+            return this.spec.options().map(({ option, use }) => ({
+                text: [
+                    { text: `${option} `, fillStyle: "white" },
+                    { text: this.spec.name, fillStyle: "yellow" },
+                ],
+                action: use,
+            }));
         const option = this.spec?.option();
         if (!option) return [];
         return [

@@ -264,6 +264,41 @@ export const TOA_SPOTANIMS = [
     "spotanim.firebolt_impact",
 ] as const satisfies readonly Gameval[];
 
+/** Path of Het: board pieces the room places and lifts, as locs. */
+export const HET_LOCS = [
+    "loc.toa_het_mirror",
+    "loc.toa_het_mirror_fixed",
+    "loc.toa_het_mirror_dirty",
+    "loc.toa_het_barrier_internal",
+    "loc.toa_het_barrier_internal_rising",
+    "loc.toa_het_barrier_end",
+    "loc.toa_het_barrier_end_rising",
+    "loc.toa_het_barrier_destructable_internal",
+    "loc.toa_het_barrier_destructable_internal_rising",
+    "loc.toa_het_barrier_destructable_end",
+    "loc.toa_het_barrier_destructable_end_rising",
+    "loc.toa_het_barrier_destroyed",
+    "loc.toa_het_source",
+    "loc.toa_het_target",
+    "loc.toa_het_goal_dead",
+] as const satisfies readonly Gameval[];
+
+export const HET_SPOTANIMS = [
+    "spotanim.fx_beam_attack01",
+    "spotanim.fx_beam_attack03",
+    "spotanim.fx_beam_attack05",
+    "spotanim.fx_beam_attack06",
+    "spotanim.fx_beam_attack07",
+    "spotanim.fx_beam_attack08",
+    "spotanim.fx_beam_impact01",
+    "spotanim.shadow_burst_impact",
+    "spotanim.shadow_rush_impact",
+    "spotanim.fx_obelisk01_glow01",
+    "spotanim.fx_obelisk01_glow02",
+] as const satisfies readonly Gameval[];
+
+export const HET_ORB_SEQS = ["seq.toa_het_orb_walk01"] as const satisfies readonly Gameval[];
+
 /** Player sequences rooms play (picking, chopping); the SDK's own poses stay as they are. */
 export const PLAYER_SEQS = [
     "seq.human_pickuptable",
@@ -273,6 +308,8 @@ export const PLAYER_SEQS = [
     "seq.human_createfire",
     "seq.human_walk_logbalance",
     "seq.human_rockhammer_hit",
+    "seq.human_mining_het_dragon_pickaxe",
+    "seq.human_pickupfloor",
     "seq.human_pickpocket",
 ] as const satisfies readonly Gameval[];
 
@@ -339,6 +376,7 @@ export const COX_ASSETS = {
         tightrope: { ...ROOMS.tightrope, swaps: { [gv("loc.raids_tightrope_keystone_loc")]: -1 } },
         vespula: { ...ROOMS.vespula, swaps: { [gv("loc.raids_vespula_herb_empty")]: -1 } },
         akkha: ROOMS.akkha,
+        het: { ...ROOMS.het, swaps: { [gv("loc.toa_het_statue_parent")]: gv("loc.toa_het_statue_pickaxe_dragon01") } },
     },
     npcs: {
         olmFirewall: { id: gv("npc.olm_firewall_npc") },
@@ -386,6 +424,9 @@ export const COX_ASSETS = {
         akkhaOrbBurn: { id: gv("npc.akkha_trail_orb_burn"), animations: animationsOf(ORB_SEQS) },
         akkhaOrbFreeze: { id: gv("npc.akkha_trail_orb_freeze"), animations: animationsOf(ORB_SEQS) },
         akkhaUnstableOrb: { id: gv("npc.akkha_enrage_orb"), animations: animationsOf(ORB_SEQS) },
+        hetSeal: { id: gv("npc.toa_het_goal") },
+        hetSealWeak: { id: gv("npc.toa_het_goal_vulnerable") },
+        hetOrb: { id: gv("npc.toa_het_orb"), animations: animationsOf(HET_ORB_SEQS) },
     },
     locs: {
         olmHead: { id: gv("loc.olm_head"), animations: animationsOf(OLM_HEAD_SEQS) },
@@ -420,10 +461,11 @@ export const COX_ASSETS = {
         keystone: { id: gv("loc.raids_tightrope_keystone_loc") },
         ...Object.fromEntries(Object.values(AKKHA_GLOWS).map((name) => [name.slice(4), { id: gv(name), animations: animationsOf(GLOW_SEQS) }])),
         ...Object.fromEntries(Object.values(AKKHA_PILLARS).flat().map((name) => [name.slice(4), { id: gv(name) }])),
+        ...Object.fromEntries(HET_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
     },
     items: {
         dragonPickaxe: { id: gv("obj.dragon_pickaxe") },
     },
     playerAnimations: Object.fromEntries(PLAYER_SEQS.map((name) => [name.slice("seq.".length), { id: gv(name) }])),
-    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
+    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
 } as const satisfies CacheAssets;
