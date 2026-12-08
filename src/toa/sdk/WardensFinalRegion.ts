@@ -16,7 +16,7 @@ import { ToaScaling } from "../scaling";
 import type { God } from "../rooms/wardens";
 import { AMASCUT_TILE, CRYSTAL_TILE, PLAYER_START, Phantom, Siphon, WARDEN_SIZE, WardensFinalFight } from "../rooms/wardensFinal";
 import { toaSettings } from "./ToaSettings";
-import { WARDENS_CARRY_KEY } from "./WardensRegion";
+import { WARDENS_CARRY_KEY, WARDENS_GOD_KEY } from "./WardensRegion";
 
 export const wardensFinalLoadout: Loadout = { ...olmLoadout, name: "Wardens P3 / Max" };
 
@@ -201,6 +201,10 @@ class WardensFinalController extends MonsterRoomController {
     }
 }
 
+function chosenGod(params: URLSearchParams): string | null {
+    return params.get("god") ?? (params.has("toa") ? sessionStorage.getItem(WARDENS_GOD_KEY) : null);
+}
+
 /** The Wardens' final room (region 15696, plane 1): the restored warden's slams, siphons, phantoms and enrage. */
 export class WardensFinalRegion extends RoomRegion {
     controller: WardensFinalController | null = null;
@@ -218,7 +222,7 @@ export class WardensFinalRegion extends RoomRegion {
 
     protected setup(player: Player) {
         const { scaling, invocations } = this.settings;
-        const asked = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("god");
+        const asked = typeof location === "undefined" ? null : chosenGod(new URLSearchParams(location.search));
         const god: God = asked === "elidinis" ? "elidinis" : "tumeken";
         this.controller = new WardensFinalController(this, player, this.seed, scaling, invocations, god);
         this.addEntity(this.controller);

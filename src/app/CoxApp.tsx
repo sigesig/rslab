@@ -36,8 +36,11 @@ import { chat } from "./chat";
 import { raidEvents } from "./raidEvents";
 import { Rng } from "../core/rng";
 import { planRaid, playable, RaidRoom } from "../cox/raid";
+import { planToa, ToaStep } from "../toa/raid";
+import { toaSettings } from "../toa/sdk/ToaSettings";
 import { Carry, restore, snapshot } from "../cox/sdk/RaidCarry";
 import { raidLoadout } from "../cox/sdk/CoxLoadout";
+import { toaRaidLoadout } from "../toa/sdk/ToaLoadout";
 import { Entity } from "osrs-sdk";
 import type { Loadout } from "osrs-sdk";
 
@@ -72,27 +75,37 @@ const ROOMS = {
 type RoomKey = keyof typeof ROOMS;
 const TOA_ROOMS: RoomKey[] = ["scabaras", "kephri", "apmeken", "baba", "crondis", "zebak", "het", "akkha", "wardens", "wardensFinal"];
 
-/** A chained solo raid: its seed, which of its rooms this page plays, and the rooms in order. */
+/** A chained solo raid (CoX or ToA): its seed, which of its rooms this page plays, and the rooms in order. */
 interface RaidRun {
+    kind: "cox" | "toa";
     seed: number;
     step: number;
+    rooms: RoomKey[];
     plan: RaidRoom[][];
-    rooms: RaidRoom[];
+    toa: ToaStep[];
 }
 
 function raidRun(): RaidRun | null {
     const params = new URLSearchParams(window.location.search);
-    const raid = params.get("raid");
-    if (raid === null) return null;
-    const seed = Number(raid) >>> 0;
-    const plan = planRaid(new Rng(seed));
-    const rooms = playable(plan);
+    const cox = params.get("raid");
+    const toa = params.get("toa");
+    if (cox === null && toa === null) return null;
+    const kind = cox !== null ? "cox" : "toa";
+    const seed = Number(cox ?? toa) >>> 0;
+    const plan = kind === "cox" ? planRaid(new Rng(seed)) : [];
+    const steps = kind === "toa" ? planToa(new Rng(seed), toaSettings().invocations) : [];
+    const rooms = (kind === "cox" ? playable(plan) : steps.map((s) => s.room)) as RoomKey[];
     const step = Math.min(rooms.length - 1, Math.max(0, Number(params.get("step") ?? 0) | 0));
-    return { seed, step, plan, rooms };
+    if (kind === "toa" && params.get("path") !== String(steps[step].level)) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("path", String(steps[step].level));
+        window.history.replaceState(null, "", url.href);
+    }
+    return { kind, seed, step, rooms, plan, toa: steps };
 }
 
 const RAID = raidRun();
-const carryKey = (run: RaidRun, step: number) => `cox-raid-${run.seed}-${step}`;
+const carryKey = (run: RaidRun, step: number) => `${run.kind}-raid-${run.seed}-${step}`;
 
 function entryCarry(run: RaidRun): Carry | null {
     if (run.step === 0) return null;
@@ -101,7 +114,7 @@ function entryCarry(run: RaidRun): Carry | null {
 }
 
 function currentRoom(): RoomKey {
-    if (RAID) return RAID.rooms[RAID.step] as RoomKey;
+    if (RAID) return RAID.rooms[RAID.step];
     const asked = new URLSearchParams(window.location.search).get("room");
     return asked && asked in ROOMS ? (asked as RoomKey) : "olm";
 }
@@ -123,16 +136,21 @@ class RaidClock extends Entity {
 
 const clock = { current: null as RaidClock | null };
 
-function openStep(run: RaidRun, step: number) {
+function openStep(run: Pick<RaidRun, "kind" | "seed" | "toa">, step: number) {
     const url = new URL(window.location.href);
     url.searchParams.delete("room");
-    url.searchParams.set("raid", String(run.seed));
+    url.searchParams.delete("god");
+    url.searchParams.delete(run.kind === "cox" ? "toa" : "raid");
+    url.searchParams.set(run.kind === "cox" ? "raid" : "toa", String(run.seed));
     url.searchParams.set("step", String(step));
+    if (run.kind === "toa") url.searchParams.set("path", String(run.toa[step]?.level ?? 0));
+    else url.searchParams.delete("path");
     window.location.href = url.href;
 }
 
-function newRaid() {
-    openStep({ seed: (Math.random() * 2 ** 32) >>> 0, step: 0, plan: [], rooms: [] }, 0);
+function newRaid(kind: RaidRun["kind"]) {
+    const seed = (Math.random() * 2 ** 32) >>> 0;
+    openStep({ kind, seed, toa: kind === "toa" ? planToa(new Rng(seed), toaSettings().invocations) : [] }, 0);
 }
 
 /** Wires a raid room: the raid loadout or what the raider carried in, the clock, and moving on once it's cleared. */
@@ -158,9 +176,13 @@ function chain(run: RaidRun, region: SeededRegion) {
             return;
         }
         sessionStorage.setItem(carryKey(run, run.step + 1), JSON.stringify(snapshot(Trainer.player, ticks)));
-        chat.push(`Next: ${ROOMS[run.rooms[run.step + 1] as RoomKey].title}. Moving on in 4 seconds.`, "ffff00");
+        chat.push(`Next: ${ROOMS[run.rooms[run.step + 1]].title}. Moving on in 4 seconds.`, "ffff00");
         setTimeout(() => openStep(run, run.step + 1), 4000);
     });
+}
+
+function runLoadout(run: RaidRun): Loadout {
+    return run.kind === "cox" ? raidLoadout : toaRaidLoadout;
 }
 
 function formatTicks(ticks: number): string {
@@ -171,7 +193,7 @@ function formatTicks(ticks: number): string {
 function createTrainer() {
     CacheRender.configure(new URL("osrs-assets/manifest.json", window.location.href).href);
     Settings.readFromStorage();
-    const region = ROOMS[currentRoom()].create(RAID ? [raidLoadout] : undefined);
+    const region = ROOMS[currentRoom()].create(RAID ? [runLoadout(RAID)] : undefined);
     if (RAID) chain(RAID, region);
     const trainer = new TrainerInstance(region, { readyTimer: 5 });
     (window as unknown as { simDebug: unknown }).simDebug = { trainer, Trainer, Viewport, raidEvents, raid: RAID };
@@ -206,28 +228,40 @@ function RaidPanel({ run }: { run: RaidRun }) {
         return () => clearInterval(timer);
     }, []);
     const carried = entryCarry(run)?.ticks ?? 0;
+    const colourAt = (at: number) => (at === run.step ? "#ffff00" : at < run.step ? "#00ff00" : "#ffffff");
     let index = 0;
     return (
         <div>
-            <p style={{ color: "#ff981f" }}>Solo raid</p>
+            <p style={{ color: "#ff981f" }}>{run.kind === "cox" ? "Solo raid" : "Solo ToA raid"}</p>
             <p style={{ color: "#ffffff", fontSize: 13 }}>Time {formatTicks(carried + (clock.current?.ticks ?? 0))}</p>
-            {run.plan.map((floor, f) => (
-                <p key={f} style={{ fontSize: 12, margin: "4px 0" }}>
-                    {floor.map((room, i) => {
-                        const played = room !== "resources" && room !== "scavengers";
-                        const at = played ? index++ : -1;
-                        const colour = !played ? "#9f9f9f" : at === run.step ? "#ffff00" : at < run.step ? "#00ff00" : "#ffffff";
-                        const name = room === "resources" ? "Resources" : room === "scavengers" ? "Scavengers" : ROOMS[room as RoomKey].title;
-                        return (
-                            <span key={i} style={{ color: colour }}>
-                                {i > 0 ? ", " : ""}
-                                {name}
-                            </span>
-                        );
-                    })}
-                </p>
-            ))}
-            <p style={{ color: "#9f9f9f", fontSize: 11 }}>Grey rooms are prep rooms the sim skips.</p>
+            {run.kind === "toa" ? (
+                <div style={{ fontSize: 12 }}>
+                    {run.toa.map((step, at) => (
+                        <p key={at} style={{ color: colourAt(at), margin: "2px 0" }}>
+                            {ROOMS[step.room].title}
+                            {step.path && at % 2 === 1 ? ` (path level ${step.level})` : ""}
+                        </p>
+                    ))}
+                </div>
+            ) : (
+                run.plan.map((floor, f) => (
+                    <p key={f} style={{ fontSize: 12, margin: "4px 0" }}>
+                        {floor.map((room, i) => {
+                            const played = room !== "resources" && room !== "scavengers";
+                            const at = played ? index++ : -1;
+                            const colour = played ? colourAt(at) : "#9f9f9f";
+                            const name = room === "resources" ? "Resources" : room === "scavengers" ? "Scavengers" : ROOMS[room as RoomKey].title;
+                            return (
+                                <span key={i} style={{ color: colour }}>
+                                    {i > 0 ? ", " : ""}
+                                    {name}
+                                </span>
+                            );
+                        })}
+                    </p>
+                ))
+            )}
+            {run.kind === "cox" ? <p style={{ color: "#9f9f9f", fontSize: 11 }}>Grey rooms are prep rooms the sim skips.</p> : null}
         </div>
     );
 }
@@ -240,7 +274,7 @@ function Sidebar({ region, onLoadoutToggle }: { region: SeededRegion; onLoadoutT
             <p style={{ color: "#9f9f9f", fontSize: 13 }}>Seed {RAID ? RAID.seed : region.seed}</p>
             <RuneScapeButton type="button" onClick={() => Trainer.reset()}>{RAID ? "Retry room" : "Restart"}</RuneScapeButton>
             {RAID ? (
-                <RuneScapeButton type="button" onClick={newRaid}>New raid</RuneScapeButton>
+                <RuneScapeButton type="button" onClick={() => newRaid(RAID.kind)}>New raid</RuneScapeButton>
             ) : (
                 <RuneScapeButton
                     type="button"
@@ -258,15 +292,21 @@ function Sidebar({ region, onLoadoutToggle }: { region: SeededRegion; onLoadoutT
             </RuneScapeButton>
             {RAID && RAID.step > 0 ? null : <RuneScapeButton type="button" onClick={onLoadoutToggle}>Loadout</RuneScapeButton>}
             <hr />
-            {RAID ? <RaidPanel run={RAID} /> : <RuneScapeButton type="button" onClick={newRaid}>Solo raid</RuneScapeButton>}
-            <hr />
+            {RAID ? (
+                <>
+                    <RaidPanel run={RAID} />
+                    <hr />
+                </>
+            ) : null}
             <p style={{ color: "#ff981f" }}>Chambers of Xeric</p>
+            <RuneScapeButton type="button" onClick={() => newRaid("cox")}>Solo raid</RuneScapeButton>
             {(Object.keys(ROOMS) as RoomKey[]).filter((key) => !TOA_ROOMS.includes(key)).map((key) => (
                 <RuneScapeButton key={key} type="button" disabled={!RAID && key === room} onClick={() => openRoom(key)}>
                     {ROOMS[key].title}
                 </RuneScapeButton>
             ))}
             <p style={{ color: "#ff981f" }}>Tombs of Amascut</p>
+            <RuneScapeButton type="button" onClick={() => newRaid("toa")}>Solo raid</RuneScapeButton>
             {TOA_ROOMS.map((key) => (
                 <RuneScapeButton key={key} type="button" disabled={!RAID && key === room} onClick={() => openRoom(key)}>
                     {ROOMS[key].title}
@@ -286,7 +326,7 @@ export function CoxApp() {
                 <div id="disclaimer_panel">RS Lab raid practice. Local only.<br />All game assets are property of Jagex.</div>
                 <TrainerLoadingSplash state={loading} />
                 <Chatbox />
-                <LoadoutManager loadouts={RAID ? [raidLoadout] : [...ROOMS[currentRoom()].loadouts]} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
+                <LoadoutManager loadouts={RAID ? [runLoadout(RAID)] : [...ROOMS[currentRoom()].loadouts]} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
             </GameOverlay>
             <DefaultSidebar>
                 <Sidebar region={trainer.region as SeededRegion} onLoadoutToggle={() => setLoadoutOpen((o) => !o)} />

@@ -21,6 +21,8 @@ export const wardensLoadout: Loadout = { ...olmLoadout, name: "Wardens / Max" };
 
 /** Where the player's state waits while the page moves on to phase three. */
 export const WARDENS_CARRY_KEY = "toa-wardens-carry";
+/** Which warden phase three restores, for a chained raid's next page. */
+export const WARDENS_GOD_KEY = "toa-wardens-god";
 
 const ENTOMB_LOOP_TICKS = 2;
 const NEXT_PAGE_MS = 3000;
@@ -282,7 +284,8 @@ class WardensController extends MonsterRoomController {
     }
 
     private toPhaseThree(restored: God) {
-        if (new URLSearchParams(location.search).has("raid")) return;
+        sessionStorage.setItem(WARDENS_GOD_KEY, restored);
+        if (new URLSearchParams(location.search).has("toa")) return;
         sessionStorage.setItem(WARDENS_CARRY_KEY, JSON.stringify(snapshot(this.player, this.ticks)));
         chat.push("The floor gives way beneath you...", "ff981f");
         setTimeout(() => {
