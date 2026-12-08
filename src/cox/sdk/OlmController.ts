@@ -3,6 +3,8 @@ import { SimNpc } from "../../core/actors";
 import { Fx, FxEvent, SimLoc } from "../../core/fx";
 import { Rng } from "../../core/rng";
 import { gv } from "../../assets";
+import { chat } from "../../app/chat";
+import { raidEvents } from "../../app/raidEvents";
 import type { Gameval } from "../../generated/gamevals";
 import { OlmFight, OlmPart } from "../olm/olm";
 import { CoxScaling } from "../scaling";
@@ -62,8 +64,11 @@ export class OlmController extends Entity {
         this.apply(this.fx.drain());
     }
 
+    private ticks = 0;
+
     override tick() {
         if (!this.started || this.fight.dead) return;
+        this.ticks++;
         this.bridge.pull();
         this.fx.tick();
         const sim = this.bridge.sim;
@@ -72,6 +77,10 @@ export class OlmController extends Entity {
         this.reconcileParts();
         this.apply(this.fx.drain());
         this.syncFireWalls();
+        if (this.fight.dead) {
+            chat.push(`The Great Olm is defeated in ${(this.ticks * 0.6).toFixed(1)}s.`, "00ff00");
+            raidEvents.cleared();
+        }
     }
 
     private unitOf(npc: SimNpc) {

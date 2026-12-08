@@ -7,6 +7,7 @@ import { Tile } from "../../core/tile";
 import { VASA_SEQS, gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
 import { chat } from "../../app/chat";
+import { raidEvents } from "../../app/raidEvents";
 import { VASA_CRYSTAL_SIZE, VASA_SIZE, VasaCrystal, VasaFight } from "../rooms/vasa";
 import { CoxScaling } from "../scaling";
 import { vasaLoadout } from "./CoxLoadout";
@@ -103,6 +104,7 @@ class VasaController extends Entity {
         if (dead) {
             this.done = true;
             chat.push(`Vasa Nistirio defeated in ${(this.ticks * 0.6).toFixed(1)}s.`, "00ff00");
+            raidEvents.cleared();
         }
     }
 

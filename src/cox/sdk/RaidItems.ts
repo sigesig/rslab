@@ -159,6 +159,10 @@ export class Kindling extends Item {
         this.inventorySprite = ImageLoader.createImage(KINDLING_ICON);
     }
 
+    override get cacheItemId() {
+        return gv("obj.raids_wood");
+    }
+
     override get itemName(): ItemName {
         return "Kindling" as ItemName;
     }
@@ -296,6 +300,10 @@ export class CavernGrubs extends Item {
         this.inventorySprite = ImageLoader.createImage(GRUBS_ICON);
     }
 
+    override get cacheItemId() {
+        return gv("obj.raids_thievingchest_grubs");
+    }
+
     override get itemName(): ItemName {
         return "Cavern grubs" as ItemName;
     }
@@ -350,3 +358,8 @@ export function addBats(player: Player, amount: number): number {
     }
     return added;
 }
+
+/** Room items a chained raid carries from one room to the next. */
+void loadLoadoutRegistry().then((registry) => {
+    for (const item of [new Kindling(), new KeystoneCrystal(), new Hammer(), new CavernGrubs(), new RawPsykkBat()]) registry.set(item.cacheItemId as number, item);
+});

@@ -26,6 +26,7 @@ import { Tile } from "../../core/tile";
 import { MUTTADILE_SEQS, gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
 import { chat } from "../../app/chat";
+import { raidEvents } from "../../app/raidEvents";
 import { LARGE_SIZE, MuttadileFight, SMALL_SIZE, TREE_SIZE } from "../rooms/muttadiles";
 import { CoxScaling } from "../scaling";
 import { muttadilesLoadout } from "./CoxLoadout";
@@ -434,6 +435,7 @@ class MuttadilesController extends Entity {
         if (cleared) {
             this.done = true;
             chat.push(`Muttadiles defeated in ${(this.ticks * 0.6).toFixed(1)}s.`, "00ff00");
+            raidEvents.cleared();
         }
     }
 

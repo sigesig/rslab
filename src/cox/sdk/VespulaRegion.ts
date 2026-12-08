@@ -25,6 +25,7 @@ import { Tile } from "../../core/tile";
 import { GRUB_SEQS, SOLDIER_SEQS, VESPULA_SEQS, gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
 import { chat } from "../../app/chat";
+import { raidEvents } from "../../app/raidEvents";
 import { GRUB_METER, GRUB_SIZE, Grub, PORTAL_SIZE, SOLDIER_SIZE, VESPULA_SIZE, VespulaFight } from "../rooms/vespula";
 import { CoxScaling } from "../scaling";
 import { vespulaLoadout } from "./CoxLoadout";
@@ -543,6 +544,7 @@ class VespulaController extends Entity {
             this.done = true;
             this.vespula.syncHitpoints();
             chat.push(`Vespula's portal destroyed in ${(this.ticks * 0.6).toFixed(1)}s.`, "00ff00");
+            raidEvents.cleared();
         }
     }
 

@@ -24,6 +24,7 @@ import { Tile } from "../../core/tile";
 import { VANGUARD_SEQS, gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
 import { chat } from "../../app/chat";
+import { raidEvents } from "../../app/raidEvents";
 import { VANGUARD_SIZE, Vanguard, VanguardKind, VanguardsFight } from "../rooms/vanguards";
 import { CoxScaling } from "../scaling";
 import { vanguardsLoadout } from "./CoxLoadout";
@@ -339,6 +340,7 @@ class VanguardsController extends Entity {
         if (dead) {
             this.done = true;
             chat.push(`Vanguards defeated in ${(this.ticks * 0.6).toFixed(1)}s.`, "00ff00");
+            raidEvents.cleared();
         }
     }
 

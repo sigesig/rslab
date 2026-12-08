@@ -23,37 +23,137 @@ import { CrabsRegion } from "../cox/sdk/CrabsRegion";
 import { ThievingRegion } from "../cox/sdk/ThievingRegion";
 import { olmLoadout, tektonLoadout, vanguardsLoadout, vasaLoadout, vespulaLoadout, muttadilesLoadout, guardiansLoadout, mysticsLoadout, shamansLoadout, iceDemonLoadout, tightropeLoadout, crabsLoadout, thievingLoadout } from "../cox/sdk/CoxLoadout";
 import { chat } from "./chat";
+import { raidEvents } from "./raidEvents";
+import { Rng } from "../core/rng";
+import { planRaid, playable, RaidRoom } from "../cox/raid";
+import { Carry, restore, snapshot } from "../cox/sdk/RaidCarry";
+import { raidLoadout } from "../cox/sdk/CoxLoadout";
+import { Entity } from "osrs-sdk";
+import type { Loadout } from "osrs-sdk";
 
 type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion | IceDemonRegion | TightropeRegion | CrabsRegion | ThievingRegion;
 
 const ROOMS = {
-    tekton: { title: "Tekton", loadouts: [tektonLoadout], create: () => new TektonRegion([tektonLoadout]) },
-    vanguards: { title: "Vanguards", loadouts: [vanguardsLoadout], create: () => new VanguardsRegion([vanguardsLoadout]) },
-    vasa: { title: "Vasa Nistirio", loadouts: [vasaLoadout], create: () => new VasaRegion([vasaLoadout]) },
-    vespula: { title: "Vespula", loadouts: [vespulaLoadout], create: () => new VespulaRegion([vespulaLoadout]) },
-    muttadiles: { title: "Muttadiles", loadouts: [muttadilesLoadout], create: () => new MuttadilesRegion([muttadilesLoadout]) },
-    guardians: { title: "Guardians", loadouts: [guardiansLoadout], create: () => new GuardiansRegion([guardiansLoadout]) },
-    mystics: { title: "Skeletal Mystics", loadouts: [mysticsLoadout], create: () => new MysticsRegion([mysticsLoadout]) },
-    shamans: { title: "Lizardman Shamans", loadouts: [shamansLoadout], create: () => new ShamansRegion([shamansLoadout]) },
-    iceDemon: { title: "Ice demon", loadouts: [iceDemonLoadout], create: () => new IceDemonRegion([iceDemonLoadout]) },
-    tightrope: { title: "Tightrope", loadouts: [tightropeLoadout], create: () => new TightropeRegion([tightropeLoadout]) },
-    crabs: { title: "Jewelled crabs", loadouts: [crabsLoadout], create: () => new CrabsRegion([crabsLoadout]) },
-    thieving: { title: "Thieving", loadouts: [thievingLoadout], create: () => new ThievingRegion([thievingLoadout]) },
-    olm: { title: "Great Olm", loadouts: [olmLoadout], create: () => new OlmRegion([olmLoadout]) },
+    tekton: { title: "Tekton", loadouts: [tektonLoadout], create: (loadouts: Loadout[] = [tektonLoadout]) => new TektonRegion(loadouts) },
+    vanguards: { title: "Vanguards", loadouts: [vanguardsLoadout], create: (loadouts: Loadout[] = [vanguardsLoadout]) => new VanguardsRegion(loadouts) },
+    vasa: { title: "Vasa Nistirio", loadouts: [vasaLoadout], create: (loadouts: Loadout[] = [vasaLoadout]) => new VasaRegion(loadouts) },
+    vespula: { title: "Vespula", loadouts: [vespulaLoadout], create: (loadouts: Loadout[] = [vespulaLoadout]) => new VespulaRegion(loadouts) },
+    muttadiles: { title: "Muttadiles", loadouts: [muttadilesLoadout], create: (loadouts: Loadout[] = [muttadilesLoadout]) => new MuttadilesRegion(loadouts) },
+    guardians: { title: "Guardians", loadouts: [guardiansLoadout], create: (loadouts: Loadout[] = [guardiansLoadout]) => new GuardiansRegion(loadouts) },
+    mystics: { title: "Skeletal Mystics", loadouts: [mysticsLoadout], create: (loadouts: Loadout[] = [mysticsLoadout]) => new MysticsRegion(loadouts) },
+    shamans: { title: "Lizardman Shamans", loadouts: [shamansLoadout], create: (loadouts: Loadout[] = [shamansLoadout]) => new ShamansRegion(loadouts) },
+    iceDemon: { title: "Ice demon", loadouts: [iceDemonLoadout], create: (loadouts: Loadout[] = [iceDemonLoadout]) => new IceDemonRegion(loadouts) },
+    tightrope: { title: "Tightrope", loadouts: [tightropeLoadout], create: (loadouts: Loadout[] = [tightropeLoadout]) => new TightropeRegion(loadouts) },
+    crabs: { title: "Jewelled crabs", loadouts: [crabsLoadout], create: (loadouts: Loadout[] = [crabsLoadout]) => new CrabsRegion(loadouts) },
+    thieving: { title: "Thieving", loadouts: [thievingLoadout], create: (loadouts: Loadout[] = [thievingLoadout]) => new ThievingRegion(loadouts) },
+    olm: { title: "Great Olm", loadouts: [olmLoadout], create: (loadouts: Loadout[] = [olmLoadout]) => new OlmRegion(loadouts) },
 } as const;
 
 type RoomKey = keyof typeof ROOMS;
 
+/** A chained solo raid: its seed, which of its rooms this page plays, and the rooms in order. */
+interface RaidRun {
+    seed: number;
+    step: number;
+    plan: RaidRoom[][];
+    rooms: RaidRoom[];
+}
+
+function raidRun(): RaidRun | null {
+    const params = new URLSearchParams(window.location.search);
+    const raid = params.get("raid");
+    if (raid === null) return null;
+    const seed = Number(raid) >>> 0;
+    const plan = planRaid(new Rng(seed));
+    const rooms = playable(plan);
+    const step = Math.min(rooms.length - 1, Math.max(0, Number(params.get("step") ?? 0) | 0));
+    return { seed, step, plan, rooms };
+}
+
+const RAID = raidRun();
+const carryKey = (run: RaidRun, step: number) => `cox-raid-${run.seed}-${step}`;
+
+function entryCarry(run: RaidRun): Carry | null {
+    if (run.step === 0) return null;
+    const saved = sessionStorage.getItem(carryKey(run, run.step));
+    return saved ? (JSON.parse(saved) as Carry) : null;
+}
+
 function currentRoom(): RoomKey {
+    if (RAID) return RAID.rooms[RAID.step] as RoomKey;
     const asked = new URLSearchParams(window.location.search).get("room");
     return asked && asked in ROOMS ? (asked as RoomKey) : "olm";
+}
+
+/** Counts the ticks the raider spends in this room, for the raid's clock. */
+class RaidClock extends Entity {
+    ticks = 0;
+
+    override tick() {
+        this.ticks++;
+    }
+
+    override draw() {}
+
+    override create3dModel() {
+        return null;
+    }
+}
+
+const clock = { current: null as RaidClock | null };
+
+function openStep(run: RaidRun, step: number) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("room");
+    url.searchParams.set("raid", String(run.seed));
+    url.searchParams.set("step", String(step));
+    window.location.href = url.href;
+}
+
+function newRaid() {
+    openStep({ seed: (Math.random() * 2 ** 32) >>> 0, step: 0, plan: [], rooms: [] }, 0);
+}
+
+/** Wires a raid room: the raid loadout or what the raider carried in, the clock, and moving on once it's cleared. */
+function chain(run: RaidRun, region: SeededRegion) {
+    region.seed = (run.seed + run.step * 7919) >>> 0;
+    const carry = entryCarry(run);
+    const reset = region.reset.bind(region);
+    region.reset = (startWorld?: boolean) => {
+        const out = reset(startWorld);
+        if (carry) void restore(out.player, carry);
+        clock.current = new RaidClock(region, { x: 0, y: 0 });
+        region.addEntity(clock.current);
+        return out;
+    };
+    let moved = false;
+    raidEvents.onCleared(() => {
+        if (moved) return;
+        moved = true;
+        const ticks = (carry?.ticks ?? 0) + (clock.current?.ticks ?? 0);
+        const last = run.step === run.rooms.length - 1;
+        if (last) {
+            chat.push(`Raid complete in ${formatTicks(ticks)}.`, "00ff00");
+            return;
+        }
+        sessionStorage.setItem(carryKey(run, run.step + 1), JSON.stringify(snapshot(Trainer.player, ticks)));
+        chat.push(`Next: ${ROOMS[run.rooms[run.step + 1] as RoomKey].title}. Moving on in 4 seconds.`, "ffff00");
+        setTimeout(() => openStep(run, run.step + 1), 4000);
+    });
+}
+
+function formatTicks(ticks: number): string {
+    const seconds = Math.round(ticks * 0.6);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 function createTrainer() {
     CacheRender.configure(new URL("osrs-assets/manifest.json", window.location.href).href);
     Settings.readFromStorage();
-    const trainer = new TrainerInstance(ROOMS[currentRoom()].create(), { readyTimer: 5 });
-    (window as unknown as { simDebug: unknown }).simDebug = { trainer, Trainer, Viewport };
+    const region = ROOMS[currentRoom()].create(RAID ? [raidLoadout] : undefined);
+    if (RAID) chain(RAID, region);
+    const trainer = new TrainerInstance(region, { readyTimer: 5 });
+    (window as unknown as { simDebug: unknown }).simDebug = { trainer, Trainer, Viewport, raidEvents, raid: RAID };
     return trainer;
 }
 
@@ -72,8 +172,43 @@ function Chatbox() {
 
 function openRoom(room: RoomKey) {
     const url = new URL(window.location.href);
+    url.searchParams.delete("raid");
+    url.searchParams.delete("step");
     url.searchParams.set("room", room);
     window.location.href = url.href;
+}
+
+function RaidPanel({ run }: { run: RaidRun }) {
+    const [, refresh] = useState(0);
+    React.useEffect(() => {
+        const timer = setInterval(() => refresh((n) => n + 1), 600);
+        return () => clearInterval(timer);
+    }, []);
+    const carried = entryCarry(run)?.ticks ?? 0;
+    let index = 0;
+    return (
+        <div>
+            <p style={{ color: "#ff981f" }}>Solo raid</p>
+            <p style={{ color: "#ffffff", fontSize: 13 }}>Time {formatTicks(carried + (clock.current?.ticks ?? 0))}</p>
+            {run.plan.map((floor, f) => (
+                <p key={f} style={{ fontSize: 12, margin: "4px 0" }}>
+                    {floor.map((room, i) => {
+                        const played = room !== "resources" && room !== "scavengers";
+                        const at = played ? index++ : -1;
+                        const colour = !played ? "#9f9f9f" : at === run.step ? "#ffff00" : at < run.step ? "#00ff00" : "#ffffff";
+                        const name = room === "resources" ? "Resources" : room === "scavengers" ? "Scavengers" : ROOMS[room as RoomKey].title;
+                        return (
+                            <span key={i} style={{ color: colour }}>
+                                {i > 0 ? ", " : ""}
+                                {name}
+                            </span>
+                        );
+                    })}
+                </p>
+            ))}
+            <p style={{ color: "#9f9f9f", fontSize: 11 }}>Grey rooms are prep rooms the sim skips.</p>
+        </div>
+    );
 }
 
 function Sidebar({ region, onLoadoutToggle }: { region: SeededRegion; onLoadoutToggle: () => void }) {
@@ -81,26 +216,32 @@ function Sidebar({ region, onLoadoutToggle }: { region: SeededRegion; onLoadoutT
     return (
         <div>
             <p style={{ color: "#ff981f" }}>{ROOMS[room].title} (solo)</p>
-            <p style={{ color: "#9f9f9f", fontSize: 13 }}>Seed {region.seed}</p>
-            <RuneScapeButton type="button" onClick={() => Trainer.reset()}>Restart</RuneScapeButton>
-            <RuneScapeButton
-                type="button"
-                onClick={() => {
-                    region.seed = (Math.random() * 2 ** 32) >>> 0;
-                    Trainer.reset();
-                }}
-            >
-                New seed
-            </RuneScapeButton>
+            <p style={{ color: "#9f9f9f", fontSize: 13 }}>Seed {RAID ? RAID.seed : region.seed}</p>
+            <RuneScapeButton type="button" onClick={() => Trainer.reset()}>{RAID ? "Retry room" : "Restart"}</RuneScapeButton>
+            {RAID ? (
+                <RuneScapeButton type="button" onClick={newRaid}>New raid</RuneScapeButton>
+            ) : (
+                <RuneScapeButton
+                    type="button"
+                    onClick={() => {
+                        region.seed = (Math.random() * 2 ** 32) >>> 0;
+                        Trainer.reset();
+                    }}
+                >
+                    New seed
+                </RuneScapeButton>
+            )}
             <hr />
             <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>
                 Settings
             </RuneScapeButton>
-            <RuneScapeButton type="button" onClick={onLoadoutToggle}>Loadout</RuneScapeButton>
+            {RAID && RAID.step > 0 ? null : <RuneScapeButton type="button" onClick={onLoadoutToggle}>Loadout</RuneScapeButton>}
+            <hr />
+            {RAID ? <RaidPanel run={RAID} /> : <RuneScapeButton type="button" onClick={newRaid}>Solo raid</RuneScapeButton>}
             <hr />
             <p style={{ color: "#ff981f" }}>Rooms</p>
             {(Object.keys(ROOMS) as RoomKey[]).map((key) => (
-                <RuneScapeButton key={key} type="button" disabled={key === room} onClick={() => openRoom(key)}>
+                <RuneScapeButton key={key} type="button" disabled={!RAID && key === room} onClick={() => openRoom(key)}>
                     {ROOMS[key].title}
                 </RuneScapeButton>
             ))}
@@ -118,7 +259,7 @@ export function CoxApp() {
                 <div id="disclaimer_panel">RS Lab raid practice. Local only.<br />All game assets are property of Jagex.</div>
                 <TrainerLoadingSplash state={loading} />
                 <Chatbox />
-                <LoadoutManager loadouts={[...ROOMS[currentRoom()].loadouts]} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
+                <LoadoutManager loadouts={RAID ? [raidLoadout] : [...ROOMS[currentRoom()].loadouts]} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
             </GameOverlay>
             <DefaultSidebar>
                 <Sidebar region={trainer.region as SeededRegion} onLoadoutToggle={() => setLoadoutOpen((o) => !o)} />

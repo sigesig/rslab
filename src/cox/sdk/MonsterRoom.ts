@@ -3,6 +3,7 @@ import { SimNpc } from "../../core/actors";
 import { Fx } from "../../core/fx";
 import { Rng } from "../../core/rng";
 import { chat } from "../../app/chat";
+import { raidEvents } from "../../app/raidEvents";
 import { toSim, toTrainer } from "./coords";
 import { FxBridge } from "./FxBridge";
 import { MonsterMob } from "./MonsterMob";
@@ -114,6 +115,7 @@ export abstract class MonsterRoomController extends Entity {
         if (this.cleared) {
             this.done = true;
             chat.push(`${this.title} cleared in ${(this.ticks * 0.6).toFixed(1)}s.`, "00ff00");
+            raidEvents.cleared();
         }
     }
 }

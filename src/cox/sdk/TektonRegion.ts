@@ -4,6 +4,7 @@ import { Fx } from "../../core/fx";
 import { Rng } from "../../core/rng";
 import { Tile } from "../../core/tile";
 import { chat } from "../../app/chat";
+import { raidEvents } from "../../app/raidEvents";
 import { MeleeStyle, TektonFight } from "../rooms/tekton";
 import { CoxScaling } from "../scaling";
 import { tektonLoadout } from "./CoxLoadout";
@@ -67,6 +68,7 @@ class TektonController extends Entity {
             this.done = true;
             const seconds = (this.ticks * 0.6).toFixed(1);
             chat.push(`Tekton defeated in ${seconds}s.`, "00ff00");
+            raidEvents.cleared();
         }
     }
 

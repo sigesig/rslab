@@ -186,3 +186,15 @@ export const crabsLoadout: Loadout = { ...olmLoadout, name: "Jewelled crabs / Ma
 
 /** Thieving: room to carry grubs, so the Olm kit with its spare slots. */
 export const thievingLoadout: Loadout = { ...olmLoadout, name: "Thieving / Max" };
+
+/**
+ * A whole solo raid: the Olm kit plus the room tools (pickaxe for Guardians, axe for the meat tree
+ * and saplings, tinderbox for braziers) and an anti-venom+, since the sim has no prep rooms.
+ */
+export const raidLoadout: Loadout = {
+    ...olmLoadout,
+    name: "Solo raid / Max",
+    inventory: olmLoadout.inventory.map((id, slot) =>
+        slot === 22 ? gv("obj.dragon_pickaxe") : slot === 23 ? gv("obj.dragon_axe") : slot === 24 ? gv("obj.tinderbox") : slot === 25 ? gv("obj.antivenom_4") : id,
+    ),
+};
