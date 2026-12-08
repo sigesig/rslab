@@ -28,6 +28,11 @@ export class RegionScene extends Entity {
 
     override draw() {}
 
+    /** The scene carries its own floor heights, so it must not be lifted by the floor under its origin. */
+    override getPerceivedLocation() {
+        return { ...this.location, z: 0 };
+    }
+
     override getPerceivedRotation() {
         return -Math.PI / 2;
     }

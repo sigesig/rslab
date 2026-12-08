@@ -48,7 +48,7 @@ clock running. Resource and scavenger rooms are listed but skipped: the raid loa
 rooms on two branches, each first room opening the other branch's second room, the crawl hole and
 stepping stone between them, then the matching floor), `?room=kephri` is Kephri (dropped fireballs,
 dung strikes, egg clutches, two stuns with swarms, guardians and bomber scarabs, then her final phase), `?room=apmeken` is the Path of Apmeken (take a hammer and potions, eight baboon waves where brawlers, throwers and mages take max hits from the style that beats theirs, shamans with thralls, volatile and cursed baboons, and Apmeken's Sight calling a roof support to repair or a vent to pour a potion on), `?room=baba` is Ba-Ba (melee autos, rockfall and rock throws you hide from behind rubble, sarcophagi or a baboon, shockwaves and stomps, baboon discharges that break open sarcophagi, and the rolling-stones phases at 66% and 33% with a cracked boulder per row), `?room=crondis` is the Path of Crondis (take a water container, fill it at the four waterfalls past the spear walls and acid trails, water the palm to 175 while crocodiles bite it and you, each hazard hit spilling water and making the next bite hurt more), `?room=zebak` is Zebak (ranged and magic autos that split over the island, melee with a bleed from beside his head, the Great Roar with three boulders, acid and water jugs you push, pull or hit into a boulder to clear the tiles behind it, Tidal Waves rows with a gap that wash you into the crocodile water until you climb the rock steps, and with Not Just a Head blood barrages and blood clouds), `?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
-bounce the beam into the shielded statue, then mine the seal while it is weak) and `?room=akkha` is Akkha. ToA rooms take the raid's invocations and the room's path
+bounce the beam into the shielded statue, then mine the seal while it is weak), `?room=akkha` is Akkha, `?room=wardens` is the Wardens' first room (phase one: block the obelisk's energy orbs, dodge the pyramids and charged shots, break the obelisk; phase two: the winning warden's shield, core and the obelisk's skulls, beam and windmill; it then drops you into phase three) and `?room=wardensFinal` is phase three on its own (`&god=elidinis` or `tumeken`: slams, siphons at every 20%, Zebak/Akkha/Ba-Ba/Kephri phantoms, the enraged lightning and floor collapse). ToA rooms take the raid's invocations and the room's path
 level from the address: `&inv=keep_back,stay_vigilant,feeling_special&path=2` (keys in
 `src/toa/invocations.ts`; single-choice groups and prerequisites follow the lobby). The raid
 level is the sum of the invocations and scales hitpoints (+0.4% a level), max hits and accuracy
@@ -91,6 +91,12 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   2 hitpoints every tick (the server: 2 per tile moved). Protect from Melee halves a water
   crocodile's bite (wiki: "partially blocked"; the server blocks it fully). Swimming shows the swim
   sequence over the normal walk (the engine has no per-player stand/walk set).
+- Wardens: timings, tiles, orb lanes, pyramids, obelisk specials, siphon spots and the collapse order
+  from the server port. Wiki over server: the core stays out 21, 29 or 37 ticks (server 24/32/40).
+  Kept from the server where the wiki gives no rule: the charged shot always lands, shield hits roll
+  normal accuracy (wiki: always hit, damage scaled by accuracy; same expected damage), the shield
+  doesn't regenerate, a reversed siphon reflects 50 + (max hp - 880) x 90 / 1760 (the wiki says about
+  5.3% of max hp). Enraged lightning picks random free tiles (the server takes the first ones).
 - Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.

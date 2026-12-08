@@ -71,6 +71,8 @@ export interface MonsterSpec {
     model?: () => Gameval;
     /** No health bar over it (crabs never lose hitpoints; an immune shadow loses its bar). */
     noHealthBar?: boolean | (() => boolean);
+    /** A meter drawn in place of its health bar, even when it can't be attacked (a warden's charge or shield); null hides it. */
+    meter?: () => { now: number; max: number } | null;
     /** The protection prayers it has up, drawn over its head like a player's (Akkha). */
     overheads?: () => readonly ("Protect from Melee" | "Protect from Range" | "Protect from Magic")[];
     /** Extra right-click options after Attack (a crab's Smash). */
@@ -225,6 +227,17 @@ export class MonsterMob extends Mob {
     }
 
     override drawHPBar(context: OffscreenCanvasRenderingContext2D, scale: number, verticalOffset?: number) {
+        if (this.spec?.meter) {
+            const meter = this.spec.meter();
+            if (!meter) return;
+            const [kept, keptMax] = [this.currentStats.hitpoint, this.stats.hitpoint];
+            this.stats.hitpoint = meter.max;
+            this.currentStats.hitpoint = Math.max(0, meter.now);
+            super.drawHPBar(context, scale, verticalOffset);
+            this.currentStats.hitpoint = kept;
+            this.stats.hitpoint = keptMax;
+            return;
+        }
         const hidden = this.spec?.noHealthBar;
         if ((typeof hidden === "function" ? hidden() : hidden) || !this.canBeAttacked()) return;
         super.drawHPBar(context, scale, verticalOffset);
@@ -259,6 +272,17 @@ export class MonsterMob extends Mob {
             if (!this.spec.hit) this.npc.hp -= dealt;
             projectile.damage = dealt;
             this.currentStats.hitpoint = this.npc.hp + dealt;
+        };
+        super.addProjectile(projectile);
+    }
+
+    /** Shows [damage] the room's logic already took off its hitpoints (a siphon bouncing back). */
+    splat(damage: number) {
+        const projectile = new Projectile(null, damage, this, this, "typeless", { setDelay: 0 });
+        const beforeHit = projectile.beforeHit.bind(projectile);
+        projectile.beforeHit = () => {
+            beforeHit();
+            this.currentStats.hitpoint = this.npc.hp + damage;
         };
         super.addProjectile(projectile);
     }

@@ -494,6 +494,178 @@ export const ZEBAK_SPOTANIMS = [
     "spotanim.zebak_rock_fall",
 ] as const satisfies readonly Gameval[];
 
+/** Every warden form shares one rig: phase-one dormant and active, phase two, phase three. */
+export const WARDEN_SEQS = [
+    "seq.npc_wardens_dormant01",
+    "seq.npc_wardens_walk01",
+    "seq.npc_wardens_idle01",
+    "seq.npc_wardens_idle02",
+    "seq.npc_wardens_idle05",
+    "seq.npc_wardens_kneeling01",
+    "seq.npc_wardens_charging01",
+    "seq.npc_wardens_impact01",
+    "seq.npc_wardens_melee01",
+    "seq.npc_wardens_ranged01",
+    "seq.npc_wardens_magic01",
+    "seq.npc_wardens_explosion01",
+    "seq.npc_wardens_wake01",
+    "seq.npc_wardens_wake02",
+    "seq.npc_wardens_kneel01",
+    "seq.npc_wardens_standup01",
+    "seq.npc_wardens_attackleft01",
+    "seq.npc_wardens_attackleft02",
+    "seq.npc_wardens_attackright01",
+    "seq.npc_wardens_attackright02",
+    "seq.npc_wardens_attackcenter01",
+    "seq.npc_wardens_attackcenter02",
+    "seq.npc_wardens_stagger01",
+    "seq.npc_wardens_release01",
+    "seq.npc_wardens_charge01",
+    "seq.npc_wardens_enraging01",
+    "seq.npc_wardens_enraged01",
+    "seq.npc_wardens_death01",
+] as const satisfies readonly Gameval[];
+
+export const WARDEN_NPCS = [
+    "npc.toa_warden_elidinis_phase1_inactive",
+    "npc.toa_warden_elidinis_phase1",
+    "npc.toa_warden_elidinis_phase2_mage",
+    "npc.toa_warden_elidinis_phase2_range",
+    "npc.toa_warden_elidinis_phase2_exposed",
+    "npc.toa_warden_elidinis_phase3_inactive",
+    "npc.toa_warden_elidinis_phase3",
+    "npc.toa_warden_elidinis_phase3_charging",
+    "npc.toa_warden_tumeken_phase1_inactive",
+    "npc.toa_warden_tumeken_phase1",
+    "npc.toa_warden_tumeken_phase2_mage",
+    "npc.toa_warden_tumeken_phase2_range",
+    "npc.toa_warden_tumeken_phase2_exposed",
+    "npc.toa_warden_tumeken_phase3_inactive",
+    "npc.toa_warden_tumeken_phase3",
+    "npc.toa_warden_tumeken_phase3_charging",
+] as const satisfies readonly Gameval[];
+
+export const OBELISK_SEQS = [
+    "seq.fx_obelisk_wardens_phase01_idle01",
+    "seq.fx_obelisk_wardens01_cast",
+    "seq.fx_obelisk_wardens01_charge",
+    "seq.fx_obelisk_wardens01_charge_part1",
+    "seq.fx_obelisk_wardens01_charge_part2",
+    "seq.fx_obelisk_wardens01_charge_part3",
+    "seq.fx_obelisk_wardens02_open",
+    "seq.fx_obelisk_wardens02_close",
+    "seq.fx_obelisk_wardens02_bomb",
+    "seq.fx_obelisk_wardens02_beam",
+    "seq.fx_obelisk_wardens02_sweep",
+    "seq.fx_obelisk_wardens02_death",
+] as const satisfies readonly Gameval[];
+
+export const OBELISK_NPCS = ["npc.toa_wardens_p1_obelisk_npc_inactive", "npc.toa_wardens_p1_obelisk_npc", "npc.toa_wardens_p2_obelisk_npc"] as const satisfies readonly Gameval[];
+export const WARDENS_ENERGY_SEQS = ["seq.zuk_proj", "seq.fx_wardens_energy_death01"] as const satisfies readonly Gameval[];
+export const CORE_SEQS = ["seq.spotanim_wardens01_core01_beat01"] as const satisfies readonly Gameval[];
+export const SIPHON_SEQS = ["seq.fx_wardens_energy_grounded01"] as const satisfies readonly Gameval[];
+export const OSMUMTEN_SEQS = ["seq.ghost_update_normal_ready", "seq.ghost_update_normal_walk", "seq.ghost_update_normal_despawn"] as const satisfies readonly Gameval[];
+export const AMASCUT_SEQS = ["seq.npc_amascut_giant01_idle01", "seq.npc_amascut_giant01_suck01", "seq.npc_amascut_giant01_enrage01"] as const satisfies readonly Gameval[];
+export const PHANTOM_SEQS = {
+    zebak: ["seq.npc_zebak01_idle", "seq.npc_zebak01_attack_ranged_enraged"],
+    baba: ["seq.npc_mandrill_idle", "seq.npc_mandrill_walk01", "seq.npc_baba_attack_melee"],
+    kephri: ["seq.npc_kephri_idle", "seq.npc_kephri_attack_magic_radial"],
+    akkha: ["seq.npc_akkha_idle_spear", "seq.npc_akkha_walk_02_spear", "seq.npc_akkha_attack_ranged_spear", "seq.npc_akkha_attack_magic_spear", "seq.npc_akkha_attack_magic_02_spear"],
+} as const satisfies Record<string, readonly Gameval[]>;
+
+export const PYRAMID_SEQS = ["seq.toa_wardens01_pyarmid_appear", "seq.toa_wardens01_pyramid_load", "seq.toa_wardens01_pyramid_attack", "seq.toa_wardens01_pyarmid_leave"] as const satisfies readonly Gameval[];
+export const PYRAMID_LOCS = ["loc.toa_wardens_pyramid01", "loc.toa_wardens_pyramid02", "loc.toa_wardens_pyramid01_load", "loc.toa_wardens_pyramid02_load"] as const satisfies readonly Gameval[];
+
+/** The charge ring on each warden's platform, a step every 5 charge. */
+export const CHARGE_PLATFORMS = [
+    "loc.toa_wardens_default_charging_platform_0",
+    "loc.toa_wardens_default_charging_platform_1",
+    "loc.toa_wardens_default_charging_platform_2",
+    "loc.toa_wardens_default_charging_platform_3",
+    "loc.toa_wardens_default_charging_platform_4",
+    "loc.toa_wardens_default_charging_platform_5",
+    "loc.toa_wardens_default_charging_platform_6",
+    "loc.toa_wardens_default_charging_platform_7",
+    "loc.toa_wardens_default_charging_platform_8",
+    "loc.toa_wardens_default_charging_platform_9",
+    "loc.toa_wardens_default_charging_platform_10",
+    "loc.toa_wardens_default_charging_platform_11",
+    "loc.toa_wardens_default_charging_platform_12",
+    "loc.toa_wardens_default_charging_platform_13",
+    "loc.toa_wardens_default_charging_platform_14",
+    "loc.toa_wardens_default_charging_platform_15",
+    "loc.toa_wardens_default_charging_platform_16",
+    "loc.toa_wardens_default_charging_platform_17",
+    "loc.toa_wardens_default_charging_platform_18",
+    "loc.toa_wardens_default_charging_platform_19",
+    "loc.toa_wardens_default_charging_platform_20",
+] as const satisfies readonly Gameval[];
+
+/** The enrage collapse's broken floor pieces (src/generated/wardens.ts). */
+export const BROKEN_TILES = [
+    "loc.toa_wardens_p3_brokentile01",
+    "loc.toa_wardens_p3_brokentile01b",
+    "loc.toa_wardens_p3_brokentile01c",
+    "loc.toa_wardens_p3_brokentile02b",
+    "loc.toa_wardens_p3_brokentile03b",
+    "loc.toa_wardens_p3_brokentile03b_mirror",
+    "loc.toa_wardens_p3_brokentile04",
+    "loc.toa_wardens_p3_brokentile04b",
+    "loc.toa_wardens_p3_brokentile04c",
+    "loc.toa_wardens_p3_brokentile04b_mirror",
+    "loc.toa_wardens_p3_brokentile05",
+] as const satisfies readonly Gameval[];
+
+export const WARDENS_SPOTANIMS = [
+    "spotanim.fx_wardens_bomb01",
+    "spotanim.fx_wardens_bomb02",
+    "spotanim.fx_wardens_bomb03",
+    "spotanim.fx_wardens_charging01",
+    "spotanim.gargboss_debris_shadow_120",
+    "spotanim.gargboss_debris_shadow_90",
+    "spotanim.obelisk_explode_energy",
+    "spotanim.projectile_warden_elidinis_core",
+    "spotanim.projectile_warden_ranged01",
+    "spotanim.projectile_warden_tumeken_core",
+    "spotanim.spotanim_amascut01_strike01",
+    "spotanim.spotanim_amascut01_strike01_highlight01",
+    "spotanim.spotanim_wardens01_dronestrike01_fire01",
+    "spotanim.spotanim_wardens01_explosion01_explode01",
+    "spotanim.spotanim_wardens01_magic01_activate01",
+    "spotanim.spotanim_wardens01_magic02_activate01",
+    "spotanim.spotanim_wardens01_undertile01_explode01",
+    "spotanim.spotanim_wardens01_undertile01_explode02",
+    "spotanim.spotanim_wardens01_undertile01_explode03",
+    "spotanim.spotanim_wardens01_undertile01_explode04",
+    "spotanim.spotanim_wardens_phase01_ball01",
+    "spotanim.spotanim_wardens_phase01_ball02",
+    "spotanim.spotanim_wardens_tiles01",
+    "spotanim.toa_baba_rock_fall",
+    "spotanim.toa_baba_rock_fall_faster",
+    "spotanim.toa_baba_rock_fall_fastest",
+    "spotanim.toa_wardens_entomb_end",
+    "spotanim.toa_wardens_entomb_miss",
+    "spotanim.toa_wardens_entomb_travel",
+    "spotanim.toa_wardens_prayer_magic_impact",
+    "spotanim.toa_wardens_prayer_magic_travel",
+    "spotanim.toa_wardens_prayer_melee_impact",
+    "spotanim.toa_wardens_prayer_melee_travel",
+    "spotanim.toa_wardens_prayer_ranged_impact",
+    "spotanim.toa_wardens_prayer_ranged_travel",
+    "spotanim.vfx_scarab_explosion01",
+    "spotanim.vfx_scarab_explosion02",
+    "spotanim.vfx_scarab_explosion03",
+    "spotanim.vfx_scarab_explosion04",
+    "spotanim.vorkath_area_travel",
+    "spotanim.vorkath_area_travel_small",
+    "spotanim.wardens_burn_warn",
+    "spotanim.wardens_darkness_warn",
+    "spotanim.wardens_lightning",
+    "spotanim.wardens_lightning_warn",
+    "spotanim.akkha_magic_travel",
+    "spotanim.akkha_ranged_travel",
+] as const satisfies readonly Gameval[];
+
 export const CRONDIS_SPOTANIMS = ["spotanim.crondis_column_trap_anim"] as const satisfies readonly Gameval[];
 
 export const APMEKEN_SPOTANIMS = [
@@ -617,6 +789,9 @@ export const PLAYER_SEQS = [
     "seq.agilityarena_player_spikedback",
     "seq.human_swim",
     "seq.human_swim_ready",
+    "seq.toa_wardens_entomb",
+    "seq.toa_wardens_entomb_loop",
+    "seq.toa_wardens_entomb_end",
 ] as const satisfies readonly Gameval[];
 
 export const ROOM_SPOTANIMS = [
@@ -703,6 +878,8 @@ export const COX_ASSETS = {
             },
         },
         zebak: ROOMS.zebak,
+        wardens: ROOMS.wardens,
+        wardensFinal: ROOMS.wardensFinal,
         het: { ...ROOMS.het, swaps: { [gv("loc.toa_het_statue_parent")]: gv("loc.toa_het_statue_pickaxe_dragon01") } },
     },
     npcs: {
@@ -785,6 +962,20 @@ export const COX_ASSETS = {
         zebakWaterCroc: { id: gv("npc.toa_zebak_watercroc"), animations: animationsOf(WATER_CROC_SEQS) },
         zebakBloodCloud: { id: gv("npc.toa_zebak_blood_cloud"), animations: animationsOf(BLOOD_CLOUD_SEQS) },
         zebakBloodCloudSmall: { id: gv("npc.toa_zebak_blood_cloud_small"), animations: animationsOf(BLOOD_CLOUD_SEQS) },
+        ...Object.fromEntries(WARDEN_NPCS.map((name) => [name.slice(4), { id: gv(name), animations: animationsOf(WARDEN_SEQS) }])),
+        ...Object.fromEntries(OBELISK_NPCS.map((name) => [name.slice(4), { id: gv(name), animations: animationsOf(OBELISK_SEQS) }])),
+        wardensEnergy: { id: gv("npc.toa_wardens_energy"), animations: animationsOf(WARDENS_ENERGY_SEQS) },
+        wardenCoreElidinis: { id: gv("npc.toa_warden_elidinis_core"), animations: animationsOf(CORE_SEQS) },
+        wardenCoreTumeken: { id: gv("npc.toa_warden_tumeken_core"), animations: animationsOf(CORE_SEQS) },
+        osmumtenWardens: { id: gv("npc.toa_osmumten_wardens_vis"), animations: animationsOf(OSMUMTEN_SEQS) },
+        siphonBlue: { id: gv("npc.wardens_p3_orb_blue"), animations: animationsOf(SIPHON_SEQS) },
+        siphonRed: { id: gv("npc.wardens_p3_orb_red"), animations: animationsOf(SIPHON_SEQS) },
+        amascutP3: { id: gv("npc.toa_amascut_p3"), animations: animationsOf(AMASCUT_SEQS) },
+        amascutP3Enrage: { id: gv("npc.toa_amascut_p3_enrage"), animations: animationsOf(AMASCUT_SEQS) },
+        phantomZebak: { id: gv("npc.toa_wardens_zebak"), animations: animationsOf(PHANTOM_SEQS.zebak) },
+        phantomBaba: { id: gv("npc.toa_wardens_baba"), animations: animationsOf(PHANTOM_SEQS.baba) },
+        phantomKephri: { id: gv("npc.toa_wardens_kephri"), animations: animationsOf(PHANTOM_SEQS.kephri) },
+        phantomAkkha: { id: gv("npc.toa_wardens_akkha"), animations: animationsOf(PHANTOM_SEQS.akkha) },
         hetSeal: { id: gv("npc.toa_het_goal") },
         hetSealWeak: { id: gv("npc.toa_het_goal_vulnerable") },
         hetOrb: { id: gv("npc.toa_het_orb"), animations: animationsOf(HET_ORB_SEQS) },
@@ -833,6 +1024,9 @@ export const COX_ASSETS = {
         crondisRowTrapFire: { id: gv("loc.toa_crondis_row_trap_fire"), animations: animationsOf(["seq.crondis_spear_trap_spear02"]) },
         ...Object.fromEntries(HET_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
         ...Object.fromEntries(ZEBAK_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
+        ...Object.fromEntries(PYRAMID_LOCS.map((name) => [name.slice(4), { id: gv(name), animations: animationsOf(PYRAMID_SEQS) }])),
+        ...Object.fromEntries([...CHARGE_PLATFORMS, ...BROKEN_TILES].map((name) => [name.slice(4), { id: gv(name) }])),
+        wardensCrystal: { id: gv("loc.toa_teleport_crystal_continue_wardens") },
     },
     models: {
         waterContainer: { id: WATER_CONTAINER_MODEL },
@@ -841,5 +1035,5 @@ export const COX_ASSETS = {
         dragonPickaxe: { id: gv("obj.dragon_pickaxe") },
     },
     playerAnimations: Object.fromEntries(PLAYER_SEQS.map((name) => [name.slice("seq.".length), { id: gv(name) }])),
-    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS, ...KEPHRI_SPOTANIMS, ...APMEKEN_SPOTANIMS, ...BABA_SPOTANIMS, ...CRONDIS_SPOTANIMS, ...ZEBAK_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
+    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS, ...KEPHRI_SPOTANIMS, ...APMEKEN_SPOTANIMS, ...BABA_SPOTANIMS, ...CRONDIS_SPOTANIMS, ...ZEBAK_SPOTANIMS, ...WARDENS_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
 } as const satisfies CacheAssets;
