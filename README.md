@@ -54,6 +54,16 @@ level from the address: `&inv=keep_back,stay_vigilant,feeling_special&path=2` (k
 level is the sum of the invocations and scales hitpoints (+0.4% a level), max hits and accuracy
 (`src/toa/scaling.ts`, port of the server's `ToaCombatant`).
 
+`?toa=<seed>` (or "Solo raid" under Tombs of Amascut) runs a whole solo raid: the four paths in a
+seeded order, each puzzle then its boss, then the Wardens. Every path you finish raises the path
+level of the ones left (`src/toa/raid.ts`, the server's Nexus rule, including Walk the Path), and
+`&inv=` applies to every room. Before the third path and before the Wardens a helpful spirit offers
+three supply bundles (life, chaos, power; sizes from the server, cut by the "help" invocations and
+On a Diet). The bundle goes in a supplies bag: Open shows its 28 slots (click to withdraw,
+right-click to drop), Withdraw-All and Resupply move doses out, and supplies in the inventory have
+a "Store" option. Nectar, silk dressing, tears of Elidinis, blessed crystal scarabs, liquid
+adrenaline, smelling salts and ambrosia work as on the wiki (`src/toa/supplies.ts`).
+
 ## Guessed numbers
 
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
@@ -97,6 +107,9 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   normal accuracy (wiki: always hit, damage scaled by accuracy; same expected damage), the shield
   doesn't regenerate, a reversed siphon reflects 50 + (max hp - 880) x 90 / 1760 (the wiki says about
   5.3% of max hp). Enraged lightning picks random free tiles (the server takes the first ones).
+- ToA supplies: the spirit's offer shows at the start of the room instead of in the Nexus; supplies go
+  into the bag with a "Store" option instead of using them on the bag; silk dressing heals up to 5
+  over max hitpoints (server cap); ambrosia cures poison (venom isn't modelled in the sim).
 - Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.

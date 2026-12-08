@@ -430,6 +430,33 @@ index 1ac513b..383d255 100644
          if (i >= 4) {
            // Check neighbouring squares for diagonal moves
            let neighbourX = parentNode.x;
+diff --git a/src/sdk/Player.ts b/src/sdk/Player.ts
+index 64bc296..289ec24 100644
+--- a/src/sdk/Player.ts
++++ b/src/sdk/Player.ts
+@@ -66,6 +66,8 @@ export class Player extends Unit {
+   running = true;
+   cachedBonuses: UnitBonuses = null;
+   useSpecialAttack = false;
++  /** Divides every special attack's energy cost (liquid adrenaline halves it). */
++  specialAttackCostDivisor = 1;
+   effects = new PlayerEffects();
+   regenTimer: PlayerRegenTimer = new PlayerRegenTimer(this);
+ 
+@@ -381,10 +383,11 @@ export class Player extends Unit {
+       // use equipped weapon
+       if (this.equipment.weapon) {
+         if (this.equipment.weapon.hasSpecialAttack() && this.useSpecialAttack) {
+-          if (this.currentStats.specialAttack >= this.equipment.weapon.specialAttackDrain()) {
++          const drain = this.equipment.weapon.specialAttackDrain() / this.specialAttackCostDivisor;
++          if (this.currentStats.specialAttack >= drain) {
+             const didSpecialAttack = this.equipment.weapon.specialAttack(this, this.aggro as Unit /* hack */);
+             if (didSpecialAttack) {
+-              this.currentStats.specialAttack -= this.equipment.weapon.specialAttackDrain();
++              this.currentStats.specialAttack -= drain;
+               this.regenTimer.specUsed();
+             }
+             return didSpecialAttack;
 diff --git a/src/sdk/Region.ts b/src/sdk/Region.ts
 index 6d155c4..b466b38 100644
 --- a/src/sdk/Region.ts

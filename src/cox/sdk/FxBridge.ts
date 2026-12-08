@@ -2,6 +2,7 @@ import { GraphicsObject, Player, Projectile, Region, Unit, Weapon } from "osrs-s
 import { Protection, SimNpc, SimPlayer, Stat } from "../../core/actors";
 import { FxEvent, ProjectileHeights } from "../../core/fx";
 import { Poison } from "../../core/poison";
+import { playerTickers } from "./PlayerTick";
 import { Tile } from "../../core/tile";
 import { gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
@@ -66,6 +67,7 @@ export class FxBridge {
         const active = this.player.prayerController.activePrayers().map((prayer) => prayer.name);
         p.overhead = (Object.keys(PROTECTIONS) as Protection[]).find((k) => active.includes(PROTECTIONS[k])) ?? null;
         p.frozenTicks = 0;
+        for (const tick of playerTickers) tick(this.player);
         const poisoned = this.poison.tick();
         if (poisoned > 0) this.player.addProjectile(new Projectile(null, poisoned, this.player, this.player, "typeless", { setDelay: 0 }));
         if (this.prayerLock > 0) {

@@ -41,6 +41,9 @@ import { toaSettings } from "../toa/sdk/ToaSettings";
 import { Carry, restore, snapshot } from "../cox/sdk/RaidCarry";
 import { raidLoadout } from "../cox/sdk/CoxLoadout";
 import { toaRaidLoadout } from "../toa/sdk/ToaLoadout";
+import { suppliesOf } from "../toa/sdk/ToaSupplyItems";
+import { rollBundles } from "../toa/supplies";
+import { SpiritOffer, SupplyBagPanel } from "./SupplyPanels";
 import { Entity } from "osrs-sdk";
 import type { Loadout } from "osrs-sdk";
 
@@ -196,7 +199,7 @@ function createTrainer() {
     const region = ROOMS[currentRoom()].create(RAID ? [runLoadout(RAID)] : undefined);
     if (RAID) chain(RAID, region);
     const trainer = new TrainerInstance(region, { readyTimer: 5 });
-    (window as unknown as { simDebug: unknown }).simDebug = { trainer, Trainer, Viewport, raidEvents, raid: RAID };
+    (window as unknown as { simDebug: unknown }).simDebug = { trainer, Trainer, Viewport, raidEvents, raid: RAID, suppliesOf };
     return trainer;
 }
 
@@ -326,6 +329,10 @@ export function CoxApp() {
                 <div id="disclaimer_panel">RS Lab raid practice. Local only.<br />All game assets are property of Jagex.</div>
                 <TrainerLoadingSplash state={loading} />
                 <Chatbox />
+                <SupplyBagPanel />
+                {RAID?.kind === "toa" && RAID.toa[RAID.step]?.supplies ? (
+                    <SpiritOffer bundles={rollBundles(new Rng(RAID.seed + RAID.step), (k) => toaSettings().invocations.has(k))} />
+                ) : null}
                 <LoadoutManager loadouts={RAID ? [runLoadout(RAID)] : [...ROOMS[currentRoom()].loadouts]} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
             </GameOverlay>
             <DefaultSidebar>

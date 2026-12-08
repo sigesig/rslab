@@ -14,7 +14,11 @@ export interface Carry {
     equipment: Record<string, CarriedItem | null>;
     stamina: number;
     ticks: number;
+    extras?: Record<string, unknown>;
 }
+
+/** State beyond items and stats that rides along between rooms (a ToA supplies bag), by name. */
+export const carryExtras = new Map<string, { save(player: Player): unknown; load(player: Player, saved: unknown): void }>();
 
 function carryItem(item: Item | null | undefined): CarriedItem | null {
     if (!item || typeof item.cacheItemId !== "number") return null;
@@ -33,6 +37,7 @@ export function snapshot(player: Player, ticks: number): Carry {
         equipment,
         stamina: player.effects.stamina,
         ticks,
+        extras: Object.fromEntries([...carryExtras].map(([name, extra]) => [name, extra.save(player)])),
     };
 }
 
@@ -56,4 +61,5 @@ export async function restore(player: Player, carry: Carry) {
     player.setUnitOptions({ equipment: equipment as unknown as UnitEquipment, inventory: carry.inventory.map(make) as Item[] });
     Object.assign(player.currentStats, carry.stats);
     player.effects.stamina = carry.stamina;
+    for (const [name, saved] of Object.entries(carry.extras ?? {})) carryExtras.get(name)?.load(player, saved);
 }
