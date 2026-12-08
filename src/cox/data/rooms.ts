@@ -34,6 +34,8 @@ export const ROOMS = {
             "loc.raids_floor_swamp_edge_corner_4",
         ],
     },
+    /** ToA rooms: the challenge area's map region (ToaRoomsTable), framed with the entrance. */
+    akkha: { id: 14676, plane: 1, planes: [0, 1], x: 18, y: 16, width: 40, height: 32 },
 } as const;
 
 export type RoomName = keyof typeof ROOMS;

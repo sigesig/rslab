@@ -15,8 +15,10 @@ export interface UseMobSpec {
     rotation?: number;
     /** Where its model sits off its tile, in tiles (a loc longer than it is wide). */
     shift?: { x: number; y: number };
-    /** A meter shown as its health bar, or none. */
-    bar?: () => { now: number; max: number };
+    /** A meter shown as its health bar, or none (null hides it for now). */
+    bar?: () => { now: number; max: number } | null;
+    /** No tile outline (small moving things like orbs). */
+    noOutline?: boolean;
 }
 
 const reference = (model: Gameval): CacheRenderReference =>
@@ -87,14 +89,19 @@ export class UseMob extends Mob {
     }
 
     override drawHPBar(context: OffscreenCanvasRenderingContext2D, scale: number, verticalOffset?: number) {
-        if (!this.spec?.bar) return;
-        const { now, max } = this.spec.bar();
+        const meter = this.spec?.bar?.();
+        if (!meter) return;
+        const { now, max } = meter;
         const [kept, keptMax] = [this.currentStats.hitpoint, this.stats.hitpoint];
         this.stats.hitpoint = max;
         this.currentStats.hitpoint = Math.max(0, now);
         super.drawHPBar(context, scale, verticalOffset);
         this.currentStats.hitpoint = kept;
         this.stats.hitpoint = keptMax;
+    }
+
+    override get drawOutline() {
+        return !this.spec?.noOutline && super.drawOutline;
     }
 
     override getPerceivedRotation(tickPercent: number) {

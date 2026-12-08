@@ -21,6 +21,7 @@ import { IceDemonRegion } from "../cox/sdk/IceDemonRegion";
 import { TightropeRegion } from "../cox/sdk/TightropeRegion";
 import { CrabsRegion } from "../cox/sdk/CrabsRegion";
 import { ThievingRegion } from "../cox/sdk/ThievingRegion";
+import { AkkhaRegion, akkhaLoadout } from "../toa/sdk/AkkhaRegion";
 import { olmLoadout, tektonLoadout, vanguardsLoadout, vasaLoadout, vespulaLoadout, muttadilesLoadout, guardiansLoadout, mysticsLoadout, shamansLoadout, iceDemonLoadout, tightropeLoadout, crabsLoadout, thievingLoadout } from "../cox/sdk/CoxLoadout";
 import { chat } from "./chat";
 import { raidEvents } from "./raidEvents";
@@ -31,7 +32,7 @@ import { raidLoadout } from "../cox/sdk/CoxLoadout";
 import { Entity } from "osrs-sdk";
 import type { Loadout } from "osrs-sdk";
 
-type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion | IceDemonRegion | TightropeRegion | CrabsRegion | ThievingRegion;
+type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion | IceDemonRegion | TightropeRegion | CrabsRegion | ThievingRegion | AkkhaRegion;
 
 const ROOMS = {
     tekton: { title: "Tekton", loadouts: [tektonLoadout], create: (loadouts: Loadout[] = [tektonLoadout]) => new TektonRegion(loadouts) },
@@ -47,9 +48,11 @@ const ROOMS = {
     crabs: { title: "Jewelled crabs", loadouts: [crabsLoadout], create: (loadouts: Loadout[] = [crabsLoadout]) => new CrabsRegion(loadouts) },
     thieving: { title: "Thieving", loadouts: [thievingLoadout], create: (loadouts: Loadout[] = [thievingLoadout]) => new ThievingRegion(loadouts) },
     olm: { title: "Great Olm", loadouts: [olmLoadout], create: (loadouts: Loadout[] = [olmLoadout]) => new OlmRegion(loadouts) },
+    akkha: { title: "Akkha", loadouts: [akkhaLoadout], create: (loadouts: Loadout[] = [akkhaLoadout]) => new AkkhaRegion(loadouts) },
 } as const;
 
 type RoomKey = keyof typeof ROOMS;
+const TOA_ROOMS: RoomKey[] = ["akkha"];
 
 /** A chained solo raid: its seed, which of its rooms this page plays, and the rooms in order. */
 interface RaidRun {
@@ -239,8 +242,14 @@ function Sidebar({ region, onLoadoutToggle }: { region: SeededRegion; onLoadoutT
             <hr />
             {RAID ? <RaidPanel run={RAID} /> : <RuneScapeButton type="button" onClick={newRaid}>Solo raid</RuneScapeButton>}
             <hr />
-            <p style={{ color: "#ff981f" }}>Rooms</p>
-            {(Object.keys(ROOMS) as RoomKey[]).map((key) => (
+            <p style={{ color: "#ff981f" }}>Chambers of Xeric</p>
+            {(Object.keys(ROOMS) as RoomKey[]).filter((key) => !TOA_ROOMS.includes(key)).map((key) => (
+                <RuneScapeButton key={key} type="button" disabled={!RAID && key === room} onClick={() => openRoom(key)}>
+                    {ROOMS[key].title}
+                </RuneScapeButton>
+            ))}
+            <p style={{ color: "#ff981f" }}>Tombs of Amascut</p>
+            {TOA_ROOMS.map((key) => (
                 <RuneScapeButton key={key} type="button" disabled={!RAID && key === room} onClick={() => openRoom(key)}>
                     {ROOMS[key].title}
                 </RuneScapeButton>

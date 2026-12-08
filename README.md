@@ -9,15 +9,15 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
 - Engine: [OldSchoolSDK](https://github.com/OldSchoolSDK/osrs-sdk) (GPL-3), pinned in
   `scripts/setup-deps.sh` and patched by `patches/osrs-sdk-cox.patch`: animated locs (Olm is
   made of them), single-room scenes cut from a cache region (`rooms` assets: one plane and tile
-  rectangle, optionally showing some locs as others, e.g. planted roots), static map collision
+  rectangle or several planes seen from above, optionally showing some locs as others, e.g. planted roots), static map collision
   with walls in pathing, NPC steps and line of sight, and left-click options on NPCs that can't
   be attacked (feeding a grub, picking a blossom).
   This directory is GPL-3 for that reason (`LICENSE`).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
-  (`src/cox/olm`, `src/cox/rooms`), checked against the OSRS wiki and unit tested with `node --test`.
+  (`src/cox/olm`, `src/cox/rooms`, `src/toa/rooms`), checked against the OSRS wiki and unit tested with `node --test`.
 - Room floors (`src/cox/data/rooms.ts`) and their collision (`scripts/gen-collision.mjs`, from
   tile settings and loc footprints/walls in the cache) come straight from the cache.
-- `src/cox/sdk` runs that logic inside the engine: units, projectiles, graphics, hits, prayers.
+- `src/cox/sdk` and `src/toa/sdk` run that logic inside the engine: units, projectiles, graphics, hits, prayers.
 - Item icons (`scripts/gen-item-icons.mjs`, run by `npm run assets`) are rendered from each
   item's inventory model the way the game client draws its 36x32 sprites.
 - Gameval names (`npc.olm_head`, `seq.olm_head_idle_front`, ...) are the same names the server
@@ -41,6 +41,14 @@ way the server does (combat rooms in their cycle order, puzzles, a resource room
 rooms follow one another with the raider's hitpoints, stats, doses and items carried over and one
 clock running. Resource and scavenger rooms are listed but skipped: the raid loadout stands in for prep. `?debug` marks the Olm arena corners.
 
+### Tombs of Amascut
+
+`?room=akkha` is Akkha (Path of Het). ToA rooms take the raid's invocations and the room's path
+level from the address: `&inv=keep_back,stay_vigilant,feeling_special&path=2` (keys in
+`src/toa/invocations.ts`; single-choice groups and prerequisites follow the lobby). The raid
+level is the sum of the invocations and scales hitpoints (+0.4% a level), max hits and accuracy
+(`src/toa/scaling.ts`, port of the server's `ToaCombatant`).
+
 ## Guessed numbers
 
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
@@ -50,3 +58,6 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.
 - Skeletal Mystics: punch max 20, spells max 25.
+- Akkha: special attack after six autos (wiki: "every 7 attacks"; the server waits seven), five with
+  Stay Vigilant; his shadows' 70 hitpoints scale with raid level like every ToA npc (the server
+  leaves them at 70).

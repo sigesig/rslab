@@ -36,13 +36,17 @@ for (const file of walk(src)) {
 const ids = {};
 const missing = [];
 for (const [table, javaName] of Object.entries(TABLES)) {
-    const url = `https://raw.githubusercontent.com/runelite/runelite/${RUNELITE_SHA}/runelite-api/src/main/java/net/runelite/api/gameval/${javaName}.java`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Cannot fetch ${url}: ${response.status}`);
     const known = new Map();
-    // Only the outer class: nested ones (Cert, Placeholder) reuse the same names for other ids.
-    for (const match of (await response.text()).matchAll(/^\tpublic static final int ([A-Z0-9_]+) = (\d+);/gm)) {
-        known.set(match[1].toLowerCase(), Number(match[2]));
+    // Big tables are split over ObjectID, ObjectID1, ... (the Java class size limit).
+    for (let part = 0; ; part++) {
+        const url = `https://raw.githubusercontent.com/runelite/runelite/${RUNELITE_SHA}/runelite-api/src/main/java/net/runelite/api/gameval/${javaName}${part || ""}.java`;
+        const response = await fetch(url);
+        if (response.status === 404 && part > 0) break;
+        if (!response.ok) throw new Error(`Cannot fetch ${url}: ${response.status}`);
+        // Only the outer class: nested ones (Cert, Placeholder) reuse the same names for other ids.
+        for (const match of (await response.text()).matchAll(/^\tpublic static final int ([A-Z0-9_]+) = (\d+);/gm)) {
+            known.set(match[1].toLowerCase(), Number(match[2]));
+        }
     }
     for (const symbol of [...used].filter((s) => s.startsWith(`${table}.`)).sort()) {
         const id = known.get(symbol.slice(table.length + 1));

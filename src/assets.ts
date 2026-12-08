@@ -219,6 +219,51 @@ export const SCAVENGER_SEQS = ["seq.skavid_ready", "seq.raids_thievingchests_eat
 
 export const ICE_DEMON_SEQS = ["seq.demon_ready", "seq.demon_walk", "seq.demon_attack", "seq.demon_casting", "seq.demon_death"] as const satisfies readonly Gameval[];
 
+export const AKKHA_SEQS = [
+    "seq.npc_akkha_idle_spear",
+    "seq.npc_akkha_walk_02_spear",
+    "seq.npc_akkha_attack_melee_spear",
+    "seq.npc_akkha_attack_ranged_spear",
+    "seq.npc_akkha_attack_magic_spear",
+    "seq.npc_akkha_attack_magic_01_spear",
+    "seq.npc_akkha_attack_magic_02_spear",
+    "seq.npc_akkha_attack_magic_03_spear",
+    "seq.npc_akkha_attack_magic_04_spear",
+    "seq.npc_akkha_teleport_disappear_spear",
+    "seq.npc_akkha_teleport_appear_spear",
+    "seq.npc_akkha_spawn_spear",
+    "seq.npc_akkha_death_spear",
+] as const satisfies readonly Gameval[];
+export const ORB_SEQS = ["seq.fx_orb_dust_idle"] as const satisfies readonly Gameval[];
+export const GLOW_SEQS = ["seq.fx_symbol_floor_glow01"] as const satisfies readonly Gameval[];
+
+/** The hourglass pillar by each Akkha shadow corner, in its three states (base, dead, alive, full). */
+export const AKKHA_PILLARS = {
+    NE: ["loc.akkha_arena_outer_lvl2_23", "loc.akkha_arena_outer_lvl2_23_empty01", "loc.akkha_arena_outer_lvl2_23_empty02", "loc.akkha_arena_outer_lvl2_23_full01"],
+    SE: ["loc.akkha_arena_outer_lvl2_58", "loc.akkha_arena_outer_lvl2_58_empty01", "loc.akkha_arena_outer_lvl2_58_empty02", "loc.akkha_arena_outer_lvl2_58_full01"],
+    SW: ["loc.akkha_arena_outer_lvl2_57", "loc.akkha_arena_outer_lvl2_57_empty01", "loc.akkha_arena_outer_lvl2_57_empty02", "loc.akkha_arena_outer_lvl2_57_full01"],
+    NW: ["loc.akkha_arena_outer_lvl2_22", "loc.akkha_arena_outer_lvl2_22_empty01", "loc.akkha_arena_outer_lvl2_22_empty02", "loc.akkha_arena_outer_lvl2_22_full01"],
+} as const satisfies Record<string, readonly Gameval[]>;
+
+export const AKKHA_GLOWS = {
+    NE: "loc.akkha_symbol_glow_darkness",
+    SE: "loc.akkha_symbol_glow_lightning",
+    SW: "loc.akkha_symbol_glow_freeze",
+    NW: "loc.akkha_symbol_glow_burn",
+} as const satisfies Record<string, Gameval>;
+
+export const TOA_SPOTANIMS = [
+    "spotanim.akkha_ranged_travel",
+    "spotanim.akkha_magic_travel",
+    "spotanim.akkha_magic_impact",
+    "spotanim.akkha_darkness",
+    "spotanim.akkha_lightning",
+    "spotanim.akkha_freeze",
+    "spotanim.akkha_burn",
+    "spotanim.akkha_enrage_orb_impact",
+    "spotanim.firebolt_impact",
+] as const satisfies readonly Gameval[];
+
 /** Player sequences rooms play (picking, chopping); the SDK's own poses stay as they are. */
 export const PLAYER_SEQS = [
     "seq.human_pickuptable",
@@ -293,6 +338,7 @@ export const COX_ASSETS = {
         thieving: { ...ROOMS.thieving, swaps: { [gv("loc.raids_thievingchest_closed")]: -1 } },
         tightrope: { ...ROOMS.tightrope, swaps: { [gv("loc.raids_tightrope_keystone_loc")]: -1 } },
         vespula: { ...ROOMS.vespula, swaps: { [gv("loc.raids_vespula_herb_empty")]: -1 } },
+        akkha: ROOMS.akkha,
     },
     npcs: {
         olmFirewall: { id: gv("npc.olm_firewall_npc") },
@@ -332,6 +378,14 @@ export const COX_ASSETS = {
         deathlyRanger: { id: gv("npc.raids_tightrope_ranger"), animations: animationsOf(DEATHLY_RANGER_SEQS) },
         deathlyMage: { id: gv("npc.raids_tightrope_mage"), animations: animationsOf(DEATHLY_MAGE_SEQS) },
         vespineSoldier: { id: gv("npc.raids_vespula_vespine_walking"), animations: animationsOf(SOLDIER_SEQS) },
+        akkha: { id: gv("npc.akkha_spawn"), animations: animationsOf(AKKHA_SEQS) },
+        akkhaShadow: { id: gv("npc.akkha_shadow"), animations: animationsOf(AKKHA_SEQS) },
+        akkhaShadowEnrage: { id: gv("npc.akkha_shadow_enrage"), animations: animationsOf(AKKHA_SEQS) },
+        akkhaOrbLightning: { id: gv("npc.akkha_trail_orb_lightning"), animations: animationsOf(ORB_SEQS) },
+        akkhaOrbDarkness: { id: gv("npc.akkha_trail_orb_darkness"), animations: animationsOf(ORB_SEQS) },
+        akkhaOrbBurn: { id: gv("npc.akkha_trail_orb_burn"), animations: animationsOf(ORB_SEQS) },
+        akkhaOrbFreeze: { id: gv("npc.akkha_trail_orb_freeze"), animations: animationsOf(ORB_SEQS) },
+        akkhaUnstableOrb: { id: gv("npc.akkha_enrage_orb"), animations: animationsOf(ORB_SEQS) },
     },
     locs: {
         olmHead: { id: gv("loc.olm_head"), animations: animationsOf(OLM_HEAD_SEQS) },
@@ -364,10 +418,12 @@ export const COX_ASSETS = {
         troughEmpty: { id: gv("loc.raids_thievingchest_foodtrough_empty") },
         troughFull: { id: gv("loc.raids_thievingchest_foodtrough_full") },
         keystone: { id: gv("loc.raids_tightrope_keystone_loc") },
+        ...Object.fromEntries(Object.values(AKKHA_GLOWS).map((name) => [name.slice(4), { id: gv(name), animations: animationsOf(GLOW_SEQS) }])),
+        ...Object.fromEntries(Object.values(AKKHA_PILLARS).flat().map((name) => [name.slice(4), { id: gv(name) }])),
     },
     items: {
         dragonPickaxe: { id: gv("obj.dragon_pickaxe") },
     },
     playerAnimations: Object.fromEntries(PLAYER_SEQS.map((name) => [name.slice("seq.".length), { id: gv(name) }])),
-    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
+    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
 } as const satisfies CacheAssets;

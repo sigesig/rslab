@@ -20,6 +20,13 @@ export function beside(mob: Unit, target: Unit): boolean {
     return (insideY && (t.x === x - 1 || t.x === x + size)) || (insideX && (t.y === y + 1 || t.y === y - size));
 }
 
+/** Moves [mob] one tile the room's logic moved it, drawn as a step rather than a jump. */
+export function stepMob(mob: Mob, at: Location) {
+    mob.location = { ...at };
+    mob.visualPath.push({ ...at, run: false });
+    (mob as unknown as { visualMovementActive: boolean }).visualMovementActive = true;
+}
+
 export interface MonsterSpec {
     name: string;
     npc: Gameval;
@@ -29,7 +36,8 @@ export interface MonsterSpec {
     stats: { attack: number; strength: number; defence: number; range: number; magic: number };
     bonuses: UnitBonuses;
     attackSpeed: number;
-    reach: number;
+    /** Tiles it attacks from; a function when it changes with the fight (Akkha's melee vs. ranged). */
+    reach: number | (() => number);
     idle: Gameval;
     walk: Gameval;
     death: Gameval;
@@ -38,13 +46,15 @@ export interface MonsterSpec {
     /** Runs one attack on the mob's target; false holds it. */
     attack: (mob: MonsterMob) => boolean;
     /** Never walks: it fights from where it stands (the tightrope guardians on their ledges). */
-    stationary?: boolean;
+    stationary?: boolean | (() => boolean);
     /** False for npcs with no Attack option (shaman spawn, a frozen demon). */
     targetable?: boolean | (() => boolean);
     /** The model to show when it changes with the fight (frozen, thawed); defaults to [npc]. */
     model?: () => Gameval;
-    /** No health bar over it (crabs never lose hitpoints). */
-    noHealthBar?: boolean;
+    /** No health bar over it (crabs never lose hitpoints; an immune shadow loses its bar). */
+    noHealthBar?: boolean | (() => boolean);
+    /** The protection prayers it has up, drawn over its head like a player's (Akkha). */
+    overheads?: () => readonly ("Protect from Melee" | "Protect from Range" | "Protect from Magic")[];
     /** Extra right-click options after Attack (a crab's Smash). */
     options?: () => { option: string; use: () => void }[];
     /** Applies the room's hit rules; defaults to plain damage. */
@@ -103,7 +113,8 @@ export class MonsterMob extends Mob {
     }
 
     override get attackRange() {
-        return this.spec?.reach ?? 1;
+        const reach = this.spec?.reach ?? 1;
+        return typeof reach === "function" ? reach() : reach;
     }
 
     override attackStyleForNewAttack() {
@@ -129,7 +140,8 @@ export class MonsterMob extends Mob {
     }
 
     override canMove() {
-        return !this.spec?.stationary && this.busy <= 0 && this.currentStats.hitpoint > 0 && !this.isDying();
+        const stationary = this.spec?.stationary;
+        return !(typeof stationary === "function" ? stationary() : stationary) && this.busy <= 0 && this.currentStats.hitpoint > 0 && !this.isDying();
     }
 
     override attackIfPossible() {
@@ -185,15 +197,24 @@ export class MonsterMob extends Mob {
     }
 
     override drawHPBar(context: OffscreenCanvasRenderingContext2D, scale: number, verticalOffset?: number) {
-        if (this.spec?.noHealthBar || !this.canBeAttacked()) return;
+        const hidden = this.spec?.noHealthBar;
+        if ((typeof hidden === "function" ? hidden() : hidden) || !this.canBeAttacked()) return;
         super.drawHPBar(context, scale, verticalOffset);
+    }
+
+    override drawOverheadPrayers(context: OffscreenCanvasRenderingContext2D, scale: number) {
+        const names = this.spec?.overheads?.() ?? [];
+        const prayers = this.region.players[0]?.prayerController;
+        if (!prayers) return;
+        names.forEach((name, i) => {
+            const image = prayers.findPrayerByName(name)?.overheadImage();
+            if (image) context.drawImage(image, -scale / 2 + (i - (names.length - 1) / 2) * scale, -scale * 2, scale, scale);
+        });
     }
 
     /** Walks one tile the room's logic moved it, drawn as a step rather than a jump. */
     stepTo(at: Location) {
-        this.location = { ...at };
-        this.visualPath.push({ ...at, run: false });
-        this.visualMovementActive = true;
+        stepMob(this, at);
     }
 
     syncHitpoints() {
