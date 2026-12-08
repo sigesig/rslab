@@ -4,6 +4,7 @@ import { gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
 import { chat } from "../../app/chat";
 import { PLAYER_POISON } from "./FxBridge";
+import { addToStacks, countStacks, takeFromStacks } from "../../core/stacks";
 
 const AXE_ICON = `item-icons/${gv("obj.dragon_axe")}.png`;
 
@@ -146,3 +147,61 @@ export class AntiVenomPlus extends Potion {
 }
 
 void loadLoadoutRegistry().then((registry) => registry.set(gv("obj.antivenom_4"), new AntiVenomPlus()));
+
+const KINDLING_ICON = `item-icons/${gv("obj.raids_wood")}.png`;
+const TINDERBOX_ICON = `item-icons/${gv("obj.tinderbox")}.png`;
+
+/** Raid kindling, stackable to 28 a slot (wiki), for the ice demon's braziers. */
+export class Kindling extends Item {
+    constructor(quantity = 1) {
+        super();
+        this.quantity = quantity;
+        this.inventorySprite = ImageLoader.createImage(KINDLING_ICON);
+    }
+
+    override get itemName(): ItemName {
+        return "Kindling" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return KINDLING_ICON;
+    }
+}
+
+/** A tinderbox, for lighting braziers. */
+export class Tinderbox extends Item {
+    constructor() {
+        super();
+        this.inventorySprite = ImageLoader.createImage(TINDERBOX_ICON);
+    }
+
+    override get cacheItemId() {
+        return gv("obj.tinderbox");
+    }
+
+    override get itemName(): ItemName {
+        return "Tinderbox" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return TINDERBOX_ICON;
+    }
+}
+
+void loadLoadoutRegistry().then((registry) => registry.set(gv("obj.tinderbox"), new Tinderbox()));
+
+const isKindling = (item: Item | null): item is Kindling => item instanceof Kindling;
+
+export function kindlingCount(player: Player): number {
+    return countStacks(player.inventory, isKindling);
+}
+
+/** Adds up to [amount] kindling (stacks of [stack]); returns how many fit. */
+export function addKindling(player: Player, amount: number, stack: number): number {
+    return addToStacks(player.inventory, isKindling, (n) => new Kindling(n), amount, stack);
+}
+
+/** Takes up to [amount] kindling out of the inventory; returns how many it took. */
+export function takeKindling(player: Player, amount: number): number {
+    return takeFromStacks(player.inventory, isKindling, amount);
+}

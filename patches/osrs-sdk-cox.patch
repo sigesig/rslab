@@ -269,6 +269,19 @@ index 87e2672..8d2606c 100644
      } else if (!e.shiftKey && players.length) {
        this.redClick();
        inputController.queueAction(() => this.playerAttackClick(players[0]));
+diff --git a/src/sdk/Item.ts b/src/sdk/Item.ts
+index ffc32d9..b3ea1e8 100644
+--- a/src/sdk/Item.ts
++++ b/src/sdk/Item.ts
+@@ -8,6 +8,8 @@ export class Item {
+   selected: boolean;
+   defaultAction = "Use";
+   _serialNumber: string;
++  /** How many a stackable item holds (drawn over its icon); undefined for unstackable items. */
++  quantity?: number;
+ 
+   get serialNumber(): string {
+     if (!this._serialNumber) {
 diff --git a/src/sdk/LineOfSight.ts b/src/sdk/LineOfSight.ts
 index 464378a..d754c4f 100644
 --- a/src/sdk/LineOfSight.ts
@@ -473,3 +486,24 @@ index 6d155c4..51a43c6 100644
    getTileCollisionFlagLocations(): Location[] {
      const locations: Location[] = [];
      const flags = this.getTileCollisionFlags();
+diff --git a/src/sdk/controlpanels/InventoryControls.ts b/src/sdk/controlpanels/InventoryControls.ts
+index 89f297b..d5dffad 100644
+--- a/src/sdk/controlpanels/InventoryControls.ts
++++ b/src/sdk/controlpanels/InventoryControls.ts
+@@ -248,6 +248,16 @@ export class InventoryControls extends BaseControls {
+           context.drawImage(sprite, itemX + xOff, itemY + yOff, sprite.width * scale, sprite.height * scale);
+         }
+ 
++        if (inventoryItem.quantity !== undefined) {
++          const label = String(inventoryItem.quantity);
++          context.font = 16 * scale + "px Stats_11";
++          context.textAlign = "left";
++          context.fillStyle = "#000";
++          context.fillText(label, itemX + 1 * scale, itemY + 10 * scale);
++          context.fillStyle = "#FFFF00";
++          context.fillText(label, itemX, itemY + 9 * scale);
++        }
++
+         if (inventoryItem.selected) {
+           context.beginPath();
+           context.fillStyle = "#D1BB7773";

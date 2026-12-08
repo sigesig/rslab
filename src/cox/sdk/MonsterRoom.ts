@@ -43,6 +43,11 @@ export abstract class MonsterRoomController extends Entity {
     /** The room's own step between syncing positions in and pushing effects out. */
     protected abstract step(): void;
 
+    /** Whether [mob] may notice the player at all (a frozen demon doesn't). */
+    protected awake(mob: MonsterMob): boolean {
+        return true;
+    }
+
     protected add(mob: MonsterMob) {
         this.mobs.set(mob.npc, mob);
         this.region.addMob(mob);
@@ -97,6 +102,10 @@ export abstract class MonsterRoomController extends Entity {
             }
             mob.syncHitpoints();
             if (!npc.alive) continue;
+            if (!this.awake(mob)) {
+                mob.aggro = undefined;
+                continue;
+            }
             if (!mob.aggro && (this.distanceTo(mob) <= HUNT_RANGE || this.player.aggro === mob)) mob.aggro = this.player;
         }
         this.bridge.apply(this.fx.drain());

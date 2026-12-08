@@ -37,8 +37,10 @@ export interface MonsterSpec {
     regenTicks: number;
     /** Runs one attack on the mob's target; false holds it. */
     attack: (mob: MonsterMob) => boolean;
-    /** False for npcs with no Attack option (shaman spawn). */
-    targetable?: boolean;
+    /** False for npcs with no Attack option (shaman spawn, a frozen demon). */
+    targetable?: boolean | (() => boolean);
+    /** The model to show when it changes with the fight (frozen, thawed); defaults to [npc]. */
+    model?: () => Gameval;
     /** Applies the room's hit rules; defaults to plain damage. */
     hit?: (rolled: number, style: CombatStyle, by: Unit) => number;
 }
@@ -49,6 +51,7 @@ export interface MonsterSpec {
  */
 export class MonsterMob extends Mob {
     private regen = 0;
+    private shown: Gameval | null = null;
     /** Ticks it stays where it is, not walking or attacking (a shaman mid-leap). */
     busy = 0;
 
@@ -102,7 +105,9 @@ export class MonsterMob extends Mob {
     }
 
     override canBeAttacked() {
-        return this.spec?.targetable !== false && super.canBeAttacked();
+        const targetable = this.spec?.targetable;
+        const allowed = typeof targetable === "function" ? targetable() : targetable !== false;
+        return allowed && super.canBeAttacked();
     }
 
     override contextActions(region: Region, x: number, y: number) {
@@ -129,6 +134,9 @@ export class MonsterMob extends Mob {
     override attackStep() {
         super.attackStep();
         if (this.busy > 0) this.busy--;
+        const model = this.spec.model?.() ?? this.spec.npc;
+        if (this.shown !== null && model !== this.shown) this.invalidateModel();
+        this.shown = model;
         if (++this.regen % this.spec.regenTicks === 0) {
             for (const stat of ["attack", "strength", "defence", "range", "magic"] as const)
                 if (this.currentStats[stat] < this.stats[stat]) this.currentStats[stat]++;
@@ -181,6 +189,6 @@ export class MonsterMob extends Mob {
     }
 
     override create3dModel() {
-        return CacheRenderModel.forRenderable(this, CacheRenderReferences.npc(gv(this.spec.npc)));
+        return CacheRenderModel.forRenderable(this, CacheRenderReferences.npc(gv(this.spec.model?.() ?? this.spec.npc)));
     }
 }

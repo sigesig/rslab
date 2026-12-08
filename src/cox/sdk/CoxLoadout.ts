@@ -170,3 +170,10 @@ export const shamansLoadout: Loadout = {
     name: "Lizardman Shamans / Max",
     inventory: olmLoadout.inventory.map((id, slot) => (slot === 22 ? gv("obj.antivenom_4") : id)),
 };
+
+/** Ice demon: twisted bow for the demon, a dragon axe and tinderbox for saplings and braziers. */
+export const iceDemonLoadout: Loadout = {
+    ...olmLoadout,
+    name: "Ice demon / Max",
+    inventory: olmLoadout.inventory.map((id, slot) => (slot === 22 ? gv("obj.dragon_axe") : slot === 23 ? gv("obj.tinderbox") : id)),
+};

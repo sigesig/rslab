@@ -33,5 +33,5 @@ npm run gen       # gameval ids + room collision (after changing names or rooms)
 npm start         # http://127.0.0.1:8000
 ```
 
-`npm test` runs the encounter logic tests. `?room=tekton`, `vanguards`, `vasa`, `vespula`, `muttadiles`, `guardians`, `mystics`, `shamans` or `olm` picks the room (the
+`npm test` runs the encounter logic tests. `?room=tekton`, `vanguards`, `vasa`, `vespula`, `muttadiles`, `guardians`, `mystics`, `shamans`, `iceDemon` or `olm` picks the room (the
 sidebar lists them). `?debug` marks the Olm arena corners.

@@ -17,10 +17,11 @@ import { MuttadilesRegion } from "../cox/sdk/MuttadilesRegion";
 import { GuardiansRegion } from "../cox/sdk/GuardiansRegion";
 import { MysticsRegion } from "../cox/sdk/MysticsRegion";
 import { ShamansRegion } from "../cox/sdk/ShamansRegion";
-import { olmLoadout, tektonLoadout, vanguardsLoadout, vasaLoadout, vespulaLoadout, muttadilesLoadout, guardiansLoadout, mysticsLoadout, shamansLoadout } from "../cox/sdk/CoxLoadout";
+import { IceDemonRegion } from "../cox/sdk/IceDemonRegion";
+import { olmLoadout, tektonLoadout, vanguardsLoadout, vasaLoadout, vespulaLoadout, muttadilesLoadout, guardiansLoadout, mysticsLoadout, shamansLoadout, iceDemonLoadout } from "../cox/sdk/CoxLoadout";
 import { chat } from "./chat";
 
-type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion;
+type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion | IceDemonRegion;
 
 const ROOMS = {
     tekton: { title: "Tekton", loadouts: [tektonLoadout], create: () => new TektonRegion([tektonLoadout]) },
@@ -31,6 +32,7 @@ const ROOMS = {
     guardians: { title: "Guardians", loadouts: [guardiansLoadout], create: () => new GuardiansRegion([guardiansLoadout]) },
     mystics: { title: "Skeletal Mystics", loadouts: [mysticsLoadout], create: () => new MysticsRegion([mysticsLoadout]) },
     shamans: { title: "Lizardman Shamans", loadouts: [shamansLoadout], create: () => new ShamansRegion([shamansLoadout]) },
+    iceDemon: { title: "Ice demon", loadouts: [iceDemonLoadout], create: () => new IceDemonRegion([iceDemonLoadout]) },
     olm: { title: "Great Olm", loadouts: [olmLoadout], create: () => new OlmRegion([olmLoadout]) },
 } as const;
 
