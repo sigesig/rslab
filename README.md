@@ -33,7 +33,7 @@ npm run gen       # gameval ids + room collision (after changing names or rooms)
 npm start         # http://127.0.0.1:8000
 ```
 
-`npm test` runs the encounter logic tests. `?room=tekton`, `vanguards`, `vasa`, `vespula`, `muttadiles`, `guardians`, `mystics`, `shamans`, `iceDemon`, `tightrope` or `olm` picks the room (the
+`npm test` runs the encounter logic tests. `?room=tekton`, `vanguards`, `vasa`, `vespula`, `muttadiles`, `guardians`, `mystics`, `shamans`, `iceDemon`, `tightrope`, `crabs` or `olm` picks the room (the
 sidebar lists them). `?debug` marks the Olm arena corners.
 
 ## Guessed numbers
@@ -41,5 +41,6 @@ sidebar lists them). `?debug` marks the Olm arena corners.
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
 
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
+- Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Ice demon: max hit 30.
 - Skeletal Mystics: punch max 20, spells max 25.

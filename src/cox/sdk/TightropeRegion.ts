@@ -182,7 +182,7 @@ class TightropeController extends MonsterRoomController {
         if (!next) return;
         const p = this.player;
         p.interruptCombat();
-        p.setLocation(next);
+        p.location = { ...next };
         p.visualPath.push({ ...next, run: false });
         p.destinationLocation = { ...next };
         p.pathTargetLocation = undefined;

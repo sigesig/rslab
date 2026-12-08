@@ -212,6 +212,9 @@ export const DEATHLY_RANGER_SEQS = ["seq.human_ready", "seq.human_walk_f", "seq.
 export const DEATHLY_MAGE_SEQS = ["seq.human_staffready", "seq.human_halberdwalk_f", "seq.human_caststrike_staff", "seq.human_death"] as const satisfies readonly Gameval[];
 export const BARRIER_SEQS = ["seq.castlewars_portalglow"] as const satisfies readonly Gameval[];
 
+export const CRAB_SEQS = ["seq.horror_crab_ready", "seq.horror_crab_walk", "seq.horror_crab_attack", "seq.horror_crab_hide"] as const satisfies readonly Gameval[];
+export const ENERGY_SEQS = ["seq.stoneglow"] as const satisfies readonly Gameval[];
+
 export const ICE_DEMON_SEQS = ["seq.demon_ready", "seq.demon_walk", "seq.demon_attack", "seq.demon_casting", "seq.demon_death"] as const satisfies readonly Gameval[];
 
 /** Player sequences rooms play (picking, chopping); the SDK's own poses stay as they are. */
@@ -222,6 +225,7 @@ export const PLAYER_SEQS = [
     "seq.human_blunt_pound",
     "seq.human_createfire",
     "seq.human_walk_logbalance",
+    "seq.human_rockhammer_hit",
 ] as const satisfies readonly Gameval[];
 
 export const ROOM_SPOTANIMS = [
@@ -257,6 +261,7 @@ export const ROOM_SPOTANIMS = [
     "spotanim.rune_arrow_travel",
     "spotanim.waterblast_travel",
     "spotanim.waterblast_impact",
+    "spotanim.raids_lasercrabs_shattercrystal",
 ] as const satisfies readonly Gameval[];
 
 export const COX_ASSETS = {
@@ -272,6 +277,16 @@ export const COX_ASSETS = {
         mystics: ROOMS.mystics,
         shamans: ROOMS.shamans,
         iceDemon: { ...ROOMS.iceDemon, swaps: { [gv("loc.raids_icedemon_brazier_unlit")]: -1, [gv("loc.raids_woodsource_roots")]: -1 } },
+        crabs: {
+            ...ROOMS.crabs,
+            swaps: {
+                [gv("loc.raids_lasercrabs_smallcrystal_black")]: -1,
+                [gv("loc.raids_lasercrabs_smallcrystal_cyan")]: -1,
+                [gv("loc.raids_lasercrabs_smallcrystal_magenta")]: -1,
+                [gv("loc.raids_lasercrabs_smallcrystal_yellow")]: -1,
+                [gv("loc.raids_lasercrabs_hammer")]: -1,
+            },
+        },
         tightrope: { ...ROOMS.tightrope, swaps: { [gv("loc.raids_tightrope_keystone_loc")]: -1 } },
         vespula: { ...ROOMS.vespula, swaps: { [gv("loc.raids_vespula_herb_empty")]: -1 } },
     },
@@ -300,6 +315,14 @@ export const COX_ASSETS = {
         iceDemon: { id: gv("npc.raids_icedemon_combat"), animations: animationsOf(ICE_DEMON_SEQS) },
         iceDemonFrozen: { id: gv("npc.raids_icedemon_noncombat"), animations: animationsOf(ICE_DEMON_SEQS) },
         icefiend: { id: gv("npc.raids_icefiend") },
+        crabGrey: { id: gv("npc.raids_lasercrabs_crab_grey"), animations: animationsOf(CRAB_SEQS) },
+        crabRed: { id: gv("npc.raids_lasercrabs_crab_red"), animations: animationsOf(CRAB_SEQS) },
+        crabGreen: { id: gv("npc.raids_lasercrabs_crab_green"), animations: animationsOf(CRAB_SEQS) },
+        crabBlue: { id: gv("npc.raids_lasercrabs_crab_blue"), animations: animationsOf(CRAB_SEQS) },
+        energyWhite: { id: gv("npc.raids_lasercrabs_energy_white"), animations: animationsOf(ENERGY_SEQS) },
+        energyRed: { id: gv("npc.raids_lasercrabs_energy_red"), animations: animationsOf(ENERGY_SEQS) },
+        energyGreen: { id: gv("npc.raids_lasercrabs_energy_green"), animations: animationsOf(ENERGY_SEQS) },
+        energyBlue: { id: gv("npc.raids_lasercrabs_energy_blue"), animations: animationsOf(ENERGY_SEQS) },
         deathlyRanger: { id: gv("npc.raids_tightrope_ranger"), animations: animationsOf(DEATHLY_RANGER_SEQS) },
         deathlyMage: { id: gv("npc.raids_tightrope_mage"), animations: animationsOf(DEATHLY_MAGE_SEQS) },
         vespineSoldier: { id: gv("npc.raids_vespula_vespine_walking"), animations: animationsOf(SOLDIER_SEQS) },
@@ -324,6 +347,12 @@ export const COX_ASSETS = {
         meatTree: { id: gv("loc.raids_meat_tree_empty") },
         meatTreeFelled: { id: gv("loc.raids_meat_tree_full") },
         tightropeBarrier: { id: gv("loc.raids_tightrope_barrier"), animations: animationsOf(BARRIER_SEQS) },
+        crystalBlack: { id: gv("loc.raids_lasercrabs_smallcrystal_black") },
+        crystalCyan: { id: gv("loc.raids_lasercrabs_smallcrystal_cyan") },
+        crystalMagenta: { id: gv("loc.raids_lasercrabs_smallcrystal_magenta") },
+        crystalYellow: { id: gv("loc.raids_lasercrabs_smallcrystal_yellow") },
+        crystalWhite: { id: gv("loc.raids_lasercrabs_smallcrystal_white") },
+        crabHammer: { id: gv("loc.raids_lasercrabs_hammer") },
         keystone: { id: gv("loc.raids_tightrope_keystone_loc") },
     },
     items: {

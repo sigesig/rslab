@@ -97,7 +97,9 @@ export abstract class MonsterRoomController extends Entity {
             const at = toTrainer(npc.tile);
             if (at.x !== mob.location.x || at.y !== mob.location.y) {
                 this.region.clearTileCollisionFlags(mob.location.x, mob.location.y, mob.size);
-                mob.setLocation(at);
+                if (Math.max(Math.abs(at.x - mob.location.x), Math.abs(at.y - mob.location.y)) === 1) {
+                    mob.stepTo(at);
+                } else mob.setLocation(at);
                 this.region.setTileCollisionFlags(at.x, at.y, mob.size);
             }
             mob.syncHitpoints();

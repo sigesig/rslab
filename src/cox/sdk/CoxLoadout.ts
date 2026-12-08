@@ -180,3 +180,6 @@ export const iceDemonLoadout: Loadout = {
 
 /** Tightrope: twisted bow to pick off the deathly mages and rangers from cover before crossing. */
 export const tightropeLoadout: Loadout = { ...olmLoadout, name: "Tightrope / Max" };
+
+/** Jewelled crabs: scythe paints red, twisted bow green, shadow blue; the room's hammer stuns them. */
+export const crabsLoadout: Loadout = { ...olmLoadout, name: "Jewelled crabs / Max" };

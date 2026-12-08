@@ -43,6 +43,10 @@ export interface MonsterSpec {
     targetable?: boolean | (() => boolean);
     /** The model to show when it changes with the fight (frozen, thawed); defaults to [npc]. */
     model?: () => Gameval;
+    /** No health bar over it (crabs never lose hitpoints). */
+    noHealthBar?: boolean;
+    /** Extra right-click options after Attack (a crab's Smash). */
+    options?: () => { option: string; use: () => void }[];
     /** Applies the room's hit rules; defaults to plain damage. */
     hit?: (rolled: number, style: CombatStyle, by: Unit) => number;
 }
@@ -113,7 +117,15 @@ export class MonsterMob extends Mob {
     }
 
     override contextActions(region: Region, x: number, y: number) {
-        return this.canBeAttacked() ? super.contextActions(region, x, y) : [];
+        const attack = this.canBeAttacked() ? super.contextActions(region, x, y) : [];
+        const extra = (this.spec?.options?.() ?? []).map(({ option, use }) => ({
+            text: [
+                { text: `${option} `, fillStyle: "white" },
+                { text: this.mobName(), fillStyle: "yellow" },
+            ],
+            action: use,
+        }));
+        return [...attack, ...extra];
     }
 
     override canMove() {
@@ -170,6 +182,18 @@ export class MonsterMob extends Mob {
         if (seq === this.spec.death) return;
         const index = this.spec.seqs.indexOf(seq as Gameval);
         if (index >= 0) this.playAnimation(2 + index);
+    }
+
+    override drawHPBar(context: OffscreenCanvasRenderingContext2D, scale: number, verticalOffset?: number) {
+        if (this.spec?.noHealthBar || !this.canBeAttacked()) return;
+        super.drawHPBar(context, scale, verticalOffset);
+    }
+
+    /** Walks one tile the room's logic moved it, drawn as a step rather than a jump. */
+    stepTo(at: Location) {
+        this.location = { ...at };
+        this.visualPath.push({ ...at, run: false });
+        this.visualMovementActive = true;
     }
 
     syncHitpoints() {

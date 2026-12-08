@@ -245,3 +245,42 @@ export function takeKeystone(player: Player): boolean {
     (player.inventory as (Item | null)[])[slot] = null;
     return true;
 }
+
+const HAMMER_ICON = `item-icons/${gv("obj.hammer")}.png`;
+
+/** A hammer, for stunning jewelled crabs. */
+export class Hammer extends Item {
+    constructor() {
+        super();
+        this.inventorySprite = ImageLoader.createImage(HAMMER_ICON);
+    }
+
+    override get cacheItemId() {
+        return gv("obj.hammer");
+    }
+
+    override get itemName(): ItemName {
+        return "Hammer" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return HAMMER_ICON;
+    }
+}
+
+/** Puts a hammer in a free slot; false when the inventory is full. */
+export function addHammer(player: Player): boolean {
+    const slot = player.inventory.findIndex((item) => !item);
+    if (slot < 0) return false;
+    player.inventory[slot] = new Hammer();
+    return true;
+}
+
+/** Blunt weapons that smash a crab as well as a hammer does (wiki). */
+const BLUNT_WEAPONS = ["Elder maul", "Dragon warhammer", "Abyssal bludgeon", "Granite maul", "Torag's hammers"];
+
+/** Whether the player can smash a crab: a hammer in the pack or a blunt weapon in hand. */
+export function canSmash(player: Player): boolean {
+    const weapon = player.equipment.weapon?.itemName as string | undefined;
+    return player.inventory.some((item) => item instanceof Hammer) || (!!weapon && BLUNT_WEAPONS.includes(weapon));
+}
