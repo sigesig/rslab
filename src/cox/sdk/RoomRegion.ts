@@ -54,7 +54,7 @@ export abstract class RoomRegion extends Region {
         return this.title;
     }
 
-    /** The cache floor's height under a trainer-space point, between its tile corners (3D view only; cache heights grow downwards). */
+    /** The cache floor's height under a trainer-space point, between its tile corners (3D view only; the reader's heights grow upwards, like the scene's). */
     override groundHeight(x: number, y: number): number {
         const data = COLLISION[this.room];
         if (!data?.ground || !Settings.use3dView) return 0;
@@ -70,7 +70,7 @@ export abstract class RoomRegion extends Region {
         const fz = gz - z0;
         const south = corner(x0, z0) * (1 - fx) + corner(x0 + 1, z0) * fx;
         const north = corner(x0, z0 + 1) * (1 - fx) + corner(x0 + 1, z0 + 1) * fx;
-        return -(south * (1 - fz) + north * fz) / 128;
+        return (south * (1 - fz) + north * fz) / 128;
     }
 
     get width() {

@@ -353,6 +353,43 @@ export const BABOON_SEQS = [
     "seq.npc_mandrill_despawn02",
 ] as const satisfies readonly Gameval[];
 
+export const BABA_SEQS = [
+    "seq.npc_mandrill_idle",
+    "seq.npc_mandrill_walk01",
+    "seq.npc_baba_attack_melee",
+    "seq.npc_mandrill_spawn01",
+    "seq.npc_mandrill_despawn01",
+    "seq.npc_mandrill_attack_special_jump01",
+    "seq.npc_mandrill_attack_special_ranged01",
+    "seq.npc_mandrill_attack_special_idle01",
+    "seq.npc_mandrill_attack_special_end01",
+    "seq.npc_mandrill_attack_ranged_01",
+    "seq.npc_mandrill_attack_magic",
+] as const satisfies readonly Gameval[];
+
+export const BABA_BABOON_SEQS = [
+    "seq.npc_mandrill_idle",
+    "seq.npc_mandrill_walk02",
+    "seq.npc_mandrill_attack_melee",
+    "seq.npc_mandrill_attack_ranged_02",
+    "seq.npc_mandrill_despawn02",
+] as const satisfies readonly Gameval[];
+
+export const BOULDER_SEQS = ["seq.toa_boulder_rolling"] as const satisfies readonly Gameval[];
+
+export const BABA_LOCS = ["loc.toa_baba_coffin_closed", "loc.toa_baba_coffin_open", "loc.toa_baba_banana_peel"] as const satisfies readonly Gameval[];
+
+export const BABA_SPOTANIMS = [
+    "spotanim.toa_baba_balls_travel",
+    "spotanim.toa_baba_ranged_travel",
+    "spotanim.toa_baba_skull_proj",
+    "spotanim.toa_baba_rock_fall",
+    "spotanim.toa_baba_rock_fall_faster",
+    "spotanim.toa_baba_rock_fall_fastest",
+    "spotanim.darkbow_smoke_arrow_impact",
+    "spotanim.gargboss_debris_shadow_150",
+] as const satisfies readonly Gameval[];
+
 export const APMEKEN_BABOONS = [
     "npc.toa_path_apmeken_baboon_melee_1",
     "npc.toa_path_apmeken_baboon_melee_2",
@@ -492,6 +529,7 @@ export const PLAYER_SEQS = [
     "seq.human_troll_flyback_merge",
     "seq.human_poh_build",
     "seq.farming_ingredient_sprinkle",
+    "seq.human_knockdown",
 ] as const satisfies readonly Gameval[];
 
 export const ROOM_SPOTANIMS = [
@@ -568,6 +606,7 @@ export const COX_ASSETS = {
                 [gv("loc.toa_path_barrier")]: -1,
             },
         },
+        baba: { ...ROOMS.baba, swaps: { [gv("loc.toa_baba_coffin_closed")]: -1 } },
         het: { ...ROOMS.het, swaps: { [gv("loc.toa_het_statue_parent")]: gv("loc.toa_het_statue_pickaxe_dragon01") } },
     },
     npcs: {
@@ -631,6 +670,13 @@ export const COX_ASSETS = {
         kephriEggSmall: { id: gv("npc.kephri_egg_explode"), animations: animationsOf(EGG_SEQS) },
         kephriEggDark: { id: gv("npc.kephri_egg_hatch"), animations: animationsOf(EGG_SEQS) },
         ...Object.fromEntries(APMEKEN_BABOONS.map((name) => [name.slice(4), { id: gv(name), animations: animationsOf(BABOON_SEQS) }])),
+        baba: { id: gv("npc.toa_baba"), animations: animationsOf(BABA_SEQS) },
+        babaDigging: { id: gv("npc.toa_baba_digging"), animations: animationsOf(BABA_SEQS) },
+        babaCoffin: { id: gv("npc.toa_baba_coffin"), animations: animationsOf(BABA_SEQS) },
+        babaBaboon: { id: gv("npc.toa_baba_baboon"), animations: animationsOf(BABA_BABOON_SEQS) },
+        babaBoulder: { id: gv("npc.toa_baba_boulder"), animations: animationsOf(BOULDER_SEQS) },
+        babaBoulderWeak: { id: gv("npc.toa_baba_boulder_weak"), animations: animationsOf(BOULDER_SEQS) },
+        babaRubble: { id: gv("npc.toa_baba_rubble") },
         hetSeal: { id: gv("npc.toa_het_goal") },
         hetSealWeak: { id: gv("npc.toa_het_goal_vulnerable") },
         hetOrb: { id: gv("npc.toa_het_orb"), animations: animationsOf(HET_ORB_SEQS) },
@@ -673,11 +719,12 @@ export const COX_ASSETS = {
         scabarasBarrier: { id: gv("loc.toa_scabaras_barrier"), animations: animationsOf(["seq.gateway_tomb01_barrier01_idle01"]) },
         kephriDung: { id: gv("loc.kephri_dung") },
         ...Object.fromEntries(APMEKEN_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
+        ...Object.fromEntries(BABA_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
         ...Object.fromEntries(HET_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
     },
     items: {
         dragonPickaxe: { id: gv("obj.dragon_pickaxe") },
     },
     playerAnimations: Object.fromEntries(PLAYER_SEQS.map((name) => [name.slice("seq.".length), { id: gv(name) }])),
-    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS, ...KEPHRI_SPOTANIMS, ...APMEKEN_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
+    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS, ...KEPHRI_SPOTANIMS, ...APMEKEN_SPOTANIMS, ...BABA_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
 } as const satisfies CacheAssets;

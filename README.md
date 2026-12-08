@@ -47,7 +47,7 @@ clock running. Resource and scavenger rooms are listed but skipped: the raid loa
 `?room=scabaras` is the Path of Scabaras (pass a barrier; sequence, additions, lights out and obelisk
 rooms on two branches, each first room opening the other branch's second room, the crawl hole and
 stepping stone between them, then the matching floor), `?room=kephri` is Kephri (dropped fireballs,
-dung strikes, egg clutches, two stuns with swarms, guardians and bomber scarabs, then her final phase), `?room=apmeken` is the Path of Apmeken (take a hammer and potions, eight baboon waves where brawlers, throwers and mages take max hits from the style that beats theirs, shamans with thralls, volatile and cursed baboons, and Apmeken's Sight calling a roof support to repair or a vent to pour a potion on), `?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
+dung strikes, egg clutches, two stuns with swarms, guardians and bomber scarabs, then her final phase), `?room=apmeken` is the Path of Apmeken (take a hammer and potions, eight baboon waves where brawlers, throwers and mages take max hits from the style that beats theirs, shamans with thralls, volatile and cursed baboons, and Apmeken's Sight calling a roof support to repair or a vent to pour a potion on), `?room=baba` is Ba-Ba (melee autos, rockfall and rock throws you hide from behind rubble, sarcophagi or a baboon, shockwaves and stomps, baboon discharges that break open sarcophagi, and the rolling-stones phases at 66% and 33% with a cracked boulder per row), `?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
 bounce the beam into the shielded statue, then mine the seal while it is weak) and `?room=akkha` is Akkha. ToA rooms take the raid's invocations and the room's path
 level from the address: `&inv=keep_back,stay_vigilant,feeling_special&path=2` (keys in
 `src/toa/invocations.ts`; single-choice groups and prerequisites follow the lobby). The raid
@@ -73,6 +73,12 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   failure and wrong-fix damage 22, explosion 14-16, venom pools 6-8 for 30 ticks and shamans' 4-5
   thralls come from the server port. Thralls drain 2 prayer a swing (wiki: a share of the hit). Shamans
   don't switch to magic when poisoned. Venom pools hit but don't venom the player.
+- Ba-Ba: server numbers for her timings (autos every 6, a special 2-5 ticks after the 1st and every
+  5th auto, rockfall cooldown 50, throw 13 ticks after a rockfall landing 6 later, stomp after 2 ticks
+  under her), rock 19-24, throw 24 split, shockwave 17 less 10% a ring, energy blasts 8-9, boulder hit
+  14-18, baboon shots 12 (the wiki has no max). Boulder rows every 8 ticks (6 with Boulderdash), ten
+  rows (fifteen). Gotta Have Faith adds (99 - prayer) / 5 (wiki: more damage the lower your prayer;
+  the server adds prayer / 5).
 - Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.

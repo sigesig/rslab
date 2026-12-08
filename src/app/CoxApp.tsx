@@ -26,6 +26,7 @@ import { HetRegion, hetLoadout } from "../toa/sdk/HetRegion";
 import { ScabarasRegion, scabarasLoadout } from "../toa/sdk/ScabarasRegion";
 import { KephriRegion, kephriLoadout } from "../toa/sdk/KephriRegion";
 import { ApmekenRegion, apmekenLoadout } from "../toa/sdk/ApmekenRegion";
+import { BabaRegion, babaLoadout } from "../toa/sdk/BabaRegion";
 import { olmLoadout, tektonLoadout, vanguardsLoadout, vasaLoadout, vespulaLoadout, muttadilesLoadout, guardiansLoadout, mysticsLoadout, shamansLoadout, iceDemonLoadout, tightropeLoadout, crabsLoadout, thievingLoadout } from "../cox/sdk/CoxLoadout";
 import { chat } from "./chat";
 import { raidEvents } from "./raidEvents";
@@ -36,7 +37,7 @@ import { raidLoadout } from "../cox/sdk/CoxLoadout";
 import { Entity } from "osrs-sdk";
 import type { Loadout } from "osrs-sdk";
 
-type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion | IceDemonRegion | TightropeRegion | CrabsRegion | ThievingRegion | AkkhaRegion | HetRegion | ScabarasRegion | KephriRegion | ApmekenRegion;
+type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion | IceDemonRegion | TightropeRegion | CrabsRegion | ThievingRegion | AkkhaRegion | HetRegion | ScabarasRegion | KephriRegion | ApmekenRegion | BabaRegion;
 
 const ROOMS = {
     tekton: { title: "Tekton", loadouts: [tektonLoadout], create: (loadouts: Loadout[] = [tektonLoadout]) => new TektonRegion(loadouts) },
@@ -54,13 +55,14 @@ const ROOMS = {
     olm: { title: "Great Olm", loadouts: [olmLoadout], create: (loadouts: Loadout[] = [olmLoadout]) => new OlmRegion(loadouts) },
     scabaras: { title: "Path of Scabaras", loadouts: [scabarasLoadout], create: (loadouts: Loadout[] = [scabarasLoadout]) => new ScabarasRegion(loadouts) },
     kephri: { title: "Kephri", loadouts: [kephriLoadout], create: (loadouts: Loadout[] = [kephriLoadout]) => new KephriRegion(loadouts) },
+    baba: { title: "Ba-Ba", loadouts: [babaLoadout], create: (loadouts: Loadout[] = [babaLoadout]) => new BabaRegion(loadouts) },
     apmeken: { title: "Path of Apmeken", loadouts: [apmekenLoadout], create: (loadouts: Loadout[] = [apmekenLoadout]) => new ApmekenRegion(loadouts) },
     het: { title: "Path of Het", loadouts: [hetLoadout], create: (loadouts: Loadout[] = [hetLoadout]) => new HetRegion(loadouts) },
     akkha: { title: "Akkha", loadouts: [akkhaLoadout], create: (loadouts: Loadout[] = [akkhaLoadout]) => new AkkhaRegion(loadouts) },
 } as const;
 
 type RoomKey = keyof typeof ROOMS;
-const TOA_ROOMS: RoomKey[] = ["scabaras", "kephri", "apmeken", "het", "akkha"];
+const TOA_ROOMS: RoomKey[] = ["scabaras", "kephri", "apmeken", "baba", "het", "akkha"];
 
 /** A chained solo raid: its seed, which of its rooms this page plays, and the rooms in order. */
 interface RaidRun {
