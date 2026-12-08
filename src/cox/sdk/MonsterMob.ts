@@ -1,4 +1,5 @@
-import { CacheRenderModel, CacheRenderReferences, Location, MeleeWeapon, Mob, Projectile, Region, Unit, UnitBonuses } from "osrs-sdk";
+import { CacheRenderModel, CacheRenderReferences, Location, MagicWeapon, MeleeWeapon, Mob, Projectile, RangedWeapon, Region, Unit, UnitBonuses } from "osrs-sdk";
+import type { IncomingAttackRoll, IncomingAttackRollModifiers } from "osrs-sdk";
 import { CombatStyle, SimNpc } from "../../core/actors";
 import type { Gameval } from "../../generated/gamevals";
 import { gv } from "../../assets";
@@ -25,6 +26,13 @@ export function stepMob(mob: Mob, at: Location) {
     mob.location = { ...at };
     mob.visualPath.push({ ...at, run: false });
     (mob as unknown as { visualMovementActive: boolean }).visualMovementActive = true;
+}
+
+/** The combat style of an attack on a unit, from its weapon's kind. */
+function weaponStyle({ weapon, bonuses }: IncomingAttackRoll): CombatStyle {
+    if (weapon instanceof MagicWeapon) return "magic";
+    if (weapon instanceof RangedWeapon) return "ranged";
+    return bonuses.attackStyle ? styleOf(bonuses.attackStyle) : "melee";
 }
 
 export interface MonsterSpec {
@@ -58,6 +66,8 @@ export interface MonsterSpec {
     overheads?: () => readonly ("Protect from Melee" | "Protect from Range" | "Protect from Magic")[];
     /** Extra right-click options after Attack (a crab's Smash). */
     options?: () => { option: string; use: () => void }[];
+    /** The style whose every attack lands the attacker's max hit (Apmeken's baboons). */
+    weakTo?: CombatStyle;
     /** Applies the room's hit rules; defaults to plain damage. */
     hit?: (rolled: number, style: CombatStyle, by: Unit) => number;
 }
@@ -138,6 +148,12 @@ export class MonsterMob extends Mob {
             action: use,
         }));
         return [...attack, ...extra];
+    }
+
+    override incomingAttackRollModifiers(attack: IncomingAttackRoll): IncomingAttackRollModifiers {
+        const weakTo = this.spec?.weakTo;
+        if (weakTo && weaponStyle(attack) === weakTo) return { guaranteedHit: true, maxDamage: true };
+        return super.incomingAttackRollModifiers(attack);
     }
 
     override canMove() {

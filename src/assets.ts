@@ -341,6 +341,54 @@ export const SWARM_SEQS = [
     "seq.npc_swarm01_scarab01_death01",
 ] as const satisfies readonly Gameval[];
 
+/** Apmeken's baboons share one mandrill rig. */
+export const BABOON_SEQS = [
+    "seq.npc_mandrill_idle",
+    "seq.npc_mandrill_walk02",
+    "seq.npc_mandrill_attack_melee",
+    "seq.npc_mandrill_attack_ranged_02",
+    "seq.npc_mandrill_attack_magic",
+    "seq.npc_mandrill_attack_magic_02",
+    "seq.npc_mandrill_explode",
+    "seq.npc_mandrill_despawn02",
+] as const satisfies readonly Gameval[];
+
+export const APMEKEN_BABOONS = [
+    "npc.toa_path_apmeken_baboon_melee_1",
+    "npc.toa_path_apmeken_baboon_melee_2",
+    "npc.toa_path_apmeken_baboon_ranged_1",
+    "npc.toa_path_apmeken_baboon_ranged_2",
+    "npc.toa_path_apmeken_baboon_magic_1",
+    "npc.toa_path_apmeken_baboon_magic_2",
+    "npc.toa_path_apmeken_baboon_shaman",
+    "npc.toa_path_apmeken_baboon_zombie",
+    "npc.toa_path_apmeken_baboon_cursed",
+    "npc.toa_path_apmeken_baboon_thrall",
+] as const satisfies readonly Gameval[];
+
+export const APMEKEN_LOCS = [
+    "loc.toa_path_apmeken_pillar",
+    "loc.toa_path_apmeken_pillar_shaking",
+    "loc.toa_path_apmeken_hammers",
+    "loc.toa_path_apmeken_potions",
+    "loc.toa_path_apmeken_venom_pool",
+    "loc.toa_path_barrier",
+] as const satisfies readonly Gameval[];
+
+export const APMEKEN_SPOTANIMS = [
+    "spotanim.toa_path_apmeken_gain_sight",
+    "spotanim.toa_path_apmeken_sight_warning",
+    "spotanim.toa_path_apmeken_sight_warning02",
+    "spotanim.toa_path_apmeken_gas",
+    "spotanim.toa_path_apmeken_rubble",
+    "spotanim.toa_baboon_ranged_travel_1",
+    "spotanim.toa_baboon_ranged_travel_2",
+    "spotanim.toa_baboon_magic_travel_1",
+    "spotanim.nex_summon",
+    "spotanim.spotanim_mandrill_explode",
+    "spotanim.fireblast_impact",
+] as const satisfies readonly Gameval[];
+
 export const EGG_SEQS = ["seq.nightmare_infection_spotanim_spawn"] as const satisfies readonly Gameval[];
 
 export const KEPHRI_SPOTANIMS = [
@@ -442,6 +490,8 @@ export const PLAYER_SEQS = [
     "seq.toa_flip_tile",
     "seq.human_pickpocket",
     "seq.human_troll_flyback_merge",
+    "seq.human_poh_build",
+    "seq.farming_ingredient_sprinkle",
 ] as const satisfies readonly Gameval[];
 
 export const ROOM_SPOTANIMS = [
@@ -509,6 +559,15 @@ export const COX_ASSETS = {
         akkha: ROOMS.akkha,
         scabaras: ROOMS.scabaras,
         kephri: ROOMS.kephri,
+        apmeken: {
+            ...ROOMS.apmeken,
+            swaps: {
+                [gv("loc.toa_path_apmeken_pillar")]: -1,
+                [gv("loc.toa_path_apmeken_hammers")]: -1,
+                [gv("loc.toa_path_apmeken_potions")]: -1,
+                [gv("loc.toa_path_barrier")]: -1,
+            },
+        },
         het: { ...ROOMS.het, swaps: { [gv("loc.toa_het_statue_parent")]: gv("loc.toa_het_statue_pickaxe_dragon01") } },
     },
     npcs: {
@@ -571,6 +630,7 @@ export const COX_ASSETS = {
         kephriAgile: { id: gv("npc.toa_kephri_scarab_rangekite"), animations: animationsOf(KEPHRI_SCARAB_SEQS) },
         kephriEggSmall: { id: gv("npc.kephri_egg_explode"), animations: animationsOf(EGG_SEQS) },
         kephriEggDark: { id: gv("npc.kephri_egg_hatch"), animations: animationsOf(EGG_SEQS) },
+        ...Object.fromEntries(APMEKEN_BABOONS.map((name) => [name.slice(4), { id: gv(name), animations: animationsOf(BABOON_SEQS) }])),
         hetSeal: { id: gv("npc.toa_het_goal") },
         hetSealWeak: { id: gv("npc.toa_het_goal_vulnerable") },
         hetOrb: { id: gv("npc.toa_het_orb"), animations: animationsOf(HET_ORB_SEQS) },
@@ -612,11 +672,12 @@ export const COX_ASSETS = {
         ...Object.fromEntries(SCABARAS_GLOWS.map((name) => [name.slice(4), { id: gv(name), animations: animationsOf(["seq.toa_tile_glow_idle"]) }])),
         scabarasBarrier: { id: gv("loc.toa_scabaras_barrier"), animations: animationsOf(["seq.gateway_tomb01_barrier01_idle01"]) },
         kephriDung: { id: gv("loc.kephri_dung") },
+        ...Object.fromEntries(APMEKEN_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
         ...Object.fromEntries(HET_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
     },
     items: {
         dragonPickaxe: { id: gv("obj.dragon_pickaxe") },
     },
     playerAnimations: Object.fromEntries(PLAYER_SEQS.map((name) => [name.slice("seq.".length), { id: gv(name) }])),
-    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS, ...KEPHRI_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
+    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS, ...KEPHRI_SPOTANIMS, ...APMEKEN_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
 } as const satisfies CacheAssets;

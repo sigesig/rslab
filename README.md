@@ -47,7 +47,7 @@ clock running. Resource and scavenger rooms are listed but skipped: the raid loa
 `?room=scabaras` is the Path of Scabaras (pass a barrier; sequence, additions, lights out and obelisk
 rooms on two branches, each first room opening the other branch's second room, the crawl hole and
 stepping stone between them, then the matching floor), `?room=kephri` is Kephri (dropped fireballs,
-dung strikes, egg clutches, two stuns with swarms, guardians and bomber scarabs, then her final phase), `?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
+dung strikes, egg clutches, two stuns with swarms, guardians and bomber scarabs, then her final phase), `?room=apmeken` is the Path of Apmeken (take a hammer and potions, eight baboon waves where brawlers, throwers and mages take max hits from the style that beats theirs, shamans with thralls, volatile and cursed baboons, and Apmeken's Sight calling a roof support to repair or a vent to pour a potion on), `?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
 bounce the beam into the shielded statue, then mine the seal while it is weak) and `?room=akkha` is Akkha. ToA rooms take the raid's invocations and the room's path
 level from the address: `&inv=keep_back,stay_vigilant,feeling_special&path=2` (keys in
 `src/toa/invocations.ts`; single-choice groups and prerequisites follow the lobby). The raid
@@ -68,6 +68,11 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   strike's 2-second stun is a 3-tick freeze. Her 35% fire weakness isn't modelled (the engine has
   no elemental weakness). The rev 236 cache lacks the 30-cycle fireball shadow, so path 6 shows the
   60-cycle one.
+- Path of Apmeken: wave order and pacing (first wave 16 ticks in, next when 2 or fewer non-thralls
+  are left, 3 before the last), Sight timing (first issue 30 ticks in, 20 to fix it, then every 26-30),
+  failure and wrong-fix damage 22, explosion 14-16, venom pools 6-8 for 30 ticks and shamans' 4-5
+  thralls come from the server port. Thralls drain 2 prayer a swing (wiki: a share of the hit). Shamans
+  don't switch to magic when poisoned. Venom pools hit but don't venom the player.
 - Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.

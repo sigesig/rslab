@@ -2,7 +2,9 @@ import { ImageLoader, Item, Player } from "osrs-sdk";
 import type { ItemName } from "osrs-sdk";
 import { gv } from "../../assets";
 import type { MirrorHands } from "../rooms/het";
-import { DragonPickaxe } from "../../cox/sdk/RaidItems";
+import { DragonPickaxe, Hammer, addHammer } from "../../cox/sdk/RaidItems";
+import { addToStacks, countStacks, takeFromStacks } from "../../core/stacks";
+import type { ApmekenPack } from "../rooms/apmeken";
 
 const MIRROR_ICON = `item-icons/${gv("obj.toa_het_mirror")}.png`;
 
@@ -72,4 +74,63 @@ export function mirrorHands(player: Player): MirrorHands {
 export function pickaxeTier(player: Player): "dragon" | null {
     const all = [...player.inventory, player.equipment.weapon];
     return all.some((item) => item instanceof DragonPickaxe) ? "dragon" : null;
+}
+
+const POTION_ICON = `item-icons/${gv("obj.toa_path_apmeken_potion")}.png`;
+const POTION_CAP = 2_147_483_647;
+
+/** What a neutralising potion's Pour does; the Apmeken room sets this. */
+export const potionPouring: { pour: ((player: Player) => void) | null } = { pour: null };
+
+/** The Path of Apmeken's neutralising potions, one stack, poured on a vent the Sight points at. */
+export class NeutralisingPotion extends Item {
+    constructor(quantity = 1) {
+        super();
+        this.quantity = quantity;
+        this.inventorySprite = ImageLoader.createImage(POTION_ICON);
+        this.defaultAction = "Pour";
+    }
+
+    override get itemName(): ItemName {
+        return "Neutralising potion" as ItemName;
+    }
+
+    override get cacheItemId() {
+        return gv("obj.toa_path_apmeken_potion");
+    }
+
+    override get inventoryImage() {
+        return POTION_ICON;
+    }
+
+    override get hasInventoryLeftClick() {
+        return true;
+    }
+
+    override inventoryLeftClick(player: Player) {
+        potionPouring.pour?.(player);
+    }
+}
+
+const isPotion = (item: Item | null): item is NeutralisingPotion => item instanceof NeutralisingPotion;
+
+/** The player's inventory as the Apmeken room's hammers and potions. */
+export function apmekenPack(player: Player): ApmekenPack {
+    const slots = () => player.inventory as (Item | null)[];
+    const named = (item: Item | null | undefined, name: string) => (item?.itemName as string | undefined) === name;
+    return {
+        canRepair: () =>
+            slots().some((item) => item instanceof Hammer || named(item, "Dragon warhammer")) || named(player.equipment.weapon, "Dragon warhammer"),
+        addHammer: () => addHammer(player),
+        takeHammer: () => {
+            const at = slots().findIndex((item) => item instanceof Hammer);
+            if (at < 0) return false;
+            slots()[at] = null;
+            return true;
+        },
+        potions: () => countStacks(slots(), isPotion),
+        addPotions: (amount) => addToStacks(slots(), isPotion, (n) => new NeutralisingPotion(n), amount, POTION_CAP),
+        takePotion: () => takeFromStacks(slots(), isPotion, 1) === 1,
+        clearPotions: () => takeFromStacks(slots(), isPotion, POTION_CAP),
+    };
 }
