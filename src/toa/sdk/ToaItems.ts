@@ -5,6 +5,7 @@ import type { MirrorHands } from "../rooms/het";
 import { DragonPickaxe, Hammer, addHammer } from "../../cox/sdk/RaidItems";
 import { addToStacks, countStacks, takeFromStacks } from "../../core/stacks";
 import type { ApmekenPack } from "../rooms/apmeken";
+import type { CrondisPack } from "../rooms/crondis";
 
 const MIRROR_ICON = `item-icons/${gv("obj.toa_het_mirror")}.png`;
 
@@ -132,5 +133,83 @@ export function apmekenPack(player: Player): ApmekenPack {
         addPotions: (amount) => addToStacks(slots(), isPotion, (n) => new NeutralisingPotion(n), amount, POTION_CAP),
         takePotion: () => takeFromStacks(slots(), isPotion, 1) === 1,
         clearPotions: () => takeFromStacks(slots(), isPotion, POTION_CAP),
+    };
+}
+
+const CONTAINER_ICON = `item-icons/${gv("obj.toa_crondis_water_container")}.png`;
+
+/** What a water container's Check and Empty do; the Crondis room sets these. */
+export const containerActions: { check: (() => void) | null; empty: (() => void) | null } = { check: null, empty: null };
+
+/** The Path of Crondis water container; its water (0-100) rides on the item like the server's obj vars. */
+export class WaterContainer extends Item {
+    water = 0;
+
+    constructor() {
+        super();
+        this.inventorySprite = ImageLoader.createImage(CONTAINER_ICON);
+        this.defaultAction = "Check";
+    }
+
+    override get itemName(): ItemName {
+        return "Water container" as ItemName;
+    }
+
+    override get cacheItemId() {
+        return gv("obj.toa_crondis_water_container");
+    }
+
+    override get inventoryImage() {
+        return CONTAINER_ICON;
+    }
+
+    override get hasInventoryLeftClick() {
+        return true;
+    }
+
+    override inventoryLeftClick() {
+        containerActions.check?.();
+    }
+
+    /** Check and Empty; no Drop (the room hands out another and takes them all back). */
+    override contextActions(player: Player) {
+        const rest = super.contextActions(player).filter((option) => !["Drop ", "Check "].includes(option.text[0].text));
+        const named = (verb: string, action: () => void) => ({
+            text: [
+                { text: `${verb} `, fillStyle: "white" },
+                { text: "Water container", fillStyle: "#FF981F" },
+            ],
+            action,
+        });
+        return [named("Check", () => containerActions.check?.()), named("Empty", () => containerActions.empty?.()), ...rest];
+    }
+}
+
+/** The player's inventory as the Crondis room's water container. */
+export function crondisPack(player: Player): CrondisPack {
+    const slots = () => player.inventory as (Item | null)[];
+    const container = () => slots().find((item): item is WaterContainer => item instanceof WaterContainer);
+    return {
+        hasContainer: () => container() !== undefined,
+        addContainer: () => {
+            const free = slots().findIndex((item) => !item);
+            if (free < 0) return false;
+            slots()[free] = new WaterContainer();
+            return true;
+        },
+        water: () => container()?.water ?? 0,
+        setWater: (amount) => {
+            const item = container();
+            if (item) item.water = Math.max(0, Math.min(100, amount));
+        },
+        removeContainers: () => {
+            let removed = 0;
+            slots().forEach((item, i) => {
+                if (!(item instanceof WaterContainer)) return;
+                slots()[i] = null;
+                removed++;
+            });
+            return removed;
+        },
     };
 }

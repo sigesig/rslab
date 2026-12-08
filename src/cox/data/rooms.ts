@@ -41,6 +41,7 @@ export const ROOMS = {
     kephri: { id: 14164, plane: 0, x: 4, y: 16, width: 50, height: 34 },
     apmeken: { id: 15186, plane: 0, x: 10, y: 14, width: 40, height: 36 },
     baba: { id: 15188, plane: 0, x: 10, y: 14, width: 44, height: 36 },
+    crondis: { id: 15698, plane: 0, x: 14, y: 0, width: 38, height: 64 },
 } as const;
 
 export type RoomName = keyof typeof ROOMS;

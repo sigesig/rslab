@@ -8,8 +8,8 @@ export interface UseMobSpec {
     /** The one option it offers (left click), or null when it offers none right now. */
     option: () => string | null;
     use: () => void;
-    /** What it looks like: an npc or loc gameval, or null to draw nothing. */
-    model: () => Gameval | null;
+    /** What it looks like: an npc or loc gameval, a bare cache model ("model:<id>"), or null to draw nothing. */
+    model: () => UseModel | null;
     pose?: () => number;
     /** Fixed facing in radians (a loc's orientation). */
     rotation?: number;
@@ -25,15 +25,21 @@ export interface UseMobSpec {
     options?: () => { option: string; use: () => void }[];
 }
 
-const reference = (model: Gameval): CacheRenderReference =>
-    model.startsWith("loc.") ? CacheRenderReferences.asset(`loc-${gv(model)}`) : CacheRenderReferences.npc(gv(model));
+export type UseModel = Gameval | `model:${number}`;
+
+const reference = (model: UseModel): CacheRenderReference =>
+    model.startsWith("model:")
+        ? CacheRenderReferences.model(Number(model.slice("model:".length)))
+        : model.startsWith("loc.")
+          ? CacheRenderReferences.asset(`loc-${gv(model as Gameval)}`)
+          : CacheRenderReferences.npc(gv(model as Gameval));
 
 /**
  * Something in a room that can't be attacked, only used through its one option: a lux grub to
  * feed, a root to pick, a tree to cut. Its look follows the room's state.
  */
 export class UseMob extends Mob {
-    private shown: Gameval | null = null;
+    private shown: UseModel | null = null;
 
     constructor(
         region: Region,

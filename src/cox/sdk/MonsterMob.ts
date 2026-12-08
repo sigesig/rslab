@@ -11,6 +11,15 @@ export function fixedMax<T extends { _maxHit(from: Unit, to: Unit, bonuses: neve
     return weapon;
 }
 
+/** Makes [weapon] land exactly [damage] whenever its accuracy roll succeeds (ToA crocodile bites). */
+export function fixedHit<T extends { _calculateHitDamage(from: Unit, to: Unit, bonuses: never): number; lastHitHit: boolean }>(weapon: T, damage: number): T {
+    weapon._calculateHitDamage = function (this: T) {
+        this.lastHitHit = true;
+        return damage;
+    };
+    return weapon;
+}
+
 /** Whether [target] stands next to [mob] on one side, where a melee swing reaches. */
 export function beside(mob: Unit, target: Unit): boolean {
     const t = target.location;

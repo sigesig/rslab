@@ -412,6 +412,29 @@ export const APMEKEN_LOCS = [
     "loc.toa_path_barrier",
 ] as const satisfies readonly Gameval[];
 
+export const CROC_SEQS = ["seq.croc_ready", "seq.croc_walk", "seq.croc_attack_merge", "seq.croc_death"] as const satisfies readonly Gameval[];
+
+export const CRONDIS_PALMS = [
+    "npc.toa_crondis_tree_1",
+    "npc.toa_crondis_tree_2",
+    "npc.toa_crondis_tree_3",
+    "npc.toa_crondis_tree_4",
+    "npc.toa_crondis_tree_5",
+] as const satisfies readonly Gameval[];
+
+export const CRONDIS_LOCS = [
+    "loc.toa_crondis_water_source",
+    "loc.toa_crondis_water_source_empty",
+    "loc.toa_crondis_column_trap",
+    "loc.toa_crondis_orb",
+    "loc.toa_wall02_crocodiles04",
+] as const satisfies readonly Gameval[];
+
+/** The ground model of the Path of Crondis water container (its item's inventory model). */
+export const WATER_CONTAINER_MODEL = 46070;
+
+export const CRONDIS_SPOTANIMS = ["spotanim.crondis_column_trap_anim"] as const satisfies readonly Gameval[];
+
 export const APMEKEN_SPOTANIMS = [
     "spotanim.toa_path_apmeken_gain_sight",
     "spotanim.toa_path_apmeken_sight_warning",
@@ -607,6 +630,14 @@ export const COX_ASSETS = {
             },
         },
         baba: { ...ROOMS.baba, swaps: { [gv("loc.toa_baba_coffin_closed")]: -1 } },
+        crondis: {
+            ...ROOMS.crondis,
+            swaps: {
+                [gv("loc.toa_path_barrier")]: -1,
+                [gv("loc.toa_crondis_row_trap")]: -1,
+                [gv("loc.toa_crondis_row_trap_fire")]: -1,
+            },
+        },
         het: { ...ROOMS.het, swaps: { [gv("loc.toa_het_statue_parent")]: gv("loc.toa_het_statue_pickaxe_dragon01") } },
     },
     npcs: {
@@ -677,6 +708,8 @@ export const COX_ASSETS = {
         babaBoulder: { id: gv("npc.toa_baba_boulder"), animations: animationsOf(BOULDER_SEQS) },
         babaBoulderWeak: { id: gv("npc.toa_baba_boulder_weak"), animations: animationsOf(BOULDER_SEQS) },
         babaRubble: { id: gv("npc.toa_baba_rubble") },
+        crocodile: { id: gv("npc.toa_crondis_crocodile"), animations: animationsOf(CROC_SEQS) },
+        ...Object.fromEntries(CRONDIS_PALMS.map((name) => [name.slice(4), { id: gv(name) }])),
         hetSeal: { id: gv("npc.toa_het_goal") },
         hetSealWeak: { id: gv("npc.toa_het_goal_vulnerable") },
         hetOrb: { id: gv("npc.toa_het_orb"), animations: animationsOf(HET_ORB_SEQS) },
@@ -720,11 +753,17 @@ export const COX_ASSETS = {
         kephriDung: { id: gv("loc.kephri_dung") },
         ...Object.fromEntries(APMEKEN_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
         ...Object.fromEntries(BABA_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
+        ...Object.fromEntries(CRONDIS_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
+        crondisRowTrap: { id: gv("loc.toa_crondis_row_trap"), animations: animationsOf(["seq.crondis_spear_trap_activate"]) },
+        crondisRowTrapFire: { id: gv("loc.toa_crondis_row_trap_fire"), animations: animationsOf(["seq.crondis_spear_trap_spear02"]) },
         ...Object.fromEntries(HET_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
+    },
+    models: {
+        waterContainer: { id: WATER_CONTAINER_MODEL },
     },
     items: {
         dragonPickaxe: { id: gv("obj.dragon_pickaxe") },
     },
     playerAnimations: Object.fromEntries(PLAYER_SEQS.map((name) => [name.slice("seq.".length), { id: gv(name) }])),
-    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS, ...KEPHRI_SPOTANIMS, ...APMEKEN_SPOTANIMS, ...BABA_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
+    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS, ...KEPHRI_SPOTANIMS, ...APMEKEN_SPOTANIMS, ...BABA_SPOTANIMS, ...CRONDIS_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
 } as const satisfies CacheAssets;

@@ -47,7 +47,7 @@ clock running. Resource and scavenger rooms are listed but skipped: the raid loa
 `?room=scabaras` is the Path of Scabaras (pass a barrier; sequence, additions, lights out and obelisk
 rooms on two branches, each first room opening the other branch's second room, the crawl hole and
 stepping stone between them, then the matching floor), `?room=kephri` is Kephri (dropped fireballs,
-dung strikes, egg clutches, two stuns with swarms, guardians and bomber scarabs, then her final phase), `?room=apmeken` is the Path of Apmeken (take a hammer and potions, eight baboon waves where brawlers, throwers and mages take max hits from the style that beats theirs, shamans with thralls, volatile and cursed baboons, and Apmeken's Sight calling a roof support to repair or a vent to pour a potion on), `?room=baba` is Ba-Ba (melee autos, rockfall and rock throws you hide from behind rubble, sarcophagi or a baboon, shockwaves and stomps, baboon discharges that break open sarcophagi, and the rolling-stones phases at 66% and 33% with a cracked boulder per row), `?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
+dung strikes, egg clutches, two stuns with swarms, guardians and bomber scarabs, then her final phase), `?room=apmeken` is the Path of Apmeken (take a hammer and potions, eight baboon waves where brawlers, throwers and mages take max hits from the style that beats theirs, shamans with thralls, volatile and cursed baboons, and Apmeken's Sight calling a roof support to repair or a vent to pour a potion on), `?room=baba` is Ba-Ba (melee autos, rockfall and rock throws you hide from behind rubble, sarcophagi or a baboon, shockwaves and stomps, baboon discharges that break open sarcophagi, and the rolling-stones phases at 66% and 33% with a cracked boulder per row), `?room=crondis` is the Path of Crondis (take a water container, fill it at the four waterfalls past the spear walls and acid trails, water the palm to 175 while crocodiles bite it and you, each hazard hit spilling water and making the next bite hurt more), `?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
 bounce the beam into the shielded statue, then mine the seal while it is weak) and `?room=akkha` is Akkha. ToA rooms take the raid's invocations and the room's path
 level from the address: `&inv=keep_back,stay_vigilant,feeling_special&path=2` (keys in
 `src/toa/invocations.ts`; single-choice groups and prerequisites follow the lobby). The raid
@@ -79,6 +79,11 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   14-18, baboon shots 12 (the wiki has no max). Boulder rows every 8 ticks (6 with Boulderdash), ten
   rows (fifteen). Gotta Have Faith adds (99 - prayer) / 5 (wiki: more damage the lower your prayer;
   the server adds prayer / 5).
+- Path of Crondis: timings from the server port (acid every 5 ticks, 2-3 trails a base, spear walls
+  on fixed 10-tick clocks, crocodile waves every 46-50 ticks crawling a tile every other tick, palm
+  bites 2-5 every 7 ticks), hazard hit 4-12. A hazard hit also drains 2 prayer (wiki strategy page;
+  the server drains none). Empty asks no confirmation, and the container can't be used on the palm
+  or a waterfall (left-click only, so the wiki's 1-tick-per-trip saving isn't possible).
 - Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.
