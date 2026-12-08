@@ -1,0 +1,89 @@
+import { Location, Player, Region } from "osrs-sdk";
+
+export interface ErrandSpec {
+    /** South-west tile (trainer coordinates) of the thing to use. */
+    at: Location;
+    size: number;
+    /** Uses it; returns ticks until the next use (chopping goes on), or 0 when done. */
+    act: () => number;
+}
+
+const same = (a: Location | null | undefined, b: Location | null | undefined) => !!a && !!b && a.x === b.x && a.y === b.y;
+
+/**
+ * Walking the player beside a room object and using it, the way an op on a loc works: the walk is
+ * dropped as soon as the player clicks somewhere else, attacks or moves off while still using it.
+ */
+export class Errands {
+    private errand: ErrandSpec | null = null;
+    private sent: Location | null = null;
+    private standing: Location | null = null;
+    private wait = 0;
+
+    constructor(
+        private readonly region: Region,
+        private readonly player: Player,
+    ) {}
+
+    get busy(): boolean {
+        return this.errand !== null;
+    }
+
+    start(spec: ErrandSpec) {
+        this.player.interruptCombat();
+        this.errand = spec;
+        this.sent = null;
+        this.standing = null;
+        this.wait = 0;
+    }
+
+    cancel() {
+        this.errand = null;
+    }
+
+    private gap(t: Location): number {
+        const { at, size } = this.errand!;
+        return Math.max(at.x - t.x, t.x - (at.x + size - 1), at.y - size + 1 - t.y, t.y - at.y, 0);
+    }
+
+    /** Next to it on one side (not across a corner), where a loc op is done from. */
+    private beside(t: Location): boolean {
+        const { at, size } = this.errand!;
+        const outX = t.x < at.x || t.x > at.x + size - 1;
+        const outY = t.y < at.y - size + 1 || t.y > at.y;
+        return this.gap(t) === 1 && !(outX && outY);
+    }
+
+    tick() {
+        const errand = this.errand;
+        if (!errand) return;
+        const p = this.player;
+        if (p.aggro || (this.sent && !same(p.destinationLocation, this.sent)) || (this.standing && !same(p.location, this.standing))) {
+            this.errand = null;
+            return;
+        }
+        if (this.beside(p.location)) {
+            this.sent = null;
+            this.standing = { ...p.location };
+            if (this.wait > 0 && --this.wait > 0) return;
+            this.wait = errand.act();
+            if (this.wait <= 0) this.errand = null;
+            return;
+        }
+        if (this.sent) return;
+        let best: Location | null = null;
+        const distance = (t: Location) => Math.max(Math.abs(t.x - p.location.x), Math.abs(t.y - p.location.y));
+        for (let x = errand.at.x - 1; x <= errand.at.x + errand.size; x++)
+            for (let y = errand.at.y - errand.size; y <= errand.at.y + 1; y++) {
+                const t = { x, y };
+                if (!this.beside(t) || this.region.isMapBlocked(x, y, 1)) continue;
+                if (!best || distance(t) < distance(best)) best = t;
+            }
+        if (!best) {
+            this.errand = null;
+            return;
+        }
+        p.moveTo(best.x, best.y);
+        this.sent = p.destinationLocation ? { ...p.destinationLocation } : best;
+    }
+}

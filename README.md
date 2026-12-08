@@ -1,0 +1,37 @@
+# RS Lab raid practice sims
+
+Browser practice trainers for solo Chambers of Xeric and solo Tombs of Amascut, in the style of
+the Inferno/Colosseum trainers. Local, educational use only. All game assets are property of
+Jagex and are extracted from an OSRS cache at build time; none are committed.
+
+## How it is built
+
+- Engine: [OldSchoolSDK](https://github.com/OldSchoolSDK/osrs-sdk) (GPL-3), pinned in
+  `scripts/setup-deps.sh` and patched by `patches/osrs-sdk-cox.patch`: animated locs (Olm is
+  made of them), single-room scenes cut from a cache region (`rooms` assets: one plane and tile
+  rectangle, optionally showing some locs as others, e.g. planted roots), static map collision
+  with walls in pathing, NPC steps and line of sight, and left-click options on NPCs that can't
+  be attacked (feeding a grub, picking a blossom).
+  This directory is GPL-3 for that reason (`LICENSE`).
+- Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
+  (`src/cox/olm`, `src/cox/rooms`), checked against the OSRS wiki and unit tested with `node --test`.
+- Room floors (`src/cox/data/rooms.ts`) and their collision (`scripts/gen-collision.mjs`, from
+  tile settings and loc footprints/walls in the cache) come straight from the cache.
+- `src/cox/sdk` runs that logic inside the engine: units, projectiles, graphics, hits, prayers.
+- Item icons (`scripts/gen-item-icons.mjs`, run by `npm run assets`) are rendered from each
+  item's inventory model the way the game client draws its 36x32 sprites.
+- Gameval names (`npc.olm_head`, `seq.olm_head_idle_front`, ...) are the same names the server
+  uses; `scripts/gen-gamevals.mjs` resolves them to cache ids.
+
+## Run
+
+```sh
+cd sim
+npm run setup     # fetches + builds the pinned engine and cache reader (once)
+npm run assets    # downloads the OSRS cache from OpenRS2 and extracts models/scenes (once)
+npm run gen       # gameval ids + room collision (after changing names or rooms)
+npm start         # http://127.0.0.1:8000
+```
+
+`npm test` runs the encounter logic tests. `?room=tekton`, `vanguards`, `vasa`, `vespula`, `muttadiles`, `guardians`, `mystics`, `shamans` or `olm` picks the room (the
+sidebar lists them). `?debug` marks the Olm arena corners.

@@ -1,0 +1,306 @@
+import type { CacheAssets } from "osrs-sdk/asset-manifest";
+import { GAMEVALS, Gameval } from "./generated/gamevals";
+import { ROOMS } from "./cox/data/rooms";
+
+export const gv = (name: Gameval): number => GAMEVALS[name];
+
+/** Every Olm head sequence; the index in this list is the pose index the renderer plays. */
+export const OLM_HEAD_SEQS = [
+    "seq.olm_head_idle_front",
+    "seq.olm_head_idle_left",
+    "seq.olm_head_idle_right",
+    "seq.olm_head_idle_front_enraged",
+    "seq.olm_head_idle_left_enraged",
+    "seq.olm_head_idle_right_enraged",
+    "seq.olm_head_attack_acid_front",
+    "seq.olm_head_attack_acid_left",
+    "seq.olm_head_attack_acid_right",
+    "seq.olm_head_attack_front_enraged",
+    "seq.olm_head_attack_left_enraged",
+    "seq.olm_head_attack_right_enraged",
+    "seq.olm_head_turn_left",
+    "seq.olm_head_turn_left_reverse",
+    "seq.olm_head_turn_right",
+    "seq.olm_head_turn_right_reverse",
+    "seq.olm_head_turn_left_right",
+    "seq.olm_head_turn_right_left",
+    "seq.olm_head_rotate_left_enraged",
+    "seq.olm_head_rotate_left_reversed_enraged",
+    "seq.olm_head_rotate_right_enraged",
+    "seq.olm_head_rotate_right_reversed_enraged",
+    "seq.olm_head_rotate_left_right_enraged",
+    "seq.olm_head_rotate_right_left_enraged",
+    "seq.olm_head_spawn",
+    "seq.olm_head_spawn_enraged",
+    "seq.olm_head_death_front",
+] as const satisfies readonly Gameval[];
+
+export const OLM_LEFT_SEQS = [
+    "seq.olm_hand_left_idle",
+    "seq.olm_hand_left_stunned_idle",
+    "seq.olm_hand_left_spawn",
+    "seq.olm_hand_left_death",
+    "seq.olm_hand_left_cast_stun",
+    "seq.olm_hand_left_cast_earthshock",
+    "seq.olm_hand_left_cast_earthquake",
+    "seq.olm_hand_left_cast_heal",
+    "seq.olm_hand_left_stunned",
+    "seq.olm_hand_left_unstunned",
+] as const satisfies readonly Gameval[];
+
+export const OLM_RIGHT_SEQS = [
+    "seq.olm_hand_right_idle",
+    "seq.olm_hand_right_spawn",
+    "seq.olm_hand_right_death",
+] as const satisfies readonly Gameval[];
+
+/** A room's scene asset: its rectangle, without the sim-only collision options. */
+const roomAsset = ({ id, plane, x, y, width, height }: { id: number; plane: number; x: number; y: number; width: number; height: number }) => ({ id, plane, x, y, width, height });
+
+const animationsOf = (seqs: readonly Gameval[]) => Object.fromEntries(seqs.map((name, i) => [`s${i}`, gv(name)]));
+
+export const OLM_SPOTANIMS = [
+    "spotanim.olm_weak_mage_proj",
+    "spotanim.olm_weak_range_proj",
+    "spotanim.olm_weak_melee_proj",
+    "spotanim.olm_acid_spit",
+    "spotanim.olm_burnwithme_travel",
+    "spotanim.raids_olm_shattercrystal",
+    "spotanim.olm_crystalrock_falling",
+    "spotanim.olm_crystal_explode",
+    "spotanim.olm_crystal_bomb_travel",
+    "spotanim.olm_crystal_bomb_explode",
+    "spotanim.olm_firewall_travel",
+    "spotanim.olm_shockwave",
+    "spotanim.olm_playerswap_0",
+    "spotanim.olm_playerswap_1",
+    "spotanim.olm_playerswap_2",
+    "spotanim.olm_playerswap_3",
+    "spotanim.olm_healme_spit",
+    "spotanim.olm_healme_spotanim",
+] as const satisfies readonly Gameval[];
+
+export const OLM_ROOM_REGION = 12889;
+
+/** Tekton's sequences; pose index = 2 + position (0 and 1 are the npc's own stand and walk). */
+export const TEKTON_SEQS = [
+    "seq.tekton_spawn",
+    "seq.tekton_avil_transition_to_idle",
+    "seq.tekton_idle_transition_to_anvil",
+    "seq.tekton_idle",
+    "seq.tekton_walk",
+    "seq.tekton_ready",
+    "seq.tekton_ready_defend",
+    "seq.tekton_attack_stab",
+    "seq.tekton_slash",
+    "seq.tekton_hammer_crush",
+    "seq.tekton_idle_enraged",
+    "seq.tekton_walk_enraged",
+    "seq.tekton_avil_transition_to_idle_enraged",
+    "seq.tekton_ready_enraged",
+    "seq.tekton_ready_defend_enraged",
+    "seq.tekton_hammer_crush_enraged",
+    "seq.tekton_attack_stab_enraged",
+    "seq.tekton_slash_enraged",
+    "seq.tekton_death",
+] as const satisfies readonly Gameval[];
+
+export const VASA_SEQS = [
+    "seq.vasa_dormant",
+    "seq.vasa_spawn",
+    "seq.vasa_stun_spawn",
+    "seq.vasa_attack",
+    "seq.vasa_walk",
+    "seq.vasa_heal_spawn",
+    "seq.vasa_heal_idle",
+    "seq.vasa_healed",
+    "seq.vasa_death",
+    "seq.vasa_idle",
+] as const satisfies readonly Gameval[];
+
+export const VANGUARD_SEQS = [
+    "seq.vanguard_dormant",
+    "seq.vanguard_spawn",
+    "seq.vanguard_walk",
+    "seq.vanguard_idle_basic",
+    "seq.vanguard_heal",
+    "seq.vanguard_death",
+    "seq.vanguard_idle_basic_idle_magic_transition",
+    "seq.vanguard_idle_magic",
+    "seq.vanguard_defend_magic",
+    "seq.vanguard_attack_magic",
+    "seq.vanguard_idle_magic_idle_basic_transition",
+    "seq.vanguard_idle_basic_idle_melee_transition",
+    "seq.vanguard_idle_melee",
+    "seq.vanguard_defend_melee",
+    "seq.vanguard_attack_melee",
+    "seq.vanguard_idle_melee_idle_basic_transition",
+    "seq.vanguard_idle_basic_idle_ranged_transition",
+    "seq.vanguard_idle_ranged",
+    "seq.vanguard_defend_ranged",
+    "seq.vanguard_attack_ranged",
+    "seq.vanguard_idle_ranged_idle_basic_transition",
+] as const satisfies readonly Gameval[];
+
+export const VESPULA_SEQS = [
+    "seq.vespula_walk",
+    "seq.vespula_idle",
+    "seq.vespula_attack_ranged",
+    "seq.vespula_defend",
+    "seq.vespula_takeoff",
+    "seq.vespula_flying",
+    "seq.vespula_attack_melee_flying",
+    "seq.vespula_attack_ranged_flying",
+    "seq.vespula_defend_flying",
+    "seq.vespula_landing",
+    "seq.vespula_death_walking",
+    "seq.vespula_death_flying",
+] as const satisfies readonly Gameval[];
+
+export const GRUB_SEQS = [
+    "seq.luxgrub_idle_healthy",
+    "seq.luxgrub_idle_sickly",
+    "seq.luxgrub_idle_infected",
+    "seq.luxgrub_death",
+    "seq.luxgrub_dead",
+] as const satisfies readonly Gameval[];
+
+export const SOLDIER_SEQS = ["seq.vespula_idle", "seq.vespine_walk", "seq.vespine_hatch", "seq.vespine_explode"] as const satisfies readonly Gameval[];
+
+export const MUTTADILE_SEQS = [
+    "seq.dohgadyle_idle",
+    "seq.dohgadyle_defend",
+    "seq.dohgadyle_walk",
+    "seq.dohgadyle_bite",
+    "seq.dohgadyle_bark",
+    "seq.dohgadyle_lazor",
+    "seq.dohgadyle_emerge",
+    "seq.dohgadyle_slam",
+    "seq.dohgadyle_idle_water",
+    "seq.dohgadyle_death",
+] as const satisfies readonly Gameval[];
+
+export const GUARDIAN_SEQS = [
+    "seq.human_staffready_statue",
+    "seq.human_staff_pound",
+    "seq.human_staff_pummel",
+    "seq.human_staff_spike",
+] as const satisfies readonly Gameval[];
+
+export const MYSTIC_SEQS = [
+    "seq.skeleton_update_ready",
+    "seq.skeleton_update_walk",
+    "seq.skeleton_update_attack_sword",
+    "seq.skeleton_update_mage_casting",
+    "seq.skeleton_update_death",
+] as const satisfies readonly Gameval[];
+
+export const SHAMAN_SEQS = [
+    "seq.shay_lizard_warrior_ready",
+    "seq.shay_lizard_warrior_walk",
+    "seq.shay_lizard_warrior_death",
+    "seq.shayzien_lizard_boss_hands_to_head",
+    "seq.shayzien_lizard_boss_tail_swipe",
+    "seq.shayzien_lizard_boss_jump",
+    "seq.shayzien_lizard_boss_land",
+    "seq.shayzien_lizard_boss_minion_summon",
+] as const satisfies readonly Gameval[];
+
+export const SPAWN_SEQS = ["seq.shay_lizard_warrior_ready", "seq.shay_lizard_warrior_walk", "seq.shay_lizard_warrior_death"] as const satisfies readonly Gameval[];
+
+/** Player sequences rooms play (picking, chopping); the SDK's own poses stay as they are. */
+export const PLAYER_SEQS = [
+    "seq.human_pickuptable",
+    "seq.human_woodcutting_dragon_axe",
+    "seq.human_blunt_spike",
+    "seq.human_blunt_pound",
+] as const satisfies readonly Gameval[];
+
+export const ROOM_SPOTANIMS = [
+    "spotanim.xeric_teleport_spotanim",
+    "spotanim.raids_vasanistirio_magic_travel",
+    "spotanim.raids_vasanistirio_magic_impact",
+    "spotanim.raids_vasanistirio_range_travel",
+    "spotanim.raids_vasanistirio_range_impact",
+    "spotanim.wild_falloff_meteor_flying",
+    "spotanim.wild_falloff_meteor_blast",
+    "spotanim.raids_vanguard_range_0",
+    "spotanim.raids_vanguard_magic",
+    "spotanim.raids_vanguard_swirl_high_health_spotanim",
+    "spotanim.raids_vanguard_swirl_low_health_spotanim",
+    "spotanim.raids_vespula_poison",
+    "spotanim.raids_vespula_vespine_hatch",
+    "spotanim.raids_vespula_portal_attack",
+    "spotanim.raids_vespula_vespine_explode",
+    "spotanim.lizardman_spit",
+    "spotanim.snakeboss_fireball",
+    "spotanim.rockfall",
+    "spotanim.fireblast_travel",
+    "spotanim.fireblast_impact",
+    "spotanim.vulnerability_travel",
+    "spotanim.vulnerability_impact",
+    "spotanim.lizardshaman_spit_acid",
+    "spotanim.lizardshaman_acid_splash",
+    "spotanim.lizardshaman_spawn_explode",
+] as const satisfies readonly Gameval[];
+
+export const COX_ASSETS = {
+    regions: {
+        olmRoom: { id: OLM_ROOM_REGION },
+    },
+    rooms: {
+        tekton: ROOMS.tekton,
+        vasa: ROOMS.vasa,
+        vanguards: ROOMS.vanguards,
+        muttadiles: roomAsset(ROOMS.muttadiles),
+        guardians: ROOMS.guardians,
+        mystics: ROOMS.mystics,
+        shamans: ROOMS.shamans,
+        vespula: { ...ROOMS.vespula, swaps: { [gv("loc.raids_vespula_herb_empty")]: -1 } },
+    },
+    npcs: {
+        olmFirewall: { id: gv("npc.olm_firewall_npc") },
+        tekton: { id: gv("npc.raids_tekton_fighting_standard"), animations: animationsOf(TEKTON_SEQS) },
+        vasa: { id: gv("npc.raids_vasanistirio_walking"), animations: animationsOf(VASA_SEQS) },
+        vasaCrystal: { id: gv("npc.raids_vasanistirio_crystal") },
+        vanguard: { id: gv("npc.raids_vanguard_walking"), animations: animationsOf(VANGUARD_SEQS) },
+        vespula: { id: gv("npc.raids_vespula_flying"), animations: animationsOf(VESPULA_SEQS) },
+        vespulaEnraged: { id: gv("npc.raids_vespula_enraged"), animations: animationsOf(VESPULA_SEQS) },
+        vespulaGrounded: { id: gv("npc.raids_vespula_walking"), animations: animationsOf(VESPULA_SEQS) },
+        vespulaPortal: { id: gv("npc.raids_vespula_portal") },
+        luxGrub: { id: gv("npc.raids_vespula_caterpillar_healthy"), animations: animationsOf(GRUB_SEQS) },
+        luxGrubDead: { id: gv("npc.raids_vespula_caterpillar_dead"), animations: animationsOf(GRUB_SEQS) },
+        muttadileSmall: { id: gv("npc.raids_dogodile_junior"), animations: animationsOf(MUTTADILE_SEQS) },
+        muttadileLarge: { id: gv("npc.raids_dogodile"), animations: animationsOf(MUTTADILE_SEQS) },
+        muttadileSubmerged: { id: gv("npc.raids_dogodile_submerged") },
+        guardianLeft: { id: gv("npc.raids_stoneguardians_left"), animations: animationsOf(GUARDIAN_SEQS) },
+        guardianRight: { id: gv("npc.raids_stoneguardians_right"), animations: animationsOf(GUARDIAN_SEQS) },
+        guardianLeftDead: { id: gv("npc.raids_stoneguardians_left_dead") },
+        guardianRightDead: { id: gv("npc.raids_stoneguardians_right_dead") },
+        mystic: { id: gv("npc.raids_skeletonmystic_a"), animations: animationsOf(MYSTIC_SEQS) },
+        shaman: { id: gv("npc.raids_lizardshaman_a"), animations: animationsOf(SHAMAN_SEQS) },
+        shamanSpawn: { id: gv("npc.zeah_lizardshaman_spawn"), animations: animationsOf(SPAWN_SEQS) },
+        vespineSoldier: { id: gv("npc.raids_vespula_vespine_walking"), animations: animationsOf(SOLDIER_SEQS) },
+    },
+    locs: {
+        olmHead: { id: gv("loc.olm_head"), animations: animationsOf(OLM_HEAD_SEQS) },
+        olmLeft: { id: gv("loc.olm_hand_left"), animations: animationsOf(OLM_LEFT_SEQS) },
+        olmRight: { id: gv("loc.olm_hand_right"), animations: animationsOf(OLM_RIGHT_SEQS) },
+        olmAcidPool: { id: gv("loc.olm_acid_pool") },
+        olmCrystalBomb: { id: gv("loc.olm_crystal_bomb") },
+        olmCrystalSmall: { id: gv("loc.olm_crystal_attack_small") },
+        olmCrystalLarge: { id: gv("loc.olm_crystal_attack_large") },
+        vasaCrystalOn: { id: gv("loc.raids_vasanistirio_crystal_on") },
+        vasaCrystalOff: { id: gv("loc.raids_vasanistirio_crystal_off") },
+        vasaFire: { id: gv("loc.raids_vasanistirio_fire") },
+        vespulaHerb: { id: gv("loc.raids_vespula_herb") },
+        vespulaHerbEmpty: { id: gv("loc.raids_vespula_herb_empty") },
+        meatTree: { id: gv("loc.raids_meat_tree_empty") },
+        meatTreeFelled: { id: gv("loc.raids_meat_tree_full") },
+    },
+    items: {
+        dragonPickaxe: { id: gv("obj.dragon_pickaxe") },
+    },
+    playerAnimations: Object.fromEntries(PLAYER_SEQS.map((name) => [name.slice("seq.".length), { id: gv(name) }])),
+    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
+} as const satisfies CacheAssets;

@@ -1,0 +1,111 @@
+import { CacheRenderModel, CacheRenderReference, CacheRenderReferences, Location, Mob, Region } from "osrs-sdk";
+import { gv } from "../../assets";
+import type { Gameval } from "../../generated/gamevals";
+
+export interface UseMobSpec {
+    name: string;
+    size: number;
+    /** The one option it offers (left click), or null when it offers none right now. */
+    option: () => string | null;
+    use: () => void;
+    /** What it looks like: an npc or loc gameval, or null to draw nothing. */
+    model: () => Gameval | null;
+    pose?: () => number;
+    /** Fixed facing in radians (a loc's orientation). */
+    rotation?: number;
+    /** A meter shown as its health bar, or none. */
+    bar?: () => { now: number; max: number };
+}
+
+const reference = (model: Gameval): CacheRenderReference =>
+    model.startsWith("loc.") ? CacheRenderReferences.asset(`loc-${gv(model)}`) : CacheRenderReferences.npc(gv(model));
+
+/**
+ * Something in a room that can't be attacked, only used through its one option: a lux grub to
+ * feed, a root to pick, a tree to cut. Its look follows the room's state.
+ */
+export class UseMob extends Mob {
+    private shown: Gameval | null = null;
+
+    constructor(
+        region: Region,
+        location: Location,
+        private readonly spec: UseMobSpec,
+    ) {
+        super(region, location);
+        this.autoRetaliate = false;
+        this.shown = spec?.model() ?? null;
+    }
+
+    override mobName() {
+        return this.spec?.name ?? "";
+    }
+
+    override get combatLevel() {
+        return 0;
+    }
+
+    override canBeAttacked() {
+        return false;
+    }
+
+    override canMove() {
+        return false;
+    }
+
+    override movementStep() {}
+
+    override get size() {
+        return this.spec?.size ?? 1;
+    }
+
+    override attackIfPossible() {}
+
+    override attackStep() {
+        super.attackStep();
+        const model = this.spec.model();
+        if (model !== this.shown) {
+            this.shown = model;
+            this.invalidateModel();
+        }
+    }
+
+    override contextActions() {
+        const option = this.spec?.option();
+        if (!option) return [];
+        return [
+            {
+                text: [
+                    { text: `${option} `, fillStyle: "white" },
+                    { text: this.spec.name, fillStyle: "yellow" },
+                ],
+                action: () => this.spec.use(),
+            },
+        ];
+    }
+
+    override drawHPBar(context: OffscreenCanvasRenderingContext2D, scale: number, verticalOffset?: number) {
+        if (!this.spec?.bar) return;
+        const { now, max } = this.spec.bar();
+        this.stats.hitpoint = max;
+        this.currentStats.hitpoint = Math.max(0, now);
+        super.drawHPBar(context, scale, verticalOffset);
+    }
+
+    override getPerceivedRotation(tickPercent: number) {
+        return this.spec?.rotation ?? super.getPerceivedRotation(tickPercent);
+    }
+
+    override get idlePoseId() {
+        return this.spec?.pose?.() ?? 0;
+    }
+
+    override get walkingPoseId() {
+        return this.idlePoseId;
+    }
+
+    override create3dModel() {
+        const model = this.spec?.model();
+        return model ? CacheRenderModel.forRenderable(this, reference(model)) : (null as never);
+    }
+}

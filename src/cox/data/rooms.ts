@@ -1,0 +1,39 @@
+/**
+ * Where each room's floor sits in the cache: region id, plane, and the tile rectangle in
+ * region-local cache coordinates (y north). Rooms come from layout 0 of the raid's static
+ * template area (CoxRoomsTable in content/raids/cox). [swim] names the water locs swimming npcs
+ * cross.
+ */
+export const ROOMS = {
+    olm: { id: 12889, plane: 0, x: 0, y: 0, width: 64, height: 64 },
+    tekton: { id: 13138, plane: 1, x: 0, y: 32, width: 32, height: 32 },
+    vasa: { id: 13138, plane: 0, x: 0, y: 32, width: 32, height: 32 },
+    vespula: { id: 13138, plane: 2, x: 0, y: 32, width: 32, height: 32 },
+    vanguards: { id: 13139, plane: 0, x: 0, y: 0, width: 32, height: 32 },
+    guardians: { id: 13138, plane: 2, x: 0, y: 0, width: 32, height: 32 },
+    mystics: { id: 13138, plane: 1, x: 0, y: 0, width: 32, height: 32 },
+    shamans: { id: 13138, plane: 0, x: 0, y: 0, width: 32, height: 32 },
+    iceDemon: { id: 13139, plane: 0, x: 0, y: 32, width: 32, height: 32 },
+    tightrope: { id: 13139, plane: 1, x: 0, y: 32, width: 32, height: 32 },
+    crabs: { id: 13139, plane: 2, x: 0, y: 32, width: 32, height: 32 },
+    thieving: { id: 13140, plane: 0, x: 0, y: 0, width: 32, height: 32 },
+    muttadiles: {
+        id: 13139,
+        plane: 1,
+        x: 0,
+        y: 0,
+        width: 32,
+        height: 32,
+        swim: [
+            "loc.raids_floor_swamp_plane",
+            "loc.raids_floor_swamp_edge_1",
+            "loc.raids_floor_swamp_edge_2",
+            "loc.raids_floor_swamp_edge_corner_1",
+            "loc.raids_floor_swamp_edge_corner_2",
+            "loc.raids_floor_swamp_edge_corner_3",
+            "loc.raids_floor_swamp_edge_corner_4",
+        ],
+    },
+} as const;
+
+export type RoomName = keyof typeof ROOMS;

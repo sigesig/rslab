@@ -1,0 +1,133 @@
+import { SimNpc, SimPlayer } from "./actors.js";
+import { Range, Rng } from "./rng.js";
+import { Tile } from "./tile.js";
+
+/** What a renderer shows. Names are the cache gameval symbols the server content uses. */
+export type FxEvent =
+    | { kind: "projectile"; from: SimNpc; to: SimPlayer | Tile; spot: string; ticks: number }
+    | { kind: "spot"; at: SimPlayer | Tile; spot: string }
+    | { kind: "loc-add"; loc: SimLoc }
+    | { kind: "loc-del"; loc: SimLoc }
+    | { kind: "loc-anim"; part: string; seq: string }
+    | { kind: "part-model"; part: string; loc: string }
+    | { kind: "message"; text: string; colour?: string }
+    | { kind: "say"; who: SimNpc | SimPlayer; text: string }
+    | { kind: "hit"; target: SimPlayer; damage: number }
+    | { kind: "teleport"; player: SimPlayer; to: Tile }
+    | { kind: "npc-anim"; npc: SimNpc; seq: string };
+
+export interface SimLoc {
+    readonly id: number;
+    readonly type: string;
+    readonly tile: Tile;
+}
+
+interface PendingHit {
+    ticks: number;
+    target: SimPlayer;
+    damage: number;
+}
+
+export const DEFAULT_PROJECTILE_TICKS = 2;
+
+/** The effects channel content writes to: random rolls, delayed hits, locs and renderer events. */
+export class Fx {
+    readonly events: FxEvent[] = [];
+    private readonly hits: PendingHit[] = [];
+    private readonly delayed: { ticks: number; run: () => void }[] = [];
+    private readonly locs = new Map<number, SimLoc>();
+    private nextLoc = 1;
+
+    constructor(readonly random: Rng) {}
+
+    roll(r: Range): number {
+        return this.random.roll(r);
+    }
+
+    hazard(target: SimPlayer, damage: number, delay = 0): void {
+        if (delay <= 0) {
+            this.land(target, damage);
+            return;
+        }
+        this.hits.push({ ticks: delay, target, damage });
+    }
+
+    projectile(from: SimNpc, to: SimPlayer | Tile, spot: string, ticks = DEFAULT_PROJECTILE_TICKS): void {
+        this.events.push({ kind: "projectile", from, to, spot, ticks });
+    }
+
+    spot(spot: string, at: SimPlayer | Tile): void {
+        this.events.push({ kind: "spot", at, spot });
+    }
+
+    message(text: string, colour?: string): void {
+        this.events.push({ kind: "message", text, colour });
+    }
+
+    say(who: SimNpc | SimPlayer, text: string): void {
+        this.events.push({ kind: "say", who, text });
+    }
+
+    animLoc(part: string, seq: string): void {
+        this.events.push({ kind: "loc-anim", part, seq });
+    }
+
+    partModel(part: string, loc: string): void {
+        this.events.push({ kind: "part-model", part, loc });
+    }
+
+    anim(npc: SimNpc, seq: string): void {
+        this.events.push({ kind: "npc-anim", npc, seq });
+    }
+
+    /** Runs [run] at the start of the tick [ticks] from now, after due hits land. */
+    later(ticks: number, run: () => void): void {
+        this.delayed.push({ ticks, run });
+    }
+
+    teleport(player: SimPlayer, to: Tile): void {
+        player.tile = to;
+        this.events.push({ kind: "teleport", player, to });
+    }
+
+    addLoc(type: string, tile: Tile): SimLoc {
+        const loc = { id: this.nextLoc++, type, tile };
+        this.locs.set(loc.id, loc);
+        this.events.push({ kind: "loc-add", loc });
+        return loc;
+    }
+
+    delLoc(loc: SimLoc): void {
+        if (!this.locs.delete(loc.id)) return;
+        this.events.push({ kind: "loc-del", loc });
+    }
+
+    get liveLocs(): SimLoc[] {
+        return [...this.locs.values()];
+    }
+
+    /** Lands hits whose delay ran out. Called once per tick before content acts. */
+    tick(): void {
+        const due = this.hits.filter((h) => --h.ticks <= 0);
+        for (const hit of due) {
+            this.hits.splice(this.hits.indexOf(hit), 1);
+            this.land(hit.target, hit.damage);
+        }
+        const ready = this.delayed.filter((d) => --d.ticks <= 0);
+        for (const action of ready) {
+            this.delayed.splice(this.delayed.indexOf(action), 1);
+            action.run();
+        }
+    }
+
+    drain(): FxEvent[] {
+        return this.events.splice(0, this.events.length);
+    }
+
+    private land(target: SimPlayer, damage: number): void {
+        if (!target.alive) return;
+        const dealt = Math.min(target.hp, Math.max(0, damage));
+        target.hp -= dealt;
+        this.events.push({ kind: "hit", target, damage: dealt });
+    }
+}

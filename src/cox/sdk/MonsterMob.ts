@@ -1,0 +1,186 @@
+import { CacheRenderModel, CacheRenderReferences, Location, MeleeWeapon, Mob, Projectile, Region, Unit, UnitBonuses } from "osrs-sdk";
+import { CombatStyle, SimNpc } from "../../core/actors";
+import type { Gameval } from "../../generated/gamevals";
+import { gv } from "../../assets";
+import { styleOf } from "./RoomMob";
+
+/** Makes [weapon] roll 0..[max] on a hit, as the server does for CoX npcs whatever their strength. */
+export function fixedMax<T extends { _maxHit(from: Unit, to: Unit, bonuses: never): number }>(weapon: T, max: number): T {
+    weapon._maxHit = () => max;
+    return weapon;
+}
+
+/** Whether [target] stands next to [mob] on one side, where a melee swing reaches. */
+export function beside(mob: Unit, target: Unit): boolean {
+    const t = target.location;
+    const { x, y } = mob.location;
+    const size = mob.size;
+    const insideX = t.x >= x && t.x < x + size;
+    const insideY = t.y <= y && t.y > y - size;
+    return (insideY && (t.x === x - 1 || t.x === x + size)) || (insideX && (t.y === y + 1 || t.y === y - size));
+}
+
+export interface MonsterSpec {
+    name: string;
+    npc: Gameval;
+    /** The npc asset's extra sequences, in manifest order (pose index = 2 + position). */
+    seqs: readonly Gameval[];
+    size: number;
+    stats: { attack: number; strength: number; defence: number; range: number; magic: number };
+    bonuses: UnitBonuses;
+    attackSpeed: number;
+    reach: number;
+    idle: Gameval;
+    walk: Gameval;
+    death: Gameval;
+    /** Ticks per drained stat point recovered (CoX npcs: Mod Ash's per-npc rates). */
+    regenTicks: number;
+    /** Runs one attack on the mob's target; false holds it. */
+    attack: (mob: MonsterMob) => boolean;
+    /** False for npcs with no Attack option (shaman spawn). */
+    targetable?: boolean;
+    /** Applies the room's hit rules; defaults to plain damage. */
+    hit?: (rolled: number, style: CombatStyle, by: Unit) => number;
+}
+
+/**
+ * An ordinary raid monster (mystic, shaman, ice demon): walks at its target the engine's way, attacks
+ * through the room's logic, mirrors one [SimNpc]'s hitpoints.
+ */
+export class MonsterMob extends Mob {
+    private regen = 0;
+    /** Ticks it stays where it is, not walking or attacking (a shaman mid-leap). */
+    busy = 0;
+
+    constructor(
+        region: Region,
+        location: Location,
+        readonly npc: SimNpc,
+        readonly spec: MonsterSpec,
+    ) {
+        super(region, location);
+        this.autoRetaliate = true;
+        this.setStats();
+    }
+
+    override mobName() {
+        return this.spec?.name ?? "";
+    }
+
+    override get combatLevel() {
+        return 0;
+    }
+
+    override setStats() {
+        this.weapons = { crush: new MeleeWeapon() };
+        if (!this.spec) {
+            super.setStats();
+            return;
+        }
+        this.stats = { ...this.spec.stats, hitpoint: this.npc.maxHp };
+        this.currentStats = { ...this.stats, hitpoint: this.npc.hp };
+    }
+
+    override get bonuses(): UnitBonuses {
+        return this.spec ? this.spec.bonuses : super.bonuses;
+    }
+
+    override get size() {
+        return this.spec?.size ?? 1;
+    }
+
+    override get attackSpeed() {
+        return this.spec?.attackSpeed ?? 4;
+    }
+
+    override get attackRange() {
+        return this.spec?.reach ?? 1;
+    }
+
+    override attackStyleForNewAttack() {
+        return "crush";
+    }
+
+    override canBeAttacked() {
+        return this.spec?.targetable !== false && super.canBeAttacked();
+    }
+
+    override contextActions(region: Region, x: number, y: number) {
+        return this.canBeAttacked() ? super.contextActions(region, x, y) : [];
+    }
+
+    override canMove() {
+        return this.busy <= 0 && this.currentStats.hitpoint > 0 && !this.isDying();
+    }
+
+    override attackIfPossible() {
+        if (this.busy > 0) {
+            this.setHasLOS();
+            return;
+        }
+        super.attackIfPossible();
+    }
+
+    override attack() {
+        if (!this.aggro || this.aggro.dying >= 0) return false;
+        return this.spec.attack(this);
+    }
+
+    override attackStep() {
+        super.attackStep();
+        if (this.busy > 0) this.busy--;
+        if (++this.regen % this.spec.regenTicks === 0) {
+            for (const stat of ["attack", "strength", "defence", "range", "magic"] as const)
+                if (this.currentStats[stat] < this.stats[stat]) this.currentStats[stat]++;
+        }
+    }
+
+    private pose(seq: Gameval): number {
+        const index = this.spec.seqs.indexOf(seq);
+        return index < 0 ? 0 : 2 + index;
+    }
+
+    override get idlePoseId() {
+        return this.spec ? this.pose(this.spec.idle) : 0;
+    }
+
+    override get walkingPoseId() {
+        return this.spec ? this.pose(this.spec.walk) : 1;
+    }
+
+    override get deathAnimationId() {
+        return this.spec ? this.pose(this.spec.death) : null;
+    }
+
+    override get deathAnimationLength() {
+        return 4;
+    }
+
+    play(seq: string) {
+        if (seq === this.spec.death) return;
+        const index = this.spec.seqs.indexOf(seq as Gameval);
+        if (index >= 0) this.playAnimation(2 + index);
+    }
+
+    syncHitpoints() {
+        this.currentStats.hitpoint = this.npc.hp;
+    }
+
+    override addProjectile(projectile: Projectile) {
+        const beforeHit = projectile.beforeHit.bind(projectile);
+        projectile.beforeHit = () => {
+            beforeHit();
+            const style = styleOf(projectile.attackStyle);
+            const rolled = Math.max(0, projectile.damage);
+            const dealt = this.spec.hit ? this.spec.hit(rolled, style, projectile.from) : Math.min(this.npc.hp, rolled);
+            if (!this.spec.hit) this.npc.hp -= dealt;
+            projectile.damage = dealt;
+            this.currentStats.hitpoint = this.npc.hp + dealt;
+        };
+        super.addProjectile(projectile);
+    }
+
+    override create3dModel() {
+        return CacheRenderModel.forRenderable(this, CacheRenderReferences.npc(gv(this.spec.npc)));
+    }
+}

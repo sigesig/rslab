@@ -1,0 +1,475 @@
+diff --git a/packages/osrs-sdk-assets/src/adapter.mts b/packages/osrs-sdk-assets/src/adapter.mts
+index 82744ea..4f45bc1 100644
+--- a/packages/osrs-sdk-assets/src/adapter.mts
++++ b/packages/osrs-sdk-assets/src/adapter.mts
+@@ -213,19 +213,29 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
+     [1, 0, 5, 4, 1, 0, 1, 5, 0, 0, 4, 3, 0, 4, 5, 3, 0, 5, 2, 3, 0, 1, 2, 5],
+   ];
+ 
+-  async function terrainAsset(cache, regionId) {
++  // A room cuts one plane and a tile rectangle out of a region; heights are
++  // relative to the room's centre tile so every room sits at elevation 0.
++  function roomBaseHeight(map, room) {
++    if (!room) return map?.getHeights?.()?.[0]?.[0]?.[0] ?? 0;
++    const cx = room.x + (room.width >> 1), cy = room.y + (room.height >> 1);
++    return map?.getHeights?.()?.[room.plane]?.[cx]?.[cy] ?? 0;
++  }
++  const inRoom = (room, x, y) =>
++    !room || (x >= room.x && y >= room.y && x < room.x + room.width && y < room.y + room.height);
++
++  async function terrainAsset(cache, regionId, room, key = String(regionId)) {
+     const map = await cache.getMap(regionId >> 8, regionId & 255);
+     // Both planes share the scene origin and the objects' height reference.
+-    const baseHeight = map?.getHeights?.()?.[0]?.[0]?.[0] ?? 0;
++    const baseHeight = roomBaseHeight(map, room);
+     const geometry = { positions: [], indices: [], colors: [], faceColors: [], alphas: [] };
+-    for (const plane of [0, 1]) await appendTerrainPlane(cache, map, plane, baseHeight, geometry);
++    for (const plane of room ? [room.plane] : [0, 1]) await appendTerrainPlane(cache, map, plane, baseHeight, geometry, room);
+     return {
+-      id: `scene-${regionId}-terrain`,
++      id: `scene-${key}-terrain`,
+       payload: { ...geometry, color: 0xffffff, animations: {} },
+     };
+   }
+ 
+-  async function appendTerrainPlane(cache, map, plane, baseHeight, geometry) {
++  async function appendTerrainPlane(cache, map, plane, baseHeight, geometry, room) {
+     const { positions, indices, colors, faceColors, alphas } = geometry;
+     const tiles = map?.tiles?.[plane] ?? [];
+     const tileHeights = map?.getHeights?.()?.[plane] ?? [];
+@@ -328,6 +338,7 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
+     };
+     for (let x = 0; x < 64; x++)
+       for (let y = 0; y < 64; y++) {
++        if (!inRoom(room, x, y)) continue;
+         const tile = tiles[x]?.[y];
+         const tileColors = await colorsForTile(tile);
+         // Smoothing changes an existing underlay's colour; it must not invent
+@@ -451,13 +462,13 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
+       }
+   }
+ 
+-  async function sceneAssets(cache, regionId, assets, scenes, hooks) {
++  async function sceneAssets(cache, regionId, assets, scenes, hooks, room, key = String(regionId)) {
+     const regionX = regionId >> 8;
+     const regionY = regionId & 255;
+     const locations = (await cache.getLoc(regionX, regionY))?.locations ?? [];
+     const map = await cache.getMap(regionX, regionY);
+     const terrainHeights = map?.getHeights?.() ?? [];
+-    const terrainBaseHeight = terrainHeights[0]?.[0]?.[0] ?? 0;
++    const terrainBaseHeight = roomBaseHeight(map, room);
+     const objectTerrain = (location, width, length) => {
+       const x = location.position.localX,
+         y = location.position.localY,
+@@ -482,8 +493,14 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
+     const definitions = new Map();
+     const placements = [];
+     for (const sourceLocation of locations) {
+-      const location = applySceneTouchups(regionId, sourceLocation, scenes, hooks);
+-      if (!location) continue;
++      if (room && (sourceLocation.position.height !== room.plane ||
++          !inRoom(room, sourceLocation.position.localX, sourceLocation.position.localY))) continue;
++      const touched = applySceneTouchups(regionId, sourceLocation, scenes, hooks);
++      if (!touched) continue;
++      // A room can show another loc in place of one (-1: none, when content draws it itself).
++      const swap = room?.swaps?.[touched.id];
++      if (swap === -1) continue;
++      const location = swap === undefined ? touched : Object.assign(Object.create(Object.getPrototypeOf(touched)), touched, { id: swap });
+       // Location objects encode the definition, object layer/type, and its
+       // rotation. That is the exact input ObjectDefinition.getModel needs to
+       // apply definition-specific model selection, recolours, resizing, and
+@@ -518,7 +535,7 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
+           ? `:${location.position.localX}:${location.position.localY}:${location.position.height}`
+           : "";
+         const key = `${location.id}:${location.type}:${modelOrientation}${contourKey}`;
+-        const assetId = `scene-${regionId}-object-${location.id}-${location.type}-${modelOrientation}${contourKey}`;
++        const assetId = `scene-${key}-object-${location.id}-${location.type}-${modelOrientation}${contourKey}`;
+         variants.set(key, { assetId, location, definition, modelOrientation, terrain, width, height, needsContour });
+         placements.push({
+           assetId,
+@@ -560,6 +577,7 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
+     const available = new Set(assets.map((asset) => asset.id));
+     return {
+       regionId,
++      ...(room ? { key } : {}),
+       // Cache region X is mirrored relative to the trainer's game-space
+       // convention. Keep that scene-level correction in the compiled recipe.
+       mirrorY: true,
+@@ -567,7 +585,7 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
+       height: 64,
+       compiledAssets: {},
+       placements: [
+-        { assetId: `scene-${regionId}-terrain`, x: 0, y: 0, plane: 0 },
++        { assetId: `scene-${key}-terrain`, x: 0, y: 0, plane: 0 },
+         ...placements.filter((placement) => available.has(placement.assetId)),
+       ],
+     };
+@@ -853,6 +871,32 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
+         assets.push({ id: `model-${modelId}`, payload: modelPayload });
+       }
+ 
++      // Animated locations (bosses built from locs, such as the Great Olm). The
++      // model comes from ObjectDefinition.getModel so recolours, resizing and
++      // offsets match the scene; sequences animate the merged loc model.
++      for (const locAsset of uniqueEntries(CACHE_ASSETS.locs ?? {}).map(([, entry]) => entry)) {
++        const definition = await cache.getDef(IndexType.CONFIGS.id, ConfigType.OBJECT.id, locAsset.id);
++        if (!definition) throw new Error(`Missing location definition ${locAsset.id}`);
++        const model = await definition.getModel(cache, OBJECT_TYPE.INTERACTABLE, 0);
++        if (!model?.vertexCount) throw new Error(`Location ${locAsset.id} has no model`);
++        const group = { getMergedModel: () => model };
++        const locPayload = await attachTextures(
++          cache,
++          payload(group, undefined, undefined, {
++            ...OBJECT_LIGHTING,
++            ambient: (definition.ambient ?? 0) + 64,
++            contrast: (definition.contrast ?? 0) + 768,
++          }),
++        );
++        const sequenceIds = [definition.animationID, ...Object.values(locAsset.animations ?? {})].filter(
++          (value) => Number.isInteger(value) && value >= 0,
++        );
++        locPayload.animations = await animations(cache, group, sequenceIds);
++        locPayload.poseMap = Object.fromEntries(sequenceIds.map((id, index) => [index, id]));
++        locPayload.size = { x: definition.sizeX ?? 1, y: definition.sizeY ?? 1 };
++        assets.push({ id: `loc-${locAsset.id}`, payload: locPayload });
++      }
++
+       const spotAnimIds = uniqueEntries(CACHE_ASSETS.spotAnims)
+         .map(([, entry]) => entry)
+         .map(({ id }) => id);
+@@ -961,7 +1005,25 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
+       // The placement payloads were inputs to compilation only. Do not publish
+       // them: runtime has no fallback path and shipping them would make the
+       // manifest (and accidental client fetch surface) scale with scene objects.
+-      const sceneInputPrefix = new Set(sceneRegionIds.map((regionId) => `scene-${regionId}-`));
++      for (const [name, room] of Object.entries(CACHE_ASSETS.rooms ?? {})) {
++        const key = `room-${name}`;
++        assets.push(await terrainAsset(cache, room.id, room, key));
++        const recipe = await sceneAssets(cache, room.id, assets, sceneTouchups, hooks, room, key);
++        const compiled = compileScene(recipe, assets);
++        assets.push(...compiled);
++        recipe.compiledAssets = Object.fromEntries(
++          compiled.map((asset) => [
++            asset.id.endsWith("-terrain") ? "terrain" : asset.id.endsWith("-transparent") ? "transparent" : "opaque",
++            asset.id,
++          ]),
++        );
++        delete recipe.placements;
++        scenes[`room:${name}`] = recipe;
++      }
++      const sceneInputPrefix = new Set([
++        ...sceneRegionIds.map((regionId) => `scene-${regionId}-`),
++        ...Object.keys(CACHE_ASSETS.rooms ?? {}).map((name) => `scene-room-${name}-`),
++      ]);
+       for (let index = assets.length - 1; index >= 0; index--) {
+         const id = assets[index].id;
+         if ([...sceneInputPrefix].some((prefix) => id.startsWith(prefix)) && !id.includes("-compiled-"))
+diff --git a/packages/osrs-sdk-assets/src/compile-scene.mts b/packages/osrs-sdk-assets/src/compile-scene.mts
+index 04d2ab6..9fce8a4 100644
+--- a/packages/osrs-sdk-assets/src/compile-scene.mts
++++ b/packages/osrs-sdk-assets/src/compile-scene.mts
+@@ -3,7 +3,7 @@ import type { CacheRenderPayload, CacheRenderStaticChunk } from "../../../src/ca
+ 
+ type SourceAsset = { id: string; payload: CacheRenderPayload };
+ type Placement = { assetId: string; x: number; y: number; plane: number; width?: number; height?: number };
+-type Recipe = { regionId: number; placements: Placement[]; mirrorY?: boolean; height?: number };
++type Recipe = { regionId: number; key?: string; placements: Placement[]; mirrorY?: boolean; height?: number };
+ // Arena scenes use one region-sized chunk and one mesh per material.
+ const CHUNK_SIZE = 64;
+ const CHUNK_GRID = 64 / CHUNK_SIZE;
+@@ -138,7 +138,7 @@ export function compileScene(recipe: Recipe, sourceAssets: SourceAsset[]) {
+     color: 0xffffff,
+     animations: {},
+   });
+-  const prefix = `scene-${recipe.regionId}-compiled`;
++  const prefix = `scene-${recipe.key ?? recipe.regionId}-compiled`;
+   return [
+     ...(terrainOutput.size ? [{ id: `${prefix}-terrain`, payload: payload(terrainOutput) }] : []),
+     ...(opaque.size ? [{ id: `${prefix}-opaque`, payload: payload(opaque) }] : []),
+diff --git a/packages/osrs-sdk-assets/src/manifest.mts b/packages/osrs-sdk-assets/src/manifest.mts
+index 1c53262..c800658 100644
+--- a/packages/osrs-sdk-assets/src/manifest.mts
++++ b/packages/osrs-sdk-assets/src/manifest.mts
+@@ -1,6 +1,6 @@
+ import { isDeepStrictEqual } from "node:util";
+ 
+-export const categories = ["npcs", "regions", "models", "spotAnims", "playerAnimations", "items", "objects", "sounds"];
++export const categories = ["npcs", "regions", "models", "spotAnims", "playerAnimations", "items", "objects", "sounds", "locs", "rooms"];
+ const record = (value) => value && typeof value === "object" && !Array.isArray(value);
+ const id = (value) => Number.isSafeInteger(value) && value >= 0;
+ 
+@@ -13,11 +13,16 @@ export function validateAssets(assets, label = "assets") {
+       if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(name) || !record(entry) || !id(entry.id))
+         throw new Error(`Invalid asset ${path}`);
+       for (const field of Object.keys(entry)) {
+-        if (!["id", "animations", "clickbox"].includes(field)) throw new Error(`Unknown option ${path}.${field}`);
++        if (!["id", "animations", "clickbox", ...(category === "rooms" ? ["plane", "x", "y", "width", "height", "swaps"] : [])].includes(field))
++          throw new Error(`Unknown option ${path}.${field}`);
+       }
++      if (category === "rooms" && ["plane", "x", "y", "width", "height"].some((field) => !Number.isSafeInteger(entry[field]) || entry[field] < 0))
++        throw new Error(`Invalid room ${path}`);
++      if (entry.swaps !== undefined && (category !== "rooms" || !record(entry.swaps) || Object.entries(entry.swaps).some(([from, to]) => !id(Number(from)) || (to !== -1 && !id(to)))))
++        throw new Error(`Invalid swaps in ${path}`);
+       if (
+         entry.animations !== undefined &&
+-        (!["npcs", "models"].includes(category) ||
++        (!["npcs", "models", "locs"].includes(category) ||
+           !record(entry.animations) ||
+           Object.values(entry.animations).some((value) => !id(value)))
+       )
+@@ -68,6 +73,7 @@ export function mergeAssets(base, client = {}, overrides = {}) {
+         throw new Error(`Override targets unknown asset ${category}.${name}`);
+       entries[name] = { ...entry };
+     }
++    if (category === "rooms") continue;
+     const byId = new Map();
+     for (const [name, entry] of Object.entries(entries)) {
+       byId.set(
+diff --git a/src/assets/AssetManifest.ts b/src/assets/AssetManifest.ts
+index 500e72e..00d3ee2 100644
+--- a/src/assets/AssetManifest.ts
++++ b/src/assets/AssetManifest.ts
+@@ -22,7 +22,9 @@ export type AssetCategory =
+   | "playerAnimations"
+   | "items"
+   | "objects"
+-  | "sounds";
++  | "sounds"
++  | "locs"
++  | "rooms";
+ export type CacheAssets = {
+   npcs?: Readonly<Record<string, NpcCacheAsset>>;
+   regions?: Readonly<Record<string, CacheAsset>>;
+@@ -32,6 +34,10 @@ export type CacheAssets = {
+   items?: Readonly<Record<string, CacheAsset>>;
+   objects?: Readonly<Record<string, CacheAsset>>;
+   sounds?: Readonly<Record<string, CacheAsset>>;
++  /** Animated locations; rendered through CacheRenderReferences.asset(`loc-<id>`). */
++  locs?: Readonly<Record<string, AnimatedCacheAsset>>;
++  /** One plane and tile rectangle of a region as its own scene; swaps maps loc ids to the ones shown instead (-1: none). */
++  rooms?: Readonly<Record<string, CacheAsset & { plane: number; x: number; y: number; width: number; height: number; swaps?: Readonly<Record<number, number>> }>>;
+ };
+ 
+ /** Increment when the build tool's interpretation of SDK requirements changes. */
+diff --git a/src/sdk/ClickController.ts b/src/sdk/ClickController.ts
+index 87e2672..8d2606c 100644
+--- a/src/sdk/ClickController.ts
++++ b/src/sdk/ClickController.ts
+@@ -266,9 +266,13 @@ export class ClickController {
+     Trainer.player.interruptCombat();
+ 
+     const inputController = InputController.controller;
++    const mobAction = !e.shiftKey && mobs.length && !mobs[0].canBeAttacked() ? mobs[0].contextActions(region, x, y)[0] : null;
+     if (!e.shiftKey && mobs.length && mobs[0].canBeAttacked()) {
+       this.redClick();
+       inputController.queueAction(() => this.playerAttackClick(mobs[0]));
++    } else if (mobAction) {
++      this.redClick();
++      mobAction.action();
+     } else if (!e.shiftKey && players.length) {
+       this.redClick();
+       inputController.queueAction(() => this.playerAttackClick(players[0]));
+diff --git a/src/sdk/LineOfSight.ts b/src/sdk/LineOfSight.ts
+index 464378a..d754c4f 100644
+--- a/src/sdk/LineOfSight.ts
++++ b/src/sdk/LineOfSight.ts
+@@ -24,6 +24,18 @@ export enum LineOfSightMask {
+ }
+ 
+ export class LineOfSight {
++  /** Entity masks plus the region's static map walls (map north = lower y = SOUTH_MASK here). */
++  static losMask(region: Region, x: number, y: number) {
++    const flags = region.mapFlags(x, y, true);
++    let mask = Collision.collidesWithAnyLoSBlockingEntities(region, x, y, 1) || 0;
++    if (flags & Region.MAP_FULL) mask |= LineOfSightMask.FULL_MASK;
++    if (flags & Region.MAP_WALL_N) mask |= LineOfSightMask.SOUTH_MASK;
++    if (flags & Region.MAP_WALL_S) mask |= LineOfSightMask.NORTH_MASK;
++    if (flags & Region.MAP_WALL_E) mask |= LineOfSightMask.EAST_MASK;
++    if (flags & Region.MAP_WALL_W) mask |= LineOfSightMask.WEST_MASK;
++    return mask;
++  }
++
+   static drawLOS(region: Region, x: number, y: number, s: number, r: number, c: string, isNPC: boolean) {
+     region.context.globalAlpha = 0.4;
+     region.context.fillStyle = c;
+@@ -80,6 +92,8 @@ export class LineOfSight {
+     if (
+       Collision.collidesWithAnyLoSBlockingEntities(region, x1, y1, 1) ||
+       Collision.collidesWithAnyLoSBlockingEntities(region, x2, y2, 1) ||
++      region.mapFlags(x1, y1, true) & Region.MAP_FULL ||
++      region.mapFlags(x2, y2, true) & Region.MAP_FULL ||
+       Collision.collisionMath(x1, y1, s, x2, y2, 1)
+     ) {
+       return false;
+@@ -124,14 +138,14 @@ export class LineOfSight {
+       while (xTile !== x2) {
+         xTile += xInc;
+         const yTile = y >>> 16;
+-        if ((Collision.collidesWithAnyLoSBlockingEntities(region, xTile, yTile, 1) & xMask) !== 0) {
++        if ((LineOfSight.losMask(region, xTile, yTile) & xMask) !== 0) {
+           return false;
+         }
+         y += slope;
+         const newYTile = y >>> 16;
+         if (
+           newYTile !== yTile &&
+-          (Collision.collidesWithAnyLoSBlockingEntities(region, xTile, newYTile, 1) & yMask) !== 0
++          (LineOfSight.losMask(region, xTile, newYTile) & yMask) !== 0
+         ) {
+           return false;
+         }
+@@ -161,14 +175,14 @@ export class LineOfSight {
+       while (yTile !== y2) {
+         yTile += yInc;
+         const xTile = x >>> 16;
+-        if ((Collision.collidesWithAnyLoSBlockingEntities(region, xTile, yTile, 1) & yMask) !== 0) {
++        if ((LineOfSight.losMask(region, xTile, yTile) & yMask) !== 0) {
+           return false;
+         }
+         x += slope;
+         const newXTile = x >>> 16;
+         if (
+           newXTile !== xTile &&
+-          (Collision.collidesWithAnyLoSBlockingEntities(region, newXTile, yTile, 1) & xMask) !== 0
++          (LineOfSight.losMask(region, newXTile, yTile) & xMask) !== 0
+         ) {
+           return false;
+         }
+diff --git a/src/sdk/Mob.ts b/src/sdk/Mob.ts
+index c7768fc..a87c43e 100644
+--- a/src/sdk/Mob.ts
++++ b/src/sdk/Mob.ts
+@@ -216,10 +216,14 @@ export class Mob extends Unit {
+       // The client allows NPCs larger than one tile to cut a diagonal corner
+       // as long as their destination footprint is clear. Only 1x1 NPCs must
+       // also be able to occupy both adjacent cardinal tiles.
++      const stepX = Math.sign(dx - previousLocation.x);
++      const stepY = Math.sign(dy - previousLocation.y);
++      xSpace = xSpace && this.region.canMapStep(previousLocation.x, previousLocation.y, this.size, stepX, 0);
++      ySpace = ySpace && this.region.canMapStep(previousLocation.x, previousLocation.y, this.size, 0, stepY);
+       const movingDiagonally = xOff !== 0 && yOff !== 0;
+-      const both = movingDiagonally && this.size > 1
++      const both = (movingDiagonally && this.size > 1
+         ? Pathing.canTileBePathedTo(this.region, dx, dy, this.size, this.consumesSpace)
+-        : xSpace && ySpace;
++        : xSpace && ySpace) && this.region.canMapStep(previousLocation.x, previousLocation.y, this.size, stepX, stepY);
+ 
+       // if (this.mobName() === EntityName.JAL_AK){
+       //   this.tcc =  xTiles; //xTiles.concat(yTiles);
+@@ -232,7 +236,7 @@ export class Mob extends Unit {
+             Pathing.canTileBePathedTo(this.region, location.x, location.y, 1, this.consumesSpace),
+           ),
+           Boolean,
+-        );
++        ) && this.region.canMapStep(previousLocation.x, previousLocation.y, this.size, stepX, 0);
+         if (!xSpace) {
+           yTiles = this.getYMovementTiles(0, yOff);
+           ySpace = every(
+@@ -240,7 +244,7 @@ export class Mob extends Unit {
+               Pathing.canTileBePathedTo(this.region, location.x, location.y, 1, this.consumesSpace),
+             ),
+             Boolean,
+-          );
++          ) && this.region.canMapStep(previousLocation.x, previousLocation.y, this.size, 0, stepY);
+         }
+       }
+ 
+diff --git a/src/sdk/Pathing.ts b/src/sdk/Pathing.ts
+index 1ac513b..383d255 100644
+--- a/src/sdk/Pathing.ts
++++ b/src/sdk/Pathing.ts
+@@ -64,7 +64,11 @@ export class Pathing {
+ 
+   static canTileBePathedTo(region: Region, x: number, y: number, s: number, checkTileCollisionFlags = false) {
+     const clearOfEntities = !Collision.collidesWithAnyEntities(region, x, y, s);
+-    return clearOfEntities && (!checkTileCollisionFlags || !region.hasTileCollisionFlags(x, y, s));
++    return (
++      clearOfEntities &&
++      !region.isMapBlocked(x, y, s) &&
++      (!checkTileCollisionFlags || !region.hasTileCollisionFlags(x, y, s))
++    );
+   }
+ 
+   /**
+@@ -150,6 +154,7 @@ export class Pathing {
+           // Destination is not a valid square
+           continue;
+         }
++        if (!region.canMapStep(parentNode.x, parentNode.y, 1, iDirection.x, iDirection.y)) continue;
+         if (i >= 4) {
+           // Check neighbouring squares for diagonal moves
+           let neighbourX = parentNode.x;
+diff --git a/src/sdk/Region.ts b/src/sdk/Region.ts
+index 6d155c4..51a43c6 100644
+--- a/src/sdk/Region.ts
++++ b/src/sdk/Region.ts
+@@ -206,6 +206,69 @@ export abstract class Region {
+     }
+   }
+ 
++  /**
++   * Static map collision built from the cache: per tile MAP_FULL, or a wall on
++   * the tile's north (lower y), east, south or west edge. Movement uses
++   * [mapMove]; projectiles and line of sight use [mapLos].
++   */
++  private mapMove: Uint8Array | null = null;
++  private mapLos: Uint8Array | null = null;
++  static readonly MAP_FULL = 1;
++  static readonly MAP_WALL_N = 2;
++  static readonly MAP_WALL_E = 4;
++  static readonly MAP_WALL_S = 8;
++  static readonly MAP_WALL_W = 16;
++
++  setMapCollision(move: Uint8Array | null, los: Uint8Array | null) {
++    this.mapMove = move;
++    this.mapLos = los;
++  }
++
++  mapFlags(x: number, y: number, los = false) {
++    const flags = los ? this.mapLos : this.mapMove;
++    const index = this.tileCollisionFlagIndex(x, y);
++    return flags && index >= 0 ? flags[index] : 0;
++  }
++
++  isMapBlocked(x: number, y: number, size: number) {
++    if (!this.mapMove) return false;
++    for (let xx = x; xx < x + size; xx++)
++      for (let yy = y; yy > y - size; yy--) if (this.mapFlags(xx, yy) & Region.MAP_FULL) return true;
++    return false;
++  }
++
++  private canMapStepTile(x: number, y: number, dx: number, dy: number) {
++    if (dx > 0 && (this.mapFlags(x, y) & Region.MAP_WALL_E || this.mapFlags(x + 1, y) & Region.MAP_WALL_W)) return false;
++    if (dx < 0 && (this.mapFlags(x, y) & Region.MAP_WALL_W || this.mapFlags(x - 1, y) & Region.MAP_WALL_E)) return false;
++    if (dy > 0 && (this.mapFlags(x, y) & Region.MAP_WALL_S || this.mapFlags(x, y + 1) & Region.MAP_WALL_N)) return false;
++    if (dy < 0 && (this.mapFlags(x, y) & Region.MAP_WALL_N || this.mapFlags(x, y - 1) & Region.MAP_WALL_S)) return false;
++    return true;
++  }
++
++  /** Whether walls allow a unit of [size] at x,y (south-west tile) to take one step by dx,dy. */
++  canMapStep(x: number, y: number, size: number, dx: number, dy: number): boolean {
++    if (!this.mapMove) return true;
++    dx = Math.sign(dx);
++    dy = Math.sign(dy);
++    if (dx !== 0 && dy !== 0)
++      return (
++        this.canMapStep(x, y, size, dx, 0) &&
++        this.canMapStep(x, y, size, 0, dy) &&
++        this.canMapStep(x + dx, y, size, 0, dy) &&
++        this.canMapStep(x, y + dy, size, dx, 0) &&
++        !this.isMapBlocked(x + dx, y + dy, size)
++      );
++    if (dx !== 0) {
++      const edge = dx > 0 ? x + size - 1 : x;
++      for (let yy = y; yy > y - size; yy--) if (!this.canMapStepTile(edge, yy, dx, 0)) return false;
++    }
++    if (dy !== 0) {
++      const edge = dy > 0 ? y : y - size + 1;
++      for (let xx = x; xx < x + size; xx++) if (!this.canMapStepTile(xx, edge, 0, dy)) return false;
++    }
++    return true;
++  }
++
+   getTileCollisionFlagLocations(): Location[] {
+     const locations: Location[] = [];
+     const flags = this.getTileCollisionFlags();

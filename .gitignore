@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.deps/
+.cache-render/
+public/osrs-assets/
+.osrs-assets-config-*
+dist-test/
+public/item-icons/
