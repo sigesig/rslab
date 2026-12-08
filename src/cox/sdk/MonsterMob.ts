@@ -38,7 +38,8 @@ export interface MonsterSpec {
     attackSpeed: number;
     /** Tiles it attacks from; a function when it changes with the fight (Akkha's melee vs. ranged). */
     reach: number | (() => number);
-    idle: Gameval;
+    /** Its standing pose; a function when it changes with the fight (Kephri stunned, then dead). */
+    idle: Gameval | (() => Gameval);
     walk: Gameval;
     death: Gameval;
     /** Ticks per drained stat point recovered (CoX npcs: Mod Ash's per-npc rates). */
@@ -175,7 +176,9 @@ export class MonsterMob extends Mob {
     }
 
     override get idlePoseId() {
-        return this.spec ? this.pose(this.spec.idle) : 0;
+        if (!this.spec) return 0;
+        const idle = this.spec.idle;
+        return this.pose(typeof idle === "function" ? idle() : idle);
     }
 
     override get walkingPoseId() {

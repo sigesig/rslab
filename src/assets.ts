@@ -307,6 +307,66 @@ export const SCARAB_SEQS = [
     "seq.npc_scarab_spawn",
 ] as const satisfies readonly Gameval[];
 
+export const KEPHRI_SEQS = [
+    "seq.npc_kephri_idle",
+    "seq.npc_kephri_walk01",
+    "seq.npc_kephri_attack_magic_radial",
+    "seq.npc_kephri_attack_special_eggs",
+    "seq.npc_kephri_stunned",
+    "seq.npc_kephri_stunned_idle",
+    "seq.npc_kephri_stunned_wakeup",
+    "seq.npc_kephri_death",
+    "seq.npc_kephri_dead",
+] as const satisfies readonly Gameval[];
+
+/** Kephri's guardians and agile scarabs: ground and flying scarab poses. */
+export const KEPHRI_SCARAB_SEQS = [
+    "seq.npc_scarab_idle",
+    "seq.npc_scarab_walk",
+    "seq.npc_scarab_attack",
+    "seq.npc_scarab_ranged_attack",
+    "seq.npc_scarab_spawn",
+    "seq.npc_scarab_death",
+    "seq.npc_scarab_flying_idle",
+    "seq.npc_scarab_flying_attack",
+    "seq.npc_scarab_flying_spawn",
+    "seq.npc_scarab_flying_death",
+    "seq.npc_scarab_flying_death02",
+] as const satisfies readonly Gameval[];
+
+export const SWARM_SEQS = [
+    "seq.npc_swarm01_scarab01_idle01",
+    "seq.npc_swarm01_scarab01_spawn01",
+    "seq.npc_swarm01_scarab01_integrate01",
+    "seq.npc_swarm01_scarab01_death01",
+] as const satisfies readonly Gameval[];
+
+export const EGG_SEQS = ["seq.nightmare_infection_spotanim_spawn"] as const satisfies readonly Gameval[];
+
+export const KEPHRI_SPOTANIMS = [
+    "spotanim.vorkath_area_travel",
+    "spotanim.vorkath_area_travel_small",
+    "spotanim.gargboss_debris_shadow_120",
+    "spotanim.gargboss_debris_shadow_90",
+    "spotanim.gargboss_debris_shadow_60",
+    "spotanim.vfx_scarab_explosion01",
+    "spotanim.vfx_scarab_explosion02",
+    "spotanim.vfx_scarab_explosion03",
+    "spotanim.vfx_scarab_explosion04",
+    "spotanim.kephri_kamikaze_scarab",
+    "spotanim.kephri_kamikaze_scarab_explode",
+    "spotanim.kephri_indicate_player_for_dung",
+    "spotanim.kephri_dung_drop",
+    "spotanim.kephri_shield_death",
+    "spotanim.kephri_shield_reform",
+    "spotanim.projectile_dungball01",
+    "spotanim.projectile_dungball02",
+    "spotanim.spotanim_dungball_explosion01",
+    "spotanim.toa_kephri_melee_heal",
+    "spotanim.toa_kephri_mage_charge",
+    "spotanim.stunned_thieving",
+] as const satisfies readonly Gameval[];
+
 /** Path of Scabaras: plates, buttons and glows the room lays down. */
 export const SCABARAS_LOCS = [
     "loc.toa_scabaras_simonsays_button",
@@ -381,6 +441,7 @@ export const PLAYER_SEQS = [
     "seq.human_spot_jump",
     "seq.toa_flip_tile",
     "seq.human_pickpocket",
+    "seq.human_troll_flyback_merge",
 ] as const satisfies readonly Gameval[];
 
 export const ROOM_SPOTANIMS = [
@@ -447,6 +508,7 @@ export const COX_ASSETS = {
         vespula: { ...ROOMS.vespula, swaps: { [gv("loc.raids_vespula_herb_empty")]: -1 } },
         akkha: ROOMS.akkha,
         scabaras: ROOMS.scabaras,
+        kephri: ROOMS.kephri,
         het: { ...ROOMS.het, swaps: { [gv("loc.toa_het_statue_parent")]: gv("loc.toa_het_statue_pickaxe_dragon01") } },
     },
     npcs: {
@@ -498,6 +560,17 @@ export const COX_ASSETS = {
         scabarasScarab: { id: gv("npc.toa_scabaras_scarab"), animations: animationsOf(SCARAB_SEQS) },
         scabarasObelisk: { id: gv("npc.toa_scabaras_guesser_obelisk") },
         scabarasObeliskLit: { id: gv("npc.toa_scabaras_guesser_obelisk_hit") },
+        kephriShielded: { id: gv("npc.toa_kephri_boss_shielded"), animations: animationsOf(KEPHRI_SEQS) },
+        kephriWeak: { id: gv("npc.toa_kephri_boss_weak"), animations: animationsOf(KEPHRI_SEQS) },
+        kephriEnrage: { id: gv("npc.toa_kephri_boss_enrage"), animations: animationsOf(KEPHRI_SEQS) },
+        kephriDead: { id: gv("npc.toa_kephri_boss_dead"), animations: animationsOf(KEPHRI_SEQS) },
+        kephriSwarm: { id: gv("npc.toa_kephri_shield_scarab"), animations: animationsOf(SWARM_SEQS) },
+        kephriSoldier: { id: gv("npc.toa_kephri_guardian_melee"), animations: animationsOf(KEPHRI_SCARAB_SEQS) },
+        kephriSpitter: { id: gv("npc.toa_kephri_guardian_ranged"), animations: animationsOf(KEPHRI_SCARAB_SEQS) },
+        kephriArcane: { id: gv("npc.toa_kephri_guardian_mage"), animations: animationsOf(KEPHRI_SCARAB_SEQS) },
+        kephriAgile: { id: gv("npc.toa_kephri_scarab_rangekite"), animations: animationsOf(KEPHRI_SCARAB_SEQS) },
+        kephriEggSmall: { id: gv("npc.kephri_egg_explode"), animations: animationsOf(EGG_SEQS) },
+        kephriEggDark: { id: gv("npc.kephri_egg_hatch"), animations: animationsOf(EGG_SEQS) },
         hetSeal: { id: gv("npc.toa_het_goal") },
         hetSealWeak: { id: gv("npc.toa_het_goal_vulnerable") },
         hetOrb: { id: gv("npc.toa_het_orb"), animations: animationsOf(HET_ORB_SEQS) },
@@ -538,11 +611,12 @@ export const COX_ASSETS = {
         ...Object.fromEntries(SCABARAS_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
         ...Object.fromEntries(SCABARAS_GLOWS.map((name) => [name.slice(4), { id: gv(name), animations: animationsOf(["seq.toa_tile_glow_idle"]) }])),
         scabarasBarrier: { id: gv("loc.toa_scabaras_barrier"), animations: animationsOf(["seq.gateway_tomb01_barrier01_idle01"]) },
+        kephriDung: { id: gv("loc.kephri_dung") },
         ...Object.fromEntries(HET_LOCS.map((name) => [name.slice(4), { id: gv(name) }])),
     },
     items: {
         dragonPickaxe: { id: gv("obj.dragon_pickaxe") },
     },
     playerAnimations: Object.fromEntries(PLAYER_SEQS.map((name) => [name.slice("seq.".length), { id: gv(name) }])),
-    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
+    spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS, ...KEPHRI_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
 } as const satisfies CacheAssets;

@@ -46,7 +46,8 @@ clock running. Resource and scavenger rooms are listed but skipped: the raid loa
 
 `?room=scabaras` is the Path of Scabaras (pass a barrier; sequence, additions, lights out and obelisk
 rooms on two branches, each first room opening the other branch's second room, the crawl hole and
-stepping stone between them, then the matching floor), `?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
+stepping stone between them, then the matching floor), `?room=kephri` is Kephri (dropped fireballs,
+dung strikes, egg clutches, two stuns with swarms, guardians and bomber scarabs, then her final phase), `?room=het` is the Path of Het puzzle (carry, place, turn and push mirrors, break the weak walls,
 bounce the beam into the shielded statue, then mine the seal while it is weak) and `?room=akkha` is Akkha. ToA rooms take the raid's invocations and the room's path
 level from the address: `&inv=keep_back,stay_vigilant,feeling_special&path=2` (keys in
 `src/toa/invocations.ts`; single-choice groups and prerequisites follow the lobby). The raid
@@ -60,6 +61,13 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
 - Path of Scabaras: puzzle rules, rock damage and scarab top-ups (one a side every 10 ticks) come from the server port; the stepping stone between the second rooms is not in the rev 236 map, so the sim places it where the server expects it.
 - Path of Het: the four mirror and barrier drafts, beam timing (first shot 10 ticks in, then every 9), orb waves (2 every 7 ticks) and seal damage come from the server port; the wiki only gives the solo seal hitpoints.
+- Kephri: server numbers for timings the wiki doesn't give (autos every 6 ticks, 3 autos before the
+  first special and 4-5 after, dung 5 ticks after the warning, eggs land in 4 and burst after 15,
+  stuns of 54 and 51 ticks, soldier heals 5-7% every 5 ticks, arcane swarm 27 ticks after charging,
+  max 65). The spitting scarab reaches 8 tiles (wiki strategy page; the server says 10). The dung
+  strike's 2-second stun is a 3-tick freeze. Her 35% fire weakness isn't modelled (the engine has
+  no elemental weakness). The rev 236 cache lacks the 30-cycle fireball shadow, so path 6 shows the
+  60-cycle one.
 - Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.

@@ -1,6 +1,6 @@
 import { GraphicsObject, Player, Projectile, Region, Unit, Weapon } from "osrs-sdk";
 import { Protection, SimNpc, SimPlayer, Stat } from "../../core/actors";
-import { FxEvent } from "../../core/fx";
+import { FxEvent, ProjectileHeights } from "../../core/fx";
 import { Poison } from "../../core/poison";
 import { Tile } from "../../core/tile";
 import { gv } from "../../assets";
@@ -111,7 +111,7 @@ export class FxBridge {
                     this.player.pathTargetLocation = undefined;
                     break;
                 case "projectile":
-                    this.projectile(e.from, e.to, e.spot, e.ticks);
+                    this.projectile(e.from, e.to, e.spot, e.ticks, e.heights);
                     break;
                 case "spot":
                     this.spot(e.spot, e.at, e.height);
@@ -158,18 +158,35 @@ export class FxBridge {
         }
     }
 
-    private projectile(from: SimNpc, to: SimPlayer | Tile, spot: string, ticks: number) {
-        const source = this.unitOf(from);
+    private projectile(from: SimNpc | Tile, to: SimPlayer | Tile, spot: string, ticks: number, heights?: ProjectileHeights) {
+        const source = from instanceof SimNpc ? this.unitOf(from) : this.tileSource(from, heights?.start ?? 0);
         if (!source) return;
         const target: Unit | { x: number; y: number; z: number } =
             to instanceof SimPlayer
                 ? this.player
-                : { ...toTrainer(to), z: this.region.groundHeight(toTrainer(to).x + 0.5, toTrainer(to).y - 0.5) };
-        const visual = new Projectile(null, 0, source, target as never, "magic", {
+                : {
+                      ...toTrainer(to),
+                      z: this.region.groundHeight(toTrainer(to).x + 0.5, toTrainer(to).y - 0.5) + (heights?.end ?? 0) / 128,
+                  };
+        const visual = new Projectile(null, 0, source as Unit, target as never, "magic", {
             setDelay: Math.max(1, ticks),
             visuals: { spotAnim: { id: gv(spot as Gameval) } },
         });
         this.region.addProjectileGraphic(visual.graphic);
+    }
+
+    /** A stand-in for a projectile that starts on a bare tile, [height] cache units up. */
+    private tileSource(at: Tile, height: number) {
+        const location = toTrainer(at);
+        const z = this.region.groundHeight(location.x + 0.5, location.y - 0.5) + height / 128;
+        return {
+            location,
+            size: 1,
+            height: 0,
+            isPlayer: false,
+            getPerceivedLocation: () => ({ ...location, z }),
+            getClosestTileTo: () => [location.x, location.y],
+        };
     }
 
     private spot(spot: string, at: SimPlayer | Tile, height = 0) {

@@ -4,7 +4,7 @@ import { Tile } from "./tile.js";
 
 /** What a renderer shows. Names are the cache gameval symbols the server content uses. */
 export type FxEvent =
-    | { kind: "projectile"; from: SimNpc; to: SimPlayer | Tile; spot: string; ticks: number }
+    | { kind: "projectile"; from: SimNpc | Tile; to: SimPlayer | Tile; spot: string; ticks: number; heights?: ProjectileHeights }
     | { kind: "spot"; at: SimPlayer | Tile; spot: string; height?: number }
     | { kind: "loc-add"; loc: SimLoc }
     | { kind: "loc-del"; loc: SimLoc }
@@ -15,6 +15,12 @@ export type FxEvent =
     | { kind: "hit"; target: SimPlayer; damage: number }
     | { kind: "teleport"; player: SimPlayer; to: Tile }
     | { kind: "npc-anim"; npc: SimNpc; seq: string };
+
+/** Start and end heights in cache units (128 a tile) above the floor, for projectiles thrown high. */
+export interface ProjectileHeights {
+    readonly start?: number;
+    readonly end?: number;
+}
 
 export interface SimLoc {
     readonly id: number;
@@ -52,8 +58,9 @@ export class Fx {
         this.hits.push({ ticks: delay, target, damage });
     }
 
-    projectile(from: SimNpc, to: SimPlayer | Tile, spot: string, ticks = DEFAULT_PROJECTILE_TICKS): void {
-        this.events.push({ kind: "projectile", from, to, spot, ticks });
+    /** A projectile from an npc, or from a bare tile (a scarab flying in from a corner). */
+    projectile(from: SimNpc | Tile, to: SimPlayer | Tile, spot: string, ticks = DEFAULT_PROJECTILE_TICKS, heights?: ProjectileHeights): void {
+        this.events.push({ kind: "projectile", from, to, spot, ticks, heights });
     }
 
     /** A graphic on a tile or player; [height] in cache units (128 a tile) above the floor. */
