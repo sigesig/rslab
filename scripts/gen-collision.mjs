@@ -7,7 +7,7 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const reader = await import(pathToFileURL(resolve(here, ".deps/osrscachereader/src/index.js")).href);
+const reader = await import(pathToFileURL(resolve(here, "scripts/reader/src/index.js")).href);
 const { RSCache, IndexType, ConfigType } = reader;
 const { ROOMS: raidRooms } = await import(pathToFileURL(resolve(here, "src/cox/data/rooms.ts")).href);
 // Boss arenas: src/bosses/<key>/rooms.ts, plain data like the raid rooms.

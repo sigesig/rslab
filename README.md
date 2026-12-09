@@ -15,6 +15,10 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   with walls in pathing, NPC steps and line of sight, and left-click options on NPCs that can't
   be attacked (feeding a grub, picking a blossom).
   This directory is GPL-3 for that reason (`LICENSE`).
+  `patches/osrs-sdk-lighting.patch` lights locs with negative contrast (the Gauntlet's glass
+  floor tiles) the way the client does.
+- The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
+  loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
   (`src/cox/olm`, `src/cox/rooms`, `src/toa/rooms`), checked against the OSRS wiki and unit tested with `node --test`.
 - Room floors (`src/cox/data/rooms.ts`) and their collision (`scripts/gen-collision.mjs`, from
@@ -175,6 +179,23 @@ each hit, its own attacks drain 2 and Soul Split heals it half of what it deals.
 0 before the shield and you don't hit it again, it skips the shield. Afterwards it grows spikes every 4
 attacks. Logic: `src/bosses/muspah/muspah.ts` (engine-neutral, `test/muspah.test.ts`).
 
+### Corrupted Hunllef
+
+`play.html?sim=hunllef` (`&mode=normal` for the Crystalline Hunllef, Corrupted otherwise): the
+Gauntlet's boss room from the cache (region 7768, or 7512 for normal) with the arena floor redrawn tile
+by tile from its plain, warning and burning locs. It starts with 4 ranged attacks, then 4 magic, one
+every 5 ticks; one magic attack in four (at most once in 20 ticks) is the prayer-disable orb that turns
+your overheads off when it lands. Protection counts when it attacks. Its own max hit falls with the
+crystal armour tiers you wear (sum 0-9, the wiki's tables at 0, 3, 6 and 9). It prays against melee
+first and switches to whichever style hit it 6 times off its prayer. Standing under it gets you
+trampled. Tornadoes (stage + 1 in Corrupted, stage in normal; never as the 4th attack) appear on the
+outer ring away from you, chase you a tile a tick and hit every tick they share your tile. The floor
+lights a pattern, warns, then burns 10-20 a tick, faster each third of its hitpoints; below a third the
+wiki's 8 safe tiles never burn. Kits are Gauntlet gear:
+crystal (corrupted) halberd, bow and staff with the wiki bonuses (staff max 23/31/39), helm, body and
+legs by tier, paddlefish, crystal paddlefish as combo food, egniol potions. Logic:
+`src/bosses/hunllef/hunllef.ts` (engine-neutral, `test/hunllef.test.ts`).
+
 ## Guessed numbers
 
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
@@ -247,3 +268,11 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   orb (6, 12, 18); in the shield phase a spike comes under you every 4th attack; after the shield 3-5
   spikes grow next to existing ones every 4 attacks, and 6-8 when the shield breaks. Freeze resistance
   33% (wiki) is modelled.
+- Corrupted Hunllef: from the server where the wiki gives no number: the floor patterns and their
+  warning/burn ticks by stage, the first pattern at tick 7, tornadoes 8-11 attacks apart and 3 ticks
+  after the summon, lasting 20 ticks, the magic to prayer-disable mix (3 to 1) and its 20-tick
+  cooldown, normal-mode unprayed hits (51/41/34/26; wiki "50+"). Wiki over server: tornadoes in full T1
+  armour (Corrupted) do 15-25 (server 14-25) and hit every tick you share their tile (server: every
+  other). Guesses: its first attack 5 ticks in; protection counts when it attacks rather than when the
+  hit lands; a tornado stands still the tick it appears; a trample does its unprayed max at most and
+  ignores accuracy; the staff ignores Augury's damage boost (wiki: 40 with it).
