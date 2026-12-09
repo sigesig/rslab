@@ -61,12 +61,14 @@ export function SupplyBagPanel() {
 
 /** The helpful spirit's offer in the Nexus: pick one of three bundles, once. */
 export function SpiritOffer({ bundles }: { bundles: SupplyStack[][] }) {
-    const [taken, setTaken] = useState(false);
-    if (taken) return null;
+    useSyncExternalStore(supplyStore.subscribe, supplyStore.snapshot, supplyStore.snapshot);
+    const [doneBy, setDoneBy] = useState<object | null>(null);
+    const player = Trainer.player;
+    if (!player || doneBy === player) return null;
     const take = (bundle: SupplyStack[]) => {
-        const result = suppliesOf(Trainer.player).bag.claim(bundle);
+        const result = suppliesOf(player).bag.claim(bundle);
         report(result);
-        if (result === "ok") setTaken(true);
+        if (result === "ok") setDoneBy(player);
     };
     return (
         <div style={{ ...panel, left: "50%", top: 80, transform: "translateX(-60%)", width: 460 }}>
@@ -87,7 +89,7 @@ export function SpiritOffer({ bundles }: { bundles: SupplyStack[][] }) {
                     </div>
                 ))}
             </div>
-            <button type="button" style={{ padding: 4, fontSize: 12, marginTop: 4 }} onClick={() => setTaken(true)}>
+            <button type="button" style={{ padding: 4, fontSize: 12, marginTop: 4 }} onClick={() => setDoneBy(player)}>
                 Leave them
             </button>
         </div>
