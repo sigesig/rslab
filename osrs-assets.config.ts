@@ -3,6 +3,9 @@ import { defineConfig } from "osrs-sdk-assets";
 import type { CacheAssets } from "osrs-sdk/asset-manifest";
 import { COX_ASSETS } from "./src/assets";
 import { GEAR_ITEMS } from "./src/generated/gear-items";
+import { GAMEVALS } from "./src/generated/gamevals";
+import { WEAPON_SOUNDS } from "./src/generated/weapon-sounds";
+import { seqSoundTable, SimSounds } from "./src/core/sounds";
 
 /** Each src/bosses/<key>/assets.ts exports its npcs, spot anims, rooms, ... as ASSETS. */
 const bossDir = new URL("./src/bosses/", import.meta.url);
@@ -13,6 +16,20 @@ const fragments: CacheAssets[] = await Promise.all(bosses.map(async (name) => (a
 const GEAR_ASSETS = {
     items: Object.fromEntries(Object.values(GEAR_ITEMS).filter((item) => item.slot !== null).map((item) => [`gear${item.id}`, { id: item.id }])),
 } as CacheAssets;
+
+/**
+ * Sounds: every synth.<name> a sim names (sfx calls, sounds.ts) and every weapon attack sound. Each
+ * src/bosses/<key>/sounds.ts is baked into its animations by scripts/reader (see src/core/sounds.ts).
+ */
+const simSounds: SimSounds[] = await Promise.all(
+    bosses.filter((name) => existsSync(new URL(`${name}/sounds.ts`, bossDir))).map(async (name) => (await import(`./src/bosses/${name}/sounds.ts`)).SOUNDS),
+);
+(globalThis as { RS_LAB_SEQ_SOUNDS?: unknown }).RS_LAB_SEQ_SOUNDS = seqSoundTable(simSounds, GAMEVALS);
+const soundIds = new Set([
+    ...Object.entries(GAMEVALS).filter(([name]) => name.startsWith("synth.")).map(([, id]) => id),
+    ...Object.values(WEAPON_SOUNDS).flat().filter((id) => id > 0),
+]);
+const SOUND_ASSETS = { sounds: Object.fromEntries([...soundIds].map((id) => [`synth${id}`, { id }])) } as CacheAssets;
 
 /** Category by category; two bosses may share an entry only if it is the same cache id. */
 function merge(parts: CacheAssets[]): CacheAssets {
@@ -30,6 +47,6 @@ function merge(parts: CacheAssets[]): CacheAssets {
 
 export default defineConfig({
     cache: { openrs2: 2499 },
-    assets: merge([COX_ASSETS, GEAR_ASSETS, ...fragments]),
+    assets: merge([COX_ASSETS, GEAR_ASSETS, SOUND_ASSETS, ...fragments]),
     outDir: "./public/osrs-assets",
 });

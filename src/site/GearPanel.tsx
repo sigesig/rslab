@@ -65,7 +65,7 @@ export function GearPanel({ setups, chosen, onChoose }: { setups: GearSetup[]; c
                     <ul className="gear-setups">
                         {ofTier.map((setup) => (
                             <li key={setup.key}>
-                                <button type="button" className={`gear-setup ${setup === chosen ? "gear-setup-on" : ""}`} onClick={() => onChoose(setup)}>
+                                <button type="button" aria-pressed={setup === chosen} className={`gear-setup ${setup === chosen ? "gear-setup-on" : ""}`} onClick={() => onChoose(setup)}>
                                     {setup.name}
                                 </button>
                             </li>
