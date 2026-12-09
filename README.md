@@ -35,6 +35,8 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   `patches/osrs-sdk-terrain-click.patch` places a click where the mouse ray meets the room's floor heights, not a
   flat plane at ground level, so a raised stair, bridge or corridor (Duke Sucellus' asylum) can be clicked; the hovered
   tile, true tiles and tile markers are drawn on that floor too.
+  `patches/osrs-sdk-camera.patch` lets a region start the camera at its own pitch and zoom (`initialCamera`), never
+  closer than the player had it, so a boss taller than the screen (TzKal-Zuk) starts in view.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
@@ -522,6 +524,31 @@ Trident of the swamp (floor(magic / 3) - 2, 4 ticks, 7 tiles; its venom does not
 of recoil (floor(damage / 10) + 1 back, 40 damage in all, then it shatters).
 The wiki's void hybrid isn't offered: the engine has no void set effect yet.
 
+### Fortis Colosseum and the Inferno
+
+`play.html?sim=colosseum` and `play.html?sim=inferno` are full copies of the two open-source trainers the
+OSRS community uses: Supalosa's Colosseum trainer and the OldSchoolSDK infernotrainer (both GPL-3, like this
+directory; their code is in `src/bosses/colosseum/` and `src/bosses/inferno/` with the page wiring replaced by
+the site's panel). Both already ran on this engine; the ports swap their hosted GLB models and .ogg files for
+the cache (npc models and sequences, spotanim projectiles, the arenas as cache regions 7216 and 9043, cache
+sound ids where the upstream file name gives one).
+
+Colosseum: all twelve waves in a row with Minimus's offer before each (three modifiers, wave 1 always
+Relentless/Blasphemy/Frailty, Red Flag and Dynamic Duo from wave 7, upgrades weighted up), the wave timer,
+reinforcements at 0:40, Doom stacks, splits, then Sol Heredit. Added over upstream: the javelin colossus's
+sky javelin (every fifth attack, 6 ticks to land, two Doom stacks), the minotaur's heal, and every modifier:
+Bees, Blasphemy, Doom, Dynamic Duo, Frailty, Mantimayhem I-III, Myopia, Reentry, Red Flag, Relentless, Solarflare,
+Quartet, Totemic and Volatility, with the cache's own modifier icons. `&wave=` and `&mods=bees2.doom1` (the
+panel's "Copy link") restart a run anywhere.
+
+Inferno: waves 1-66 from the wiki's breakdown on three pillars (toggle any off), the nine spawn tiles in a
+random order (`&spawns=` repeats one, "Copy link" in the panel), JalTok-Jad with five healers, three Jads
+three ticks apart, then TzKal-Zuk with the moving glyph (`&shield=west|east`), the 3:30 set timer, Jad at 480
+and the four healers at 240. Each wave comes 9 ticks after the last monster dies. Pillars are the cache's
+Rocky support in its four 25% damage stages; a collapsing pillar takes half the current hitpoints of anyone
+within one tile, and any left standing collapse when wave 66 is cleared (wiki). Nibblers go for the player
+once every pillar is down.
+
 ## Guessed numbers
 
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
@@ -714,3 +741,11 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   ticks and stops at vents; fire lasts 43 ticks (its spotanim) and hits every tick you stand in it.
   The phase 2 empowered max (52) copies phase 3; the infobox reads "26x2". The on-task slayer helmet
   bonus isn't modelled.
+- Fortis Colosseum (wiki, upstream trainer): Volatility explosions hit up to 15 (no wiki number). An offer
+  prefers upgrades of modifiers you hold twice over new ones. Totems heal every 5 ticks after the first.
+  Sol Heredit's numbers are upstream's.
+- Inferno: the 9 ticks between waves and the blob's 3-tick scan then 3-tick attack (6 a cycle, as the wiki)
+  are upstream's. Nibbler, bat, blob and ImKot attack sounds and the ranger/mager/melee hit sounds stay silent:
+  upstream recorded them as .ogg files with no cache id, and Jagex's sound list has no name for them.
+  Zuk's healers' sparks use the Tekton meteor spotanims, as upstream does. The wiki gives the pillar collapse
+  as half the player's hitpoints; monsters next to it take the same half (the wiki only says they are hit).
