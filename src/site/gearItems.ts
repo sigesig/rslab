@@ -144,6 +144,9 @@ const ammoNames = (pattern: RegExp, engine: ItemName[]) => [
 const BOLTS = ammoNames(/bolts/, [ItemName.RUBY_BOLTS_E, ItemName.DIAMOND_BOLTS_E]);
 const ARROWS = ammoNames(/arrow/, [ItemName.DRAGON_ARROWS]);
 
+/** Blood Forfeit's cap for ruby bolts (e) and ruby dragon bolts (e) alike (wiki; 110 is only the Zaryte crossbow special). */
+const RUBY_BOLT_CAP = 100;
+
 type MeleeType = "stab" | "slash" | "crush";
 
 function meleeClass(item: GearItem) {
@@ -286,8 +289,7 @@ function rangedClass(item: GearItem) {
             const bolt = crossbow ? String(ammo?.itemName ?? "").toLowerCase() : "";
             const ownHit = Math.floor(from.currentStats.hitpoint * 0.1);
             if (bolt.startsWith("ruby") && bolt.endsWith("(e)") && Random.get() < 0.066 && from.currentStats.hitpoint - ownHit > 0) {
-                const cap = bolt.includes("dragon") ? 110 : 100;
-                this.damage = Math.min(cap, Math.floor(to.currentStats.hitpoint * 0.2));
+                this.damage = Math.min(RUBY_BOLT_CAP, Math.floor(to.currentStats.hitpoint * 0.2));
                 from.addProjectile(new Projectile(this, ownHit, from, from, "rubyboltspec", { reduceDelay: 15 }));
             } else if (bolt.startsWith("diamond") && bolt.endsWith("(e)") && Random.get() < 0.11) {
                 const boosted = { ...bonuses, overallMultiplier: (bonuses.overallMultiplier ?? 1) * 1.15 };
