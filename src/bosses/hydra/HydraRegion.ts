@@ -160,6 +160,7 @@ class HydraController extends MonsterRoomController {
         };
         weapon._calculatePrayerEffects(this.boss, this.player, bonuses);
         weapon.rollDamage(this.boss, this.player, bonuses);
+        this.bridge.sim.protects(style === "ranged" ? "missiles" : "magic");
         return Math.max(0, weapon.damage);
     }
 
