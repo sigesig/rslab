@@ -14,6 +14,11 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   heights for rooms that aren't flat (units, outlines, projectiles and the camera follow the floor), static map collision
   with walls in pathing, NPC steps and line of sight, and left-click options on NPCs that can't
   be attacked (feeding a grub, picking a blossom).
+  `patches/osrs-sdk-hitsplats.patch` adds the poison and venom hitsplats (applied after the cox patch;
+  keep its hunks out of the cox patch when regenerating that one from `git diff`).
+  `patches/osrs-sdk-perf.patch` keeps the frame cheap: a textured model draws one call per run of faces
+  sharing a texture (not one per triangle), and an actor builds a spotanim's mesh only once one is attached
+  to it (not a hidden mesh for every spotanim in the bundle).
   This directory is GPL-3 for that reason (`LICENSE`).
   `patches/osrs-sdk-lighting.patch` lights locs with negative contrast (the Gauntlet's glass
   floor tiles) the way the client does. `patches/osrs-sdk-kits.patch` draws the player's bare body
@@ -23,8 +28,12 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
   (`src/cox/olm`, `src/cox/rooms`, `src/toa/rooms`), checked against the OSRS wiki and unit tested with `node --test`.
-- Room floors (`src/cox/data/rooms.ts`) and their collision (`scripts/gen-collision.mjs`, from
-  tile settings and loc footprints/walls in the cache) come straight from the cache.
+- Room floors (`src/cox/data/rooms.ts`, `src/bosses/<key>/rooms.ts`) and their collision (`scripts/gen-collision.mjs`, from
+  tile settings and loc footprints/walls in the cache) come straight from the cache. Both read it through
+  `scripts/reader`, the pinned cache reader plus two things it lacks: regions with y of 128 or more are a
+  64x64 window stitched from two regions (for arenas across a region border, like Zulrah's shrine), and loc
+  recolours and retextures, which the reader decodes but never applied (pillars and rocks kept their
+  model's own colours).
 - `src/cox/sdk` and `src/toa/sdk` run that logic inside the engine: units, projectiles, graphics, hits, prayers.
 - Item icons (`scripts/gen-item-icons.mjs`, run by `npm run assets`) are rendered from each
   item's inventory model the way the game client draws its 36x32 sprites.
@@ -37,10 +46,21 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
 cd sim
 npm run setup     # fetches + builds the pinned engine and cache reader (once)
 npm run assets    # downloads the OSRS cache from OpenRS2 and extracts models/scenes, item icons and site sprites (once)
-npm run gen       # gameval ids + room collision (after changing names or rooms)
+npm run gen       # gameval ids, room collision, gear-setup items (after changing names, rooms or gear.ts)
 npm run build && npm run art   # optional: banner shots of every ready sim for the homescreen (needs Playwright)
 npm start         # http://127.0.0.1:8000 (homescreen), play.html?sim=<key> for one sim
 ```
+
+`npm run build` makes a production build in `dist/` (`npm start` serves a development one). `dist/_headers` lets
+Cloudflare tell browsers to keep the content-hashed game assets; the page asks for the asset manifest as
+`manifest.json?v=<hash>`, so a new asset build is picked up at once.
+
+## Tab keys
+
+Every sim switches side tabs with keys like the game client: F1 combat, F2 skills, F4 worn equipment, F5 prayer,
+F6 spellbook, F10 settings and Esc inventory. **Keys** in the sidebar picks a key per tab (F1-F12, Esc or the
+number row) or the **Number keys** preset (1-7 in tab-bar order); the choice is saved in the browser for every
+boss (`src/site/tabKeys.ts`). The engine's own key setting in its in-game Settings tab stays in step.
 
 ## Adding a boss
 
@@ -53,6 +73,7 @@ src/bosses/<key>/
   rooms.ts    export const ROOMS = {...}      optional: arena scene(s), plain data like src/cox/data/rooms.ts
   assets.ts   export const ASSETS = {...}     optional: npcs, locs, spotAnims, rooms, ... for npm run assets
   sprites.json [{ name, model, ... }]        optional: cache models drawn as interface pictures (below)
+  gear.ts     export const GEAR: GearSetup[]  optional: setups by budget, shown on the homescreen and picked in the sim
 ```
 
 - `card.ts` (`src/site/card.ts` documents every field): name, kind (`boss`/`raid`), area, a one-line blurb,
@@ -72,6 +93,12 @@ src/bosses/<key>/
   `public/model-sprites/`; `ModelStrip` in `src/boss-kit/` plays a strip. Shared fight helpers live in
   `src/boss-kit/` too (anglerfish and other food, `PropMob` for animated props, page hooks).
 
+- `gear.ts` (`src/site/gear.ts` documents the shape; `src/bosses/cox/gear.ts` is an example): setups with a `tier`
+  (`budget`, `mid` or `max`), the worn items by slot and up to 28 inventory slots, every item by its in-game name
+  as the OSRS wiki's {{Equipment}}/{{Inventory}} templates write it, and `source` naming the wiki section it comes
+  from. `npm run gen` resolves each name against the cache (`scripts/gen-gear.mjs` -> `src/generated/gear-items.ts`)
+  and stops on a name it can't find; then `npm run assets` bundles the worn models and item icons.
+
 Address parameters after `sim=<key>` belong to the sim (`play.html?sim=cox&room=tekton`). The card's `query`
 is what the homescreen's Fight button adds, and `art` tells `npm run art` which page to photograph for the banner
 (and, if the player's camera doesn't face the boss, a fixed yaw/pitch/distance).
@@ -86,13 +113,38 @@ as a diagram and, for raids, a link to every room. Everything visual comes from 
 interface backing) or from the sims themselves (`scripts/shoot-site-art.mjs`); nothing from Jagex is committed.
 Bosses another thread is building show from `src/site/upcoming.ts` until their own card exists.
 
+## Gear setups
+
+The homescreen shows a boss's `gear.ts` setups as Budget / Mid / Max tabs with the game's equipment and
+inventory layout and the worn bonuses; Fight adds `&gear=<key>`, and the sim's sidebar has the same choice
+("Sim kit" is the boss's own loadout). Setups are lists of item names; `src/site/gearItems.ts` turns every item
+the engine has no class for into one from its cache stats:
+
+- armour, jewellery, capes and ammo carry their cache bonuses (blessings count without a ranged weapon);
+- melee weapons hit with their best bonus (sword styles tab), crossbows and bows need matching ammo, enchanted
+  ruby and diamond bolts proc as on the wiki, powered staves use their own max hit formula, and other staves
+  and wands autocast Fire Surge (max 24);
+- dragonbane weapons (lance, crossbow, wand) get their wiki bonus against a mob with `isDragon` (the Great Olm
+  has it); Osmumten's fang re-rolls missed stabs and keeps its damage between 15% of max and max less 15%;
+- potions act as the engine's nearest one (sanfew serum as super restore plus a poison cure, divine potions as
+  the plain ones), ranging/magic/super/prayer potions boost as on the wiki, anglerfish overheal;
+- rune pouches, lockpicks and the like just sit in the inventory.
+
+Not modelled: special attacks, set effects other than the engine's own, salve/slayer bonuses, keris and
+inquisitor passives, the swamp trident's venom. Items newer than the rev 236 cache play as the nearest older
+one (`STAND_INS` in `scripts/gen-gear.mjs`: necklace of rupture as anguish, seeking dragon arrows as dragon
+arrows, dragon shortsword as dragon sword). A boss that registers its own class for an item id (as the
+engine's items, `RaidItems` and a boss's items do) wins over the generic one. In CoX, a gear setup gets the
+tools a room needs (pickaxe, axe, tinderbox) in free slots, or over its last slots when full.
+
 ## Raid pages
 
 `npm test` runs the encounter logic tests. `?room=tekton`, `vanguards`, `vasa`, `vespula`, `muttadiles`, `guardians`, `mystics`, `shamans`, `iceDemon`, `tightrope`, `crabs`, `thieving` or `olm` picks the room (the
 sidebar lists them).
 
-`?raid=<seed>` (or **Solo raid** in the sidebar) plays a whole solo raid: the seed lays out the floors the
-way the server does (combat rooms in their cycle order, puzzles, a resource room per floor), and the
+`?raid=<seed>` (or **Solo raid** in the sidebar; add `&large=1` for the large map pool) plays a whole
+solo raid: the seed lays out the floors the way the server does (combat rooms in their cycle order,
+puzzles, a resource room per floor), and the
 rooms follow one another with the raider's hitpoints, stats, doses and items carried over and one
 clock running. Resource and scavenger rooms are listed but skipped: the raid loadout stands in for prep. `?debug` marks the Olm arena corners.
 
@@ -176,11 +228,54 @@ teleport and escape crystals at the wiki's shard costs. When the 10 minutes (7:3
 you pass the boss barrier, what you made goes to the Hunllef (`?from=prep`). Logic:
 `src/bosses/hunllef/maze.ts` and `prep.ts` (engine-neutral, `test/gauntlet.test.ts`).
 
+## Zulrah
+
+`play.html?sim=zulrah` is Zulrah's shrine (the cache's own island, pillars and swamp) with the fight
+from the wiki: the opening's four cloud barrages, then one of the four rotations at random (`&rotation=1`
+to `4` practises one, also from the sidebar), each phase's spot, form and acts as the wiki's
+Zulrah/Strategies page lists them, the Jad phase swapping styles every attack, and a new rotation from
+the middle green phase. Green spits ranged, tanzanite mostly magic with some ranged, crimson stares
+at your tile and whips it 5 ticks later (20-30, a 5-tick stun) unless you've stepped off or a pillar
+is in the way. Attacks are rolled when they're launched, against the prayer up then; an accurate
+spit envenoms even through prayer (6, then 2 more a hit up to 20; anti-venom+ cures it). Hits over 50
+become 45-50. Orbs thrown as it dives hatch when it surfaces again. Snakelings (melee or magic, 1
+hitpoint) live 40 seconds, die with Zulrah and die to recoil from a ring of suffering or recoil, as the wiki advises. Its defences change with its form (`src/bosses/zulrah/sdk/ZulrahRegion.ts`).
+
+Hints (on by default, sidebar toggle) mark the wiki's five tile markers in yellow and, in cyan, where
+to stand for this phase, or for the next while Zulrah is under: the old RuneLite Zulrah plugin's stand
+spots, moved to the nearest tile with line of sight to Zulrah in phases where it spits (some of those
+spots are pillar safespots, from which neither side can attack). The panel names the rotation once
+the phases seen so far leave one, the next phase, the prayer to use, and counts prayed attacks,
+dodged whips and cloud damage. Its weakness to fire spells isn't modelled.
+
+The sidebar's Gear picker (and the homescreen's Budget/Mid/Max panel) offers the wiki's Zulrah/Strategies
+setups (`src/bosses/zulrah/gear.ts`); the sim's own kit is the max hybrid:
+
+- Budget: toxic blowpipe, blessed coif, black d'hide, glory, Ava's accumulator, ring of recoil (and a
+  spare); Trident of the swamp, mystic robes, imbued god cape and mage's book for green and red.
+- Mid: Bow of Faerdhinen and crystal, anguish, suffering (i); Trident of the swamp, Ahrim's, occult and
+  imbued god cape as the switch. Ranged only: the same bow and crystal for every form.
+- Max: twisted bow, Masori (f), rupture, quiver; Tumeken's shadow, Ancestral, occult, confliction.
+
+Hybrid setups leave a slot free, since a staff and book going back to a two-handed bow need one. A
+scripted player (prays, switches by form, eats) killed rotation 1 in 2:28 with budget, 2:33 with mid,
+1:36 with max and 4:03 with ranged only.
+
+Two items have their own classes in `sdk/ZulrahItems.ts` (wiki numbers) over the generic gear items:
+Trident of the swamp (floor(magic / 3) - 2, 4 ticks, 7 tiles; its venom does nothing to Zulrah), ring
+of recoil (floor(damage / 10) + 1 back, 40 damage in all, then it shatters).
+The wiki's void hybrid isn't offered: the engine has no void set effect yet.
+
 ## Guessed numbers
 
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
 
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
+- Raid layout (`?raid=`): built from the wiki's rules (regular raids hold five rooms a floor, large raids
+  six; a resource and a scavenger room on every floor, the first scavenger room before the first puzzle;
+  large raids hold five combat rooms and three puzzles). Jagex says regular raids are small or medium
+  equally often without defining them; here a medium raid has four combat rooms and two puzzles, and a
+  small one trades a combat room or a puzzle for a second scavenger room.
 - Path of Scabaras: puzzle rules, rock damage and scarab top-ups (one a side every 10 ticks) come from the server port; the stepping stone between the second rooms is not in the rev 236 map, so the sim places it where the server expects it.
 - Path of Het: the four mirror and barrier drafts, beam timing (first shot 10 ticks in, then every 9), orb waves (2 every 7 ticks) and seal damage come from the server port; the wiki only gives the solo seal hitpoints.
 - Kephri: server numbers for timings the wiki doesn't give (autos every 6 ticks, 3 autos before the
@@ -221,7 +316,15 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   5.3% of max hp). Enraged lightning picks random free tiles (the server takes the first ones).
 - ToA supplies: the spirit's offer shows at the start of the room instead of in the Nexus; supplies go
   into the bag with a "Store" option instead of using them on the bag; silk dressing heals up to 5
-  over max hitpoints (server cap); ambrosia cures poison (venom isn't modelled in the sim).
+  over max hitpoints (server cap); ambrosia cures poison and venom.
+- Zulrah: where cloud barrages and snakeling orbs land (the opening fills the U's base and lower arms and
+  leaves the tips clear, as the wiki says; later barrages sweep the island but keep clear of this phase's
+  and the next phase's stand tiles), clouds last 30 ticks and hurt 1-5 a tick (no venom), the whip's
+  wind-up (it lands 5 ticks after the stare, its animation runs 7) and stun (5 ticks), tanzanite spits
+  magic 3 times in 4, and from the second rotation on a phase comes in another form 1 time in 10 and
+  green mixes in magic 1 time in 10 (the wiki: rotations can deviate, no rate given). Act timing is
+  attack speed 3; dive, rise and spawn follow the animations. Magic snakelings reach 8 tiles.
+  Snakeling stats from the wiki.
 - Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.

@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import { CATALOG, playUrl } from "./catalog";
 import type { BossCard } from "./card";
 import { LoopDiagram } from "./LoopDiagram";
+import type { GearSetup } from "./gear";
+import { gearOf } from "./gearCatalog";
+import { GearPanel } from "./GearPanel";
 
 type Tab = "all" | "raid" | "boss";
 
@@ -26,6 +29,29 @@ function Img(props: React.ImgHTMLAttributes<HTMLImageElement>) {
     return missing ? null : <img {...props} alt={props.alt ?? ""} onError={() => setMissing(true)} />;
 }
 
+const GEAR_STORE = "rs-lab-gear";
+
+/** The gear setup picked per boss (kept between visits); a boss starts on its first mid-budget setup. */
+function useGearChoice(): [(card: BossCard) => GearSetup | undefined, (card: BossCard, setup: GearSetup) => void] {
+    const [picked, setPicked] = useState<Record<string, string>>(() => {
+        try {
+            return JSON.parse(window.localStorage.getItem(GEAR_STORE) ?? "{}");
+        } catch {
+            return {};
+        }
+    });
+    const chosen = (card: BossCard) => {
+        const setups = gearOf(card.key);
+        return setups.find((setup) => setup.key === picked[card.key]) ?? setups.find((setup) => setup.tier === "mid") ?? setups[0];
+    };
+    const choose = (card: BossCard, setup: GearSetup) => {
+        const next = { ...picked, [card.key]: setup.key };
+        setPicked(next);
+        window.localStorage.setItem(GEAR_STORE, JSON.stringify(next));
+    };
+    return [chosen, choose];
+}
+
 function selectedFromHash(): BossCard {
     const key = window.location.hash.slice(1);
     return CATALOG.find((card) => card.key === key) ?? CATALOG[0];
@@ -34,6 +60,7 @@ function selectedFromHash(): BossCard {
 function Home() {
     const [tab, setTab] = useState<Tab>("all");
     const [selected, setSelected] = useState(selectedFromHash);
+    const [gearFor, chooseGear] = useGearChoice();
     const shown = useMemo(() => CATALOG.filter((card) => tab === "all" || card.kind === tab), [tab]);
 
     useEffect(() => {
@@ -48,12 +75,12 @@ function Home() {
                 const next = shown[(at + (event.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length];
                 if (next) setSelected(next);
             } else if (event.key === "Enter" && selected.status === "ready") {
-                window.location.href = playUrl(selected);
+                window.location.href = playUrl(selected, selected.query, gearFor(selected)?.key);
             }
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [shown, selected]);
+    }, [shown, selected, gearFor]);
 
     const ready = CATALOG.filter((card) => card.status === "ready");
     const rooms = ready.reduce((sum, card) => sum + (card.rooms?.filter((room) => room.query.startsWith("room=")).length ?? 0), 0);
@@ -99,7 +126,7 @@ function Home() {
                             </li>
                         ))}
                     </ul>
-                    <Dossier card={selected} />
+                    <Dossier card={selected} gear={gearFor(selected)} onGear={(setup) => chooseGear(selected, setup)} />
                 </div>
             </main>
             <footer className="footer">
@@ -118,8 +145,9 @@ function Tally({ value, label }: { value: number; label: string }) {
     );
 }
 
-function Dossier({ card }: { card: BossCard }) {
+function Dossier({ card, gear, onGear }: { card: BossCard; gear?: GearSetup; onGear: (setup: GearSetup) => void }) {
     const soon = card.status === "building";
+    const setups = gearOf(card.key);
     return (
         <section className="dossier" aria-live="polite">
             <div className="art well">
@@ -158,11 +186,12 @@ function Dossier({ card }: { card: BossCard }) {
             ) : (
                 <div className="loop-empty well">The fight loop shows here once the sim is built.</div>
             )}
-            {card.rooms?.length ? <RoomGrid card={card} /> : null}
+            {gear && !soon ? <GearPanel setups={setups} chosen={gear} onChoose={onGear} /> : null}
+            {card.rooms?.length ? <RoomGrid card={card} gear={gear?.key} /> : null}
             {soon ? (
                 <span className="stone-button stone-button-off">In the works</span>
             ) : (
-                <a className="stone-button" href={playUrl(card)}>
+                <a className="stone-button" href={playUrl(card, card.query, gear?.key)}>
                     {card.kind === "raid" ? "Start a solo raid" : "Fight"}
                 </a>
             )}
@@ -179,13 +208,13 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
     );
 }
 
-function RoomGrid({ card }: { card: BossCard }) {
+function RoomGrid({ card, gear }: { card: BossCard; gear?: string }) {
     return (
         <div className="rooms">
             <span className="rooms-label">Practice one room</span>
             <div className="rooms-grid">
                 {card.rooms!.map((room) => (
-                    <a key={room.query} className={`room ${room.query.startsWith("room=") ? "" : "room-raid"}`} href={playUrl(card, room.query)}>
+                    <a key={room.query} className={`room ${room.query.startsWith("room=") ? "" : "room-raid"}`} href={playUrl(card, room.query, gear)}>
                         {room.name}
                     </a>
                 ))}

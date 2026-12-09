@@ -1,0 +1,550 @@
+import {
+    Ammo,
+    AmmoType,
+    AttackStyle,
+    AttackStyleTypes,
+    BastionPotion,
+    Cape,
+    Chest,
+    Equipment,
+    EquipmentTypes,
+    Feet,
+    Food,
+    Gloves,
+    Helmet,
+    ImageLoader,
+    Item,
+    ItemName,
+    Karambwan,
+    Legs,
+    MagicWeapon,
+    MeleeWeapon,
+    Necklace,
+    Offhand,
+    PlayerAnimationIndices,
+    Potion,
+    PoweredStaff,
+    Projectile,
+    Random,
+    RangedWeapon,
+    Ring,
+    SuperCombatPotion,
+    SuperRestore,
+    Weapon,
+    loadLoadoutRegistry,
+} from "osrs-sdk";
+import type { AttackBonuses, Player, ProjectileOptions, Unit, UnitBonuses } from "osrs-sdk";
+import { gv } from "../assets";
+import { PLAYER_POISON } from "../cox/sdk/FxBridge";
+import { anglerfishHeal, fangDamage, fangHitChance } from "../core/gear";
+import { GEAR_ITEMS, GearItem } from "../generated/gear-items";
+import { iconOf } from "./gearCatalog";
+import { GEAR_SEQS, GearLook, LOOKS } from "./gearLooks";
+
+/**
+ * Engine items for every gear-setup item the engine has no class of its own for, built from the cache
+ * stats `npm run gen` resolved (src/generated/gear-items.ts). Armour carries its bonuses; weapons swing,
+ * shoot or cast by kind (melee by their best bonus, crossbows with bolt effects, powered staves with their
+ * own max hit formula, other staves and wands autocast Fire Surge); potions and food act like the engine's
+ * nearest item. Special attacks and most passives are not modelled. A class a boss registers for the
+ * same id (the engine's own, RaidItems, a boss's items) wins over these.
+ */
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Ctor<T> = new (...args: any[]) => T;
+
+const nameOf = (item: GearItem) => item.name.toLowerCase();
+
+/** Engine bonuses from an item's cache stats (attack/defence are stab, slash, crush, magic, ranged). */
+function bonusesOf(item: GearItem): UnitBonuses {
+    const [stab, slash, crush, magic, range] = item.attack;
+    const [dStab, dSlash, dCrush, dMagic, dRange] = item.defence;
+    return {
+        attack: { stab, slash, crush, magic, range },
+        defence: { stab: dStab, slash: dSlash, crush: dCrush, magic: dMagic, range: dRange },
+        other: { meleeStrength: item.meleeStrength, rangedStrength: item.rangedStrength, magicDamage: item.magicDamage, prayer: item.prayer },
+        targetSpecific: { undead: 0, slayer: 0 },
+    };
+}
+
+/** The cache item's id, name and icon ([icon] picks one by state, e.g. a potion's doses) on [Base]. */
+function cached<T extends Ctor<Item>>(Base: T, item: GearItem, icon: (self: Item) => string = () => iconOf(item.id)) {
+    return class extends Base {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        constructor(...args: any[]) {
+            super(...args);
+            this.inventorySprite ??= ImageLoader.createImage(icon(this));
+        }
+
+        override get cacheItemId() {
+            return item.id;
+        }
+
+        override get itemName() {
+            return (item.doses ? item.name.replace(/\(\d\)$/, "") : item.name) as ItemName;
+        }
+
+        override get inventoryImage() {
+            return icon(this);
+        }
+
+        override get weight() {
+            return 0;
+        }
+    };
+}
+
+/** Targets that count as draconic for dragonbane weapons: a mob says so with `isDragon`. */
+export const isDragon = (unit: Unit) => (unit as Unit & { isDragon?: boolean }).isDragon === true;
+
+/** Dragonbane weapons (wiki): accuracy and damage against draconic targets. */
+const DRAGONBANE: Record<string, { accuracy: number; damage: number }> = {
+    "dragon hunter lance": { accuracy: 1.2, damage: 1.2 },
+    "dragon hunter crossbow": { accuracy: 1.3, damage: 1.25 },
+    "dragon hunter wand": { accuracy: 1.75, damage: 1.4 },
+};
+
+/** Mining level a pickaxe needs; the Guardians' damage reads it. */
+export const PICKAXE_LEVELS: Record<string, number> = {
+    "bronze pickaxe": 1,
+    "iron pickaxe": 1,
+    "steel pickaxe": 6,
+    "black pickaxe": 11,
+    "mithril pickaxe": 21,
+    "adamant pickaxe": 31,
+    "rune pickaxe": 41,
+    "dragon pickaxe": 61,
+    "infernal pickaxe": 61,
+    "3rd age pickaxe": 61,
+    "crystal pickaxe": 71,
+};
+
+/** Powered staves' built-in spell max hit by Magic level (wiki). */
+const POWERED: Record<string, (magic: number) => number> = {
+    "trident of the seas": (m) => Math.floor(m / 3) - 5,
+    "trident of the swamp": (m) => Math.floor(m / 3) - 2,
+    "sanguinesti staff": (m) => Math.floor(m / 3) - 1,
+    "accursed sceptre": (m) => Math.floor(m / 3) - 6,
+    "thammaron's sceptre": (m) => Math.floor(m / 3) - 8,
+    "warped sceptre": (m) => Math.floor((8 * m + 96) / 37),
+};
+
+/** What other staves and wands autocast: Fire Surge, the strongest standard spell. */
+const FIRE_SURGE_MAX = 24;
+
+const lookOf = (item: GearItem, fallback: GearLook): GearLook => LOOKS.find(([pattern]) => pattern.test(nameOf(item)))?.[1] ?? fallback;
+const animationOf = (look: GearLook) => (look === "claws" ? PlayerAnimationIndices.DragonClawsAttack : gv(GEAR_SEQS[look]));
+
+const ammoNames = (pattern: RegExp, engine: ItemName[]) => [
+    ...engine,
+    ...Object.values(GEAR_ITEMS)
+        .filter((item) => item.slot === 13 && pattern.test(nameOf(item)))
+        .map((item) => item.name as ItemName),
+];
+const BOLTS = ammoNames(/bolts/, [ItemName.RUBY_BOLTS_E, ItemName.DIAMOND_BOLTS_E]);
+const ARROWS = ammoNames(/arrow/, [ItemName.DRAGON_ARROWS]);
+
+/** Blood Forfeit's cap for ruby bolts (e) and ruby dragon bolts (e) alike (wiki; 110 is only the Zaryte crossbow special). */
+const RUBY_BOLT_CAP = 100;
+
+type MeleeType = "stab" | "slash" | "crush";
+
+function meleeClass(item: GearItem) {
+    const [stab, slash, crush] = item.attack;
+    const type: MeleeType = stab >= slash && stab >= crush ? "stab" : slash >= crush ? "slash" : "crush";
+    const look = lookOf(item, type);
+    const bane = DRAGONBANE[nameOf(item)];
+    const fang = nameOf(item) === "osmumten's fang";
+    const pickaxeLevel = PICKAXE_LEVELS[nameOf(item)];
+    return class GearMeleeWeapon extends cached(MeleeWeapon, item) {
+        constructor() {
+            super();
+            this.bonuses = bonusesOf(item);
+        }
+
+        get pickaxeLevel(): number | undefined {
+            return pickaxeLevel;
+        }
+
+        override attackStyles() {
+            return [AttackStyle.ACCURATE, AttackStyle.AGGRESSIVESLASH, AttackStyle.STAB, AttackStyle.DEFENSIVE];
+        }
+
+        override attackStyleCategory() {
+            return AttackStyleTypes.SLASHSWORD;
+        }
+
+        override defaultStyle() {
+            return AttackStyle.AGGRESSIVESLASH;
+        }
+
+        override get isTwoHander() {
+            return item.twoHanded;
+        }
+
+        override get attackRange() {
+            return item.range ?? 1;
+        }
+
+        override get attackSpeed() {
+            return item.speed ?? 4;
+        }
+
+        override get attackAnimationId() {
+            return animationOf(look);
+        }
+
+        override attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}) {
+            const style = this.attackStyle();
+            const styleBonus = style === AttackStyle.ACCURATE ? 3 : style === AttackStyle.STAB ? 1 : 0;
+            return super.attack(from, to, { ...bonuses, attackStyle: bonuses.attackStyle ?? type, styleBonus: bonuses.styleBonus ?? styleBonus }, options);
+        }
+
+        override _attackRoll(from: Unit, to: Unit, bonuses: AttackBonuses) {
+            const roll = super._attackRoll(from, to, bonuses);
+            return bane && isDragon(to) ? Math.floor(roll * bane.accuracy) : roll;
+        }
+
+        override _maxHit(from: Unit, to: Unit, bonuses: AttackBonuses) {
+            const max = super._maxHit(from, to, bonuses);
+            return bane && isDragon(to) ? Math.floor(max * bane.damage) : max;
+        }
+
+        /** The fang re-rolls a missed stab once (wiki). */
+        override _hitChance(from: Unit, to: Unit, bonuses: AttackBonuses) {
+            const chance = super._hitChance(from, to, bonuses);
+            return fang && bonuses.attackStyle === "stab" ? fangHitChance(chance) : chance;
+        }
+
+        /** The fang's stabs land between 15% of its max hit and its max hit less 15% (wiki). */
+        override _calculateHitDamage(from: Unit, to: Unit, bonuses: AttackBonuses) {
+            if (!fang || bonuses.attackStyle !== "stab") return super._calculateHitDamage(from, to, bonuses);
+            this.lastHitHit = true;
+            return fangDamage(this._maxHit(from, to, bonuses), Random.get());
+        }
+    };
+}
+
+function rangedClass(item: GearItem) {
+    const crossbow = /crossbow/.test(nameOf(item));
+    const bow = !crossbow && /bow/.test(nameOf(item));
+    const bane = DRAGONBANE[nameOf(item)];
+    return class GearRangedWeapon extends cached(RangedWeapon, item) {
+        constructor() {
+            super();
+            this.bonuses = bonusesOf(item);
+        }
+
+        override compatibleAmmo() {
+            return crossbow ? BOLTS : bow ? ARROWS : [];
+        }
+
+        override attackStyles() {
+            return [AttackStyle.ACCURATE, AttackStyle.RAPID, AttackStyle.LONGRANGE];
+        }
+
+        override attackStyleCategory() {
+            return crossbow ? AttackStyleTypes.CROSSBOW : bow ? AttackStyleTypes.BOW : AttackStyleTypes.THROWN;
+        }
+
+        override defaultStyle() {
+            return AttackStyle.RAPID;
+        }
+
+        override get isTwoHander() {
+            return item.twoHanded;
+        }
+
+        override get attackRange() {
+            return (item.range ?? 7) + (this.attackStyle() === AttackStyle.LONGRANGE ? 2 : 0);
+        }
+
+        override get attackSpeed() {
+            return (item.speed ?? 5) - (this.attackStyle() === AttackStyle.RAPID ? 1 : 0);
+        }
+
+        override get attackAnimationId() {
+            return animationOf(crossbow ? "crossbow" : "bow");
+        }
+
+        override attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}) {
+            return super.attack(from, to, { ...bonuses, isAccurate: bonuses.isAccurate ?? this.attackStyle() === AttackStyle.ACCURATE }, options);
+        }
+
+        override _accuracyMultiplier(from: Unit, to: Unit) {
+            return bane && isDragon(to) ? bane.accuracy : 1;
+        }
+
+        override _damageMultiplier(from: Unit, to: Unit) {
+            return bane && isDragon(to) ? bane.damage : 1;
+        }
+
+        /** Enchanted ruby and diamond bolts (wiki): Blood Forfeit and Armour Piercing. */
+        override rollDamage(from: Unit, to: Unit, bonuses: AttackBonuses) {
+            const ammo = from.equipment.ammo;
+            if ((crossbow || bow) && (!ammo || !this.compatibleAmmo().includes(ammo.itemName))) {
+                this.damage = -1;
+                return;
+            }
+            const bolt = crossbow ? String(ammo?.itemName ?? "").toLowerCase() : "";
+            const ownHit = Math.floor(from.currentStats.hitpoint * 0.1);
+            if (bolt.startsWith("ruby") && bolt.endsWith("(e)") && Random.get() < 0.066 && from.currentStats.hitpoint - ownHit > 0) {
+                this.damage = Math.min(RUBY_BOLT_CAP, Math.floor(to.currentStats.hitpoint * 0.2));
+                from.addProjectile(new Projectile(this, ownHit, from, from, "rubyboltspec", { reduceDelay: 15 }));
+            } else if (bolt.startsWith("diamond") && bolt.endsWith("(e)") && Random.get() < 0.11) {
+                const boosted = { ...bonuses, overallMultiplier: (bonuses.overallMultiplier ?? 1) * 1.15 };
+                this.damageRoll = this._calculateHitDamage(from, to, boosted);
+                this.damage = Math.min(this.damageRoll, to.currentStats.hitpoint);
+            } else {
+                super.rollDamage(from, to, bonuses);
+            }
+        }
+    };
+}
+
+function poweredClass(item: GearItem, maxHit: (magic: number) => number) {
+    return class GearPoweredStaff extends cached(PoweredStaff as unknown as Ctor<PoweredStaff>, item) {
+        constructor() {
+            super({ visuals: { color: "#3fa7ff" } });
+            this.bonuses = bonusesOf(item);
+        }
+
+        protected override get baseAttackRange() {
+            return item.range ?? 7;
+        }
+
+        override get attackSpeed() {
+            return item.speed ?? 4;
+        }
+
+        override get isTwoHander() {
+            return item.twoHanded;
+        }
+
+        override get attackAnimationId() {
+            return animationOf("staff");
+        }
+
+        protected override poweredSpellMaxHit(magicLevel: number) {
+            return maxHit(magicLevel);
+        }
+    };
+}
+
+function spellClass(item: GearItem) {
+    const bane = DRAGONBANE[nameOf(item)];
+    const look = lookOf(item, "staff");
+    return class GearAutocastWeapon extends cached(MagicWeapon, item) {
+        constructor() {
+            super({ visuals: { color: "#ff7a1f" } });
+            this.bonuses = bonusesOf(item);
+        }
+
+        override attackStyles() {
+            return [AttackStyle.AUTOCAST];
+        }
+
+        override attackStyleCategory() {
+            return AttackStyleTypes.STAFF;
+        }
+
+        override defaultStyle() {
+            return AttackStyle.AUTOCAST;
+        }
+
+        override get isTwoHander() {
+            return item.twoHanded;
+        }
+
+        override get attackRange() {
+            return 10;
+        }
+
+        override get attackSpeed() {
+            return 5;
+        }
+
+        override get attackAnimationId() {
+            return animationOf(look === "wand" ? "wand" : "staff");
+        }
+
+        override attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}) {
+            return super.attack(from, to, { ...bonuses, attackStyle: "magic", magicBaseSpellDamage: FIRE_SURGE_MAX }, options);
+        }
+
+        override _attackRoll(from: Unit, to: Unit, bonuses: AttackBonuses) {
+            const roll = super._attackRoll(from, to, bonuses);
+            return bane && isDragon(to) ? Math.floor(roll * bane.accuracy) : roll;
+        }
+
+        override _maxHit(from: Unit, to: Unit, bonuses: AttackBonuses) {
+            const max = super._maxHit(from, to, bonuses);
+            return bane && isDragon(to) ? Math.floor(max * bane.damage) : max;
+        }
+    };
+}
+
+function weaponClass(item: GearItem): Ctor<Item> {
+    const [stab, slash, crush, magic, range] = item.attack;
+    const powered = POWERED[nameOf(item)];
+    if (powered) return poweredClass(item, powered);
+    if (magic > Math.max(stab, slash, crush, range)) return spellClass(item);
+    if (range > Math.max(stab, slash, crush)) return rangedClass(item);
+    return meleeClass(item);
+}
+
+function ammoClass(item: GearItem): Ctor<Item> {
+    const blessing = /blessing/.test(nameOf(item));
+    return class GearAmmo extends cached(Ammo, item) {
+        constructor() {
+            super();
+            this.bonuses = bonusesOf(item);
+        }
+
+        override ammoType() {
+            return blessing ? AmmoType.BLESSING : AmmoType.AMMO;
+        }
+    };
+}
+
+/** Cache wear position to the engine's equipment class. */
+const SLOT_CLASSES: Record<number, Ctor<Item>> = { 0: Helmet, 1: Cape, 2: Necklace, 4: Chest, 5: Offhand, 7: Legs, 9: Gloves, 10: Feet, 12: Ring };
+
+function gearClass(item: GearItem): Ctor<Item> {
+    const Base = SLOT_CLASSES[item.slot ?? -1];
+    return class GearEquipment extends cached(Base, item) {
+        constructor() {
+            super();
+            (this as unknown as { bonuses: UnitBonuses }).bonuses = bonusesOf(item);
+        }
+    };
+}
+
+const boost = (player: Player, skill: "attack" | "strength" | "defence" | "range" | "magic", flat: number, percent: number) => {
+    const most = player.stats[skill] + flat + Math.floor(player.stats[skill] * percent);
+    player.currentStats[skill] = Math.min(most, Math.max(player.currentStats[skill], most));
+};
+
+/** Potions the engine has no item for, by their name without the dose. [Base] is the engine potion they act as. */
+const POTIONS: Record<string, { Base: Ctor<Potion>; drink?: (player: Player) => void }> = {
+    "sanfew serum": { Base: SuperRestore, drink: (player) => PLAYER_POISON.get(player)?.cure(0) },
+    "divine super combat potion": { Base: SuperCombatPotion },
+    "divine bastion potion": { Base: BastionPotion },
+    "ranging potion": { Base: Potion, drink: (player) => boost(player, "range", 4, 0.1) },
+    "divine ranging potion": { Base: Potion, drink: (player) => boost(player, "range", 4, 0.1) },
+    "magic potion": { Base: Potion, drink: (player) => boost(player, "magic", 4, 0) },
+    "divine magic potion": { Base: Potion, drink: (player) => boost(player, "magic", 4, 0) },
+    "super attack": { Base: Potion, drink: (player) => boost(player, "attack", 5, 0.15) },
+    "super strength": { Base: Potion, drink: (player) => boost(player, "strength", 5, 0.15) },
+    "super defence": { Base: Potion, drink: (player) => boost(player, "defence", 5, 0.15) },
+    "prayer potion": {
+        Base: Potion,
+        drink: (player) => {
+            const level = player.stats.prayer ?? 99;
+            player.currentStats.prayer = Math.min(level, (player.currentStats.prayer ?? level) + 7 + Math.floor(level / 4));
+        },
+    },
+};
+
+function potionClass(item: GearItem): Ctor<Item> {
+    const base = nameOf(item).replace(/\(\d\)$/, "");
+    const kind = POTIONS[base] ?? { Base: Potion };
+    if (!POTIONS[base]) console.warn(`Gear setups: ${item.name} drinks without an effect in the sim`);
+    const icon = (doses: number) => iconOf(item.doses?.[Math.max(1, Math.min(4, doses)) - 1] ?? item.id);
+    return class GearPotion extends cached(kind.Base, item, (self) => icon((self as Potion).doses ?? 4)) {
+        constructor(doses = 4) {
+            super(doses);
+            this.doses = doses;
+            this.updateInventorySprite();
+        }
+
+        override drink(player: Player) {
+            super.drink(player);
+            kind.drink?.(player);
+        }
+
+        override updateInventorySprite() {
+            this.inventorySprite = this.doses > 0 ? ImageLoader.createImage(icon(this.doses)) : this.vial;
+        }
+    };
+}
+
+/** Hitpoints food heals (wiki); anglerfish (0 here) heals by Hitpoints level and past full. */
+const FOOD: Record<string, number> = {
+    shark: 20,
+    "manta ray": 22,
+    "dark crab": 22,
+    "tuna potato": 22,
+    "sea turtle": 21,
+    "cooked karambwan": 18,
+    anglerfish: 0,
+};
+
+function foodClass(item: GearItem): Ctor<Item> {
+    const name = nameOf(item);
+    const angler = name === "anglerfish";
+    return class GearFood extends cached(name === "cooked karambwan" ? Karambwan : Food, item) {
+        override healAmount = FOOD[name];
+
+        override eat(player: Player) {
+            if (!angler) return super.eat(player);
+            const level = player.stats.hitpoint;
+            const heal = anglerfishHeal(level);
+            player.interruptCombat();
+            player.playAnimation(PlayerAnimationIndices.Eat, false);
+            player.currentStats.hitpoint = Math.max(player.currentStats.hitpoint, Math.min(player.currentStats.hitpoint + heal, level + heal));
+        }
+    };
+}
+
+/** Rune pouches, lockpicks and other things that only sit in the inventory. */
+const inertClass = (item: GearItem): Ctor<Item> => class GearItemOnly extends cached(Item, item) {};
+
+function classOf(item: GearItem): Ctor<Item> {
+    if (item.slot === 3) return weaponClass(item);
+    if (item.slot === 13) return ammoClass(item);
+    if (item.slot !== null && SLOT_CLASSES[item.slot]) return gearClass(item);
+    if (item.doses) return potionClass(item);
+    if (FOOD[nameOf(item)] !== undefined) return foodClass(item);
+    return inertClass(item);
+}
+
+/** Ranged strength of the dragon arrows a quiver holds (wiki). */
+const DRAGON_ARROW_STRENGTH = 60;
+
+/**
+ * A worn Dizana's quiver holds dragon arrows, as the wiki's setups assume: a weapon that fires them gets
+ * their strength while the ammo slot holds something it can't fire (bolts, a blessing).
+ */
+function holdsArrows<T extends Ctor<Equipment>>(Base: T) {
+    return class QuiverWithArrows extends Base {
+        private emptyStrength?: number;
+
+        override updateBonuses(gear: Item[]) {
+            this.emptyStrength ??= this.bonuses.other.rangedStrength;
+            this.bonuses.other.rangedStrength = this.emptyStrength;
+            super.updateBonuses(gear);
+            const equipment = gear.filter((item): item is Equipment => item instanceof Equipment);
+            const weapon = equipment.find((item) => item.type === EquipmentTypes.WEAPON);
+            const firesArrows = weapon instanceof RangedWeapon && weapon.compatibleAmmo().includes(ItemName.DRAGON_ARROWS);
+            const ammo = equipment.find((item) => item.type === EquipmentTypes.AMMO);
+            const loaded = ammo !== undefined && weapon instanceof Weapon && weapon.compatibleAmmo().includes(ammo.itemName);
+            if (firesArrows && !loaded) this.bonuses.other.rangedStrength += DRAGON_ARROW_STRENGTH;
+        }
+    };
+}
+
+const QUIVERS = ["dizana's quiver", "blessed dizana's quiver"];
+
+/** Registers every gear-setup item the engine doesn't already know; resolves once they can be used in loadouts. */
+export const gearItemsReady = loadLoadoutRegistry().then((registry) => {
+    for (const item of Object.values(GEAR_ITEMS)) {
+        if (QUIVERS.includes(nameOf(item))) {
+            const Base = (registry.get(item.id)?.constructor as Ctor<Equipment> | undefined) ?? (classOf(item) as Ctor<Equipment>);
+            registry.set(item.id, new (holdsArrows(Base))());
+        } else if (!registry.has(item.id)) {
+            registry.set(item.id, new (classOf(item))());
+        }
+    }
+    return registry;
+});

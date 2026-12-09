@@ -38,6 +38,7 @@ import { Rng } from "../core/rng";
 import { planRaid, playable, RaidRoom } from "../cox/raid";
 import { planToa, ToaStep } from "../toa/raid";
 import { toaSettings } from "../toa/sdk/ToaSettings";
+import { MAX_PATH_LEVEL } from "../toa/scaling";
 import { Carry, restore, snapshot } from "../cox/sdk/RaidCarry";
 import { raidLoadout } from "../cox/sdk/CoxLoadout";
 import { toaRaidLoadout } from "../toa/sdk/ToaLoadout";
@@ -47,7 +48,12 @@ import { SpiritOffer, SupplyBagPanel } from "./SupplyPanels";
 import { Entity } from "osrs-sdk";
 import type { Loadout } from "osrs-sdk";
 import type { BossCard } from "../site/card";
-import { Chatbox, Disclaimer, SimModule, SiteHeader, startTrainer } from "../site/bossSim";
+import { Chatbox, Disclaimer, GearPicker, SimModule, SiteHeader, startTrainer, withGear } from "../site/bossSim";
+import { KeysButton } from "../site/KeysPanel";
+import { GEAR_ITEMS } from "../generated/gear-items";
+import { gv } from "../assets";
+import type { Gameval } from "../generated/gamevals";
+import { addTools } from "../core/gear";
 
 type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion | IceDemonRegion | TightropeRegion | CrabsRegion | ThievingRegion | AkkhaRegion | HetRegion | ScabarasRegion | KephriRegion | ApmekenRegion | BabaRegion | CrondisRegion | ZebakRegion | WardensRegion | WardensFinalRegion;
 
@@ -84,6 +90,7 @@ const TOA_ROOMS: RoomKey[] = ["scabaras", "kephri", "apmeken", "baba", "crondis"
 interface RaidRun {
     kind: "cox" | "toa";
     seed: number;
+    large: boolean;
     step: number;
     rooms: RoomKey[];
     plan: RaidRoom[][];
@@ -97,7 +104,8 @@ function raidRun(): RaidRun | null {
     if (cox === null && toa === null) return null;
     const kind = cox !== null ? "cox" : "toa";
     const seed = Number(cox ?? toa) >>> 0;
-    const plan = kind === "cox" ? planRaid(new Rng(seed)) : [];
+    const large = kind === "cox" && params.get("large") === "1";
+    const plan = kind === "cox" ? planRaid(new Rng(seed), large) : [];
     const steps = kind === "toa" ? planToa(new Rng(seed), toaSettings().invocations) : [];
     const rooms = (kind === "cox" ? playable(plan) : steps.map((s) => s.room)) as RoomKey[];
     const step = Math.min(rooms.length - 1, Math.max(0, Number(params.get("step") ?? 0) | 0));
@@ -106,11 +114,11 @@ function raidRun(): RaidRun | null {
         url.searchParams.set("path", String(steps[step].level));
         window.history.replaceState(null, "", url.href);
     }
-    return { kind, seed, step, rooms, plan, toa: steps };
+    return { kind, seed, large, step, rooms, plan, toa: steps };
 }
 
 const RAID = raidRun();
-const carryKey = (run: RaidRun, step: number) => `${run.kind}-raid-${run.seed}-${step}`;
+const carryKey = (run: RaidRun, step: number) => `${run.kind}-raid-${run.seed}${run.large ? "-large" : ""}-${step}`;
 
 function entryCarry(run: RaidRun): Carry | null {
     if (run.step === 0) return null;
@@ -145,10 +153,12 @@ class RaidClock extends Entity {
 
 const clock = { current: null as RaidClock | null };
 
-function openStep(run: Pick<RaidRun, "kind" | "seed" | "toa">, step: number) {
+function openStep(run: Pick<RaidRun, "kind" | "seed" | "large" | "toa">, step: number) {
     const url = new URL(window.location.href);
     url.searchParams.delete("room");
     url.searchParams.delete("god");
+    if (run.large) url.searchParams.set("large", "1");
+    else url.searchParams.delete("large");
     url.searchParams.delete(run.kind === "cox" ? "toa" : "raid");
     url.searchParams.set(run.kind === "cox" ? "raid" : "toa", String(run.seed));
     url.searchParams.set("step", String(step));
@@ -157,9 +167,9 @@ function openStep(run: Pick<RaidRun, "kind" | "seed" | "toa">, step: number) {
     window.location.href = url.href;
 }
 
-function newRaid(kind: RaidRun["kind"]) {
+function newRaid(kind: RaidRun["kind"], large = false) {
     const seed = (Math.random() * 2 ** 32) >>> 0;
-    openStep({ kind, seed, toa: kind === "toa" ? planToa(new Rng(seed), toaSettings().invocations) : [] }, 0);
+    openStep({ kind, seed, large, toa: kind === "toa" ? planToa(new Rng(seed), toaSettings().invocations) : [] }, 0);
 }
 
 /** Wires a raid room: the raid loadout or what the raider carried in, the clock, and moving on once it's cleared. */
@@ -199,8 +209,30 @@ function formatTicks(ticks: number): string {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+/** Tools a CoX room needs that gear setups don't pack: the Guardians' pickaxe, the axe and tinderbox for trees and braziers. */
+const ROOM_TOOLS: Partial<Record<RoomKey, Gameval[]>> = {
+    guardians: ["obj.dragon_pickaxe"],
+    muttadiles: ["obj.dragon_axe"],
+    iceDemon: ["obj.dragon_axe", "obj.tinderbox"],
+};
+const RAID_TOOLS: Gameval[] = ["obj.dragon_pickaxe", "obj.dragon_axe", "obj.tinderbox"];
+const PICKAXES = new Set([gv("obj.dragon_pickaxe"), ...Object.values(GEAR_ITEMS).filter((item) => /pickaxe/i.test(item.name)).map((item) => item.id)]);
+
+/** [loadout] with [tools] added (any pickaxe it holds counts as the pickaxe). */
+function withTools(loadout: Loadout, tools: Gameval[]): Loadout {
+    const held = [...loadout.inventory, ...Object.values(loadout.equipment)];
+    const has = (tool: number) => (PICKAXES.has(tool) ? held.some((id) => id !== null && PICKAXES.has(id)) : held.includes(tool));
+    return { ...loadout, inventory: addTools(loadout.inventory, tools.map(gv), has) };
+}
+
+/** The kits this page offers: the room's (or the raid's) own, then the raid's gear setups with the tools added. */
+let pageLoadouts: Loadout[] = [];
+
 function createTrainer() {
-    const region = ROOMS[currentRoom()].create(RAID ? [runLoadout(RAID)] : undefined);
+    const room = currentRoom();
+    const tools = site.raid === "toa" ? [] : RAID ? RAID_TOOLS : (ROOM_TOOLS[room] ?? []);
+    pageLoadouts = withGear(site.raid, RAID ? [runLoadout(RAID)] : [...ROOMS[room].loadouts], (loadout) => withTools(loadout, tools));
+    const region = ROOMS[room].create(pageLoadouts);
     if (RAID) chain(RAID, region);
     (window as unknown as { simDebug: unknown }).simDebug = { raidEvents, raid: RAID, suppliesOf };
     return startTrainer(region);
@@ -209,7 +241,10 @@ function createTrainer() {
 function openRoom(room: RoomKey) {
     const url = new URL(window.location.href);
     url.searchParams.delete("raid");
+    url.searchParams.delete("toa");
     url.searchParams.delete("step");
+    url.searchParams.delete("large");
+    if (RAID?.kind === "toa") url.searchParams.delete("path");
     url.searchParams.set("room", room);
     window.location.href = url.href;
 }
@@ -225,14 +260,14 @@ function RaidPanel({ run }: { run: RaidRun }) {
     let index = 0;
     return (
         <div>
-            <p style={{ color: "#ff981f" }}>{run.kind === "cox" ? "Solo raid" : "Solo ToA raid"}</p>
+            <p style={{ color: "#ff981f" }}>{run.kind === "toa" ? "Solo ToA raid" : run.large ? "Solo large raid" : "Solo raid"}</p>
             <p style={{ color: "#ffffff", fontSize: 13 }}>Time {formatTicks(carried + (clock.current?.ticks ?? 0))}</p>
             {run.kind === "toa" ? (
                 <div style={{ fontSize: 12 }}>
                     {run.toa.map((step, at) => (
                         <p key={at} style={{ color: colourAt(at), margin: "2px 0" }}>
                             {ROOMS[step.room].title}
-                            {step.path && at % 2 === 1 ? ` (path level ${step.level})` : ""}
+                            {step.path && at % 2 === 1 ? ` (path level ${Math.min(MAX_PATH_LEVEL, step.level)})` : ""}
                         </p>
                     ))}
                 </div>
@@ -268,7 +303,7 @@ function Sidebar({ card, region, onLoadoutToggle }: { card: BossCard; region: Se
             <p style={{ color: "#9f9f9f", fontSize: 13 }}>Seed {RAID ? RAID.seed : region.seed}</p>
             <RuneScapeButton type="button" onClick={() => Trainer.reset()}>{RAID ? "Retry room" : "Restart"}</RuneScapeButton>
             {RAID ? (
-                <RuneScapeButton type="button" onClick={() => newRaid(RAID.kind)}>New raid</RuneScapeButton>
+                <RuneScapeButton type="button" onClick={() => newRaid(RAID.kind, RAID.large)}>New raid</RuneScapeButton>
             ) : (
                 <RuneScapeButton
                     type="button"
@@ -284,7 +319,13 @@ function Sidebar({ card, region, onLoadoutToggle }: { card: BossCard; region: Se
             <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>
                 Settings
             </RuneScapeButton>
-            {RAID && RAID.step > 0 ? null : <RuneScapeButton type="button" onClick={onLoadoutToggle}>Loadout</RuneScapeButton>}
+            <KeysButton />
+            {RAID && RAID.step > 0 ? null : (
+                <>
+                    <GearPicker boss={site.raid} />
+                    <RuneScapeButton type="button" onClick={onLoadoutToggle}>Loadout</RuneScapeButton>
+                </>
+            )}
             <hr />
             {RAID ? (
                 <>
@@ -327,7 +368,7 @@ function CoxApp({ card }: { card: BossCard }) {
                 {RAID?.kind === "toa" && RAID.toa[RAID.step]?.supplies ? (
                     <SpiritOffer bundles={rollBundles(new Rng(RAID.seed + RAID.step), (k) => toaSettings().invocations.has(k))} />
                 ) : null}
-                <LoadoutManager loadouts={RAID ? [runLoadout(RAID)] : [...ROOMS[currentRoom()].loadouts]} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
+                <LoadoutManager loadouts={pageLoadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
             </GameOverlay>
             <DefaultSidebar>
                 <Sidebar card={card} region={trainer.region as SeededRegion} onLoadoutToggle={() => setLoadoutOpen((o) => !o)} />
