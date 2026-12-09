@@ -1,13 +1,56 @@
 diff --git a/src/sdk/World.ts b/src/sdk/World.ts
-index 234a131..7b65d8a 100644
+index 234a131..95eaead 100644
 --- a/src/sdk/World.ts
 +++ b/src/sdk/World.ts
-@@ -97,6 +97,8 @@ export class World {
+@@ -12,6 +12,9 @@ import { Projectile } from "./weapons/Projectile";
+ import { filter } from "lodash";
+ import { CLIENT_CYCLES_PER_SECOND, CLIENT_CYCLE_MS } from "./utils/constants";
+ 
++/** How late a tick may start and still keep the fixed 600 ms schedule: frame jitter down to 10 fps. */
++const TICK_SLACK_MS = 100;
++
+ export class World {
+   regions: Region[] = [];
+   globalTickCounter = 0;
+@@ -39,6 +42,8 @@ export class World {
+   }
+ 
+   startTicking() {
++    // Starting a running world would re-anchor the tick clock to stale pause timings and run a short tick.
++    if (!this.isPaused && this.browserLoopStarted) return;
+     this.isPaused = false;
+     const now = window.performance.now();
+     // Anchor accounting to this frame, preserving fractional progress on
+@@ -64,6 +69,7 @@ export class World {
+   }
+ 
+   stopTicking() {
++    if (this.isPaused) return;
+     this.deltaTimeSincePause = window.performance.now() - this.then;
+     this.deltaTimeSinceLastTick = window.performance.now() - this.tickTimer;
+     this.isPaused = true;
+@@ -87,8 +93,11 @@ export class World {
+     this.clientTickPercent = this.clientTickAccumulator / CLIENT_CYCLE_MS;
+   }
+ 
+-  browserLoop(now: number) {
++  browserLoop(frameTime: number) {
+     window.requestAnimationFrame(this.browserLoop.bind(this));
++    // The frame's timestamp can trail the clock by a whole stall when the main thread was busy; ticks
++    // are scheduled on the clock so the tick after a slow frame isn't short in real time.
++    const now = Math.max(frameTime, window.performance.now());
+     if (this.isPaused) {
+       return;
+     }
+@@ -96,7 +105,10 @@ export class World {
+     this.fps = Math.floor(1000 / elapsed);
      
      if (now > this.nextTickTimer) {
-       this.nextTickTimer += Settings.tickMs;
-+      // After a stalled frame, carry on from now instead of replaying every missed tick a frame apart.
-+      if (this.nextTickTimer <= now) this.nextTickTimer = now + Settings.tickMs;
+-      this.nextTickTimer += Settings.tickMs;
++      // Frame jitter keeps the 600 ms schedule; a stalled frame restarts it from now, so the tick after a
++      // stall is never short and missed ticks are never replayed a frame apart.
++      const late = now - this.nextTickTimer;
++      this.nextTickTimer = late > TICK_SLACK_MS ? now + Settings.tickMs : this.nextTickTimer + Settings.tickMs;
        this.tickTimer = now;
        this.tickPercent = 0;
        if (this.getReadyTimer > 0) {
