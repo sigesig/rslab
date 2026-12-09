@@ -1,0 +1,12 @@
+--- a/packages/osrs-sdk-assets/src/adapter.mts
++++ b/packages/osrs-sdk-assets/src/adapter.mts
+@@ -869,7 +869,8 @@
+         const modelPayload = await attachTextures(cache, payload(modelGroup));
+         const modelAnimations = Object.values(modelAssetDefinition.animations ?? {});
+         modelPayload.animations = await animations(cache, modelGroup, modelAnimations);
+-        if (modelAnimations.length) modelPayload.poseMap = { 0: modelAnimations[0] };
++        // Every listed sequence gets a pose, in order, as for npcs: a bare model can stand in for an npc's body.
++        if (modelAnimations.length) modelPayload.poseMap = Object.fromEntries(modelAnimations.map((id, index) => [index, id]));
+         assets.push({ id: `model-${modelId}`, payload: modelPayload });
+       }
+ 
