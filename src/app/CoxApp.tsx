@@ -233,7 +233,8 @@ function createTrainer() {
     pageLoadouts = withGear(site.raid, RAID ? [runLoadout(RAID)] : [...ROOMS[room].loadouts], (loadout) => withTools(loadout, tools));
     const region = ROOMS[room].create(pageLoadouts);
     if (RAID) chain(RAID, region);
-    (window as unknown as { simDebug: unknown }).simDebug = { raidEvents, raid: RAID, suppliesOf };
+    const debug = window as unknown as { simDebug?: Record<string, unknown> };
+    debug.simDebug = { ...debug.simDebug, raidEvents, raid: RAID, suppliesOf };
     return startTrainer(region);
 }
 

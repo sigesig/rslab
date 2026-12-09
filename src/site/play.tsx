@@ -4,6 +4,7 @@ import { cardOf } from "./catalog";
 import type { BossCard } from "./card";
 import type { SimModule } from "./bossSim";
 import { gearItemsReady } from "./gearItems";
+import "./specials";
 
 const sims = import.meta.webpackContext("../bosses", { recursive: true, regExp: /^\.\/[^/]+\/sim\.tsx$/, mode: "lazy" });
 
@@ -33,13 +34,16 @@ async function main() {
     const params = new URLSearchParams(window.location.search);
     const key = requestedKey(params);
     const card = cardOf(key);
+    document.body.dataset.sim = key;
     const path = `./${key}/sim.tsx`;
     if (!card || card.status !== "ready" || !sims.keys().includes(path)) {
         createRoot(root).render(<NotHere card={card} wanted={key} />);
         return;
     }
     document.title = `${card.name} · RS Lab boss practice`;
-    const [sim] = await Promise.all([sims<Promise<{ default: SimModule }>>(path).then((module) => module.default), gearItemsReady]);
+    const [sim, items] = await Promise.all([sims<Promise<{ default: SimModule }>>(path).then((module) => module.default), gearItemsReady]);
+    const debug = window as unknown as { simDebug?: Record<string, unknown> };
+    debug.simDebug = { ...debug.simDebug, items };
     createRoot(root).render(<sim.App card={card} />);
 }
 

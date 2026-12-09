@@ -37,6 +37,8 @@ import type { AttackBonuses, Player, ProjectileOptions, Unit, UnitBonuses } from
 import { gv } from "../assets";
 import { PLAYER_POISON } from "../cox/sdk/FxBridge";
 import { anglerfishHeal, fangDamage, fangHitChance } from "../core/gear";
+import { armourPiercing, bloodForfeit } from "../core/specials";
+import { activeStrike } from "./specials";
 import { GEAR_ITEMS, GearItem } from "../generated/gear-items";
 import { iconOf } from "./gearCatalog";
 import { GEAR_SEQS, GearLook, LOOKS } from "./gearLooks";
@@ -46,7 +48,7 @@ import { GEAR_SEQS, GearLook, LOOKS } from "./gearLooks";
  * stats `npm run gen` resolved (src/generated/gear-items.ts). Armour carries its bonuses; weapons swing,
  * shoot or cast by kind (melee by their best bonus, crossbows with bolt effects, powered staves with their
  * own max hit formula, other staves and wands autocast Fire Surge); potions and food act like the engine's
- * nearest item. Special attacks and most passives are not modelled. A class a boss registers for the
+ * nearest item. Special attacks come from src/site/specials.ts; most passives are not modelled. A class a boss registers for the
  * same id (the engine's own, RaidItems, a boss's items) wins over these.
  */
 
@@ -144,9 +146,6 @@ const ammoNames = (pattern: RegExp, engine: ItemName[]) => [
 const BOLTS = ammoNames(/bolts/, [ItemName.RUBY_BOLTS_E, ItemName.DIAMOND_BOLTS_E]);
 const ARROWS = ammoNames(/arrow/, [ItemName.DRAGON_ARROWS]);
 
-/** Blood Forfeit's cap for ruby bolts (e) and ruby dragon bolts (e) alike (wiki; 110 is only the Zaryte crossbow special). */
-const RUBY_BOLT_CAP = 100;
-
 type MeleeType = "stab" | "slash" | "crush";
 
 function meleeClass(item: GearItem) {
@@ -229,6 +228,7 @@ function rangedClass(item: GearItem) {
     const crossbow = /crossbow/.test(nameOf(item));
     const bow = !crossbow && /bow/.test(nameOf(item));
     const bane = DRAGONBANE[nameOf(item)];
+    const zaryte = nameOf(item) === "zaryte crossbow";
     return class GearRangedWeapon extends cached(RangedWeapon, item) {
         constructor() {
             super();
@@ -271,6 +271,11 @@ function rangedClass(item: GearItem) {
             return super.attack(from, to, { ...bonuses, isAccurate: bonuses.isAccurate ?? this.attackStyle() === AttackStyle.ACCURATE }, options);
         }
 
+        /** The engine caps a hit at 100; a Zaryte crossbow's ruby bolts reach 110. */
+        override getMaxDamageCap(bonuses: AttackBonuses) {
+            return zaryte ? 110 : super.getMaxDamageCap(bonuses);
+        }
+
         override _accuracyMultiplier(from: Unit, to: Unit) {
             return bane && isDragon(to) ? bane.accuracy : 1;
         }
@@ -279,7 +284,11 @@ function rangedClass(item: GearItem) {
             return bane && isDragon(to) ? bane.damage : 1;
         }
 
-        /** Enchanted ruby and diamond bolts (wiki): Blood Forfeit and Armour Piercing. */
+        /**
+         * Enchanted ruby and diamond bolts (wiki): Blood Forfeit and Armour Piercing, stronger from a Zaryte
+         * crossbow. A Zaryte special (Evoke) makes the effect certain once its accuracy roll lands; a dragon
+         * crossbow special (Annihilate) never lets it fire.
+         */
         override rollDamage(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const ammo = from.equipment.ammo;
             if ((crossbow || bow) && (!ammo || !this.compatibleAmmo().includes(ammo.itemName))) {
@@ -287,14 +296,25 @@ function rangedClass(item: GearItem) {
                 return;
             }
             const bolt = crossbow ? String(ammo?.itemName ?? "").toLowerCase() : "";
+            const ruby = bolt.startsWith("ruby") && bolt.endsWith("(e)");
+            const diamond = bolt.startsWith("diamond") && bolt.endsWith("(e)");
+            const bolts = activeStrike(this)?.bolts;
+            const procs = (chance: number) => (bolts === "always" ? Random.get() <= this._hitChance(from, to, bonuses) : bolts !== "never" && Random.get() < chance);
             const ownHit = Math.floor(from.currentStats.hitpoint * 0.1);
-            if (bolt.startsWith("ruby") && bolt.endsWith("(e)") && Random.get() < 0.066 && from.currentStats.hitpoint - ownHit > 0) {
-                this.damage = Math.min(RUBY_BOLT_CAP, Math.floor(to.currentStats.hitpoint * 0.2));
+            const rubyReady = ruby && from.currentStats.hitpoint - ownHit > 0;
+            if (rubyReady && procs(0.066)) {
+                this.lastHitHit = true;
+                this.damage = bloodForfeit(to.currentStats.hitpoint, zaryte);
                 from.addProjectile(new Projectile(this, ownHit, from, from, "rubyboltspec", { reduceDelay: 15 }));
-            } else if (bolt.startsWith("diamond") && bolt.endsWith("(e)") && Random.get() < 0.11) {
-                const boosted = { ...bonuses, overallMultiplier: (bonuses.overallMultiplier ?? 1) * 1.15 };
+            } else if (diamond && procs(0.11)) {
+                this.lastHitHit = true;
+                const boosted = { ...bonuses, overallMultiplier: (bonuses.overallMultiplier ?? 1) * armourPiercing(zaryte) };
                 this.damageRoll = this._calculateHitDamage(from, to, boosted);
                 this.damage = Math.min(this.damageRoll, to.currentStats.hitpoint);
+            } else if (bolts === "always" && (rubyReady || diamond)) {
+                this.lastHitHit = false;
+                this.damageRoll = 0;
+                this.damage = 0;
             } else {
                 super.rollDamage(from, to, bonuses);
             }
