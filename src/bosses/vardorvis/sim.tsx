@@ -128,4 +128,5 @@ export default bossSim({
     loadouts: [vardorvisLoadout, vardorvisScytheLoadout],
     Panel,
     Overlay: Strangle,
+    kills: (region) => region.controller?.fight.dead ? 1 : 0,
 });

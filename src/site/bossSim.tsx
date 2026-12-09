@@ -8,6 +8,8 @@ import { GEAR_TIERS } from "./gear";
 import { DeathScreen } from "./DeathScreen";
 import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
 import { KeysButton } from "./KeysPanel";
+import { fightLog } from "./replay/fightLog";
+import { KillCard, ReplaysButton } from "./replay/ReplayPanels";
 
 /** Hash of the asset manifest this build was made with (webpack.config.cjs). */
 declare const __ASSETS_VERSION__: string;
@@ -31,6 +33,8 @@ export interface BossSimOptions<R extends Region> {
     Overlay?: React.ComponentType<{ region: R }>;
     /** Lines for the death screen, e.g. how far the fight got. */
     deathNotes?: (region: R) => string[];
+    /** Kills so far on this page (a count that goes up by one per kill), so the stats can tell a kill from a death. */
+    kills?: (region: R) => number;
 }
 
 /** Starts the engine on [region]: cache assets, saved settings, and window.simDebug for headless shots. */
@@ -98,6 +102,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
         const [loading, setLoading] = useState<TrainerLoadingState>();
         const [loadoutOpen, setLoadoutOpen] = useState(false);
         const region = trainer.region as R;
+        useState(() => fightLog.follow(card.key, card.name, region, options.kills as ((region: Region) => number) | undefined));
         const seeded = "seed" in region;
         return (
             <TrainerApp trainer={trainer} onLoadingStateChange={setLoading}>
@@ -107,6 +112,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <Chatbox />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
                     <DeathScreen region={region} notes={options.deathNotes as ((region: Region) => string[]) | undefined} />
+                    <KillCard />
                     <LoadoutManager loadouts={loadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
                 </GameOverlay>
                 <DefaultSidebar>
@@ -126,6 +132,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <hr />
                     <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>Settings</RuneScapeButton>
                     <KeysButton />
+                    <ReplaysButton />
                     <GearPicker boss={card.key} />
                     <RuneScapeButton type="button" onClick={() => setLoadoutOpen((open) => !open)}>Loadout</RuneScapeButton>
                     {options.Panel ? (

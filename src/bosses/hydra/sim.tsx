@@ -76,4 +76,5 @@ export default bossSim({
     create: (loadouts, params) => new HydraRegion(loadouts ?? [hydraLoadout], styleOf(params)),
     loadouts: [hydraLoadout],
     Panel,
+    kills: (region) => region.controller?.fight.dead ? 1 : 0,
 });

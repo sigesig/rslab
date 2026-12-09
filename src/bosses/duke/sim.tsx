@@ -144,4 +144,5 @@ export default bossSim({
     loadouts: DUKE_LOADOUTS(),
     Panel,
     Overlay: Gaze,
+    kills: (region) => region.controller?.fight.kills ?? 0,
 });

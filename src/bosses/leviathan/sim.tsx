@@ -86,4 +86,5 @@ export default bossSim({
     create: (loadouts, params) => new LeviathanRegion(loadouts ?? [LEVIATHAN_LOADOUTS[0]], modeOf(params)),
     loadouts: LEVIATHAN_LOADOUTS,
     Panel,
+    kills: (region) => region.controller?.fight.dead ? 1 : 0,
 });

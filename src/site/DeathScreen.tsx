@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Trainer } from "osrs-sdk";
 import type { Region } from "osrs-sdk";
 import { Modal, RuneScapeButton, RuneScapePanel } from "osrs-sdk-react";
+import { AttemptCard } from "./replay/AttemptCard";
+import { useLastDeath, WatchButton } from "./replay/ReplayPanels";
 
 /**
  * True once [region]'s player has died and their death animation has played. The engine's own game over
@@ -42,18 +44,23 @@ export function DeathScreen({ region, notes, retry = "Try again" }: { region: Re
         return () => window.removeEventListener("keydown", onKey);
     }, [over]);
     const lines = over ? (notes?.(region) ?? []) : [];
+    const attempt = useLastDeath();
     return (
         <Modal open={over} style={{ backgroundColor: "rgba(60, 0, 0, 0.55)" }}>
-            <RuneScapePanel style={{ maxWidth: 380, textAlign: "center" }}>
+            <RuneScapePanel style={{ maxWidth: 460, textAlign: "center" }}>
                 <p className="death-title">Oh dear, you are dead!</p>
                 {lines.map((text) => (
                     <p key={text} className="death-line">
                         {text}
                     </p>
                 ))}
-                <RuneScapeButton type="button" autoFocus onClick={retryFight}>
-                    {retry}
-                </RuneScapeButton>
+                {attempt ? <AttemptCard attempt={attempt} /> : null}
+                <div className="death-buttons">
+                    <RuneScapeButton type="button" autoFocus onClick={retryFight}>
+                        {retry}
+                    </RuneScapeButton>
+                    {attempt ? <WatchButton attempt={attempt} /> : null}
+                </div>
                 <p className="death-hint">Enter or Space also starts again. Gear and settings stay as they are.</p>
             </RuneScapePanel>
         </Modal>

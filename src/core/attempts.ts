@@ -1,0 +1,158 @@
+export const TICK_SECONDS = 0.6;
+
+export type Outcome = "kill" | "death" | "restart";
+
+export interface HitTaken {
+    readonly tick: number;
+    readonly source: string;
+    readonly style: string;
+    readonly damage: number;
+}
+
+export interface HitDealt {
+    readonly tick: number;
+    readonly target: string;
+    readonly damage: number;
+}
+
+export interface PrayerCheck {
+    readonly tick: number;
+    readonly prayed: boolean;
+}
+
+/** One go at a fight, from the end of the countdown (or the previous kill) to a kill, a death or a restart. */
+export interface AttemptLog {
+    readonly sim: string;
+    readonly startedAt: number;
+    /** Ticks since the attempt began; the fight clock starts at the first hit either way. */
+    endTick: number;
+    firstCombatTick: number | null;
+    outcome: Outcome | null;
+    readonly taken: HitTaken[];
+    readonly dealt: HitDealt[];
+    readonly prayers: PrayerCheck[];
+    readonly practice: boolean;
+    readonly gear: string;
+}
+
+export interface SourceTotal {
+    readonly source: string;
+    readonly damage: number;
+    readonly hits: number;
+}
+
+export interface AttemptStats {
+    readonly ticks: number;
+    readonly damageTaken: number;
+    readonly hitsTaken: number;
+    readonly bySource: SourceTotal[];
+    readonly damageDealt: number;
+    readonly dps: number;
+    readonly prayerChecks: number;
+    readonly prayerMissed: number;
+}
+
+export function newAttempt(sim: string, startedAt: number, gear = "", practice = false): AttemptLog {
+    return { sim, startedAt, endTick: 0, firstCombatTick: null, outcome: null, taken: [], dealt: [], prayers: [], practice, gear };
+}
+
+export function noteCombat(log: AttemptLog, tick: number) {
+    if (log.firstCombatTick === null || tick < log.firstCombatTick) log.firstCombatTick = tick;
+}
+
+export function fightTicks(log: AttemptLog): number {
+    return Math.max(0, log.endTick - (log.firstCombatTick ?? 0));
+}
+
+export function hadCombat(log: AttemptLog): boolean {
+    return log.firstCombatTick !== null;
+}
+
+export function summarize(log: AttemptLog): AttemptStats {
+    const totals = new Map<string, { damage: number; hits: number }>();
+    let damageTaken = 0;
+    for (const hit of log.taken) {
+        damageTaken += hit.damage;
+        const total = totals.get(hit.source) ?? { damage: 0, hits: 0 };
+        total.damage += hit.damage;
+        total.hits++;
+        totals.set(hit.source, total);
+    }
+    const bySource = [...totals].map(([source, t]) => ({ source, ...t })).sort((a, b) => b.damage - a.damage || b.hits - a.hits);
+    const damageDealt = log.dealt.reduce((sum, hit) => sum + hit.damage, 0);
+    const ticks = fightTicks(log);
+    return {
+        ticks,
+        damageTaken,
+        hitsTaken: log.taken.length,
+        bySource,
+        damageDealt,
+        dps: ticks > 0 ? damageDealt / (ticks * TICK_SECONDS) : 0,
+        prayerChecks: log.prayers.length,
+        prayerMissed: log.prayers.filter((p) => !p.prayed).length,
+    };
+}
+
+/** m:ss.s, the way the game's own kill timers read. */
+export function formatTicks(ticks: number): string {
+    const tenths = Math.round(ticks * TICK_SECONDS * 10);
+    const minutes = Math.floor(tenths / 600);
+    const seconds = (tenths % 600) / 10;
+    return `${minutes}:${seconds.toFixed(1).padStart(4, "0")}`;
+}
+
+export interface Best {
+    readonly ticks: number;
+    readonly at: number;
+    readonly gear: string;
+}
+
+export type Bests = Record<string, Best>;
+
+export interface BestResult {
+    readonly bests: Bests;
+    readonly isNew: boolean;
+    readonly previous: Best | null;
+}
+
+/** A finished kill against the personal bests; practice runs and anything but a kill never count. */
+export function updateBest(bests: Bests, log: AttemptLog): BestResult {
+    const previous = bests[log.sim] ?? null;
+    const ticks = fightTicks(log);
+    if (log.outcome !== "kill" || log.practice || ticks <= 0 || (previous && previous.ticks <= ticks)) {
+        return { bests, isNew: false, previous };
+    }
+    return { bests: { ...bests, [log.sim]: { ticks, at: log.startedAt, gear: log.gear } }, isNew: true, previous };
+}
+
+/** What the attempts list keeps of each go once the page is closed. */
+export interface AttemptSummary {
+    readonly at: number;
+    readonly outcome: Outcome;
+    readonly ticks: number;
+    readonly taken: number;
+    readonly dealt: number;
+    readonly practice: boolean;
+}
+
+export const HISTORY_LENGTH = 20;
+
+export function addToHistory(history: AttemptSummary[], log: AttemptLog): AttemptSummary[] {
+    if (!log.outcome) return history;
+    const stats = summarize(log);
+    const entry = { at: log.startedAt, outcome: log.outcome, ticks: stats.ticks, taken: stats.damageTaken, dealt: stats.damageDealt, practice: log.practice };
+    return [entry, ...history].slice(0, HISTORY_LENGTH);
+}
+
+/** The tick nearest [ms] into a recording whose ticks landed at [tickTimes] (ms, ascending). */
+export function tickAt(tickTimes: readonly number[], ms: number): number {
+    if (tickTimes.length === 0) return 0;
+    let lo = 0;
+    let hi = tickTimes.length - 1;
+    while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (tickTimes[mid] <= ms) lo = mid;
+        else hi = mid - 1;
+    }
+    return lo;
+}

@@ -54,4 +54,5 @@ export default bossSim({
     create: (loadouts, params) => new MuspahRegion(loadouts ?? [muspahLoadout], spawnOf(params)),
     loadouts: [muspahLoadout, muspahBowfaLoadout],
     Panel,
+    kills: (region) => region.controller?.fight.dead ? 1 : 0,
 });

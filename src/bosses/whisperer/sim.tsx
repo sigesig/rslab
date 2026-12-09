@@ -132,4 +132,5 @@ export default bossSim({
     loadouts: WHISPERER_LOADOUTS(),
     Panel,
     Overlay: Sanity,
+    kills: (region) => region.controller?.fight.dead ? 1 : 0,
 });

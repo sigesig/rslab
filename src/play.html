@@ -34,6 +34,69 @@
       .death-title { color: #ff981f; font-size: 26px; margin: 0 0 10px; }
       .death-line { color: #ffffff; font-size: 15px; margin: 2px 0; }
       .death-hint { color: #9f9f9f; font-size: 12px; margin: 8px 0 0; }
+      .death-buttons, .kill-buttons { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+      .attempt-card { display: grid; gap: 8px; margin: 8px 0 4px; text-align: left; font-size: 14px; color: #ffffff; text-shadow: 1px 1px 0 black; }
+      .attempt-label { color: #ff981f; font-size: 13px; }
+      .attempt-value { color: #ffffff; font-size: 16px; }
+      .attempt-dim { color: #9f9f9f; font-size: 12px; }
+      .attempt-good { color: #00ff00; }
+      .attempt-bad { color: #ff0000; }
+      .attempt-pb { color: #00ff00; font-size: 14px; }
+      .attempt-time { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 10px; }
+      .attempt-time .attempt-value { font-size: 22px; }
+      .attempt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 4px; }
+      .attempt-stat, .replays-best { display: grid; gap: 1px; padding: 4px 6px; background: #3e3529; box-shadow: inset 1px 1px 0 #1e1a15, inset -1px -1px 0 #5a4d3c; }
+      .attempt-sources { display: grid; gap: 3px; padding: 4px 6px; background: #3e3529; box-shadow: inset 1px 1px 0 #1e1a15, inset -1px -1px 0 #5a4d3c; }
+      .attempt-source { display: grid; grid-template-columns: 110px 1fr 64px; align-items: center; gap: 6px; font-size: 13px; }
+      .attempt-source-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .attempt-source-value { text-align: right; }
+      .attempt-bar { height: 8px; background: #1e1a15; box-shadow: inset 1px 1px 0 #000; }
+      .attempt-bar span { display: block; height: 100%; background: linear-gradient(#ff4a3a, #a8150b); }
+      .kill-card { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 1500; width: 400px; max-width: calc(100% - 16px); }
+      .kill-title { margin: 0; text-align: center; color: #00ff00; font-size: 20px; text-shadow: 1px 1px 0 black; }
+      .replay-panel { width: min(920px, 94vw); padding: 22px !important; }
+      .replay-title { margin: 0 0 8px; text-align: center; color: #ff981f; font-size: 20px; }
+      .replay-screen { position: relative; background: #000; box-shadow: inset 0 0 0 1px #000, 0 0 0 1px #5a4d3c; }
+      .replay-screen video { display: block; width: 100%; max-height: 62vh; background: #000; cursor: pointer; }
+      .replay-loading { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; color: #ffff00; }
+      .replay-timeline { position: relative; height: 34px; margin: 8px 0 6px; background: #3e3529; box-shadow: inset 1px 1px 0 #1e1a15, inset -1px -1px 0 #5a4d3c; cursor: pointer; touch-action: none; }
+      .replay-mark { position: absolute; bottom: 2px; width: 2px; margin-left: -1px; pointer-events: none; }
+      .replay-taken { background: #ff3a2a; }
+      .replay-dealt { height: 5px; background: #00c000; bottom: auto; top: 2px; }
+      .replay-missed { height: 8px; width: 8px; margin-left: -4px; top: 2px; bottom: auto; border-radius: 50%; background: #ff981f; box-shadow: 0 0 0 1px #000; }
+      .replay-end { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; pointer-events: none; }
+      .replay-end-death { background: #ff0000; }
+      .replay-end-kill { background: #00ff00; }
+      .replay-end-restart { background: #9f9f9f; }
+      .replay-cursor { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #ffff00; box-shadow: 0 0 0 1px #000; pointer-events: none; }
+      .replay-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .replay-controls button { min-width: 44px; }
+      .replay-clock { flex: 1; text-align: center; color: #ff981f; font-size: 15px; white-space: nowrap; }
+      .replay-clock b { color: #ffffff; font-weight: normal; }
+      .replay-speed { font: inherit; color: #ff981f; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; padding: 2px; }
+      .replay-now { display: flex; flex-wrap: wrap; gap: 4px 14px; min-height: 20px; margin: 6px 0; font-size: 14px; }
+      .replay-now-taken { color: #ff3a2a; }
+      .replay-now-dealt { color: #00ff00; }
+      .replay-now-missed { color: #ff981f; }
+      .replay-now-quiet { color: #9f9f9f; }
+      .replay-footer { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+      .replay-hint { flex: 1; color: #9f9f9f; font-size: 12px; }
+      .replay-download { color: #ffff00; font-size: 14px; text-decoration: none; }
+      .replay-download:hover { color: #ffffff; }
+      .replays-panel { width: min(640px, 94vw); }
+      .replays-best { grid-template-columns: auto auto 1fr; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; }
+      .replays-best .attempt-dim:last-child { grid-column: 1 / -1; }
+      .replays-empty { color: #ffffff; font-size: 14px; max-width: 420px; }
+      .replays-body { display: grid; grid-template-columns: 180px 1fr; gap: 10px; align-items: start; }
+      .replays-list { display: grid; gap: 2px; max-height: 360px; overflow-y: auto; }
+      .replays-row { display: grid; grid-template-columns: 62px 1fr auto; gap: 6px; padding: 3px 6px; font: inherit; font-size: 14px; color: #ffffff; text-align: left; text-shadow: 1px 1px 0 black; background: #3e3529; border: 0; box-shadow: inset 1px 1px 0 #5a4d3c, inset -1px -1px 0 #1e1a15; cursor: pointer; }
+      .replays-row:hover { color: #ffff00; }
+      .replays-row-chosen { background: #5a4d3c; }
+      .replays-kill { color: #00ff00; }
+      .replays-death { color: #ff0000; }
+      .replays-restart { color: #9f9f9f; }
+      .replays-chosen { display: grid; gap: 6px; justify-items: center; }
+      .replays-chosen .attempt-card { width: 100%; margin: 0; }
       .tab-keys-title { margin: 0 0 8px; text-align: center; font-weight: normal; }
       .tab-keys { display: grid; gap: 4px; margin-bottom: 8px; }
       .tab-key { display: grid; grid-template-columns: 34px 1fr 96px; align-items: center; gap: 8px; color: #ff981f; font-size: 16px; }
