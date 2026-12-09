@@ -370,7 +370,7 @@ export class HydraFight {
         const flight = 1 + Math.floor((3 + chebyshev(this.boss.tile, this.player.tile)) / 4);
         for (let i = 0; i < rules.hits; i++) {
             this.fx.projectile(this.boss, this.player, style === "magic" ? "spotanim.hydraboss_magic_proj" : "spotanim.hydraboss_ranged_proj", flight);
-            this.fx.hazard(this.player, this.roll(style, this.max), flight);
+            this.fx.hazard(this.player, this.roll(style, this.max), flight, style === "magic" ? "Magic attacks" : "Ranged attacks");
         }
         this.lastStyle = style;
         this.attacks++;
@@ -420,7 +420,7 @@ export class HydraFight {
             this.fx.spot(POOL_LANDED[blob.angle], blob.target);
             if (splash(blob.target).some((t) => sameTile(t, this.player.tile))) {
                 const damage = this.fx.roll({ min: 0, max: SPLASH_MAX });
-                this.fx.hazard(this.player, damage);
+                this.fx.hazard(this.player, damage, 0, "Poison splash");
                 if (damage > 0) poison = Math.max(poison, blob.targeted ? POISON_TARGETED : POISON_SPLASHED);
             }
         }
@@ -447,7 +447,7 @@ export class HydraFight {
             if (sameTile(bolt.tile, this.player.tile)) {
                 this.lightning.splice(this.lightning.indexOf(bolt), 1);
                 this.fx.spot("spotanim.hydraboss_shockwave", this.player.tile);
-                this.fx.hazard(this.player, this.fx.roll({ min: 0, max: LIGHTNING_MAX }));
+                this.fx.hazard(this.player, this.fx.roll({ min: 0, max: LIGHTNING_MAX }), 0, "Lightning");
                 this.player.frozenTicks = Math.max(this.player.frozenTicks, LIGHTNING_BIND);
             }
         }
@@ -540,12 +540,12 @@ export class HydraFight {
         if (!this.player.alive) return;
         const at = this.player.tile;
         if (this.onFire(at)) {
-            this.fx.hazard(this.player, this.fx.roll({ min: 0, max: FIRE_MAX }));
+            this.fx.hazard(this.player, this.fx.roll({ min: 0, max: FIRE_MAX }), 0, "Fire");
             this.burn = { left: BURN_HITS, next: this.ticks + BURN_INTERVAL };
         }
-        if (this.onPool(at)) this.fx.hazard(this.player, this.fx.roll({ min: 1, max: POOL_MAX }));
+        if (this.onPool(at)) this.fx.hazard(this.player, this.fx.roll({ min: 1, max: POOL_MAX }), 0, "Poison pools");
         if (this.burn && this.ticks >= this.burn.next) {
-            this.fx.hazard(this.player, BURN_DAMAGE);
+            this.fx.hazard(this.player, BURN_DAMAGE, 0, "Burn");
             this.burn.left--;
             this.burn.next = this.ticks + BURN_INTERVAL;
             if (this.burn.left <= 0) this.burn = null;

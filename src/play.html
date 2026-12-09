@@ -70,10 +70,11 @@
       .replay-end-restart { background: #9f9f9f; }
       .replay-cursor { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #ffff00; box-shadow: 0 0 0 1px #000; pointer-events: none; }
       .replay-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-      .replay-controls button { min-width: 44px; }
+      .replay-controls .osrs-ui-button, .replay-footer .osrs-ui-button, .kill-buttons .osrs-ui-button, .death-buttons .osrs-ui-button, .replays-chosen .osrs-ui-button { width: auto; flex: 0 0 auto; margin: 0; }
+      .replay-controls .osrs-ui-button { min-width: 48px; }
       .replay-clock { flex: 1; text-align: center; color: #ff981f; font-size: 15px; white-space: nowrap; }
       .replay-clock b { color: #ffffff; font-weight: normal; }
-      .replay-speed { font: inherit; color: #ff981f; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; padding: 2px; }
+      .replay-speed { width: auto; flex: 0 0 auto; margin: 0; font: inherit; color: #ff981f; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; padding: 2px; }
       .replay-now { display: flex; flex-wrap: wrap; gap: 4px 14px; min-height: 20px; margin: 6px 0; font-size: 14px; }
       .replay-now-taken { color: #ff3a2a; }
       .replay-now-dealt { color: #00ff00; }

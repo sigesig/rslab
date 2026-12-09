@@ -302,7 +302,7 @@ export class HunllefFight {
         const damage = this.roll(style, maxHit(this.mode, this.tiers(), prayed));
         this.fx.anim(this.boss, "seq.hunllef_attack_ranged");
         this.fx.projectile(this.boss, this.player, spot + this.rules.suffix, PROJECTILE_TICKS, { start: 214, end: 124 });
-        this.fx.hazard(this.player, damage, PROJECTILE_TICKS);
+        this.fx.hazard(this.player, damage, PROJECTILE_TICKS, style === "ranged" ? "Ranged attacks" : "Magic attacks");
         if (impact) this.fx.later(PROJECTILE_TICKS, () => this.fx.spot(impact + this.rules.suffix, this.player, 124));
         return damage;
     }
@@ -330,7 +330,7 @@ export class HunllefFight {
     private stomp(): void {
         this.fx.anim(this.boss, "seq.hunllef_attack_melee");
         this.fx.message(MESSAGES.stomp);
-        this.fx.hazard(this.player, this.roll("typeless", maxHit(this.mode, this.tiers(), false)), STOMP_DELAY);
+        this.fx.hazard(this.player, this.roll("typeless", maxHit(this.mode, this.tiers(), false)), STOMP_DELAY, "Stomp");
     }
 
     private summonTornadoes(): void {
@@ -362,7 +362,7 @@ export class HunllefFight {
             }
             if (sameTile(tornado.tile, this.player.tile)) {
                 this.fx.spot(`spotanim.crystal_hunllef_crystals_hit${this.rules.suffix}`, this.player);
-                this.fx.hazard(this.player, this.fx.roll(tornadoDamage(this.mode, this.tiers())), 1);
+                this.fx.hazard(this.player, this.fx.roll(tornadoDamage(this.mode, this.tiers())), 1, "Tornadoes");
                 continue;
             }
             tornado.tile = translate(tornado.tile, Math.sign(this.player.tile.x - tornado.tile.x), Math.sign(this.player.tile.z - tornado.tile.z));
@@ -380,7 +380,7 @@ export class HunllefFight {
         floor.step++;
         if (floor.step === floor.timing.warning) floor.state = "hit";
         if (floor.step >= floor.timing.warning && floor.tiles.includes(toArena(this.player.tile))) {
-            this.fx.hazard(this.player, this.fx.roll(FLOOR_DAMAGE), 1);
+            this.fx.hazard(this.player, this.fx.roll(FLOOR_DAMAGE), 1, "Floor tiles");
         }
         if (floor.step >= floor.timing.warning + floor.timing.hit) this.newPattern();
     }

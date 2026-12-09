@@ -35,6 +35,8 @@ export interface BossSimOptions<R extends Region> {
     deathNotes?: (region: R) => string[];
     /** Kills so far on this page (a count that goes up by one per kill), so the stats can tell a kill from a death. */
     kills?: (region: R) => number;
+    /** Words for the damage sources the sim tags its hits with (Fx.hazard's source), e.g. { acid: "Acid" }. */
+    sourceNames?: Record<string, string>;
 }
 
 /** Starts the engine on [region]: cache assets, saved settings, and window.simDebug for headless shots. */
@@ -102,7 +104,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
         const [loading, setLoading] = useState<TrainerLoadingState>();
         const [loadoutOpen, setLoadoutOpen] = useState(false);
         const region = trainer.region as R;
-        useState(() => fightLog.follow(card.key, card.name, region, options.kills as ((region: Region) => number) | undefined));
+        useState(() => fightLog.follow(card.key, card.name, region, options.kills as ((region: Region) => number) | undefined, options.sourceNames));
         const seeded = "seed" in region;
         return (
             <TrainerApp trainer={trainer} onLoadingStateChange={setLoading}>

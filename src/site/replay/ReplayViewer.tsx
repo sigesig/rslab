@@ -9,6 +9,8 @@ const SPEEDS = [0.25, 0.5, 1, 2] as const;
 /** How far into a tick a still frame is taken, so it shows that tick's result rather than the one before. */
 const FRAME_INTO_TICK_MS = 120;
 
+const STYLE_WORDS: Record<string, string> = { stab: "melee", slash: "melee", crush: "melee", range: "ranged", magic: "magic" };
+
 interface Moment {
     readonly tick: number;
     readonly kind: "taken" | "dealt" | "missed";
@@ -20,7 +22,7 @@ function momentsOf(attempt: Attempt): Moment[] {
     const { log } = attempt;
     const missedTicks = new Set(log.prayers.filter((p) => !p.prayed).map((p) => p.tick));
     return [
-        ...log.taken.map((h) => ({ tick: h.tick, kind: "taken" as const, damage: h.damage, text: `Took ${h.damage} from ${h.source}${h.style && h.source !== h.style ? ` (${h.style})` : ""}` })),
+        ...log.taken.map((h) => ({ tick: h.tick, kind: "taken" as const, damage: h.damage, text: `Took ${h.damage} from ${h.source}${STYLE_WORDS[h.style] && !h.source.toLowerCase().includes(h.style) ? ` (${STYLE_WORDS[h.style]})` : ""}` })),
         ...log.dealt.map((h) => ({ tick: h.tick, kind: "dealt" as const, damage: h.damage, text: `Hit ${h.damage}${h.target ? ` on ${h.target}` : ""}` })),
         ...[...missedTicks].map((tick) => ({ tick, kind: "missed" as const, damage: 0, text: "Wrong prayer" })),
     ].sort((a, b) => a.tick - b.tick);

@@ -29,7 +29,7 @@ const STYLE_SOURCES: Record<string, string> = {
     poison: "Poison",
     venom: "Venom",
     recoil: "Recoil",
-    typeless: "Other hits",
+    typeless: "Hazards",
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -49,13 +49,15 @@ function writeJson(key: string, value: unknown) {
     }
 }
 
-function sourceOf(projectile: Projectile, target: Unit): string {
+function sourceOf(projectile: Projectile, target: Unit, names: Record<string, string>): string {
+    const tagged = (projectile.options as { source?: string }).source;
+    if (tagged) return names[tagged] ?? tagged[0].toUpperCase() + tagged.slice(1);
     const from = projectile.from;
     if (from && from !== target) {
         const name = from.mobName?.();
         if (name) return name;
     }
-    return STYLE_SOURCES[projectile.attackStyle] ?? (projectile.attackStyle ? projectile.attackStyle[0].toUpperCase() + projectile.attackStyle.slice(1) : "Other hits");
+    return STYLE_SOURCES[projectile.attackStyle] ?? (projectile.attackStyle ? projectile.attackStyle[0].toUpperCase() + projectile.attackStyle.slice(1) : "Hazards");
 }
 
 type Listener = () => void;
@@ -69,6 +71,7 @@ class FightLog {
     name = "";
     private kills: KillCounter = () => 0;
     private practice: () => boolean = () => false;
+    private sourceNames: Record<string, string> = {};
     private region: Region | null = null;
     private current: { attempt: Attempt; recording: Recording; tick: number; killsAtStart: number } | null = null;
     private readonly counted = new WeakSet<Projectile>();
@@ -78,13 +81,17 @@ class FightLog {
     private finishedAttempts: Attempt[] = [];
     bests: Bests = readJson<Bests>(BESTS_KEY, {});
 
-    /** Starts following [region] for the sim [sim] ([name] on screen); [kills] tells kills apart from deaths, [practice] marks runs that can't set bests. */
-    follow(sim: string, name: string, region: Region, kills?: KillCounter, practice?: () => boolean) {
+    /**
+     * Starts following [region] for the sim [sim] ([name] on screen); [kills] tells kills apart from deaths,
+     * [sourceNames] turns the sim's damage source keys into words, [practice] marks runs that can't set bests.
+     */
+    follow(sim: string, name: string, region: Region, kills?: KillCounter, sourceNames: Record<string, string> = {}, practice?: () => boolean) {
         installHooks();
         this.sim = sim;
         this.name = name;
         this.region = region;
         if (kills) this.kills = kills;
+        this.sourceNames = sourceNames;
         if (practice) this.practice = practice;
     }
 
@@ -195,7 +202,7 @@ class FightLog {
         if (target === player) {
             const own = projectile.from === player || !projectile.from;
             if (own && projectile.damage === 0) return;
-            log.taken.push({ tick, source: sourceOf(projectile, target), style: projectile.attackStyle ?? "", damage: projectile.damage });
+            log.taken.push({ tick, source: sourceOf(projectile, target, this.sourceNames), style: projectile.attackStyle ?? "", damage: projectile.damage });
             if (!own) noteCombat(log, tick);
         } else if (projectile.from === player && target !== player) {
             log.dealt.push({ tick, target: target.mobName?.() ?? "", damage: projectile.damage });

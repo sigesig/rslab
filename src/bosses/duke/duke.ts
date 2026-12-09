@@ -897,7 +897,7 @@ export class DukeFight {
     private hurt(damage: number, source: DamageSource, delay = 0) {
         if (damage <= 0 && source !== "magic") return;
         this.taken[source] += Math.max(0, damage);
-        this.fx.hazard(this.player, damage, delay);
+        this.fx.hazard(this.player, damage, delay, source);
     }
 }
 

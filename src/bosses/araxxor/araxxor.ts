@@ -378,7 +378,7 @@ export class AraxxorFight {
             if (tiles.some((t) => edgeDistance(this.boss.tile, SIZE, t) === 0)) this.hurtNpc(this.boss, this.fx.roll(CLEAVE_SELF));
             if (!this.aranea("cleave") && tiles.some((t) => sameTile(t, this.player.tile))) {
                 const rolled = this.fx.roll({ min: 0, max: MELEE_MAX });
-                this.fx.hazard(this.player, this.player.protects("melee") ? Math.floor(rolled * PRAYED_CLEAVE) : rolled);
+                this.fx.hazard(this.player, this.player.protects("melee") ? Math.floor(rolled * PRAYED_CLEAVE) : rolled, 0, "Cleave");
             }
             for (const t of under ? [aim] : tiles) this.pool(t);
         });
@@ -456,7 +456,7 @@ export class AraxxorFight {
 
     private acidHit() {
         const damage = POOL_DAMAGE + POOL_STEP * Math.max(0, this.onAcid - 1);
-        this.fx.hazard(this.player, damage);
+        this.fx.hazard(this.player, damage, 0, "Acid pools");
         this.world.envenom();
         this.acidHits++;
         this.acidDamage += damage;
@@ -487,7 +487,7 @@ export class AraxxorFight {
         const maxZ = Math.max(from.z, to.z) + BALL_SIZE - 1;
         if (ball.struck || p.x < minX || p.x > maxX || p.z < minZ || p.z > maxZ) return;
         ball.struck = true;
-        this.fx.hazard(this.player, this.fx.roll(BALL_DAMAGE), 1);
+        this.fx.hazard(this.player, this.fx.roll(BALL_DAMAGE), 1, "Acid ball");
         this.world.envenom();
     }
 
@@ -596,7 +596,7 @@ export class AraxxorFight {
         const health = ruptura.npc.hp / MINION_HITPOINTS;
         this.fx.spot("spotanim.araxyte_explosive_spider_explosion", ruptura.npc.tile);
         const toPlayer = edgeDistance(ruptura.npc.tile, 2, this.player.tile);
-        if (toPlayer < RUPTURA_PLAYER.length) this.fx.hazard(this.player, Math.round(RUPTURA_PLAYER[toPlayer] * health));
+        if (toPlayer < RUPTURA_PLAYER.length) this.fx.hazard(this.player, Math.round(RUPTURA_PLAYER[toPlayer] * health), 0, "Ruptura explosion");
         const targets: [SimNpc, number][] = [[this.boss, SIZE], ...this.brood.filter((b) => b !== ruptura && b.alive).map((b) => [b.npc, 2] as [SimNpc, number])];
         for (const [npc, size] of targets) {
             const d = edgeDistance(ruptura.npc.tile, 2, npc.tile, size);
@@ -618,7 +618,7 @@ export class AraxxorFight {
         if (mirror && redirected > 0) {
             this.hurtNpc(mirror.npc, redirected);
             const recoil = Math.floor(redirected * MIRROR_RECOIL);
-            if (recoil > 0) this.fx.hazard(this.player, recoil, 1);
+            if (recoil > 0) this.fx.hazard(this.player, recoil, 1, "Mirrorback recoil");
         }
         const dealt = Math.min(this.boss.hp, damage - redirected);
         this.boss.hp -= dealt;
@@ -631,7 +631,7 @@ export class AraxxorFight {
         brood.npc.hp -= dealt;
         if (melee && brood.kind === "mirrorback" && brood.hatched && edgeDistance(brood.npc.tile, 2, this.player.tile) <= 1) {
             const recoil = Math.floor(dealt * MIRROR_RECOIL);
-            if (recoil > 0) this.fx.hazard(this.player, recoil, 1);
+            if (recoil > 0) this.fx.hazard(this.player, recoil, 1, "Mirrorback recoil");
         }
         return dealt;
     }

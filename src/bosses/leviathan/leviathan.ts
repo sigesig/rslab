@@ -570,7 +570,7 @@ export class LeviathanFight {
     private hurt(damage: number, source: DamageSource, delay = 0) {
         if (damage <= 0) return;
         this.taken[source] += damage;
-        this.fx.hazard(this.player, damage, delay);
+        this.fx.hazard(this.player, damage, delay, source);
     }
 
     /** The roar after a volley (or on its own when enraged): rocks fall, one lands for good on the player. */

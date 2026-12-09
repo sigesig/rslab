@@ -12,7 +12,7 @@ export type FxEvent =
     | { kind: "part-model"; part: string; loc: string }
     | { kind: "message"; text: string; colour?: string }
     | { kind: "say"; who: SimNpc | SimPlayer; text: string }
-    | { kind: "hit"; target: SimPlayer; damage: number }
+    | { kind: "hit"; target: SimPlayer; damage: number; source?: string }
     | { kind: "teleport"; player: SimPlayer; to: Tile }
     | { kind: "npc-anim"; npc: SimNpc; seq: string };
 
@@ -32,6 +32,7 @@ interface PendingHit {
     ticks: number;
     target: SimPlayer;
     damage: number;
+    source?: string;
 }
 
 export const DEFAULT_PROJECTILE_TICKS = 2;
@@ -50,12 +51,13 @@ export class Fx {
         return this.random.roll(r);
     }
 
-    hazard(target: SimPlayer, damage: number, delay = 0): void {
+    /** [damage] to [target] after [delay] ticks; [source] names what hit them in the post-fight stats. */
+    hazard(target: SimPlayer, damage: number, delay = 0, source?: string): void {
         if (delay <= 0) {
-            this.land(target, damage);
+            this.land(target, damage, source);
             return;
         }
-        this.hits.push({ ticks: delay, target, damage });
+        this.hits.push({ ticks: delay, target, damage, source });
     }
 
     /** A projectile from an npc, or from a bare tile (a scarab flying in from a corner). */
@@ -119,7 +121,7 @@ export class Fx {
         const due = this.hits.filter((h) => --h.ticks <= 0);
         for (const hit of due) {
             this.hits.splice(this.hits.indexOf(hit), 1);
-            this.land(hit.target, hit.damage);
+            this.land(hit.target, hit.damage, hit.source);
         }
         const ready = this.delayed.filter((d) => --d.ticks <= 0);
         for (const action of ready) {
@@ -132,10 +134,10 @@ export class Fx {
         return this.events.splice(0, this.events.length);
     }
 
-    private land(target: SimPlayer, damage: number): void {
+    private land(target: SimPlayer, damage: number, source?: string): void {
         if (!target.alive) return;
         const dealt = Math.min(target.hp, Math.max(0, damage));
         target.hp -= dealt;
-        this.events.push({ kind: "hit", target, damage: dealt });
+        this.events.push({ kind: "hit", target, damage: dealt, source });
     }
 }
