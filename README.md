@@ -21,6 +21,8 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   `patches/osrs-sdk-perf.patch` keeps the frame cheap: a textured model draws one call per run of faces
   sharing a texture (not one per triangle), and an actor builds a spotanim's mesh only once one is attached
   to it (not a hidden mesh for every spotanim in the bundle).
+  `patches/osrs-sdk-tooltip.patch` keeps the hover text inside the game view (it ran under the sidebar
+  when hovering the inventory's right column).
   This directory is GPL-3 for that reason (`LICENSE`).
   `patches/osrs-sdk-lighting.patch` lights locs with negative contrast (the Gauntlet's glass
   floor tiles) the way the client does. `patches/osrs-sdk-kits.patch` draws the player's bare body
