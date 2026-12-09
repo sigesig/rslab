@@ -10,7 +10,6 @@ export const card: BossCard = {
     tier: 6,
     icon: "TZTOK_JAD",
     status: "ready",
-    query: "seed={seed}",
     art: { query: "wave=63&rotation=5", wait: 20 },
     loop: [
         { label: "Waves 1-30", kind: "melee" },

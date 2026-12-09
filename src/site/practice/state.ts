@@ -1,6 +1,6 @@
 import { Player, Random, Settings } from "osrs-sdk";
 import type { Region } from "osrs-sdk";
-import { Rng } from "../../core/rng";
+import { Rng, randomSeed } from "../../core/rng";
 import { INVINCIBLE_PARAM, SPEED_PARAM, Speed, invincibleOf, seedOf, speedOf, withParam } from "./url";
 
 const NORMAL_TICK_MS = 600;
@@ -86,6 +86,7 @@ function hookPlayerDeath() {
  * Applies the address's practice options to the engine before [region] starts: game speed,
  * invincibility, the fight's seed (&seed=N) and a seeded engine Random for that seed, so one seed gives
  * one fight. Each reset reseeds from the region's seed: [rollSeed] first for a new fight, or not to replay it.
+ * A link's seed plays once: it leaves the address, so a reload or a changed option is a fresh random fight.
  */
 export function installPractice(region: Region, params: URLSearchParams) {
     hookPlayerDeath();
@@ -95,6 +96,7 @@ export function installPractice(region: Region, params: URLSearchParams) {
     const seeded = region as Region & { seed?: number };
     const seed = seedOf(params);
     if (seed !== null && "seed" in seeded) seeded.seed = seed;
+    if (seed !== null) replaceParam("seed", null);
     const initialise = region.initialiseRegion.bind(region);
     region.initialiseRegion = () => {
         practice.saves = 0;
@@ -115,17 +117,10 @@ export function seedNow(region: Region): number | null {
 }
 
 /**
- * Gives a seeded [region] a fresh random seed and points the address at it, so the next reset is a new fight
- * (a different rotation, Jad's attacks in a different order) while a copied link still replays it.
+ * Gives a seeded [region] a fresh random seed, so the next reset is a new fight (a different rotation, Jad's
+ * attacks in a different order). Copy link still carries the live seed.
  */
 export function rollSeed(region: Region) {
     const seeded = region as Region & { seed?: number };
-    if (typeof seeded.seed !== "number") return;
-    seeded.seed = (Math.random() * 2 ** 32) >>> 0;
-    rememberSeed(seeded.seed);
-}
-
-/** Points the address at [seed] without reloading, so a copied or reloaded link keeps the new fight. */
-export function rememberSeed(seed: number) {
-    replaceParam("seed", String(seed >>> 0));
+    if (typeof seeded.seed === "number") seeded.seed = randomSeed();
 }

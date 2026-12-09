@@ -103,8 +103,9 @@ default and stays out of the address), game speed (`&speed=0.75|0.5|0.25`, sets 
 reload), invincibility (`&invincible=1`: a hit that would kill puts you back on full hitpoints and is
 counted) and Copy link, which copies the page address with the fight's live `&seed=` (and without
 `&from=`). `&seed=N` works on every seeded sim and also seeds the engine's `Random`, so a link replays
-the same fight. Restart and Try again roll a fresh seed (and put it in the address), so a retry is a new
-fight; **Same seed** replays the current one. A yellow PRACTICE banner shows over the game view while any of these is on, and
+the same fight. Every fight is random by default: a fresh seed on load, Restart, Try again and Retry room
+(raids keep their layout seed, but each room's rolls are fresh). A link's `&seed=` plays once and leaves
+the address, so a reload or a changed option is random again; **Same seed** replays the current fight. A yellow PRACTICE banner shows over the game view while any of these is on, and
 `practice.active` (state.ts) says so to code that saves personal bests. Late starts that need the
 fight to exist first go in `applyStart`, which runs after each tick until it returns true, and again
 after every reset. Starts: Duke (brew, fight, near enrage; old `&awake=1` still works), Whisperer

@@ -47,3 +47,6 @@ export class Rng {
         return out;
     }
 }
+
+/** A fresh random seed. Every fight starts on one; only a shared link or Same seed replays a fight. */
+export const randomSeed = () => (Math.random() * 2 ** 32) >>> 0;

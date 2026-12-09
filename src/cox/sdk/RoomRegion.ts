@@ -1,6 +1,7 @@
 import { CardinalDirection, Player, Region, Settings } from "osrs-sdk";
 import type { Loadout, Location } from "osrs-sdk";
 import { Tile } from "../../core/tile";
+import { randomSeed } from "../../core/rng";
 import { SCENES } from "../../site/scenes";
 import { chat } from "../../app/chat";
 import { toTrainer } from "./coords";
@@ -13,7 +14,7 @@ import { COLLISION } from "../../generated/collision";
  * its map region, the player at the entrance, and whatever the room's controller adds.
  */
 export abstract class RoomRegion extends Region {
-    seed = Date.now() >>> 0;
+    seed = randomSeed();
     /** Tiles (trainer coordinates, y * 64 + x) that only water blocks, or null for a dry room. */
     swim: Uint8Array | null = null;
 
