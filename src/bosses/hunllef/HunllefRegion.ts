@@ -6,6 +6,8 @@ import { MonsterMob, MonsterSpec } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
 import { PropMob } from "../../boss-kit/PropMob";
+import { KitPlayer } from "../../boss-kit/BaseKit";
+import { Carry, restore } from "../../cox/sdk/RaidCarry";
 import { gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
 import { FLOOR_LOCS, HUNLLEF_SEQS, TORNADO_SEQS } from "./assets";
@@ -264,12 +266,22 @@ export class HunllefRegion extends RoomRegion {
     constructor(
         loadouts: Loadout[],
         readonly mode: Mode,
+        private readonly carry: Carry | null = null,
     ) {
         super(loadouts, mode === "corrupted" ? "hunllefCorrupted" : "hunllef", MODES[mode].name);
     }
 
+    /** Whether the player brings the kit a prep run made rather than a preset one. */
+    get prepped(): boolean {
+        return this.carry !== null;
+    }
+
     protected get start(): Tile {
         return PLAYER_START;
+    }
+
+    protected override makePlayer(location: Location): Player {
+        return new KitPlayer(this, location);
     }
 
     override get initialFacing() {
@@ -281,5 +293,6 @@ export class HunllefRegion extends RoomRegion {
         this.addEntity(this.controller);
         const rules = this.controller.fight.rules;
         this.controller.fx.message(`${rules.name}: ${rules.hitpoints} hitpoints. It starts with ranged and prays against melee.`, "ff981f");
+        if (this.carry) void restore(player, this.carry);
     }
 }

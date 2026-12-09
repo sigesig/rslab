@@ -16,7 +16,9 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   be attacked (feeding a grub, picking a blossom).
   This directory is GPL-3 for that reason (`LICENSE`).
   `patches/osrs-sdk-lighting.patch` lights locs with negative contrast (the Gauntlet's glass
-  floor tiles) the way the client does.
+  floor tiles) the way the client does. `patches/osrs-sdk-kits.patch` draws the player's bare body
+  parts from the cache identity kits (`kits` assets, `src/boss-kit/kits.ts`), hidden the way worn
+  gear hides them, so a player in only a few pieces (the Gauntlet) isn't half invisible.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
@@ -165,6 +167,15 @@ crystal (corrupted) halberd, bow and staff with the wiki bonuses (staff max 23/3
 legs by tier, paddlefish, crystal paddlefish as combo food, egniol potions. Logic:
 `src/bosses/hunllef/hunllef.ts` (engine-neutral, `test/hunllef.test.ts`).
 
+`&prep=1` starts in the maze instead: the server's layout (7x7 rooms of 16x16 cache templates,
+`scripts/gen-gauntlet.mjs` reads them and their locs), lit room by room from the start, with
+resource nodes (ore, bark, fibre, herbs, fishing spots), the tools table, the range, the water pump,
+the recipe book and the singing bowl. Skill monsters and the two demi-bosses attack and drop
+shards, frames and weapon parts; the bowl makes armour, weapons up to perfected, vials, combo food and the
+teleport and escape crystals at the wiki's shard costs. When the 10 minutes (7:30 in Corrupted) run out, or
+you pass the boss barrier, what you made goes to the Hunllef (`?from=prep`). Logic:
+`src/bosses/hunllef/maze.ts` and `prep.ts` (engine-neutral, `test/gauntlet.test.ts`).
+
 ## Guessed numbers
 
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
@@ -245,3 +256,6 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   other). Guesses: its first attack 5 ticks in; protection counts when it attacks rather than when the
   hit lands; a tornado stands still the tick it appears; a trample does its unprayed max at most and
   ignores accuracy; the staff ignores Augury's damage boost (wiki: 40 with it).
+- Gauntlet prep: monster stats are the wiki's (the rev-236 cache has none for the skill monsters);
+  gathering succeeds every 3 ticks whatever your level and food never burns; monsters only aggro
+  in your room; the boss barrier lets you pass from any side; cooking takes 4 ticks a fish.
