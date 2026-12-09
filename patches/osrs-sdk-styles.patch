@@ -1,0 +1,256 @@
+diff --git a/src/content/weapons/AbyssalTentacle.ts b/src/content/weapons/AbyssalTentacle.ts
+index a2556ec..da31711 100644
+--- a/src/content/weapons/AbyssalTentacle.ts
++++ b/src/content/weapons/AbyssalTentacle.ts
+@@ -58,7 +58,7 @@ export class AbyssalTentacle extends MeleeWeapon {
+   }
+ 
+   attackStyleCategory(): AttackStyleTypes {
+-    return AttackStyleTypes.SLASHSWORD;
++    return AttackStyleTypes.WHIP;
+   }
+ 
+   defaultStyle(): AttackStyle {
+diff --git a/src/content/weapons/DragonClaws.ts b/src/content/weapons/DragonClaws.ts
+index 274c3b0..20b4a52 100644
+--- a/src/content/weapons/DragonClaws.ts
++++ b/src/content/weapons/DragonClaws.ts
+@@ -53,7 +53,7 @@ export class DragonClaws extends MeleeWeapon {
+   }
+ 
+   attackStyleCategory(): AttackStyleTypes {
+-    return AttackStyleTypes.SLASHSWORD;
++    return AttackStyleTypes.CLAW;
+   }
+ 
+   defaultStyle(): AttackStyle {
+diff --git a/src/sdk/AttackStylesController.ts b/src/sdk/AttackStylesController.ts
+index 9e672ca..d61ed0c 100644
+--- a/src/sdk/AttackStylesController.ts
++++ b/src/sdk/AttackStylesController.ts
+@@ -114,6 +114,67 @@ const RANGE_ACCURATE = [{ skill: "range", multiplier: 4 }, HITPOINTS_133];
+ const RANGE_RAPID = [{ skill: "range", multiplier: 4 }, HITPOINTS_133];
+ const RANGE_LONGRANGE = [{ skill: "range", multiplier: 2 }, DEFENCE_2, HITPOINTS_133];
+ 
++const S = AttackStyle;
++const T = AttackStyleTypes;
++
++// Button names in the combat tab for each weapon category (OSRS wiki, Weapons/Categories).
++const STYLE_NAMES: { [type in AttackStyleTypes]?: { [style in AttackStyle]?: string } } = {
++  [T.TWOHANDSWORD]: { [S.ACCURATE]: "Chop", [S.AGGRESSIVESLASH]: "Slash", [S.AGGRESSIVECRUSH]: "Smash", [S.DEFENSIVE]: "Block" },
++  [T.AXE]: { [S.ACCURATE]: "Chop", [S.AGGRESSIVESLASH]: "Hack", [S.AGGRESSIVECRUSH]: "Smash", [S.DEFENSIVE]: "Block" },
++  [T.BANNER]: { [S.ACCURATE]: "Lunge", [S.AGGRESSIVESLASH]: "Swipe", [S.CONTROLLED]: "Pound", [S.DEFENSIVE]: "Block" },
++  [T.BLUNT]: { [S.ACCURATE]: "Pound", [S.AGGRESSIVECRUSH]: "Pummel", [S.DEFENSIVE]: "Block" },
++  [T.BLUDGEON]: { [S.ACCURATE]: "Pound", [S.AGGRESSIVECRUSH]: "Pummel", [S.DEFENSIVE]: "Smash" },
++  [T.BULWARK]: { [S.ACCURATE]: "Pummel", [S.DEFENSIVE]: "Block" },
++  [T.CLAW]: { [S.ACCURATE]: "Chop", [S.AGGRESSIVESLASH]: "Slash", [S.STAB]: "Lunge", [S.DEFENSIVE]: "Block" },
++  [T.PICKAXE]: { [S.ACCURATE]: "Spike", [S.STAB]: "Impale", [S.AGGRESSIVECRUSH]: "Smash", [S.DEFENSIVE]: "Block" },
++  [T.POLEARM]: { [S.STAB]: "Jab", [S.CONTROLLED]: "Jab", [S.AGGRESSIVESLASH]: "Swipe", [S.DEFENSIVE]: "Fend" },
++  [T.POLESTAFF]: { [S.ACCURATE]: "Bash", [S.AGGRESSIVECRUSH]: "Pound", [S.DEFENSIVE]: "Block" },
++  [T.SCYTHE]: { [S.REAP]: "Reap", [S.AGGRESSIVESLASH]: "Chop", [S.AGGRESSIVECRUSH]: "Jab", [S.DEFENSIVE]: "Block" },
++  [T.SLASHSWORD]: { [S.ACCURATE]: "Chop", [S.AGGRESSIVESLASH]: "Slash", [S.STAB]: "Lunge", [S.DEFENSIVE]: "Block" },
++  [T.SPEAR]: { [S.STAB]: "Lunge", [S.CONTROLLED]: "Lunge", [S.AGGRESSIVESLASH]: "Swipe", [S.AGGRESSIVECRUSH]: "Pound", [S.DEFENSIVE]: "Block" },
++  [T.SPIKEDWEAPON]: { [S.ACCURATE]: "Pound", [S.AGGRESSIVECRUSH]: "Pummel", [S.STAB]: "Spike", [S.CONTROLLED]: "Spike", [S.DEFENSIVE]: "Block" },
++  [T.STABSWORD]: { [S.ACCURATE]: "Stab", [S.STAB]: "Lunge", [S.AGGRESSIVESLASH]: "Slash", [S.DEFENSIVE]: "Block" },
++  [T.UNARMED]: { [S.ACCURATE]: "Punch", [S.AGGRESSIVECRUSH]: "Kick", [S.DEFENSIVE]: "Block" },
++  [T.WHIP]: { [S.ACCURATE]: "Flick", [S.CONTROLLED]: "Lash", [S.DEFENSIVE]: "Deflect" },
++  [T.BLADEDSTAFF]: { [S.ACCURATE]: "Jab", [S.AGGRESSIVESLASH]: "Swipe", [S.DEFENSIVE]: "Fend" },
++  [T.STAFF]: { [S.ACCURATE]: "Bash", [S.AGGRESSIVECRUSH]: "Pound", [S.DEFENSIVE]: "Focus" },
++  [T.SALAMANDER]: { [S.AGGRESSIVESLASH]: "Scorch", [S.ACCURATE]: "Flare", [S.DEFENSIVE]: "Blaze" },
++};
++
++const DEFAULT_STYLE_NAMES: { [style in AttackStyle]: string } = {
++  [S.ACCURATE]: "Accurate",
++  [S.RAPID]: "Rapid",
++  [S.LONGRANGE]: "Longrange",
++  [S.REAP]: "Reap",
++  [S.AGGRESSIVECRUSH]: "Aggressive",
++  [S.AGGRESSIVESLASH]: "Aggressive",
++  [S.STAB]: "Controlled",
++  [S.DEFENSIVE]: "Defensive",
++  [S.CONTROLLED]: "Controlled",
++  [S.AUTOCAST]: "Spell",
++  [S.SHORT_FUSE]: "Short fuse",
++  [S.MEDIUM_FUSE]: "Medium fuse",
++  [S.LONG_FUSE]: "Long fuse",
++};
++
++const RANGED_TYPES = new Set([T.CROSSBOW, T.BOW, T.CHINCHOMPA, T.GUN, T.THROWN, T.POWEREDSTAFF]);
++
++const FALLBACK_IMAGES: { [style in AttackStyle]?: HTMLImageElement } = {
++  [S.ACCURATE]: ImageLoader.createImage(SwordChopImage),
++  [S.AGGRESSIVESLASH]: ImageLoader.createImage(SwordSlashImage),
++  [S.AGGRESSIVECRUSH]: ImageLoader.createImage(AxeSmashImage),
++  [S.STAB]: ImageLoader.createImage(SwordLungeImage),
++  [S.CONTROLLED]: ImageLoader.createImage(SwordLungeImage),
++  [S.DEFENSIVE]: ImageLoader.createImage(SwordBlockImage),
++  [S.REAP]: ImageLoader.createImage(ScytheAccurateImage),
++  [S.AUTOCAST]: ImageLoader.createImage(StaffDefensiveImage),
++  [S.RAPID]: ImageLoader.createImage(BowRapidImage),
++  [S.LONGRANGE]: ImageLoader.createImage(BowLongrangeImage),
++  [S.SHORT_FUSE]: ImageLoader.createImage(ChinchompaShortFuseImage),
++  [S.MEDIUM_FUSE]: ImageLoader.createImage(ChinchompaMediumFuseImage),
++  [S.LONG_FUSE]: ImageLoader.createImage(ChinchompaLongFuseImage),
++};
++
+ // This badly needs a refactor to classify each styles by parent style
+ export class AttackStylesController {
+   static attackStyleImageMap: AttackStyleImageMap = {
+@@ -194,6 +255,16 @@ export class AttackStylesController {
+     [AttackStyle.STAB]: 1,
+   }
+ 
++  /** The name the game client shows on [style]'s button for a weapon of [type], e.g. Chop for a sword's accurate style. */
++  static styleName(type: AttackStyleTypes, style: AttackStyle): string {
++    return STYLE_NAMES[type]?.[style] ?? DEFAULT_STYLE_NAMES[style] ?? style;
++  }
++
++  /** [style]'s button icon for a weapon of [type]; categories without their own icons borrow the sword, axe, scythe, staff, bow or chinchompa ones. */
++  static styleImage(type: AttackStyleTypes, style: AttackStyle): HTMLImageElement | undefined {
++    return AttackStylesController.attackStyleImageMap[type]?.[style] ?? FALLBACK_IMAGES[style];
++  }
++
+   static controller: AttackStylesController = new AttackStylesController();
+   stylesMap: AttackStyleStorage = {};
+ 
+@@ -201,6 +272,11 @@ export class AttackStylesController {
+     if (!this.stylesMap[type]) {
+       this.stylesMap[type] = weapon.defaultStyle();
+     }
++    // Weapons of one category can offer different styles; a style picked on another one may not be on this one.
++    const styles = weapon.attackStyles();
++    if (styles.length && !styles.includes(this.stylesMap[type])) {
++      return weapon.defaultStyle();
++    }
+     return this.stylesMap[type];
+   }
+ 
+@@ -213,7 +289,7 @@ export class AttackStylesController {
+   }
+ 
+   getWeaponXpDrops(style: AttackStyle, damage: number, npcMultiplier: number, category?: AttackStyleTypes): XpDrop[] {
+-    const xpTypes = category === AttackStyleTypes.AXE && style === AttackStyle.ACCURATE
++    const xpTypes = style === AttackStyle.ACCURATE && category && !RANGED_TYPES.has(category)
+       ? MELEE_ACCURATE
+       : AttackStylesController.attackStyleXpType[style];
+     return xpTypes.map(({ skill, multiplier: skillMultiplier }) => {
+diff --git a/src/sdk/controlpanels/CombatControls.ts b/src/sdk/controlpanels/CombatControls.ts
+index 47cdb90..384376e 100644
+--- a/src/sdk/controlpanels/CombatControls.ts
++++ b/src/sdk/controlpanels/CombatControls.ts
+@@ -11,7 +11,7 @@ import SpecialAttackBarBackground from "../../assets/images/attackstyles/interfa
+ import { AttackStyle, AttackStylesController } from "../AttackStylesController";
+ import { Weapon } from "../gear/Weapon";
+ import { Location } from "../../sdk/Location";
+-import { startCase, toLower } from "lodash";
++import { upperFirst } from "lodash";
+ import { Settings } from "../Settings";
+ import { PlayerStats } from "../PlayerStats";
+ import { Trainer } from "../Trainer";
+@@ -114,12 +114,13 @@ export class CombatControls extends BaseControls {
+ 
+     context.font = 16 * scale + "px Stats_11";
+     context.textAlign = "center";
++    const label = weapon.attackStyleName(attackStyle);
+ 
+     context.fillStyle = "#000";
+-    context.fillText(startCase(toLower(attackStyle)), x + 36 * scale, y + 41 * scale);
++    context.fillText(label, x + 36 * scale, y + 41 * scale);
+ 
+     context.fillStyle = "#FF9700";
+-    context.fillText(startCase(toLower(attackStyle)), x + 35 * scale, y + 40 * scale);
++    context.fillText(label, x + 35 * scale, y + 40 * scale);
+   }
+ 
+   draw(context: CanvasRenderingContext2D, ctrl: ControlPanelController, x: number, y: number) {
+@@ -137,10 +138,10 @@ export class CombatControls extends BaseControls {
+     context.textAlign = "center";
+ 
+     context.fillStyle = "#000";
+-    context.fillText(startCase(toLower(weapon.itemName)), x + 101 * scale, y + 31 * scale);
++    context.fillText(upperFirst(weapon.itemName), x + 101 * scale, y + 31 * scale);
+ 
+     context.fillStyle = "#FF9700";
+-    context.fillText(startCase(toLower(weapon.itemName)), x + 100 * scale, y + 30 * scale);
++    context.fillText(upperFirst(weapon.itemName), x + 100 * scale, y + 30 * scale);
+ 
+     const attackStyleOffsets = [
+       { x: 25, y: 45 },
+@@ -151,24 +152,13 @@ export class CombatControls extends BaseControls {
+ 
+     const attackStyles = weapon.attackStyles();
+ 
+-    const imageMap = AttackStylesController.attackStyleImageMap[weapon.attackStyleCategory()];
+-    if (imageMap) {
+-      attackStyles.forEach((style: AttackStyle, index: number) => {
+-        const offsets = attackStyleOffsets[index];
+-
+-        const attackStyleImage = imageMap[weapon.attackStyles()[index]];
+-        if (attackStyleImage) {
+-          this.drawAttackStyleButton(
+-            context,
+-            weapon,
+-            weapon.attackStyles()[index],
+-            attackStyleImage,
+-            x + offsets.x * scale,
+-            y + offsets.y * scale,
+-          );
+-        }
+-      });
+-    }
++    attackStyles.forEach((style: AttackStyle, index: number) => {
++      const offsets = attackStyleOffsets[index];
++      const attackStyleImage = weapon.attackStyleImage(style);
++      if (offsets && attackStyleImage) {
++        this.drawAttackStyleButton(context, weapon, style, attackStyleImage, x + offsets.x * scale, y + offsets.y * scale);
++      }
++    });
+ 
+     const autoRetailateImage = Trainer.player.autoRetaliate
+       ? this.selectedAutoRetailButtonImage
+diff --git a/src/sdk/gear/Weapon.ts b/src/sdk/gear/Weapon.ts
+index 911edf6..e8e765c 100644
+--- a/src/sdk/gear/Weapon.ts
++++ b/src/sdk/gear/Weapon.ts
+@@ -74,6 +74,16 @@ export class Weapon extends Equipment {
+     return AttackStylesController.controller.getAttackStyleForType(this.attackStyleCategory(), this);
+   }
+ 
++  /** The name on [style]'s combat tab button. */
++  attackStyleName(style: AttackStyle): string {
++    return AttackStylesController.styleName(this.attackStyleCategory(), style);
++  }
++
++  /** The icon on [style]'s combat tab button. */
++  attackStyleImage(style: AttackStyle): HTMLImageElement | undefined {
++    return AttackStylesController.styleImage(this.attackStyleCategory(), style);
++  }
++
+   override assignToPlayer(player: Player) {
+     player.equipment.weapon = this;
+     player.interruptCombat();
+diff --git a/src/sdk/weapons/MeleeWeapon.ts b/src/sdk/weapons/MeleeWeapon.ts
+index b9b60b1..588c266 100644
+--- a/src/sdk/weapons/MeleeWeapon.ts
++++ b/src/sdk/weapons/MeleeWeapon.ts
+@@ -63,6 +63,11 @@ export class MeleeWeapon extends Weapon {
+     return false;
+   }
+ 
++  /** Invisible Strength levels the chosen style adds. */
++  styleStrengthBonus(): number {
++    return AttackStylesController.controller.getWeaponStrengthBonus(this.attackStyle());
++  }
++
+   _strengthLevel(from: Unit, to: Unit, bonuses: AttackBonuses) {
+     let prayerMultiplier = 1;
+     const strengthPrayer = bonuses.effectivePrayers.strength;
+@@ -82,7 +87,7 @@ export class MeleeWeapon extends Weapon {
+     }
+ 
+     if (from.type === UnitTypes.PLAYER) {
+-      bonuses.styleStrengthBonus = AttackStylesController.controller.getWeaponStrengthBonus(this.attackStyle());
++      bonuses.styleStrengthBonus = this.styleStrengthBonus();
+     } else {
+       bonuses.styleStrengthBonus = 0;
+     }

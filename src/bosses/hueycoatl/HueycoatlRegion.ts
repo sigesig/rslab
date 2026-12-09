@@ -1,5 +1,5 @@
 import { Player, Region, Unit } from "osrs-sdk";
-import type { Loadout } from "osrs-sdk";
+import type { IncomingAttackRoll, IncomingAttackRollModifiers, Loadout } from "osrs-sdk";
 import { SimNpc } from "../../core/actors";
 import { Tile } from "../../core/tile";
 import { toTrainer } from "../../cox/sdk/coords";
@@ -10,7 +10,7 @@ import { UseMob } from "../../cox/sdk/UseMob";
 import { PropMob } from "../../boss-kit/PropMob";
 import type { Gameval } from "../../generated/gamevals";
 import { BARRIER_SEQS, CAVE_SEQS, DIAG_CAVE_SEQS, HEAD_SEQS, TAIL_SEQS } from "./assets";
-import { BARRIER, Body, HEAD_SIZE, HueyFight, PLAYER_START, Phase, SUMMIT_START, TAIL_SIZE, Tail } from "./hueycoatl";
+import { BARRIER, Body, DEFENCE, HEAD_SIZE, HueyFight, PLAYER_START, Phase, SUMMIT_START, TAIL_SIZE, Tail, drainedDefence } from "./hueycoatl";
 
 /** Infobox (head, body and tail alike): 150 attack, 125 defence; stab/slash 100, crush 0, magic 200, ranged 350. */
 const BONUSES = {
@@ -18,7 +18,7 @@ const BONUSES = {
     defence: { stab: 100, slash: 100, crush: 0, magic: 200, range: 350 },
     other: { meleeStrength: 50, rangedStrength: 50, magicDamage: 1.5, prayer: 0 },
 };
-const STATS = { attack: 150, strength: 50, defence: 125, range: 50, magic: 50 };
+const STATS = { attack: 150, strength: 50, defence: DEFENCE, range: 50, magic: 50 };
 
 const facing = (ori: number) => (-ori * Math.PI) / 2;
 /** Unit rotations (the engine's: 0 faces east, -PI/2 south): the head looks down the summit, each tail out of its cave. */
@@ -31,6 +31,17 @@ class HueyMob extends MonsterMob {
 
     constructor(region: Region, npc: SimNpc, spec: MonsterSpec) {
         super(region, toTrainer(npc.tile), npc, spec);
+    }
+
+    /** Defence drains stop 5 levels down; checked as each of your attacks rolls. */
+    override incomingAttackRollModifiers(attack: IncomingAttackRoll): IncomingAttackRollModifiers {
+        this.currentStats.defence = drainedDefence(this.currentStats.defence);
+        return super.incomingAttackRollModifiers(attack);
+    }
+
+    override attackStep() {
+        super.attackStep();
+        this.currentStats.defence = drainedDefence(this.currentStats.defence);
     }
 }
 

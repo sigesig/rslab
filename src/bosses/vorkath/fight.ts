@@ -338,6 +338,7 @@ export class VorkathFight {
             case "ranged": {
                 const delay = rangedDelay(d);
                 fx.anim(v, "seq.ds2_vorkath_ranged");
+                fx.sound("synth.vorkath_attack_2", v);
                 fx.projectile(v, p, "spotanim.vorkath_ranged_travel", delay);
                 fx.later(delay, () => fx.spot("spotanim.vorkath_ranged_impact", p));
                 this.take("ranged", this.hooks.attack("ranged", RANGED_MAX, delay));
@@ -346,6 +347,7 @@ export class VorkathFight {
             case "magic": {
                 const delay = magicDelay(d);
                 fx.anim(v, "seq.ds2_vorkath_ranged");
+                fx.sound("synth.vorkath_attack_2", v);
                 fx.projectile(v, p, "spotanim.vorkath_magic_travel", delay);
                 fx.later(delay, () => fx.spot("spotanim.vorkath_magic_impact", p));
                 this.take("magic", this.hooks.attack("magic", MAGIC_MAX, delay));
@@ -375,6 +377,7 @@ export class VorkathFight {
         const damage = fx.roll(range(0, dragonfireMax(protection, burnt)));
         const travel = { dragonfire: "spotanim.dragon_ranged_fire_attack", venom: "spotanim.dragon_ranged_venom_attack", corrupt: "spotanim.dragon_ranged_corrupting_attack" }[kind];
         fx.anim(this.vorkath, "seq.ds2_vorkath_ranged");
+        fx.sound(kind === "dragonfire" ? "synth.dragonbreath" : "synth.toxicbreath", this.vorkath);
         fx.projectile(this.vorkath, p, travel, delay);
         fx.hazard(p, damage, delay);
         this.take("dragonfire", damage);
@@ -474,6 +477,7 @@ export class VorkathFight {
         for (const bomb of [...this.bombs]) {
             if (bomb.lands > this.ticks) continue;
             this.bombs.splice(this.bombs.indexOf(bomb), 1);
+            this.fx.sound("synth.vorkath_area", bomb.at);
             const away = chebyshev(this.player.tile, bomb.at);
             if (away > 1 || !this.player.alive) {
                 this.current.bombsDodged++;
@@ -495,6 +499,7 @@ export class VorkathFight {
         this.spawnPhase = phase;
         const breath = magicDelay(this.distance());
         fx.anim(v, "seq.ds2_vorkath_ranged");
+        fx.sound("synth.kingicebreath", v);
         fx.projectile(v, p, "spotanim.dragon_ranged_ice_attack", breath);
         fx.later(breath, () => {
             if (this.spawnPhase !== phase) return;
