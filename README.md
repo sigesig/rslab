@@ -469,6 +469,10 @@ Dig (spade in the inventory) on a mound to break into a crypt, search the sarcop
 (Ahrim casts Fire Wave and curses, Karil shoots, Dharok, Guthan, Torag and Verac melee, each with his set
 effect), and in the hidden brother's crypt the search offers the tunnel instead. Doors in the tunnels
 teleport you across and can bring out a skeleton, bloodworm, rat or the brother whose crypt you skipped;
+the tunnels' own 34 monsters stand in their rooms as the map places them (crypt rats and giant crypt rats
+west, crypt spiders and giant ones east, bloodworms south, skeletons north), wander round their spawn,
+attack once you come within 5 tiles in sight, give up when you get 9 tiles from their spawn and come back
+50 ticks after a kill. Every kill adds its combat level to the rewards potential;
 only one doorway out of each corner and one into the middle open per run, and the last door into the
 chest room asks the sequence puzzle (a wrong answer moves the ladder and reshuffles the doors). Opening
 the chest wakes the hidden brother; searching it rolls the loot (one roll plus one per brother, the
@@ -521,8 +525,14 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 
 - The Great Olm: the penultimate left claw's healing starts two attacks after the swap and lasts two
   attacks (wiki), shown as a chat line rather than the infinity icon. A lone raider's swap marks its
-  landing tile with the portal colour every 2 ticks. Fire walls can't be doused yet (no water spell in
-  the kits). Head projectiles start 200 units up (the mouth).
+  landing tile with the portal colour every 2 ticks. Head projectiles start 200 units up (the mouth).
+- Olm's fire wall: you can't walk through it. **Douse** on a segment (from beside it, inside or outside the
+  walls) puts that one tile out and leaves a gap; whoever is still between the walls when they burn out takes
+  50-65. Water carried is poured first (water-filled gourd vial, bucket of water, watering can), else the
+  lowest-level water or ice spell (or Humidify) the player has the Magic level and runes for, from the rune
+  pouch, with a water staff, Kodai wand or Tome of water paying the water runes; the spellbook isn't
+  checked. The sim's Olm kit carries two gourd vials of water (the raid's geysers fill them); the wiki's
+  CoX setups carry no water runes, so they can't douse.
 - Muttadiles: the submerged magic and the big one's ranged and magic go through prayer at 25%. The
   magic projectile is a stand-in (Zulrah's fireball). No exit tendrils.
 - Vespine soldiers: fly like Vespula (no melee, 1 hp floor) until 20%, then land: ranged-immune, they
@@ -664,8 +674,9 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   lands on the 4th (the Inferno trainers' timing); next to the player Jad bites a third of the time;
   Yt-MejKot heals 1-10; healers go back to Jad once the player is 15 tiles away ("too far" on the wiki).
   The cave walls are teal until the loc recolour fix in the cache reader (Zulrah PR) is in.
-- Barrows: no standing tunnel monsters yet (crypt spiders, giant crypt rats and spiders), only what
-  doors spawn; the brothers' 50% air weakness isn't modelled (no loadout casts air spells).
+- Barrows: the tunnel monsters use the cache's default npc ranges (wander 5, hunt 5, max range 7) and the
+  server's wander odds (1 in 8 a tick), walk straight at a tile rather than pathing, and come back only while
+  you are in the tunnels; the brothers' 50% air weakness isn't modelled (no loadout casts air spells).
 - Barrows: Ahrim casts from 10 tiles and Karil shoots from 8 (a staff's and a crossbow's range); a curse
   drains 5% of the base level; Verac's Defiler hits through Protect from Melee at two thirds (server);
   doors move you across without the door swing; no hint arrow over the brother; clue scrolls are left out

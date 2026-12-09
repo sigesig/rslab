@@ -1,4 +1,4 @@
-import { CollisionType, Entity, LineOfSightMask, Player, Region } from "osrs-sdk";
+import { CacheRenderReferences, CollisionType, Entity, LineOfSightMask, Location, Player, Region } from "osrs-sdk";
 import { SimNpc } from "../../core/actors";
 import { Fx, FxEvent, SimLoc } from "../../core/fx";
 import { Rng } from "../../core/rng";
@@ -7,6 +7,11 @@ import { chat } from "../../app/chat";
 import { raidEvents } from "../../app/raidEvents";
 import type { Gameval } from "../../generated/gamevals";
 import { OlmFight, OlmPart } from "../olm/olm";
+import { douser } from "../olm/douse";
+import { LocOps, besideFootprint } from "../../boss-kit/LocOp";
+import { pouchOf } from "../../site/runePouch";
+import { UseMob } from "./UseMob";
+import { WATER_OBJ_BY_ID, waterItem } from "./RaidItems";
 import { CoxScaling } from "../scaling";
 import { toTrainer } from "./coords";
 import { FxBridge } from "./FxBridge";
@@ -14,6 +19,17 @@ import { LocEntity } from "./LocEntity";
 import { OlmPartMob } from "./OlmPartMob";
 
 const PARTS: OlmPart[] = ["head", "left", "right"];
+
+/** A segment of Olm's fire wall: drawn as its npc and, like the game's, not walked through. */
+class FireSegment extends LocEntity {
+    constructor(region: Region, location: Location) {
+        super(region, location, CacheRenderReferences.npc(gv("npc.olm_firewall_npc")));
+    }
+
+    override get collisionType() {
+        return CollisionType.BLOCK_MOVEMENT;
+    }
+}
 
 /**
  * Runs the engine-neutral [OlmFight] inside the engine: mirrors the player into the fight each
@@ -25,7 +41,8 @@ export class OlmController extends Entity {
     private readonly bridge: FxBridge;
     private readonly partMobs = new Map<OlmPart, OlmPartMob>();
     private readonly locs = new Map<number, LocEntity>();
-    private readonly fireWalls = new Map<SimNpc, LocEntity>();
+    private readonly fireWalls = new Map<SimNpc, { look: FireSegment; use: UseMob }>();
+    private readonly ops: LocOps;
     private started = false;
 
     constructor(
@@ -37,6 +54,7 @@ export class OlmController extends Entity {
         this.fx = new Fx(new Rng(seed));
         this.bridge = new FxBridge(region, player, (npc) => this.unitOf(npc));
         this.fight = new OlmFight(this.fx, CoxScaling.SOLO_MAXED, () => [this.bridge.sim]);
+        this.ops = new LocOps(region, player);
     }
 
     override get collisionType() {
@@ -69,6 +87,7 @@ export class OlmController extends Entity {
     override tick() {
         if (!this.started || this.fight.dead) return;
         this.ticks++;
+        this.ops.tick();
         this.bridge.pull();
         this.fx.tick();
         const sim = this.bridge.sim;
@@ -136,16 +155,53 @@ export class OlmController extends Entity {
 
     private syncFireWalls() {
         const live = new Set(this.fight.fireWalls);
-        for (const [npc, entity] of this.fireWalls) {
+        for (const [npc, { look, use }] of this.fireWalls) {
             if (live.has(npc)) continue;
-            entity.remove();
+            look.remove();
+            this.region.removeMob(use);
             this.fireWalls.delete(npc);
         }
         for (const npc of live) {
             if (this.fireWalls.has(npc)) continue;
-            const entity = LocEntity.npc(this.region, toTrainer(npc.tile), gv("npc.olm_firewall_npc"));
-            this.region.addEntity(entity);
-            this.fireWalls.set(npc, entity);
+            const at = toTrainer(npc.tile);
+            const look = new FireSegment(this.region, at);
+            this.region.addEntity(look);
+            const from = besideFootprint(npc.tile.x, npc.tile.z, 1, 1).map(toTrainer);
+            const use = new UseMob(this.region, at, {
+                name: "Fire",
+                size: 1,
+                option: () => "Douse",
+                use: () => this.ops.start(from, () => this.douse(npc)),
+                model: () => null,
+                noOutline: true,
+                passable: true,
+            });
+            this.region.addMob(use);
+            this.fireWalls.set(npc, { look, use });
         }
+    }
+
+    /** Puts out one segment with water carried, else with the cheapest water or ice spell the player can cast. */
+    private douse(npc: SimNpc) {
+        if (!this.fireWalls.has(npc)) return;
+        const player = this.player;
+        const inventory = player.inventory.map((item) => (item ? (WATER_OBJ_BY_ID.get(item.cacheItemId as number) ?? null) : null));
+        const held = [player.equipment.weapon?.itemName, player.equipment.offhand?.itemName].filter((name): name is NonNullable<typeof name> => !!name);
+        const pouch = pouchOf(player);
+        const found = douser(inventory, player.stats.magic, held, (cost) => Object.keys(cost).length === 0 || pouch?.has(cost) === true);
+        if (!found) {
+            chat.push("You need some water to douse the flames.");
+            return;
+        }
+        if (!this.fight.douse(npc)) return;
+        if ("item" in found) player.inventory[found.item] = waterItem(found.emptied as Gameval);
+        else {
+            if (Object.keys(found.cost).length > 0) pouch?.pay(found.cost);
+            player.playAnimation(gv("seq.human_caststrike_staff"));
+        }
+        this.fx.spot("spotanim.waterstrike_impact", npc.tile);
+        this.apply(this.fx.drain());
+        chat.push("You douse the flames.");
+        this.syncFireWalls();
     }
 }

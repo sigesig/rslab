@@ -49,9 +49,10 @@ export abstract class MonsterRoomController extends Entity {
         return true;
     }
 
-    protected add(mob: MonsterMob) {
+    protected add<T extends MonsterMob>(mob: T): T {
         this.mobs.set(mob.npc, mob);
         this.region.addMob(mob);
+        return mob;
     }
 
     protected remove(npc: SimNpc) {

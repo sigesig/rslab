@@ -10,14 +10,20 @@ import {
     DOOR_LEAVES,
     MAX_POTENTIAL,
     MAX_ROOM_ENEMIES,
+    MONSTER_LEVELS,
+    TUNNEL_SPAWNS,
     ahrimSpell,
     cryptDrain,
     dharokMax,
     doorCrossing,
     doorSide,
     doorSpawn,
+    keepsChasing,
+    notices,
     rollChest,
     rollPuzzle,
+    strayed,
+    wanderTarget,
 } from "../src/bosses/barrows/barrows.js";
 
 test("Dharok hits 29 at full health and 57 at 1 hitpoint", () => {
@@ -154,4 +160,51 @@ test("every doorway has two leaves on each wall side and a door crossing ends on
         assert.deepEqual(doorCrossing(leaf, a), b);
         assert.deepEqual(doorCrossing(leaf, b), a);
     }
+});
+
+test("the tunnels hold the map's 34 standing monsters, each in its own room", () => {
+    const count = (kind: string) => TUNNEL_SPAWNS.filter((s) => s.monster === kind).length;
+    assert.equal(TUNNEL_SPAWNS.length, 34);
+    assert.deepEqual(
+        { bloodworm: count("bloodworm"), giantRat: count("giantRat"), rat: count("rat"), giantSpider: count("giantSpider"), spider: count("spider"), skeleton: count("skeleton") },
+        { bloodworm: 7, giantRat: 4, rat: 6, giantSpider: 6, spider: 5, skeleton: 6 },
+    );
+    for (const { monster, tile } of TUNNEL_SPAWNS) {
+        if (monster === "rat" || monster === "giantRat") assert.ok(tile.x < 20, `${monster} in the west room`);
+        if (monster === "spider" || monster === "giantSpider") assert.ok(tile.x > 45, `${monster} in the east room`);
+        if (monster === "bloodworm") assert.ok(tile.z < 20, "bloodworms in the south room");
+        if (monster === "skeleton") assert.ok(tile.z > 42, "skeletons in the north room");
+    }
+});
+
+test("killing tunnel monsters adds their combat level to the reward potential", () => {
+    const run = new BarrowsRun(new Rng(3));
+    run.kill("spider");
+    run.kill("giantSpider");
+    run.kill("giantRat");
+    assert.equal(run.potential, 56 + 79 + 76);
+    assert.equal(MONSTER_LEVELS.giantRat, 76);
+});
+
+test("an idle tunnel monster sets off about one tick in 8, never past 5 tiles from its spawn", () => {
+    const rng = new Rng(11);
+    const home = { x: 30, z: 30 };
+    let moves = 0;
+    for (let i = 0; i < 8000; i++) {
+        const to = wanderTarget(rng, home);
+        if (!to) continue;
+        moves++;
+        assert.ok(Math.abs(to.x - home.x) <= 5 && Math.abs(to.z - home.z) <= 5);
+    }
+    assert.ok(moves > 850 && moves < 1150, `${moves} walks in 8000 ticks`);
+});
+
+test("a tunnel monster notices a player 5 tiles off and gives up once they are 9 from its spawn", () => {
+    const home = { x: 30, z: 30 };
+    assert.ok(notices(home, { x: 35, z: 30 }));
+    assert.ok(!notices(home, { x: 36, z: 30 }));
+    assert.ok(keepsChasing(home, { x: 38, z: 30 }));
+    assert.ok(!keepsChasing(home, { x: 39, z: 30 }));
+    assert.ok(strayed(home, { x: 36, z: 30 }));
+    assert.ok(!strayed(home, { x: 35, z: 25 }));
 });

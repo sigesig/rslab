@@ -46,6 +46,26 @@ export const BARROWS_NPCS = {
         npc: "npc.barrows_rat",
         seqs: ["seq.rat_ready", "seq.rat_walk", "seq.rat_death", "seq.rat_attack"],
     },
+    giantRat: {
+        npc: "npc.barrows_giantrat",
+        seqs: ["seq.giant_rat_update_ready", "seq.giant_rat_update_walk", "seq.giant_rat_update_death", "seq.giant_rat_update_attack", "seq.giant_rat_update_defend"],
+    },
+    giantRat2: {
+        npc: "npc.barrows_giantrat2",
+        seqs: ["seq.giant_rat_update_ready", "seq.giant_rat_update_walk", "seq.giant_rat_update_death", "seq.giant_rat_update_attack", "seq.giant_rat_update_defend"],
+    },
+    giantRat3: {
+        npc: "npc.barrows_giantrat3",
+        seqs: ["seq.giant_rat_update_ready", "seq.giant_rat_update_walk", "seq.giant_rat_update_death", "seq.giant_rat_update_attack", "seq.giant_rat_update_defend"],
+    },
+    spider: {
+        npc: "npc.barrows_spider",
+        seqs: ["seq.small_spider_update_ready", "seq.small_spider_update_walk", "seq.small_spider_update_death", "seq.small_spider_update_attack", "seq.small_spider_update_defend"],
+    },
+    giantSpider: {
+        npc: "npc.barrows_giantspider",
+        seqs: ["seq.spider_update_ready", "seq.spider_update_walk", "seq.spider_update_death", "seq.spider_update_attack", "seq.spider_update_defend"],
+    },
     skeleton: {
         npc: "npc.barrows_skeleton_unarmed",
         seqs: ["seq.skeleton_update_ready", "seq.skeleton_update_walk_shield", "seq.skeleton_update_death", "seq.skeleton_update_attack_weapon", "seq.skeleton_update_defend"],

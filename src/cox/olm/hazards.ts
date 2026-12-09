@@ -42,7 +42,6 @@ interface Wall {
     row: number;
     npcs: SimNpc[];
     ticks: number;
-    doused: boolean;
 }
 
 /**
@@ -77,11 +76,11 @@ export class OlmHazards {
     }
 
     wallRows(): number[] {
-        return this.walls.filter((w) => !w.doused).map((w) => w.row);
+        return this.walls.map((w) => w.row);
     }
 
     fireWallNpcs(): SimNpc[] {
-        return this.walls.filter((w) => !w.doused).flatMap((w) => w.npcs);
+        return this.walls.flatMap((w) => w.npcs);
     }
 
     after(ticks: number, action: () => void): void {
@@ -175,13 +174,18 @@ export class OlmHazards {
                 npcs.push(this.arena.spawn(FIREWALL_NPC, t));
             }
         }
-        if (npcs.length > 0) this.walls.push({ row, npcs, ticks: FIREWALL_TICKS, doused: false });
+        if (npcs.length > 0) this.walls.push({ row, npcs, ticks: FIREWALL_TICKS });
     }
 
+    /**
+     * Puts out one segment of flame (wiki: water douses "a segment"), leaving a gap a trapped player walks out
+     * through; whoever is still between the walls when they burn out is hit as before.
+     */
     douse(npc: SimNpc): boolean {
         const wall = this.walls.find((w) => w.npcs.includes(npc));
         if (!wall) return false;
-        wall.doused = true;
+        wall.npcs.splice(wall.npcs.indexOf(npc), 1);
+        this.arena.despawn(npc);
         return true;
     }
 
@@ -298,10 +302,8 @@ export class OlmHazards {
 
     private tickWalls(players: SimPlayer[]): void {
         for (const wall of [...this.walls]) {
-            if (!wall.doused && --wall.ticks > 0) continue;
-            if (!wall.doused) {
-                for (const p of players) if (p.tile.z === wall.row) this.fx.hazard(p, this.fx.roll(WALL_TRAPPED));
-            }
+            if (--wall.ticks > 0) continue;
+            for (const p of players) if (p.tile.z === wall.row) this.fx.hazard(p, this.fx.roll(WALL_TRAPPED));
             wall.npcs.forEach((n) => this.arena.despawn(n));
             this.walls.splice(this.walls.indexOf(wall), 1);
         }

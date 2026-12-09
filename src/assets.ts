@@ -72,6 +72,7 @@ export const OLM_SPOTANIMS = [
     "spotanim.olm_crystal_bomb_travel",
     "spotanim.olm_crystal_bomb_explode",
     "spotanim.olm_firewall_travel",
+    "spotanim.waterstrike_impact",
     "spotanim.olm_shockwave",
     "spotanim.olm_playerswap_0",
     "spotanim.olm_playerswap_1",
@@ -779,6 +780,7 @@ export const SCABARAS_SPOTANIMS = [
 /** Player sequences rooms play (picking, chopping); the SDK's own poses stay as they are. */
 export const PLAYER_SEQS = [
     "seq.human_pickuptable",
+    "seq.human_caststrike_staff",
     "seq.human_woodcutting_dragon_axe",
     "seq.human_blunt_spike",
     "seq.human_blunt_pound",

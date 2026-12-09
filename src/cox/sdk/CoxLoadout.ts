@@ -5,7 +5,7 @@ import "./RaidItems";
 
 const items = CACHE_ASSETS.items;
 
-/** A solo Olm setup: twisted bow for the head, melee for the left claw, a staff for the right. */
+/** A solo Olm setup: twisted bow for the head, melee for the left claw, a staff for the right, and two gourd vials of water (the raid's geysers fill them) to douse a fire wall. */
 export const olmLoadout: Loadout = {
     name: "Olm / Max",
     equipment: {
@@ -48,8 +48,8 @@ export const olmLoadout: Loadout = {
         null,
         null,
         null,
-        null,
-        null,
+        gv("obj.raids_vial_water"),
+        gv("obj.raids_vial_water"),
     ],
 };
 
