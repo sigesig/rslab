@@ -38,6 +38,7 @@ import { Rng } from "../core/rng";
 import { planRaid, playable, RaidRoom } from "../cox/raid";
 import { planToa, ToaStep } from "../toa/raid";
 import { toaSettings } from "../toa/sdk/ToaSettings";
+import { MAX_PATH_LEVEL } from "../toa/scaling";
 import { Carry, restore, snapshot } from "../cox/sdk/RaidCarry";
 import { raidLoadout } from "../cox/sdk/CoxLoadout";
 import { toaRaidLoadout } from "../toa/sdk/ToaLoadout";
@@ -219,7 +220,9 @@ function Chatbox() {
 function openRoom(room: RoomKey) {
     const url = new URL(window.location.href);
     url.searchParams.delete("raid");
+    url.searchParams.delete("toa");
     url.searchParams.delete("step");
+    if (RAID?.kind === "toa") url.searchParams.delete("path");
     url.searchParams.set("room", room);
     window.location.href = url.href;
 }
@@ -242,7 +245,7 @@ function RaidPanel({ run }: { run: RaidRun }) {
                     {run.toa.map((step, at) => (
                         <p key={at} style={{ color: colourAt(at), margin: "2px 0" }}>
                             {ROOMS[step.room].title}
-                            {step.path && at % 2 === 1 ? ` (path level ${step.level})` : ""}
+                            {step.path && at % 2 === 1 ? ` (path level ${Math.min(MAX_PATH_LEVEL, step.level)})` : ""}
                         </p>
                     ))}
                 </div>
