@@ -188,13 +188,18 @@ export class MonsterMob extends Mob {
     override attackStep() {
         super.attackStep();
         if (this.busy > 0) this.busy--;
-        const model = this.spec.model?.() ?? this.spec.npc;
-        if (this.shown !== null && model !== this.shown) this.invalidateModel();
-        this.shown = model;
+        this.syncModel();
         if (++this.regen % this.spec.regenTicks === 0) {
             for (const stat of ["attack", "strength", "defence", "range", "magic"] as const)
                 if (this.currentStats[stat] < this.stats[stat]) this.currentStats[stat]++;
         }
+    }
+
+    /** Swaps in the model the fight shows now; a new model drops a running animation, so this goes before playing one. */
+    private syncModel() {
+        const model = this.spec.model?.() ?? this.spec.npc;
+        if (this.shown !== null && model !== this.shown) this.invalidateModel();
+        this.shown = model;
     }
 
     private pose(seq: Gameval): number {
@@ -223,7 +228,9 @@ export class MonsterMob extends Mob {
     play(seq: string) {
         if (seq === this.spec.death) return;
         const index = this.spec.seqs.indexOf(seq as Gameval);
-        if (index >= 0) this.playAnimation(2 + index);
+        if (index < 0) return;
+        this.syncModel();
+        this.playAnimation(2 + index);
     }
 
     override drawHPBar(context: OffscreenCanvasRenderingContext2D, scale: number, verticalOffset?: number) {

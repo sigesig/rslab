@@ -399,6 +399,37 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "anti-venom+(4)": {
+  "id": 12913,
+  "name": "Anti-venom+(4)",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0,
+  "doses": [
+   12919,
+   12917,
+   12915,
+   12913
+  ]
+ },
  "aranea boots": {
   "id": 29806,
   "name": "Aranea boots",
@@ -675,6 +706,37 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0
+ },
+ "bastion potion(4)": {
+  "id": 22461,
+  "name": "Bastion potion(4)",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0,
+  "doses": [
+   22470,
+   22467,
+   22464,
+   22461
+  ]
  },
  "berserker ring (i)": {
   "id": 11773,
@@ -1132,6 +1194,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0.07,
   "prayer": 2
  },
+ "cooked karambwan": {
+  "id": 3144,
+  "name": "Cooked karambwan",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "crystal body": {
   "id": 23975,
   "name": "Crystal body",
@@ -1418,6 +1505,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   ],
   "meleeStrength": 93,
   "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "dragon arrow": {
+  "id": 11212,
+  "name": "Dragon arrow",
+  "slot": 13,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 60,
   "magicDamage": 0,
   "prayer": 0
  },
@@ -3056,6 +3168,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "pegasian boots": {
+  "id": 13237,
+  "name": "Pegasian boots",
+  "slot": 10,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   -12,
+   12
+  ],
+  "defence": [
+   5,
+   5,
+   5,
+   5,
+   5
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "prayer potion(4)": {
   "id": 2434,
   "name": "Prayer potion(4)",
@@ -3275,6 +3412,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    2444
   ]
  },
+ "ring of recoil": {
+  "id": 2550,
+  "name": "Ring of recoil",
+  "slot": 12,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "ring of shadows": {
   "id": 28327,
   "name": "Ring of shadows",
@@ -3299,6 +3461,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 2
+ },
+ "ring of suffering (i)": {
+  "id": 19710,
+  "name": "Ring of suffering (i)",
+  "slot": 12,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   20,
+   20,
+   20,
+   20,
+   20
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 4
  },
  "ruby bolts (e)": {
   "id": 9242,
@@ -3540,6 +3727,56 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    6687,
    6685
   ]
+ },
+ "saradomin coif": {
+  "id": 10390,
+  "name": "Saradomin coif",
+  "slot": 0,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   -1,
+   7
+  ],
+  "defence": [
+   4,
+   7,
+   10,
+   4,
+   8
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 1
+ },
+ "saradomin d'hide boots": {
+  "id": 19933,
+  "name": "Saradomin d'hide boots",
+  "slot": 10,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   -10,
+   7
+  ],
+  "defence": [
+   4,
+   4,
+   4,
+   4,
+   4
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 1
  },
  "scorching bow": {
   "id": 29591,
