@@ -219,3 +219,23 @@ test("breaking the tail drops the shield: faster attacks, a wave every 25 ticks,
     run(1);
     assert.ok(fight.dead);
 });
+
+test("practice runs can start at a later phase", () => {
+    const head = setup();
+    head.fight.skipTo("head");
+    assert.equal(head.fight.phase, "head");
+    assert.ok(head.fight.barrierOpen);
+    assert.equal(head.fight.bodiesLeft, 0);
+    const tail = setup();
+    tail.fight.skipTo("tail");
+    assert.equal(tail.fight.phase, "tail");
+    assert.equal(tail.fight.head.hp, SHIELD_AT);
+    assert.equal(tail.fight.tail!.side, "west");
+    const final = setup();
+    final.fight.skipTo("final");
+    assert.equal(final.fight.phase, "final");
+    assert.ok(final.fight.tail!.broken);
+    final.run(FINAL_WAVE_EVERY + TAIL_SLAM + 1);
+    const slams = final.events.filter((e) => e.kind === "message" && e.text === "The tail slams the ground!");
+    assert.equal(slams.length, 1, "the broken tail slams 25 ticks in");
+});

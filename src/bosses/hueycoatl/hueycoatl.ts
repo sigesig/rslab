@@ -16,6 +16,8 @@ export const SHIELD_AT = HEAD_HITPOINTS / 2;
 export const HEAD_TILE: Tile = { x: 37, z: 26 };
 /** The chain from the camp lands you at the north end of the body pocket (the chain itself is server-spawned). */
 export const PLAYER_START: Tile = { x: 56, z: 18 };
+/** Where a practice run that skips the body phase starts: the middle of the summit. */
+export const SUMMIT_START: Tile = { x: 40, z: 20 };
 
 /**
  * The five body caves in the pocket below the summit (map locs df_cave_snow01_entrance03_huey and its diagonal kin),
@@ -245,6 +247,24 @@ export class HueyFight {
 
     get dead(): boolean {
         return this.killedAt >= 0;
+    }
+
+    /** Practice: starts the fight at a later phase, as if the earlier ones were just cleared. */
+    skipTo(phase: Phase) {
+        if (phase === "body") return;
+        for (const body of this.bodies) {
+            body.npc.hp = 0;
+            body.dead = true;
+        }
+        this.phase = "head";
+        this.barrierOpen = true;
+        if (phase === "head") return;
+        this.head.hp = SHIELD_AT;
+        this.shield();
+        if (phase === "tail") return;
+        const tail = this.tail!;
+        tail.state = "out";
+        this.breakTail(tail);
     }
 
     get speed(): number {

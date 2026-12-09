@@ -10,6 +10,7 @@ export const card: BossCard = {
     icon: "TORMENTED_DEMON",
     status: "ready",
     query: "demons=1&seed={seed}",
+    art: { query: "demons=3&seed=1", wait: 20, yaw: Math.PI * 1.5, pitch: -0.55, distance: 13 },
     loop: [
         { label: "10 attacks, one style", kind: "melee" },
         { label: "Flames out: every hit lands", kind: "phase" },

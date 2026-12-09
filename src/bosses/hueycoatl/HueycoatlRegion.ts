@@ -10,7 +10,7 @@ import { UseMob } from "../../cox/sdk/UseMob";
 import { PropMob } from "../../boss-kit/PropMob";
 import type { Gameval } from "../../generated/gamevals";
 import { BARRIER_SEQS, CAVE_SEQS, DIAG_CAVE_SEQS, HEAD_SEQS, TAIL_SEQS } from "./assets";
-import { BARRIER, Body, HEAD_SIZE, HueyFight, PLAYER_START, TAIL_SIZE, Tail } from "./hueycoatl";
+import { BARRIER, Body, HEAD_SIZE, HueyFight, PLAYER_START, Phase, SUMMIT_START, TAIL_SIZE, Tail } from "./hueycoatl";
 
 /** Infobox (head, body and tail alike): 150 attack, 125 defence; stab/slash 100, crush 0, magic 200, ranged 350. */
 const BONUSES = {
@@ -21,6 +21,9 @@ const BONUSES = {
 const STATS = { attack: 150, strength: 50, defence: 125, range: 50, magic: 50 };
 
 const facing = (ori: number) => (-ori * Math.PI) / 2;
+/** Unit rotations (the engine's: 0 faces east, -PI/2 south): the head looks down the summit, each tail out of its cave. */
+const FACE_SOUTH = -Math.PI / 2;
+const tailFacing = (side: string) => (side === "west" ? 0 : Math.PI);
 
 /** Every part of her is a dragon to dragonbane weapons (wiki: "vulnerable to the effects of dragonbane weapons"). */
 class HueyMob extends MonsterMob {
@@ -40,7 +43,6 @@ function crushBest(unit: Unit): boolean {
 
 export class HueyController extends MonsterRoomController {
     readonly fight: HueyFight;
-    private head: HueyMob | null = null;
     private readonly bodyMobs = new Map<Body, HueyMob>();
     private readonly caves: UseMob[] = [];
     private readonly caveBroken: boolean[] = [];
@@ -58,11 +60,14 @@ export class HueyController extends MonsterRoomController {
         region: HueyRegion,
         player: Player,
         seed: number,
+        phase: Phase,
     ) {
         super(region, player, seed, "The Hueycoatl");
         const walkable = (t: Tile) =>
             t.x >= 0 && t.z >= 0 && t.x < 64 && t.z < 64 && !(region.mapFlags(t.x, 63 - t.z) & Region.MAP_FULL) && (this.fight?.barrierOpen || !HueyFight.underBarrier(t));
         this.fight = new HueyFight(this.fx, this.bridge.sim, { walkable });
+        this.fight.skipTo(phase);
+        if (this.fight.barrierOpen) this.barrierModel = "loc.huey_p2_barrier_retracted";
         this.drawScenery();
         this.addParts();
     }
@@ -97,7 +102,7 @@ export class HueyController extends MonsterRoomController {
                 passable: true,
             });
             this.caves[body.index] = mob;
-            this.caveBroken[body.index] = false;
+            this.caveBroken[body.index] = body.dead;
             this.region.addMob(mob);
         });
         this.barrier = new UseMob(this.region, toTrainer(BARRIER.at), {
@@ -116,6 +121,10 @@ export class HueyController extends MonsterRoomController {
     private addParts() {
         const fight = this.fight;
         for (const body of fight.bodies) {
+            if (body.dead) {
+                this.addRubble(body);
+                continue;
+            }
             const mob = new HueyMob(this.region, body.npc, {
                 name: "Hueycoatl body",
                 npc: "npc.huey_body_part",
@@ -137,7 +146,7 @@ export class HueyController extends MonsterRoomController {
             this.bodyMobs.set(body, mob);
             this.add(mob);
         }
-        this.head = new HueyMob(this.region, fight.head, {
+        const head = new HueyMob(this.region, fight.head, {
             name: "The Hueycoatl",
             npc: "npc.huey_head",
             seqs: HEAD_SEQS,
@@ -157,7 +166,8 @@ export class HueyController extends MonsterRoomController {
             attack: () => false,
             hit: (rolled) => fight.headHit(rolled),
         });
-        this.add(this.head);
+        head.setRotationImmediate(FACE_SOUTH);
+        this.add(head);
     }
 
     protected step() {
@@ -193,14 +203,15 @@ export class HueyController extends MonsterRoomController {
         for (const body of this.fight.bodies)
             if (body.dead && this.bodyMobs.has(body)) {
                 this.bodyMobs.delete(body);
-                this.region.addMob(new PropMob(this.region, toTrainer(body.npc.tile), { name: "Rubble", npc: "npc.huey_body_part_broken", seqs: [], size: 1 }));
+                this.addRubble(body);
             }
         if (this.fight.dead) {
             if (this.killSeconds === null) {
                 this.killSeconds = this.fight.killedAt * 0.6;
                 this.fx.message(`The Hueycoatl is subdued. Kill time: ${formatSeconds(this.killSeconds)}.`, "00ff00");
             }
-            if (!this.defeated && this.head && !this.region.mobs.includes(this.head)) {
+            if (!this.defeated) {
+                this.remove(this.fight.head);
                 this.defeated = new PropMob(this.region, toTrainer(this.fight.head.tile), {
                     name: "The Hueycoatl",
                     npc: "npc.huey_head_defeated",
@@ -208,9 +219,15 @@ export class HueyController extends MonsterRoomController {
                     size: HEAD_SIZE,
                     idle: "seq.huey_knockout_idle",
                 });
+                this.defeated.setRotationImmediate(FACE_SOUTH);
                 this.region.addMob(this.defeated);
+                this.defeated.play("seq.huey_knockout");
             }
         }
+    }
+
+    private addRubble(body: Body) {
+        this.region.addMob(new PropMob(this.region, toTrainer(body.npc.tile), { name: "Rubble", npc: "npc.huey_body_part_broken", seqs: [], size: 1 }));
     }
 
     private animLoc(part: string, seq: string) {
@@ -253,6 +270,7 @@ export class HueyController extends MonsterRoomController {
                 this.region.removeMob(this.tailMob);
                 this.tailMob = null;
                 this.tailProp = new PropMob(this.region, at, { name: "Hueycoatl tail (broken)", npc: "npc.huey_tail_broken", seqs: TAIL_SEQS, size: TAIL_SIZE, idle: "seq.npc_huey_tail_idle_01" });
+                this.tailProp.setRotationImmediate(tailFacing(tail.side));
                 this.region.addMob(this.tailProp);
                 this.tailProp.play("seq.npc_huey_tail_break_01");
             }
@@ -263,6 +281,7 @@ export class HueyController extends MonsterRoomController {
             this.add(this.tailMob);
             this.tailMob.play("seq.npc_huey_tail_appear_01");
         }
+        if (this.tailMob.getPerceivedRotation(0) !== tailFacing(tail.side)) this.tailMob.setRotationImmediate(tailFacing(tail.side));
     }
 
     private tailOf(tail: Tail): HueyMob {
@@ -295,16 +314,19 @@ export function formatSeconds(s: number) {
 export class HueyRegion extends RoomRegion {
     controller: HueyController | null = null;
 
-    constructor(loadouts: Loadout[]) {
+    constructor(
+        loadouts: Loadout[],
+        readonly phase: Phase = "body",
+    ) {
         super(loadouts, "hueycoatl", "The Hueycoatl");
     }
 
     protected get start() {
-        return PLAYER_START;
+        return this.phase === "body" ? PLAYER_START : SUMMIT_START;
     }
 
     protected setup(player: Player) {
-        this.controller = new HueyController(this, player, this.seed);
+        this.controller = new HueyController(this, player, this.seed, this.phase);
         this.addEntity(this.controller);
     }
 }
