@@ -30,8 +30,9 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
 ```sh
 cd sim
 npm run setup     # fetches + builds the pinned engine and cache reader (once)
-npm run assets    # downloads the OSRS cache from OpenRS2 and extracts models/scenes (once)
+npm run assets    # downloads the OSRS cache from OpenRS2 and extracts models/scenes, item icons and site sprites (once)
 npm run gen       # gameval ids + room collision (after changing names or rooms)
+npm run build && npm run art   # optional: banner shots of every ready sim for the homescreen (needs Playwright)
 npm start         # http://127.0.0.1:8000 (homescreen), play.html?sim=<key> for one sim
 ```
 
@@ -59,7 +60,19 @@ src/bosses/<key>/
 - `assets.ts`: same shape as `COX_ASSETS` in `src/assets.ts`, merged by `osrs-assets.config.ts`. Use gameval names
   through `gv()` from `src/assets.ts`; `npm run gen` resolves any new `"npc.x"` names it finds under `src/`.
 
-Address parameters after `sim=<key>` belong to the sim (`play.html?sim=cox&room=tekton`).
+Address parameters after `sim=<key>` belong to the sim (`play.html?sim=cox&room=tekton`). The card's `query`
+is what the homescreen's Fight button adds, and `art` tells `npm run art` which page to photograph for the banner
+(and, if the player's camera doesn't face the boss, a fixed yaw/pitch/distance).
+
+## The homescreen
+
+`index.html` is a Boss Log in the style of the in-game Collection Log: a steel-bordered window, the bosses as
+a list with their hiscores icons (dimmed while in the works, like an unobtained item), and per boss a banner
+shot, the prayers that block its attacks, the Combat Achievements tier of its hardest tasks, its fight loop
+as a diagram and, for raids, a link to every room. Everything visual comes from the cache at build time
+(`scripts/gen-site-sprites.mjs`: boss icons, overhead prayers, tier swords, steel border, stone button,
+interface backing) or from the sims themselves (`scripts/shoot-site-art.mjs`); nothing from Jagex is committed.
+Bosses another thread is building show from `src/site/upcoming.ts` until their own card exists.
 
 ## Raid pages
 

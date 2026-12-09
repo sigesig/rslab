@@ -34,6 +34,20 @@
   <body>
     <div id="root"></div>
     <script>
+      // The SDK's prebuilt bundle loads two projectile models (dragon dart and arrow) from its old asset
+      // host. When that host can't be reached the game would hang at "Loading: 0%", so a failed fetch
+      // there answers with an empty model instead.
+      (() => {
+        const realFetch = window.fetch.bind(window);
+        const EMPTY_GLB = "Z2xURgIAAABYAAAARAAAAEpTT057ImFzc2V0IjogeyJ2ZXJzaW9uIjogIjIuMCJ9LCAic2NlbmVzIjogW3sibm9kZXMiOiBbXX1dLCAic2NlbmUiOiAwfQ==";
+        window.fetch = (input, init) =>
+          realFetch(input, init).catch((error) => {
+            const url = typeof input === "string" ? input : input.url;
+            if (!url.includes("assets-soltrainer.netlify.app")) throw error;
+            const bytes = Uint8Array.from(atob(EMPTY_GLB), (c) => c.charCodeAt(0));
+            return new Response(bytes, { headers: { "content-type": "model/gltf-binary" } });
+          });
+      })();
       if (!window.OffscreenCanvas) {
         window.OffscreenCanvas = class OffscreenCanvas {
           constructor(width, height) {

@@ -14,7 +14,7 @@ export interface BossCard {
     /** Attack styles it uses: drawn as the protection prayers that block them. */
     styles: Style[];
     /** Combat Achievements tier of its hardest tasks: 1 easy, 2 medium, 3 hard, 4 elite, 5 master, 6 grandmaster. */
-    tier: Tier;
+    tier?: Tier;
     /** The fight at a glance, drawn as a loop: what it does, in order, until it repeats. */
     loop: Step[];
     /** The boss icon from the hiscores (SpriteID.IconBoss50x50), e.g. "VORKATH". */
@@ -23,8 +23,14 @@ export interface BossCard {
     status: "ready" | "building";
     /** Pages inside the sim worth linking from the homescreen (raid rooms), as extra address parameters. */
     rooms?: { name: string; query: string }[];
-    /** Address parameters for the homescreen's art shot and the Fight button (default none). */
+    /** Address parameters for the homescreen's Fight button; `{seed}` becomes a random seed. */
     query?: string;
+    /**
+     * How scripts/shoot-site-art.mjs takes the homescreen banner: address parameters (default [query]),
+     * seconds to let the fight run first (default 25), and optionally a fixed camera (yaw and pitch in
+     * radians, distance in tiles, as Viewport3d uses them).
+     */
+    art?: { query?: string; wait?: number; yaw?: number; pitch?: number; distance?: number };
     /** Lower comes first within its kind. */
     order?: number;
 }
@@ -39,13 +45,15 @@ export interface Step {
     kind?: Style | "special" | "phase";
 }
 
-/** Names from SpriteID.IconBoss50x50 that the rev 236 cache has; scripts/gen-site-sprites.mjs extracts them all. */
+/** Hiscores boss icons (SpriteID.IconBoss25x25 names) that the rev 236 cache has; scripts/gen-site-sprites.mjs extracts them all. */
 export type BossIcon =
     | "ABYSSAL_SIRE"
     | "ALCHEMICAL_HYDRA"
+    | "AMOXLIATL"
     | "ARAXXOR"
     | "ARTIO_CALLISTO"
     | "BARROWS_CHESTS"
+    | "BRUTUS"
     | "BRYOPHYTA"
     | "CALVARION_VETION"
     | "CERBERUS"
@@ -60,6 +68,7 @@ export type BossIcon =
     | "DAGANNOTH_REX"
     | "DAGANNOTH_SUPREME"
     | "DERANGED_ARCHAEOLOGIST"
+    | "DOOM_OF_MOKHAIOTL"
     | "DUKE_SUCELLUS"
     | "GENERAL_GRAARDOR"
     | "GIANT_MOLE"
@@ -70,14 +79,17 @@ export type BossIcon =
     | "KRAKEN"
     | "KREEARRA"
     | "KRIL_TSUTSAROTH"
+    | "LUNAR_CHESTS"
     | "MIMIC"
     | "NEX"
     | "NIGHTMARE"
     | "OBOR"
     | "PHANTOM_MUSPAH"
+    | "ROYAL_TITANS"
     | "SARACHNIS"
     | "SCORPIA"
     | "SCURRIUS"
+    | "SHELLBANE_GRYPHON"
     | "SKOTIZO"
     | "SOL_HEREDIT"
     | "SPINDEL_VENENATIS"
@@ -86,6 +98,7 @@ export type BossIcon =
     | "THERMONUCLEAR_SMOKE_DEVIL"
     | "THE_CORRUPTED_GAUNTLET"
     | "THE_GAUNTLET"
+    | "THE_HUEYCOATL"
     | "THE_LEVIATHAN"
     | "THE_WHISPERER"
     | "TOMBS_OF_AMASCUT"
@@ -95,5 +108,6 @@ export type BossIcon =
     | "VARDORVIS"
     | "VORKATH"
     | "WINTERTODT"
+    | "YAMA"
     | "ZALCANO"
     | "ZULRAH";

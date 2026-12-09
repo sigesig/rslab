@@ -1,16 +1,196 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { CATALOG, playUrl } from "./catalog";
+import type { BossCard } from "./card";
+import { LoopDiagram } from "./LoopDiagram";
+
+type Tab = "all" | "raid" | "boss";
+
+const TABS: { key: Tab; label: string }[] = [
+    { key: "all", label: "All" },
+    { key: "raid", label: "Raids" },
+    { key: "boss", label: "Bosses" },
+];
+
+const TIERS = ["", "Easy", "Medium", "Hard", "Elite", "Master", "Grandmaster"];
+const STYLE_NAMES = { melee: "Melee", ranged: "Ranged", magic: "Magic" } as const;
+
+const sprite = (name: string) => `site-sprites/${name}.png`;
+const bossIcon = (card: BossCard) => sprite(`boss-${card.icon.toLowerCase()}`);
+const art = (card: BossCard) => `site-art/${card.key}.jpg`;
+
+/** An image that removes itself when the file isn't there (sprites and art are built locally, not committed). */
+function Img(props: React.ImgHTMLAttributes<HTMLImageElement>) {
+    const [missing, setMissing] = useState(false);
+    useEffect(() => setMissing(false), [props.src]);
+    return missing ? null : <img {...props} alt={props.alt ?? ""} onError={() => setMissing(true)} />;
+}
+
+function selectedFromHash(): BossCard {
+    const key = window.location.hash.slice(1);
+    return CATALOG.find((card) => card.key === key) ?? CATALOG[0];
+}
 
 function Home() {
+    const [tab, setTab] = useState<Tab>("all");
+    const [selected, setSelected] = useState(selectedFromHash);
+    const shown = useMemo(() => CATALOG.filter((card) => tab === "all" || card.kind === tab), [tab]);
+
+    useEffect(() => {
+        window.history.replaceState(null, "", `#${selected.key}`);
+    }, [selected]);
+
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            const at = shown.indexOf(selected);
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                const next = shown[(at + (event.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length];
+                if (next) setSelected(next);
+            } else if (event.key === "Enter" && selected.status === "ready") {
+                window.location.href = playUrl(selected);
+            }
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [shown, selected]);
+
+    const ready = CATALOG.filter((card) => card.status === "ready");
+    const rooms = ready.reduce((sum, card) => sum + (card.rooms?.filter((room) => room.query.startsWith("room=")).length ?? 0), 0);
+
     return (
-        <ul>
-            {CATALOG.map((card) => (
-                <li key={card.key}>
-                    <a href={playUrl(card)}>{card.name}</a>
-                </li>
-            ))}
-        </ul>
+        <>
+            <div className="backdrop" style={{ backgroundImage: selected.status === "ready" ? `url(${art(selected)})` : "none" }} />
+            <header className="masthead">
+                <div className="brand">
+                    <span className="brand-lab">RS Lab</span>
+                    <span className="brand-sub">Boss practice</span>
+                    <span className="brand-tag">Learn the loop, then fight it.</span>
+                </div>
+                <div className="tally">
+                    <Tally value={ready.length} label="ready" />
+                    <Tally value={rooms} label="raid rooms" />
+                    <Tally value={CATALOG.length - ready.length} label="in the works" />
+                </div>
+            </header>
+            <main className="window steel">
+                <div className="window-title">Boss Log</div>
+                <nav className="tabs">
+                    {TABS.map((t) => (
+                        <button key={t.key} type="button" className={`tab ${tab === t.key ? "tab-on" : ""}`} onClick={() => setTab(t.key)}>
+                            {t.label}
+                        </button>
+                    ))}
+                </nav>
+                <div className="window-body">
+                    <ul className="boss-list well" role="listbox" aria-label="Bosses">
+                        {shown.map((card) => (
+                            <li
+                                key={card.key}
+                                role="option"
+                                aria-selected={card === selected}
+                                className={`boss-row ${card === selected ? "boss-row-on" : ""} ${card.status === "building" ? "boss-row-soon" : ""}`}
+                                onClick={() => setSelected(card)}
+                                onDoubleClick={() => card.status === "ready" && (window.location.href = playUrl(card))}
+                            >
+                                <Img className="boss-row-icon" src={bossIcon(card)} />
+                                <span className="boss-row-name">{card.name}</span>
+                                {card.status === "building" ? <span className="boss-row-tag">soon</span> : null}
+                            </li>
+                        ))}
+                    </ul>
+                    <Dossier card={selected} />
+                </div>
+            </main>
+            <footer className="footer">
+                Runs in your browser on <a href="https://github.com/OldSchoolSDK/osrs-sdk">OldSchoolSDK</a> (GPL-3). Fight logic ported from the lab's
+                OpenRune server and checked against the wiki. Local, educational use. All game assets are property of Jagex, read from the game cache at build time.
+            </footer>
+        </>
+    );
+}
+
+function Tally({ value, label }: { value: number; label: string }) {
+    return (
+        <span className="tally-item">
+            <b>{value}</b> {label}
+        </span>
+    );
+}
+
+function Dossier({ card }: { card: BossCard }) {
+    const soon = card.status === "building";
+    return (
+        <section className="dossier" aria-live="polite">
+            <div className="art well">
+                {soon ? null : <Img className="art-shot" src={art(card)} key={card.key} />}
+                <Img className="art-icon" src={bossIcon(card)} />
+                <div className="art-name">
+                    <h1>{card.name}</h1>
+                    <p>{card.area}</p>
+                </div>
+            </div>
+            <div className="facts">
+                <Fact label="Pray against">
+                    {card.styles.length ? (
+                        card.styles.map((style) => <Img key={style} className="overhead" src={sprite(`overhead-${style}`)} title={STYLE_NAMES[style]} />)
+                    ) : (
+                        <span className="muted">-</span>
+                    )}
+                </Fact>
+                <Fact label="Hardest tasks">
+                    {card.tier ? (
+                        <>
+                            <Img className="tier" src={sprite(`tier-${card.tier}`)} />
+                            <span>{TIERS[card.tier]}</span>
+                        </>
+                    ) : (
+                        <span className="muted">-</span>
+                    )}
+                </Fact>
+                <Fact label={card.kind === "raid" ? "Mode" : "Status"}>
+                    <span className={soon ? "muted" : "good"}>{soon ? "In the works" : card.kind === "raid" ? "Solo" : "Ready"}</span>
+                </Fact>
+            </div>
+            {soon ? null : <p className="blurb">{card.blurb}</p>}
+            {card.loop.length ? (
+                <LoopDiagram steps={card.loop} chain={card.kind === "raid"} icon={bossIcon(card)} />
+            ) : (
+                <div className="loop-empty well">The fight loop shows here once the sim is built.</div>
+            )}
+            {card.rooms?.length ? <RoomGrid card={card} /> : null}
+            {soon ? (
+                <span className="stone-button stone-button-off">In the works</span>
+            ) : (
+                <a className="stone-button" href={playUrl(card)}>
+                    {card.kind === "raid" ? "Start a solo raid" : "Fight"}
+                </a>
+            )}
+        </section>
+    );
+}
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+    return (
+        <div className="fact well">
+            <span className="fact-label">{label}</span>
+            <span className="fact-value">{children}</span>
+        </div>
+    );
+}
+
+function RoomGrid({ card }: { card: BossCard }) {
+    return (
+        <div className="rooms">
+            <span className="rooms-label">Practice one room</span>
+            <div className="rooms-grid">
+                {card.rooms!.map((room) => (
+                    <a key={room.query} className={`room ${room.query.startsWith("room=") ? "" : "room-raid"}`} href={playUrl(card, room.query)}>
+                        {room.name}
+                    </a>
+                ))}
+            </div>
+        </div>
     );
 }
 

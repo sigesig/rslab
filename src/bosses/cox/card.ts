@@ -7,11 +7,12 @@ export const card: BossCard = {
     area: "Mount Quidamortem",
     blurb: "Solo raid: two floors of combat and puzzle rooms, then the Great Olm.",
     styles: ["melee", "ranged", "magic"],
-    tier: 5,
+    tier: 6,
     icon: "CHAMBERS_OF_XERIC",
     status: "ready",
     order: 1,
-    query: "room=olm",
+    query: "raid={seed}",
+    art: { query: "room=tekton" },
     loop: [
         { label: "Floor 1" },
         { label: "Floor 2" },
@@ -19,7 +20,6 @@ export const card: BossCard = {
         { label: "Olm head", kind: "magic" },
     ],
     rooms: [
-        { name: "Solo raid", query: "raid={seed}" },
         { name: "Tekton", query: "room=tekton" },
         { name: "Vanguards", query: "room=vanguards" },
         { name: "Vasa Nistirio", query: "room=vasa" },

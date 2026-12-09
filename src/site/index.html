@@ -4,6 +4,150 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>RS Lab boss practice</title>
+    <style>
+      @font-face { font-family: 'OSRS'; src: url(fonts/RuneScape-UF.woff2) format("woff2"); }
+      @font-face { font-family: 'Plain12'; src: url(fonts/RuneScape-Plain-12.woff2) format("woff2"); }
+      @font-face { font-family: 'Plain11'; src: url(fonts/RuneScape-Plain-11.woff2) format("woff2"); }
+
+      :root {
+        --orange: #ff981f;
+        --yellow: #ffff00;
+        --grey: #9f9f9f;
+        --green: #0dc10d;
+        --shadow: 1px 1px 0 #000;
+        --well-dark: #0e0c09;
+        --well-light: #4b4135;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        background: #0a0806;
+        color: #ffffff;
+        font: 16px 'OSRS', monospace;
+        text-shadow: var(--shadow);
+        -webkit-font-smoothing: none;
+        font-smooth: never;
+        padding: 18px 20px 28px;
+      }
+      img, image, .steel, .stone-button { image-rendering: pixelated; }
+      a { color: inherit; }
+
+      .backdrop {
+        position: fixed; inset: -60px; z-index: -2;
+        background: #0a0806 center / cover no-repeat;
+        filter: blur(18px) saturate(0.8) brightness(0.42);
+        transition: background-image 0.3s;
+      }
+      body::before {
+        content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+        background: radial-gradient(ellipse at 50% 35%, transparent 30%, rgba(0, 0, 0, 0.75) 100%);
+      }
+
+      .masthead, .window, .footer { max-width: 1120px; margin-left: auto; margin-right: auto; }
+      .masthead { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 6px 10px; gap: 16px; flex-wrap: wrap; }
+      .brand { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+      .brand-tag { font: 16px 'Plain12', monospace; color: var(--grey); }
+      .brand-lab { font-size: 48px; line-height: 1; color: var(--orange); text-shadow: 3px 3px 0 #000; }
+      .brand-sub { font: 32px 'Plain12', monospace; color: #ffffff; text-shadow: 2px 2px 0 #000; }
+      .tally { display: flex; gap: 18px; color: var(--grey); font: 16px 'Plain12', monospace; }
+      .tally b { color: var(--yellow); font-weight: normal; }
+
+      .steel {
+        border-style: solid;
+        border-width: 30px 25px;
+        border-image: url(site-sprites/steel-border.png) 30 25 fill / 30px 25px repeat;
+        background: url(site-sprites/backing-dark.png) repeat;
+      }
+      .window { position: relative; padding: 0 6px 6px; }
+      .window-title { position: absolute; top: -24px; left: 0; right: 0; text-align: center; color: var(--orange); }
+
+      .tabs { display: flex; gap: 2px; padding: 4px 0 0 2px; }
+      .tab {
+        font: 16px 'OSRS', monospace; color: var(--orange); text-shadow: var(--shadow); cursor: pointer;
+        background: rgba(0, 0, 0, 0.25); border: 1px solid var(--well-dark); border-bottom: none;
+        box-shadow: inset 1px 1px 0 var(--well-light); padding: 5px 18px 4px; margin: 0;
+      }
+      .tab:hover { color: var(--yellow); }
+      .tab-on { background: rgba(255, 255, 255, 0.07); color: #ffffff; }
+
+      .well { background: rgba(0, 0, 0, 0.28); box-shadow: inset 1px 1px 0 var(--well-dark), inset -1px -1px 0 var(--well-light); }
+
+      .window-body { display: grid; grid-template-columns: 290px 1fr; gap: 10px; }
+      .boss-list { list-style: none; margin: 0; padding: 2px; max-height: 640px; overflow-y: auto; align-self: start; }
+      .boss-row { display: flex; align-items: center; gap: 10px; padding: 3px 8px 3px 4px; color: var(--orange); cursor: pointer; }
+      .boss-row:nth-child(odd) { background: rgba(0, 0, 0, 0.18); }
+      .boss-row:hover { color: var(--yellow); }
+      .boss-row-on, .boss-row-on:nth-child(odd) { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
+      .boss-row-icon { width: 50px; height: 50px; flex: none; }
+      .boss-row-name { flex: 1; }
+      .boss-row-soon { color: var(--grey); }
+      .boss-row-soon .boss-row-icon { filter: grayscale(1) brightness(0.55); opacity: 0.8; }
+      .boss-row-tag { font: 16px 'Plain11', monospace; color: var(--grey); }
+
+      .dossier { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+      .art { position: relative; height: 250px; overflow: hidden; background: url(site-sprites/backing.png) repeat; }
+      .art-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(0, 0, 0, 0.85)); pointer-events: none; }
+      .art-icon { position: absolute; left: 50%; top: 42%; width: 50px; height: 50px; transform: translate(-50%, -50%) scale(2.4); z-index: 1; }
+      .art-shot ~ .art-icon { left: auto; right: 14px; top: 14px; transform: none; }
+      .art-name { position: absolute; left: 16px; bottom: 10px; z-index: 2; }
+      .art-name h1 { margin: 0; font: 32px 'OSRS', monospace; color: var(--orange); text-shadow: 2px 2px 0 #000; font-weight: normal; }
+      .art-name p { margin: 2px 0 0; font: 16px 'Plain12', monospace; }
+
+      .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .fact { display: flex; flex-direction: column; gap: 4px; padding: 7px 10px 8px; min-height: 62px; }
+      .fact-label { color: var(--orange); }
+      .fact-value { display: flex; align-items: center; gap: 6px; font: 16px 'Plain12', monospace; }
+      .overhead { width: 25px; height: 25px; }
+      .tier { width: 32px; height: 32px; margin: -4px 0; }
+      .muted { color: var(--grey); }
+      .good { color: var(--green); }
+      .blurb { margin: 0; font: 16px 'Plain12', monospace; }
+
+      .loop { display: block; width: 100%; height: auto; }
+      .loop-node { fill: #1c1712; stroke: #4b4135; stroke-width: 1; }
+      .loop-text { fill: #ffffff; font: 16px 'Plain12', monospace; paint-order: stroke; stroke: #000; stroke-width: 2px; }
+      .loop-arrow { fill: none; stroke: #8a7a62; stroke-width: 2; stroke-dasharray: 5 4; }
+      .loop-head { fill: #8a7a62; }
+      .loop-list { display: none; margin: 0; padding: 8px 10px; list-style: none; font: 16px 'Plain12', monospace; }
+      .loop-list li { border-left: 4px solid; padding: 2px 8px; margin: 3px 0; background: #1c1712; }
+      .loop-list .loop-again { border-left-color: transparent; background: none; color: var(--grey); }
+      .loop-empty { padding: 18px; color: var(--grey); font: 16px 'Plain12', monospace; text-align: center; }
+
+      .rooms { display: flex; flex-direction: column; gap: 4px; }
+      .rooms-label { color: var(--orange); }
+      .rooms-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+      .room { font: 16px 'Plain11', monospace; text-decoration: none; color: #ffffff; padding: 3px 6px; background: rgba(0, 0, 0, 0.22); box-shadow: inset 1px 1px 0 var(--well-dark), inset -1px -1px 0 var(--well-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .room:hover { color: var(--yellow); }
+      .room-raid { color: var(--green); }
+
+      .stone-button {
+        display: block; text-align: center; text-decoration: none; color: var(--orange); font: 16px 'OSRS', monospace;
+        border-style: solid; border-width: 9px; border-image: url(site-sprites/stone-button.png) 9 / 9px repeat;
+        background: #3e352a padding-box; padding: 4px 0 3px; margin-top: auto;
+      }
+      .stone-button:hover { color: var(--yellow); }
+      .stone-button:active { border-image-source: url(site-sprites/stone-button-in.png); }
+      .stone-button-off { color: var(--grey); cursor: default; }
+      .stone-button-off:hover { color: var(--grey); }
+
+      .footer { margin-top: 12px; padding: 0 6px; color: var(--grey); font: 16px 'Plain11', monospace; }
+      .footer a { color: var(--grey); }
+
+      @media (max-width: 820px) {
+        .window-body { grid-template-columns: 1fr; }
+        .boss-list { max-height: 260px; }
+        .rooms-grid { grid-template-columns: repeat(2, 1fr); }
+        .brand-lab { font-size: 32px; }
+        .brand-sub { font-size: 16px; }
+        .brand-tag { flex-basis: 100%; }
+        .facts { grid-template-columns: 1fr; }
+        .art { height: 190px; }
+        .art-icon { transform: translate(-50%, -50%) scale(1.6); top: 38%; }
+        .loop { display: none; }
+        .loop-list { display: block; }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

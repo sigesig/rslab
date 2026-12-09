@@ -1,13 +1,23 @@
 import type { BossCard } from "./card";
+import { UPCOMING } from "./upcoming";
 
 const cards = import.meta.webpackContext("../bosses", { recursive: true, regExp: /^\.\/[^/]+\/card\.ts$/ });
+const built = cards.keys().map((path) => cards<{ card: BossCard }>(path).card);
+const planned = UPCOMING.filter((soon) => !built.some((card) => card.key === soon.key || card.icon === soon.icon));
 
-/** Every sim on the site, read from src/bosses/<key>/card.ts: raids first, then bosses, each by order then name. */
-export const CATALOG: BossCard[] = cards
-    .keys()
-    .map((path) => cards<{ card: BossCard }>(path).card)
-    .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "raid" ? -1 : 1) || (a.order ?? 100) - (b.order ?? 100) || a.name.localeCompare(b.name));
+/** Every sim on the site (src/bosses/<key>/card.ts, then the ones in the works): raids first, ready before building, then by order and name. */
+export const CATALOG: BossCard[] = [...built, ...planned].sort(
+    (a, b) =>
+        (a.kind === b.kind ? 0 : a.kind === "raid" ? -1 : 1) ||
+        (a.status === b.status ? 0 : a.status === "ready" ? -1 : 1) ||
+        (a.order ?? 100) - (b.order ?? 100) ||
+        a.name.localeCompare(b.name),
+);
 
 export const cardOf = (key: string | null): BossCard | undefined => CATALOG.find((card) => card.key === key);
 
-export const playUrl = (card: BossCard, query = card.query) => `play.html?sim=${card.key}${query ? `&${query}` : ""}`;
+/** The page that plays [card]; `{seed}` in the query becomes a fresh random seed. */
+export function playUrl(card: BossCard, query = card.query): string {
+    const filled = query?.replace("{seed}", String((Math.random() * 2 ** 32) >>> 0));
+    return `play.html?sim=${card.key}${filled ? `&${filled}` : ""}`;
+}
