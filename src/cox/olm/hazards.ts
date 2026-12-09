@@ -209,8 +209,10 @@ export class OlmHazards {
             const colour = PORTAL_SPOTS[index % PORTAL_SPOTS.length];
             this.fx.spot(colour, a);
             if (b) this.fx.spot(colour, b);
+            const alone = b ? null : this.soloDestination(a.tile);
+            if (alone) for (let t = 0; t < PORTAL_TICKS; t += PORTAL_MARK_EVERY) this.after(t, () => this.fx.spot(colour, alone));
             this.after(PORTAL_TICKS, () => {
-                const dest = b ? b.tile : this.arena.randomTile();
+                const dest = b ? b.tile : alone!;
                 const damage = Math.min(PORTAL_MAX, chebyshev(a.tile, dest) * PORTAL_DAMAGE_PER_TILE);
                 if (b) {
                     this.fx.teleport(b, a.tile);
@@ -220,6 +222,14 @@ export class OlmHazards {
                 this.fx.hazard(a, damage);
             });
         });
+    }
+
+    /** A lone raider's swap lands on a random tile up to ten from where they stood, shown with their colour. */
+    private soloDestination(from: Tile): Tile {
+        const near = this.arena.columns.flatMap((x) =>
+            this.arena.rows.map((z) => ({ x, z })).filter((t) => chebyshev(t, from) <= SOLO_PORTAL_RANGE && !sameTile(t, from)),
+        );
+        return near.length > 0 ? this.fx.random.pick(near) : this.arena.randomTile();
     }
 
     siphon(head: SimNpc, shields: Tile[]): void {
@@ -271,6 +281,7 @@ export class OlmHazards {
             }
             if (--burn.wait > 0) continue;
             burn.wait = BURN_INTERVAL;
+            this.fx.say(p, BURN_YELL);
             this.fx.hazard(p, BURN_DAMAGE);
             for (const stat of BURN_STATS) p.drain(stat, BURN_DRAIN);
             for (const other of players) {
@@ -307,7 +318,8 @@ const BURN_HITS = 6;
 const BURN_INTERVAL = 4;
 const BURN_DAMAGE = 5;
 const BURN_DRAIN = 2;
-const BURN_SPREAD = "I will burn with you!";
+const BURN_SPREAD = "I will burn with you.";
+const BURN_YELL = "Burn with me!";
 const BURN_STATS: Stat[] = ["attack", "strength", "defence", "ranged", "magic", "prayer"];
 
 const FALLING = "spotanim.olm_crystalrock_falling";
@@ -342,6 +354,8 @@ const PORTAL_SPOTS = [
     "spotanim.olm_playerswap_3",
 ];
 const PORTAL_TICKS = 8;
+const PORTAL_MARK_EVERY = 2;
+const SOLO_PORTAL_RANGE = 10;
 const PORTAL_DAMAGE_PER_TILE = 5;
 const PORTAL_MAX = 50;
 

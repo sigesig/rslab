@@ -166,7 +166,15 @@ export const GRUB_SEQS = [
     "seq.luxgrub_dead",
 ] as const satisfies readonly Gameval[];
 
-export const SOLDIER_SEQS = ["seq.vespula_idle", "seq.vespine_walk", "seq.vespine_hatch", "seq.vespine_explode"] as const satisfies readonly Gameval[];
+export const SOLDIER_SEQS = [
+    "seq.vespula_idle",
+    "seq.vespine_walk",
+    "seq.vespine_hatch",
+    "seq.vespine_explode",
+    "seq.vespula_flying",
+    "seq.vespula_attack_melee_flying",
+    "seq.vespula_landing",
+] as const satisfies readonly Gameval[];
 
 export const MUTTADILE_SEQS = [
     "seq.dohgadyle_idle",
@@ -921,6 +929,7 @@ export const COX_ASSETS = {
         deathlyRanger: { id: gv("npc.raids_tightrope_ranger"), animations: animationsOf(DEATHLY_RANGER_SEQS) },
         deathlyMage: { id: gv("npc.raids_tightrope_mage"), animations: animationsOf(DEATHLY_MAGE_SEQS) },
         vespineSoldier: { id: gv("npc.raids_vespula_vespine_walking"), animations: animationsOf(SOLDIER_SEQS) },
+        vespineSoldierFlying: { id: gv("npc.raids_vespula_vespine_flying"), animations: animationsOf(SOLDIER_SEQS) },
         akkha: { id: gv("npc.akkha_spawn"), animations: animationsOf(AKKHA_SEQS) },
         akkhaShadow: { id: gv("npc.akkha_shadow"), animations: animationsOf(AKKHA_SEQS) },
         akkhaShadowEnrage: { id: gv("npc.akkha_shadow_enrage"), animations: animationsOf(AKKHA_SEQS) },

@@ -96,6 +96,7 @@ class WardensController extends MonsterRoomController {
                 overheads: () => (fight.active === god && fight.phase === "two" && fight.coreState === "shield" ? ["Protect from Melee", fight.vulnerable === "magic" ? "Protect from Range" : "Protect from Magic"] : []),
                 hit: (rolled, style) => (fight.active === god ? fight.hitWarden(rolled, style) : 0),
             });
+            mob.setRotationImmediate(god === "tumeken" ? Math.PI : 0);
             this.wardenMobs[god] = mob;
             this.add(mob);
             region.addMob(

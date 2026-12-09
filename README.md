@@ -407,6 +407,14 @@ The wiki's void hybrid isn't offered: the engine has no void set effect yet.
 
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
 
+- The Great Olm: the penultimate left claw's healing starts two attacks after the swap and lasts two
+  attacks (wiki), shown as a chat line rather than the infinity icon. A lone raider's swap marks its
+  landing tile with the portal colour every 2 ticks. Fire walls can't be doused yet (no water spell in
+  the kits). Head projectiles start 200 units up (the mouth).
+- Muttadiles: the submerged magic and the big one's ranged and magic go through prayer at 25%. The
+  magic projectile is a stand-in (Zulrah's fireball). No exit tendrils.
+- Vespine soldiers: fly like Vespula (no melee, 1 hp floor) until 20%, then land: ranged-immune, they
+  explode 33 ticks later (wiki: "after some time").
 - The Leviathan: timings from the server port where the wiki gives none (the orb volley list, recovery
   and bite timing, rockfall areas, weak-spot arc, the lightning orbs' strips and the pathfinder's
   corners); outside the pathfinder's aura a quarter of an enraged orb goes through the right prayer
@@ -433,7 +441,7 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   equally often without defining them; here a medium raid has four combat rooms and two puzzles, and a
   small one trades a combat room or a puzzle for a second scavenger room.
 - Path of Scabaras: puzzle rules, rock damage and scarab top-ups (one a side every 10 ticks) come from the server port; the stepping stone between the second rooms is not in the rev 236 map, so the sim places it where the server expects it.
-- Path of Het: the four mirror and barrier drafts, beam timing (first shot 10 ticks in, then every 9), orb waves (2 every 7 ticks) and seal damage come from the server port; the wiki only gives the solo seal hitpoints.
+- Path of Het: the four mirror and barrier drafts, beam timing (first shot 10 ticks in, then every 9), orb waves (2 every 7 ticks) and seal damage come from the server port; the wiki gives the solo seal hitpoints and the 15-tick weak window (8 swings, one every 2 ticks).
 - Kephri: server numbers for timings the wiki doesn't give (autos every 6 ticks, 3 autos before the
   first special and 4-5 after, dung 5 ticks after the warning, eggs land in 4 and burst after 15,
   stuns of 54 and 51 ticks, soldier heals 5-7% every 5 ticks, arcane swarm 27 ticks after charging,
@@ -533,6 +541,8 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   lands on the 4th (the Inferno trainers' timing); next to the player Jad bites a third of the time;
   Yt-MejKot heals 1-10; healers go back to Jad once the player is 15 tiles away ("too far" on the wiki).
   The cave walls are teal until the loc recolour fix in the cache reader (Zulrah PR) is in.
+- Barrows: no standing tunnel monsters yet (crypt spiders, giant crypt rats and spiders), only what
+  doors spawn; the brothers' 50% air weakness isn't modelled (no loadout casts air spells).
 - Barrows: Ahrim casts from 10 tiles and Karil shoots from 8 (a staff's and a crossbow's range); a curse
   drains 5% of the base level; Verac's Defiler hits through Protect from Melee at two thirds (server);
   doors move you across without the door swing; no hint arrow over the brother; clue scrolls are left out
