@@ -11,7 +11,7 @@ import { UseMob } from "../../cox/sdk/UseMob";
 import { styleOf } from "../../cox/sdk/RoomMob";
 import { PropMob } from "../../boss-kit/PropMob";
 import { FOOD } from "../../boss-kit/food";
-import { RubyDragonBoltsE, TwistedBuckler, ZaryteCrossbow, installShadowSpells, isShadowSpell } from "../../boss-kit/gear";
+import { installShadowSpells, isShadowSpell } from "../../boss-kit/gear";
 import type { Gameval } from "../../generated/gamevals";
 import { gv } from "../../assets";
 import { LEVIATHAN_SEQS, PATHFINDER_SEQS, RUBBLE_MODEL, TAIL_SEQS } from "./assets";
@@ -30,7 +30,7 @@ function inventory(extra: (number | null)[]): (number | null)[] {
 
 /** Wiki Leviathan/Strategies, best in slot the engine has: twisted bow, Masori (f), quiver, Zaryte vambraces. Cast shadow spells from the spellbook. */
 export const leviathanMaxLoadout: Loadout = {
-    name: "Max · Twisted bow + Masori",
+    name: "Twisted bow + Masori",
     equipment: {
         weapon: items.twistedBow.id,
         offhand: null,
@@ -47,59 +47,8 @@ export const leviathanMaxLoadout: Loadout = {
     inventory: inventory([items.toxicBlowpipe.id]),
 };
 
-/** Wiki's crossbow line: Zaryte crossbow with ruby dragon bolts (e) and the twisted buckler. */
-export const leviathanZcbLoadout: Loadout = {
-    name: "High · Zaryte crossbow + ruby dragon bolts",
-    equipment: {
-        ...leviathanMaxLoadout.equipment,
-        weapon: new ZaryteCrossbow().cacheItemId,
-        offhand: new TwistedBuckler().cacheItemId,
-        ammo: new RubyDragonBoltsE().cacheItemId,
-        feet: items.pegasianBoots.id,
-        ring: items.venatorRing.id,
-    },
-    inventory: inventory([items.toxicBlowpipe.id]),
-};
-
-/** Mid budget: bow of Faerdhinen with the crystal set it's made for. */
-export const leviathanBowfaLoadout: Loadout = {
-    name: "Mid · Bow of Faerdhinen + crystal",
-    equipment: {
-        weapon: items.bowOfFaerdhinen.id,
-        offhand: null,
-        helmet: items.crystalHelm.id,
-        necklace: items.necklaceOfAnguish.id,
-        cape: items.avasAssembler.id,
-        ammo: null,
-        chest: items.crystalBody.id,
-        legs: items.crystalLegs.id,
-        feet: items.pegasianBoots.id,
-        gloves: items.barrowsGloves.id,
-        ring: items.ringOfSufferingI.id,
-    },
-    inventory: inventory([]),
-};
-
-/** Entry budget: rune crossbow with ruby bolts (e), blessed and black d'hide. */
-export const leviathanBudgetLoadout: Loadout = {
-    name: "Budget · Rune crossbow + d'hide",
-    equipment: {
-        weapon: items.runeCrossbow.id,
-        offhand: null,
-        helmet: items.saradominCoif.id,
-        necklace: items.amuletOfFury.id,
-        cape: items.avasAccumulator.id,
-        ammo: items.rubyBoltsE.id,
-        chest: items.blackDhideBody.id,
-        legs: items.blackDhideChaps.id,
-        feet: items.rangerBoots.id,
-        gloves: items.blackDhideVambraces.id,
-        ring: items.ringOfSufferingI.id,
-    },
-    inventory: inventory([]),
-};
-
-export const LEVIATHAN_LOADOUTS = [leviathanMaxLoadout, leviathanZcbLoadout, leviathanBowfaLoadout, leviathanBudgetLoadout];
+/** The sim's own kit; gear.ts adds the wiki's setups by budget. */
+export const LEVIATHAN_LOADOUTS = [leviathanMaxLoadout];
 
 /** Infobox: +200 melee, +300 ranged, +160 magic attack; heavy ranged defence 25 (2024 rebalance). */
 const BONUSES = {
