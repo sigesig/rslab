@@ -1,7 +1,8 @@
-# RS Lab raid practice sims
+# RS Lab boss practice
 
-Browser practice trainers for solo Chambers of Xeric and solo Tombs of Amascut, in the style of
-the Inferno/Colosseum trainers. Local, educational use only. All game assets are property of
+A training site of browser boss sims (solo Chambers of Xeric, solo Tombs of Amascut and single
+bosses), in the style of the Inferno/Colosseum trainers. `index.html` is the homescreen, `play.html?sim=<key>`
+plays one. Local, educational use only. All game assets are property of
 Jagex and are extracted from an OSRS cache at build time; none are committed.
 
 ## How it is built
@@ -29,10 +30,82 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
 ```sh
 cd sim
 npm run setup     # fetches + builds the pinned engine and cache reader (once)
-npm run assets    # downloads the OSRS cache from OpenRS2 and extracts models/scenes (once)
-npm run gen       # gameval ids + room collision (after changing names or rooms)
-npm start         # http://127.0.0.1:8000
+npm run assets    # downloads the OSRS cache from OpenRS2 and extracts models/scenes, item icons and site sprites (once)
+npm run gen       # gameval ids, room collision, gear-setup items (after changing names, rooms or gear.ts)
+npm run build && npm run art   # optional: banner shots of every ready sim for the homescreen (needs Playwright)
+npm start         # http://127.0.0.1:8000 (homescreen), play.html?sim=<key> for one sim
 ```
+
+## Adding a boss
+
+One folder, nothing else to edit: the site finds it.
+
+```
+src/bosses/<key>/
+  card.ts     export const card: BossCard   homescreen entry (plain data, no engine imports)
+  sim.tsx     export default bossSim({...})  the fight page, loaded only when played
+  rooms.ts    export const ROOMS = {...}      optional: arena scene(s), plain data like src/cox/data/rooms.ts
+  assets.ts   export const ASSETS = {...}     optional: npcs, locs, spotAnims, rooms, ... for npm run assets
+  gear.ts     export const GEAR: GearSetup[]  optional: setups by budget, shown on the homescreen and picked in the sim
+```
+
+- `card.ts` (`src/site/card.ts` documents every field): name, kind (`boss`/`raid`), area, a one-line blurb,
+  attack styles, Combat Achievements tier, the boss's hiscores icon name, `status` (`building` shows it as in
+  the works) and `loop`: the fight at a glance as 3-6 short steps (`{ label: "Acid walk", kind: "special" }`),
+  which the homescreen draws as a cycle.
+- `sim.tsx`: `bossSim({ create: (loadouts, params) => new MyRegion(loadouts ?? [myLoadout]), loadouts: [myLoadout], Panel?, Overlay? })`
+  gives the shared page (back to the site, restart, new seed if the region has a `seed`, settings, loadout).
+  Export `{ App }` instead for full control, as the raids do (`raidSim` in `src/app/CoxApp.tsx`).
+- `rooms.ts`: a `RoomRegion` subclass can stand in any room listed there (`super(loadouts, "vorkath", "Vorkath")`);
+  `npm run gen` builds its collision. Add the same room to `ASSETS.rooms` so `npm run assets` cuts its scene.
+- `assets.ts`: same shape as `COX_ASSETS` in `src/assets.ts`, merged by `osrs-assets.config.ts`. Use gameval names
+  through `gv()` from `src/assets.ts`; `npm run gen` resolves any new `"npc.x"` names it finds under `src/`.
+
+- `gear.ts` (`src/site/gear.ts` documents the shape; `src/bosses/cox/gear.ts` is an example): setups with a `tier`
+  (`budget`, `mid` or `max`), the worn items by slot and up to 28 inventory slots, every item by its in-game name
+  as the OSRS wiki's {{Equipment}}/{{Inventory}} templates write it, and `source` naming the wiki section it comes
+  from. `npm run gen` resolves each name against the cache (`scripts/gen-gear.mjs` -> `src/generated/gear-items.ts`)
+  and stops on a name it can't find; then `npm run assets` bundles the worn models and item icons.
+
+Address parameters after `sim=<key>` belong to the sim (`play.html?sim=cox&room=tekton`). The card's `query`
+is what the homescreen's Fight button adds, and `art` tells `npm run art` which page to photograph for the banner
+(and, if the player's camera doesn't face the boss, a fixed yaw/pitch/distance).
+
+## The homescreen
+
+`index.html` is a Boss Log in the style of the in-game Collection Log: a steel-bordered window, the bosses as
+a list with their hiscores icons (dimmed while in the works, like an unobtained item), and per boss a banner
+shot, the prayers that block its attacks, the Combat Achievements tier of its hardest tasks, its fight loop
+as a diagram and, for raids, a link to every room. Everything visual comes from the cache at build time
+(`scripts/gen-site-sprites.mjs`: boss icons, overhead prayers, tier swords, steel border, stone button,
+interface backing) or from the sims themselves (`scripts/shoot-site-art.mjs`); nothing from Jagex is committed.
+Bosses another thread is building show from `src/site/upcoming.ts` until their own card exists.
+
+## Gear setups
+
+The homescreen shows a boss's `gear.ts` setups as Budget / Mid / Max tabs with the game's equipment and
+inventory layout and the worn bonuses; Fight adds `&gear=<key>`, and the sim's sidebar has the same choice
+("Sim kit" is the boss's own loadout). Setups are lists of item names; `src/site/gearItems.ts` turns every item
+the engine has no class for into one from its cache stats:
+
+- armour, jewellery, capes and ammo carry their cache bonuses (blessings count without a ranged weapon);
+- melee weapons hit with their best bonus (sword styles tab), crossbows and bows need matching ammo, enchanted
+  ruby and diamond bolts proc as on the wiki, powered staves use their own max hit formula, and other staves
+  and wands autocast Fire Surge (max 24);
+- dragonbane weapons (lance, crossbow, wand) get their wiki bonus against a mob with `isDragon` (the Great Olm
+  has it); Osmumten's fang re-rolls missed stabs and keeps its damage between 15% of max and max less 15%;
+- potions act as the engine's nearest one (sanfew serum as super restore plus a poison cure, divine potions as
+  the plain ones), ranging/magic/super/prayer potions boost as on the wiki, anglerfish overheal;
+- rune pouches, lockpicks and the like just sit in the inventory.
+
+Not modelled: special attacks, set effects other than the engine's own, salve/slayer bonuses, keris and
+inquisitor passives, the swamp trident's venom. Items newer than the rev 236 cache play as the nearest older
+one (`STAND_INS` in `scripts/gen-gear.mjs`: necklace of rupture as anguish, seeking dragon arrows as dragon
+arrows, dragon shortsword as dragon sword). A boss that registers its own class for an item id (as the
+engine's items, `RaidItems` and a boss's items do) wins over the generic one. In CoX, a gear setup gets the
+tools a room needs (pickaxe, axe, tinderbox) in free slots, or over its last slots when full.
+
+## Raid pages
 
 `npm test` runs the encounter logic tests. `?room=tekton`, `vanguards`, `vasa`, `vespula`, `muttadiles`, `guardians`, `mystics`, `shamans`, `iceDemon`, `tightrope`, `crabs`, `thieving` or `olm` picks the room (the
 sidebar lists them).

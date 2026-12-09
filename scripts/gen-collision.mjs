@@ -2,14 +2,22 @@
 // following the client's CollisionMap rules. Output: src/generated/collision.ts.
 // Flags per tile, in cache region-local coordinates (x east, y north):
 //   1 = whole tile blocked, 2/4/8/16 = wall on the north/east/south/west edge.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const reader = await import(pathToFileURL(resolve(here, ".deps/osrscachereader/src/index.js")).href);
 const { RSCache, IndexType, ConfigType } = reader;
-const { ROOMS: rooms } = await import(pathToFileURL(resolve(here, "src/cox/data/rooms.ts")).href);
+const { ROOMS: raidRooms } = await import(pathToFileURL(resolve(here, "src/cox/data/rooms.ts")).href);
+// Boss arenas: src/bosses/<key>/rooms.ts, plain data like the raid rooms.
+const bossRooms = await Promise.all(
+  readdirSync(resolve(here, "src/bosses"))
+    .map((name) => resolve(here, "src/bosses", name, "rooms.ts"))
+    .filter((path) => existsSync(path))
+    .map(async (path) => (await import(pathToFileURL(path).href)).ROOMS),
+);
+const rooms = Object.assign({}, raidRooms, ...bossRooms);
 const cache = new RSCache(resolve(here, ".cache-render/openrs2/2499/cache"));
 await cache.onload;
 

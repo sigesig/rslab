@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, user-scalable=no" />
+    <title>RS Lab boss practice</title>
+    <style>
+      @font-face { font-family: 'OSRS'; src: url(fonts/RuneScape-UF.woff2) format("woff2"); }
+      @font-face { font-family: 'Stats_11'; src: url(fonts/RuneScape-Plain-11.woff2) format("woff2"); }
+      @font-face { font-family: 'Stats_12'; src: url(fonts/RuneScape-Plain-12.woff2) format("woff2"); }
+      body { margin: 0; overflow-y: hidden; background: black; color: white; font-family: 'OSRS', sans-serif; overscroll-behavior: contain; }
+      #world { position: absolute; }
+      .hidden { display: none !important; }
+      hr { border-top: 1px solid #6b5b3e; border-bottom: 0; }
+      button, input[type="text"], select {
+        border: 1px #6b5b3e solid; background-color: #211a12; padding: 10px 0; text-align: center;
+        display: inline-block; font-size: 16px; margin: 4px 2px; cursor: pointer; color: white; width: 100%;
+        font-family: inherit;
+      }
+      input[type="checkbox"] { accent-color: #4ee44e; width: 30px; }
+      canvas { image-rendering: pixelated; }
+      #disclaimer_panel { position: absolute; bottom: 4px; left: 4px; pointer-events: none; font-size: 12px; color: #9f9f9f; }
+      #chatbox {
+        position: absolute; left: 6px; bottom: 40px; width: 480px; pointer-events: none;
+        font-size: 15px; text-shadow: 1px 1px 0 black; line-height: 18px;
+      }
+      .site-back { display: block; color: #ffff00; text-decoration: none; font-size: 14px; text-shadow: 1px 1px 0 black; }
+      .site-back:hover { color: #ffffff; }
+      .not-here { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 8px; color: #ffffff; text-shadow: 1px 1px 0 black; }
+      .not-here-title { color: #ff981f; font-size: 28px; margin: 0; }
+      .not-here a { color: #ffff00; }
+      .gear-picker { display: flex; align-items: center; gap: 6px; margin: 4px 0; color: #ff981f; text-shadow: 1px 1px 0 black; font-size: 14px; }
+      .gear-picker select { flex: 1; min-width: 0; font: inherit; color: #ff981f; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; padding: 2px; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      // The SDK's prebuilt bundle loads two projectile models (dragon dart and arrow) from its old asset
+      // host. When that host can't be reached the game would hang at "Loading: 0%", so a failed fetch
+      // there answers with an empty model instead.
+      (() => {
+        const realFetch = window.fetch.bind(window);
+        const EMPTY_GLB = "Z2xURgIAAABYAAAARAAAAEpTT057ImFzc2V0IjogeyJ2ZXJzaW9uIjogIjIuMCJ9LCAic2NlbmVzIjogW3sibm9kZXMiOiBbXX1dLCAic2NlbmUiOiAwfQ==";
+        window.fetch = (input, init) =>
+          realFetch(input, init).catch((error) => {
+            const url = typeof input === "string" ? input : input.url;
+            if (!url.includes("assets-soltrainer.netlify.app")) throw error;
+            const bytes = Uint8Array.from(atob(EMPTY_GLB), (c) => c.charCodeAt(0));
+            return new Response(bytes, { headers: { "content-type": "model/gltf-binary" } });
+          });
+      })();
+      if (!window.OffscreenCanvas) {
+        window.OffscreenCanvas = class OffscreenCanvas {
+          constructor(width, height) {
+            this.canvas = document.createElement("canvas");
+            this.canvas.width = width;
+            this.canvas.height = height;
+            this.canvas.convertToBlob = () => new Promise((resolve) => this.canvas.toBlob(resolve));
+            return this.canvas;
+          }
+        };
+      }
+    </script>
+    <script src="./play.js"></script>
+  </body>
+</html>

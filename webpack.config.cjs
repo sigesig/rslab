@@ -4,8 +4,8 @@ const webpack = require("webpack");
 
 module.exports = (env, argv) => ({
     mode: argv.mode ?? "development",
-    entry: "./src/index.ts",
-    output: { filename: "main.js", path: path.resolve(__dirname, "dist"), publicPath: "" },
+    entry: { home: "./src/site/home.tsx", play: "./src/site/play.tsx" },
+    output: { filename: "[name].js", chunkFilename: "chunks/[name].[contenthash:8].js", path: path.resolve(__dirname, "dist"), publicPath: "" },
     devtool: "source-map",
     devServer: { contentBase: path.join(__dirname, "dist"), compress: true, port: 8000, host: "127.0.0.1" },
     resolve: {
@@ -22,7 +22,11 @@ module.exports = (env, argv) => ({
             patterns: [
                 { from: "public/osrs-assets", to: "osrs-assets", noErrorOnMissing: true },
                 { from: "public/item-icons", to: "item-icons", noErrorOnMissing: true },
-                { from: "index.html", to: "", context: "src/" },
+                { from: "public/site-sprites", to: "site-sprites", noErrorOnMissing: true },
+                { from: "public/site-art", to: "site-art", noErrorOnMissing: true },
+                { from: "index.html", to: "", context: "src/site/" },
+                { from: "play.html", to: "", context: "src/" },
+                { from: "*.woff2", to: "fonts", context: "node_modules/osrs-sdk/src/assets/fonts/" },
                 { from: "*.png", to: "", context: "node_modules/osrs-sdk/_bundles/", noErrorOnMissing: true },
                 { from: "*.ogg", to: "", context: "node_modules/osrs-sdk/_bundles/", noErrorOnMissing: true },
             ],

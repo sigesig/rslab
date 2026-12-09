@@ -6,8 +6,9 @@
   "type": "module",
   "scripts": {
     "setup": "bash scripts/setup-deps.sh && npm install --no-audit --no-fund",
-    "gen": "node scripts/gen-gamevals.mjs && node scripts/gen-collision.mjs && node scripts/gen-wardens.mjs",
-    "assets": "node .deps/osrs-sdk/packages/osrs-sdk-assets/dist/cli.js build --reader-path .deps/osrscachereader && node scripts/gen-item-icons.mjs",
+    "gen": "node scripts/gen-gamevals.mjs && node scripts/gen-collision.mjs && node scripts/gen-wardens.mjs && node scripts/gen-gear.mjs",
+    "assets": "node .deps/osrs-sdk/packages/osrs-sdk-assets/dist/cli.js build --reader-path .deps/osrscachereader && node scripts/gen-item-icons.mjs && node scripts/gen-site-sprites.mjs",
+    "art": "node scripts/shoot-site-art.mjs",
     "start": "webpack serve --config webpack.config.cjs",
     "build": "webpack --config webpack.config.cjs",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
