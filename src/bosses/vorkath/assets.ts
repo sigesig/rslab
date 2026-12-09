@@ -46,11 +46,13 @@ export const VORKATH_SPOTANIMS = [
     "spotanim.crossbowbolt_travel",
     "spotanim.xbows_blood_sacrifice_spot_anim",
     "spotanim.xbows_diamond_tips_spotanim",
+    "spotanim.sp_attack_arrow_travel_faerdhinen",
+    "spotanim.ii_dragon_dart_projanim",
 ] as const satisfies readonly Gameval[];
 
 export const VORKATH_PLAYER_SEQS = [
     "seq.xbows_human_fire_and_reload",
-    "seq.human_castcrumbleundead",
+    "seq.human_castcrumbleundead_staff",
     "seq.human_dhunter_lance_attack",
 ] as const satisfies readonly Gameval[];
 
@@ -63,6 +65,9 @@ export const VORKATH_ITEMS = [
     "obj.slayer_staff",
     "obj.dragon_bolts_enchanted_ruby",
     "obj.dragon_bolts_enchanted_diamond",
+    "obj.antidragonbreathshield",
+    "obj.tzhaar_cape_fire",
+    "obj.dragon_boots",
 ] as const satisfies readonly Gameval[];
 
 const animationsOf = (seqs: readonly Gameval[]) => Object.fromEntries(seqs.map((name, i) => [`s${i}`, gv(name)]));

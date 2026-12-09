@@ -1,4 +1,4 @@
-import { Ammo, AttackStyle, AttackStyleTypes, ImageLoader, Karambwan, MagicWeapon, MeleeWeapon, Necklace, Offhand, Player, Potion, Projectile, RangedWeapon, Random, Shark, Unit, loadLoadoutRegistry } from "osrs-sdk";
+import { Ammo, AttackStyle, AttackStyleTypes, Blowpipe, BowOfFaerdhinen, CACHE_ASSETS, Cape, DiamondBoltsE, Feet, HolyBlessing, ImageLoader, Karambwan, MagicWeapon, MeleeWeapon, Necklace, Offhand, Player, Potion, Projectile, RangedWeapon, Random, RubyBoltsE, Shark, Unit, loadLoadoutRegistry } from "osrs-sdk";
 import type { AttackBonuses, Item, ItemName, ProjectileOptions } from "osrs-sdk";
 import { gv } from "../../../assets";
 import type { Gameval } from "../../../generated/gamevals";
@@ -21,8 +21,8 @@ export const PLAYER_ANTIFIRE = new WeakMap<Player, { kind: AntifireKind; ticks: 
 
 /** Kandarin hard diary: enchanted bolt effects proc 10% more often (assumed done, as most Vorkath killers have it). */
 const DIARY_PROC = 1.1;
-const RUBY_PROC = 0.066 * DIARY_PROC;
-const DIAMOND_PROC = 0.11 * DIARY_PROC;
+const RUBY_PROC = 0.06 * DIARY_PROC;
+const DIAMOND_PROC = 0.1 * DIARY_PROC;
 const RUBY_SHARE = 0.2;
 const RUBY_CAP = 100;
 const RUBY_COST = 0.1;
@@ -100,38 +100,25 @@ export class DiamondDragonBoltsE extends Ammo {
     }
 }
 
+type BoltProc = "ruby" | "diamond";
+
+const boltProc = (ammo: Item | null | undefined): BoltProc | null => {
+    if (ammo instanceof RubyDragonBoltsE || ammo instanceof RubyBoltsE) return "ruby";
+    if (ammo instanceof DiamondDragonBoltsE || ammo instanceof DiamondBoltsE) return "diamond";
+    return null;
+};
+
 /**
- * Dragon hunter crossbow (wiki): +30% accuracy and +25% damage on draconic monsters, multiplied
- * with the salve amulet. Ruby and diamond dragon bolts (e) proc their effects as on any crossbow.
+ * A crossbow firing enchanted bolts (wiki): ruby bolts take 20% of the target's current hitpoints
+ * (at most 100) for 10% of yours, diamond bolts hit up to 115% and always land. Plain and dragon
+ * bolts share the effects and the odds.
  */
-export class DragonHunterCrossbow extends RangedWeapon {
+abstract class EnchantedBoltCrossbow extends RangedWeapon {
     /** The bolt effect the last roll triggered, shown when the bolt lands. */
-    private proc: "ruby" | "diamond" | null = null;
+    private proc: BoltProc | null = null;
 
     constructor() {
         super({ visuals: { spotAnim: { id: gv("spotanim.crossbowbolt_travel") } } });
-        this.inventorySprite = ImageLoader.createImage(this.inventoryImage);
-        this.bonuses = { ...NO_BONUSES(), attack: { stab: 0, slash: 0, crush: 0, magic: 0, range: 95 } };
-    }
-
-    override get cacheItemId() {
-        return gv("obj.dragonhunter_xbow");
-    }
-
-    override get itemName(): ItemName {
-        return "Dragon hunter crossbow" as ItemName;
-    }
-
-    override get inventoryImage() {
-        return icon("obj.dragonhunter_xbow");
-    }
-
-    override get weight() {
-        return 6;
-    }
-
-    override compatibleAmmo(): ItemName[] {
-        return ["Ruby dragon bolts (e)" as ItemName, "Diamond dragon bolts (e)" as ItemName];
     }
 
     override attackStyles() {
@@ -150,6 +137,10 @@ export class DragonHunterCrossbow extends RangedWeapon {
         return false;
     }
 
+    override get weight() {
+        return 6;
+    }
+
     override get attackRange() {
         return this.attackStyle() === AttackStyle.LONGRANGE ? 9 : 7;
     }
@@ -160,14 +151,6 @@ export class DragonHunterCrossbow extends RangedWeapon {
 
     override get attackAnimationId() {
         return gv("seq.xbows_human_fire_and_reload");
-    }
-
-    override _accuracyMultiplier(from: Unit, to: Unit) {
-        return DRACONIC.has(to) ? 1.3 : 1;
-    }
-
-    override _damageMultiplier(from: Unit, to: Unit) {
-        return DRACONIC.has(to) ? 1.25 : 1;
     }
 
     override attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}) {
@@ -182,14 +165,15 @@ export class DragonHunterCrossbow extends RangedWeapon {
             return;
         }
         const hp = from.currentStats.hitpoint;
-        if (ammo instanceof RubyDragonBoltsE && Random.get() < RUBY_PROC && hp - Math.floor(hp * RUBY_COST) > 0) {
+        const effect = boltProc(ammo);
+        if (effect === "ruby" && Random.get() < RUBY_PROC && hp - Math.floor(hp * RUBY_COST) > 0) {
             this.proc = "ruby";
             this.lastHitHit = true;
             this.damage = Math.min(RUBY_CAP, Math.floor(to.currentStats.hitpoint * RUBY_SHARE));
             from.addProjectile(new Projectile(this, Math.floor(hp * RUBY_COST), from, from, "typeless", { setDelay: 0, visuals: { hidden: true } }));
             return;
         }
-        if (ammo instanceof DiamondDragonBoltsE && Random.get() < DIAMOND_PROC) {
+        if (effect === "diamond" && Random.get() < DIAMOND_PROC) {
             this.proc = "diamond";
             this.lastHitHit = true;
             this.damage = Math.min(to.currentStats.hitpoint, Math.floor(Random.get() * (Math.floor(this._maxHit(from, to, bonuses) * DIAMOND_MAX) + 1)));
@@ -201,9 +185,99 @@ export class DragonHunterCrossbow extends RangedWeapon {
     override registerProjectile(from: Unit, to: Unit, bonuses: AttackBonuses, options: ProjectileOptions = {}) {
         super.registerProjectile(from, to, bonuses, options);
         if (!this.proc) return;
-        const distance = Math.max(0, Math.abs(from.location.x - to.location.x), Math.abs(from.location.y - to.location.y) - 1);
         const spot = this.proc === "ruby" ? "spotanim.xbows_blood_sacrifice_spot_anim" : "spotanim.xbows_diamond_tips_spotanim";
-        to.addSpotAnim({ id: gv(spot), channel: "bolt", delay: this.calculateHitDelay(distance) * CYCLES_PER_TICK });
+        to.addSpotAnim({ id: gv(spot), channel: "bolt", delay: this.calculateHitDelay(distanceTo(from, to)) * CYCLES_PER_TICK });
+    }
+}
+
+const distanceTo = (from: Unit, to: Unit) => Math.max(0, Math.abs(from.location.x - to.location.x), Math.abs(from.location.y - to.location.y) - 1);
+
+/** Dragon hunter crossbow (wiki): +30% accuracy and +25% damage on draconic monsters, multiplied with the salve amulet. */
+export class DragonHunterCrossbow extends EnchantedBoltCrossbow {
+    constructor() {
+        super();
+        this.inventorySprite = ImageLoader.createImage(this.inventoryImage);
+        this.bonuses = { ...NO_BONUSES(), attack: { stab: 0, slash: 0, crush: 0, magic: 0, range: 95 } };
+    }
+
+    override get cacheItemId() {
+        return gv("obj.dragonhunter_xbow");
+    }
+
+    override get itemName(): ItemName {
+        return "Dragon hunter crossbow" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return icon("obj.dragonhunter_xbow");
+    }
+
+    override compatibleAmmo(): ItemName[] {
+        return ["Ruby dragon bolts (e)" as ItemName, "Diamond dragon bolts (e)" as ItemName, "Ruby bolts (e)" as ItemName, "Diamond bolts (e)" as ItemName];
+    }
+
+    override _accuracyMultiplier(from: Unit, to: Unit) {
+        return DRACONIC.has(to) ? 1.3 : 1;
+    }
+
+    override _damageMultiplier(from: Unit, to: Unit) {
+        return DRACONIC.has(to) ? 1.25 : 1;
+    }
+}
+
+/**
+ * Rune crossbow (wiki: +90 ranged attack, no ranged strength), in place of the engine's, which
+ * gives it +20 strength, misses the 100 cap on ruby bolts and the salve amulet's bonus.
+ */
+export class VorkathRuneCrossbow extends EnchantedBoltCrossbow {
+    constructor() {
+        super();
+        this.inventorySprite = ImageLoader.createImage(this.inventoryImage);
+        this.bonuses = { ...NO_BONUSES(), attack: { stab: 0, slash: 0, crush: 0, magic: 0, range: 90 } };
+    }
+
+    override get cacheItemId() {
+        return CACHE_ASSETS.items.runeCrossbow.id;
+    }
+
+    override get itemName(): ItemName {
+        return "Rune Crossbow" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return icon("obj.xbows_crossbow_runite");
+    }
+
+    override compatibleAmmo(): ItemName[] {
+        return ["Ruby bolts (e)" as ItemName, "Diamond bolts (e)" as ItemName];
+    }
+}
+
+/** Bow of Faerdhinen with the salve amulet's bonus and its cache arrow. */
+export class VorkathBowfa extends BowOfFaerdhinen {
+    constructor() {
+        super();
+        this.projectileOptions = { ...this.projectileOptions, visuals: { ...this.projectileOptions.visuals, spotAnim: { id: gv("spotanim.sp_attack_arrow_travel_faerdhinen") } } };
+    }
+
+    override attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}) {
+        return super.attack(from, to, withSalve(from, to, bonuses), options);
+    }
+}
+
+/** Toxic blowpipe (dragon darts) with the salve amulet's bonus and its cache dart. */
+export class VorkathBlowpipe extends Blowpipe {
+    constructor() {
+        super();
+        this.projectileOptions = { ...this.projectileOptions, visuals: { ...this.projectileOptions.visuals, spotAnim: { id: gv("spotanim.ii_dragon_dart_projanim") } } };
+    }
+
+    override attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}) {
+        return super.attack(from, to, withSalve(from, to, bonuses), options);
+    }
+
+    override specialAttack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}) {
+        return super.specialAttack(from, to, withSalve(from, to, bonuses), options);
     }
 }
 
@@ -316,8 +390,7 @@ export class CrumbleUndead extends MagicWeapon {
 
     override registerProjectile(from: Unit, to: Unit, bonuses: AttackBonuses, options: ProjectileOptions = {}) {
         super.registerProjectile(from, to, bonuses, options);
-        const distance = Math.max(0, Math.abs(from.location.x - to.location.x), Math.abs(from.location.y - to.location.y) - 1);
-        to.addSpotAnim({ id: gv("spotanim.crumbleundead_impact"), channel: "spell", delay: this.calculateHitDelay(distance) * CYCLES_PER_TICK });
+        to.addSpotAnim({ id: gv("spotanim.crumbleundead_impact"), channel: "spell", delay: this.calculateHitDelay(distanceTo(from, to)) * CYCLES_PER_TICK });
     }
 }
 
@@ -448,6 +521,124 @@ export class SalveAmuletEI extends Necklace {
     }
 }
 
+/** Anti-dragon shield (wiki bonuses): blocks dragonfire like the ward, without its ranged bonuses. */
+export class AntiDragonShield extends Offhand {
+    constructor() {
+        super();
+        this.inventorySprite = ImageLoader.createImage(this.inventoryImage);
+        this.bonuses = { ...NO_BONUSES(), defence: { stab: 7, slash: 9, crush: 8, magic: 2, range: 8 } };
+    }
+
+    override get cacheItemId() {
+        return gv("obj.antidragonbreathshield");
+    }
+
+    override get itemName(): ItemName {
+        return "Anti-dragon shield" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return icon("obj.antidragonbreathshield");
+    }
+
+    override get weight() {
+        return 5.443;
+    }
+}
+
+/** Fire cape (wiki bonuses). */
+export class FireCape extends Cape {
+    constructor() {
+        super();
+        this.inventorySprite = ImageLoader.createImage(this.inventoryImage);
+        this.bonuses = {
+            ...NO_BONUSES(),
+            attack: { stab: 1, slash: 1, crush: 1, magic: 1, range: 1 },
+            defence: { stab: 11, slash: 11, crush: 11, magic: 11, range: 11 },
+            other: { meleeStrength: 4, rangedStrength: 0, magicDamage: 0, prayer: 2 },
+        };
+    }
+
+    override get cacheItemId() {
+        return gv("obj.tzhaar_cape_fire");
+    }
+
+    override get itemName(): ItemName {
+        return "Fire cape" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return icon("obj.tzhaar_cape_fire");
+    }
+
+    override get weight() {
+        return 1.814;
+    }
+}
+
+/** Dragon boots (wiki bonuses). */
+export class DragonBoots extends Feet {
+    constructor() {
+        super();
+        this.inventorySprite = ImageLoader.createImage(this.inventoryImage);
+        this.bonuses = {
+            ...NO_BONUSES(),
+            attack: { stab: 0, slash: 0, crush: 0, magic: -3, range: -1 },
+            defence: { stab: 16, slash: 17, crush: 18, magic: 0, range: 0 },
+            other: { meleeStrength: 4, rangedStrength: 0, magicDamage: 0, prayer: 0 },
+        };
+    }
+
+    override get cacheItemId() {
+        return gv("obj.dragon_boots");
+    }
+
+    override get itemName(): ItemName {
+        return "Dragon boots" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return icon("obj.dragon_boots");
+    }
+
+    override get weight() {
+        return 1;
+    }
+}
+
+const RANGING_DOSES: Gameval[] = ["obj._1doserangerspotion", "obj._2doserangerspotion", "obj._3doserangerspotion", "obj._4doserangerspotion"];
+
+/** Ranging potion (wiki): Ranged +4 +10%, from the base level. */
+export class RangingPotion extends Potion {
+    constructor(doses = 4) {
+        super();
+        this.doses = doses;
+        this.updateInventorySprite();
+    }
+
+    override get cacheItemId() {
+        return gv(RANGING_DOSES[Math.max(1, this.doses ?? 4) - 1]);
+    }
+
+    override get itemName(): ItemName {
+        return "Ranging potion" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return icon(RANGING_DOSES[Math.max(1, this.doses ?? 4) - 1]);
+    }
+
+    override drink(player: Player) {
+        super.drink(player);
+        const boost = Math.floor(player.stats.range * 0.1) + 4;
+        player.currentStats.range = Math.min(player.currentStats.range + boost, player.stats.range + boost);
+    }
+
+    override updateInventorySprite() {
+        this.inventorySprite = this.doses > 0 ? ImageLoader.createImage(this.inventoryImage) : this.vial;
+    }
+}
+
 const SUPER_ANTIFIRE_DOSES: Gameval[] = ["obj._1dose4antidragon", "obj._2dose4antidragon", "obj._3dose4antidragon", "obj._4dose4antidragon"];
 /** Extended super antifire lasts six minutes (wiki). */
 const EXTENDED_SUPER_ANTIFIRE = 600;
@@ -530,8 +721,22 @@ export class CacheKarambwan extends Karambwan {
     }
 }
 
+/** The engine's holy blessing has no name. */
+export class NamedHolyBlessing extends HolyBlessing {
+    override get itemName(): ItemName {
+        return "Holy blessing" as ItemName;
+    }
+}
+
 for (const item of [
     new DragonHunterCrossbow(),
+    new VorkathRuneCrossbow(),
+    new VorkathBowfa(),
+    new VorkathBlowpipe(),
+    new AntiDragonShield(),
+    new FireCape(),
+    new DragonBoots(),
+    new RangingPotion(),
     new DragonHunterLance(),
     new RubyDragonBoltsE(),
     new DiamondDragonBoltsE(),
@@ -542,5 +747,6 @@ for (const item of [
     new AntiVenomPlus(),
     new CacheShark(),
     new CacheKarambwan(),
+    new NamedHolyBlessing(),
 ])
     register(item);

@@ -1,4 +1,4 @@
-import { GraphicsObject, Player, Projectile, Region, Unit, Weapon } from "osrs-sdk";
+import { GraphicsObject, Player, Projectile, Region, SetEffectTypes, Unit, Weapon } from "osrs-sdk";
 import { Protection, SimNpc, SimPlayer, Stat } from "../../core/actors";
 import { FxEvent, ProjectileHeights } from "../../core/fx";
 import { Poison } from "../../core/poison";
@@ -94,6 +94,7 @@ export class FxBridge {
         weapon._calculatePrayerEffects(from, this.player, bonuses);
         weapon.rollDamage(from, this.player, bonuses);
         let damage = Math.max(0, weapon.damage);
+        damage -= justiciarBlock(this.player, style, damage);
         if (this.sim.protects(protection)) damage = Math.floor(damage * protectedFactor);
         this.player.addProjectile(new Projectile(weapon, damage, from, this.player, style, { setDelay: delay, visuals: { hidden: true } }));
         return damage;
@@ -199,4 +200,11 @@ export class FxBridge {
         }
         this.region.addEntity(new GraphicsObject(this.region, toTrainer(at), id, { height: height / 128, delay }));
     }
+}
+
+/** Justiciar set effect, as the engine applies it to its own attacks: 1% less damage per 30 defence against the style. */
+function justiciarBlock(player: Player, style: string, damage: number): number {
+    if (!player.setEffects.some((effect) => effect.effectName() === SetEffectTypes.JUSTICIAR)) return 0;
+    const defence = player.bonuses.defence[style as keyof typeof player.bonuses.defence];
+    return defence === undefined ? 0 : Math.ceil(Math.max(defence / 3000, 0) * damage);
 }

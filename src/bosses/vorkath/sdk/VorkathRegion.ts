@@ -12,7 +12,7 @@ import { RoomRegion } from "../../../cox/sdk/RoomRegion";
 import { UseMob } from "../../../cox/sdk/UseMob";
 import { SPAWN_SEQS, VORKATH_SEQS } from "../assets";
 import { DEATH_TICKS, DragonfireProtection, MAGIC_MAX, MELEE_MAX, PLAYER_START, RANGED_MAX, STANDARD_BEFORE_SPECIAL, VORKATH_SIZE, Venom, VorkathFight } from "../fight";
-import { CrumbleUndead, DRACONIC, DragonfireWard, PLAYER_ANTIFIRE, PLAYER_VENOM, UNDEAD } from "./VorkathItems";
+import { AntiDragonShield, CrumbleUndead, DRACONIC, DragonfireWard, PLAYER_ANTIFIRE, PLAYER_VENOM, UNDEAD } from "./VorkathItems";
 import { VORKATH_LOADOUTS } from "./VorkathLoadout";
 
 /** Ticks before an antifire runs out that the game warns about it (15 seconds). */
@@ -207,7 +207,7 @@ export class VorkathController extends MonsterRoomController {
     private protection(): DragonfireProtection {
         const antifire = PLAYER_ANTIFIRE.get(this.player);
         return {
-            shield: this.player.equipment.offhand instanceof DragonfireWard ? "anti" : "none",
+            shield: this.player.equipment.offhand instanceof DragonfireWard || this.player.equipment.offhand instanceof AntiDragonShield ? "anti" : "none",
             potion: antifire && antifire.ticks > 0 ? antifire.kind : "none",
             prayer: this.bridge.sim.protects("magic"),
         };

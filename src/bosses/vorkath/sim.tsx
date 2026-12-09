@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { bossSim } from "../../site/bossSim";
 import { DamageSource, KillRecord, THE_WALK_HITS } from "./fight";
-import { PLAYER_ANTIFIRE } from "./sdk/VorkathItems";
+import { AntiDragonShield, DragonfireWard, PLAYER_ANTIFIRE } from "./sdk/VorkathItems";
 import { VORKATH_LOADOUTS } from "./sdk/VorkathLoadout";
 import { VorkathRegion } from "./sdk/VorkathRegion";
 
@@ -68,6 +68,8 @@ function Panel({ region }: { region: VorkathRegion }) {
     const fight = controller.fight;
     const player = region.players[0];
     const antifire = player ? PLAYER_ANTIFIRE.get(player) : undefined;
+    const offhand = player?.equipment.offhand;
+    const shielded = offhand instanceof DragonfireWard || offhand instanceof AntiDragonShield;
     const special = fight.nextSpecial === "acid" ? "acid walk" : "zombified spawn";
     const status =
         fight.phase === "asleep"
@@ -89,6 +91,7 @@ function Panel({ region }: { region: VorkathRegion }) {
             <p style={label}>Vorkath {fight.phase === "fighting" ? `${fight.vorkath.hp}/${fight.vorkath.maxHp}` : ""}</p>
             <p style={{ ...line, color: "#ffff00" }}>{status}</p>
             <Row name="Antifire" value={antifire && antifire.ticks > 0 ? clock(antifire.ticks) : "none"} good={!!antifire && antifire.ticks > 0} />
+            {player && !shielded ? <p style={{ ...dim, color: "#ff981f" }}>No dragonfire shield: pray Protect from Magic, or his dragonfire hits up to 60 through antifire.</p> : null}
             {controller.venom.active ? <Row name="Venom" value={`next hit ${controller.venom.damage}`} good={false} /> : null}
             <p style={label}>{fight.phase === "asleep" && kills.length > 0 ? `Last kill (${seconds(shown.ticks)})` : `This kill (${seconds(shown.ticks)})`}</p>
             <KillStats kill={shown} />

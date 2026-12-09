@@ -118,9 +118,24 @@ tile; acid hurts 1-10 and heals him, he takes half damage until it ends) and the
 (the ice breath freezes you, the spawn lands ten tiles away and walks at you; Crumble Undead kills it
 outright, otherwise it explodes for up to 60 scaled by its hitpoints left, and he takes no damage
 while it lives). Dragonfire follows the wiki's shield/potion/prayer table, venom ramps 6, 8, ... 20.
-Kits: dragon hunter crossbow with ruby and diamond dragon bolts (e), salve amulet(ei), dragonfire
-ward and a slayer's staff set to Crumble Undead, or the dragon hunter lance; extended super
-antifire, anti-venom+, sharks and karambwans. The sidebar counts each kill: hits landed in clean
+Six kits at different budgets, taken from the rows of the wiki's Vorkath/Strategies "Recommended
+equipment" tables (ascension crossbows, the top ranged row, are newer than the rev 236 cache):
+
+| Kit | Weapon | Armour | Shield |
+|---|---|---|---|
+| Ranged max | dragon hunter crossbow, ruby then diamond dragon bolts (e) | Masori (f), Dizana's quiver, zaryte, avernic treads, venator | dragonfire ward |
+| Ranged mid | Bow of Faerdhinen | crystal, Ava's assembler, Barrows gloves, Pegasian, ring of suffering (i) | none, pray Protect from Magic |
+| Ranged budget | toxic blowpipe (dragon darts) | blessed d'hide, Ava's accumulator, Barrows gloves | none, pray Protect from Magic |
+| Ranged starter | rune crossbow, ruby then diamond bolts (e) | blessed d'hide, Ava's accumulator, Barrows gloves | anti-dragon shield |
+| Melee max | dragon hunter lance | Torva, infernal, ferocious, avernic treads, ultor | avernic defender, pray Protect from Magic |
+| Melee mid | dragon hunter lance | Justiciar, fire cape, Barrows gloves, dragon boots, berserker (i) | dragon defender, pray Protect from Magic |
+
+Every kit wears a salve amulet(ei) and carries a slayer's staff set to Crumble Undead, extended
+super antifire, anti-venom+, two super restores, a boost potion, sharks and karambwans. The sim's own
+rune crossbow, Bowfa and blowpipe replace the engine's on this page: they take the salve bonus,
+fire the cache bolts/arrows/darts, and the crossbow gets the wiki's stats (no ranged strength) and
+enchanted bolt effects. Justiciar's set effect now also cuts scripted npc hits (FxBridge.npcHit).
+The sidebar counts each kill: hits landed in clean
 acid phases (12 is The Walk), acid tiles stepped on, fireballs and firebombs dodged, spawn kill
 times and damage taken by source. `&seed=` fixes the attack rolls, `&poke=1` starts him awake.
 
@@ -185,4 +200,5 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   resume 5 ticks later; spawn: thrown 2 ticks after the ice breath, 3-tick flight, hatches a tick
   later, walks a tile a tick (diagonals first), explodes once beside you for floor(60 x hp / 38),
   and he attacks 2 ticks after it is gone. Waking and dying take 7 ticks. Enchanted bolts proc
-  with the Kandarin hard diary (ruby 7.26%, diamond 12.1%).
+  with the Kandarin hard diary done (ruby 6.6%, diamond 11%). Explorer's ring, the wiki's bottom
+  ring, has no combat stats, so the budget ranged kits leave the ring slot empty.
