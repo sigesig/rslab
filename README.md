@@ -106,6 +106,24 @@ right-click to drop), Withdraw-All and Resupply move doses out, and supplies in 
 a "Store" option. Nectar, silk dressing, tears of Elidinis, blessed crystal scarabs, liquid
 adrenaline, smelling salts and ambrosia work as on the wiki (`src/toa/supplies.ts`).
 
+## Boss pages
+
+### Vorkath
+
+`play.html?sim=vorkath` (`src/bosses/vorkath`): Ungael's arena and Vorkath from the cache. Poke him
+awake; he attacks every 5 ticks (melee only from beside him, ranged, magic, dragonfire, venom and
+prayer-disabling breath, firebombs on the tile you stood on) and after six attacks alternates two
+specials: the acid walk (75 pools spat around and under you, then 25 rapid-fire fireballs at your
+tile; acid hurts 1-10 and heals him, he takes half damage until it ends) and the zombified spawn
+(the ice breath freezes you, the spawn lands ten tiles away and walks at you; Crumble Undead kills it
+outright, otherwise it explodes for up to 60 scaled by its hitpoints left, and he takes no damage
+while it lives). Dragonfire follows the wiki's shield/potion/prayer table, venom ramps 6, 8, ... 20.
+Kits: dragon hunter crossbow with ruby and diamond dragon bolts (e), salve amulet(ei), dragonfire
+ward and a slayer's staff set to Crumble Undead, or the dragon hunter lance; extended super
+antifire, anti-venom+, sharks and karambwans. The sidebar counts each kill: hits landed in clean
+acid phases (12 is The Walk), acid tiles stepped on, fireballs and firebombs dodged, spawn kill
+times and damage taken by source. `&seed=` fixes the attack rolls, `&poke=1` starts him awake.
+
 ## Guessed numbers
 
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
@@ -159,3 +177,12 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - Akkha: special attack after six autos (wiki: "every 7 attacks"; the server waits seven), five with
   Stay Vigilant; his shadows' 70 hitpoints scale with raid level like every ToA npc (the server
   leaves them at 70).
+- Vorkath (not on the lab server, so wiki numbers where they exist and the sim's own choices where
+  they don't): standard attack odds (ranged 4, magic 3, one each for dragonfire, venom, prayer
+  breath and firebomb; beside him half his ranged attacks become melee); his first special is a coin flip; firebomb
+  flight 3 ticks, half damage one tile off; acid: pools land 2 ticks after the spit, rapid fire
+  starts 5 ticks in, one shot a tick landing the next tick, phase over after 30 ticks, attacks
+  resume 5 ticks later; spawn: thrown 2 ticks after the ice breath, 3-tick flight, hatches a tick
+  later, walks a tile a tick (diagonals first), explodes once beside you for floor(60 x hp / 38),
+  and he attacks 2 ticks after it is gone. Waking and dying take 7 ticks. Enchanted bolts proc
+  with the Kandarin hard diary (ruby 7.26%, diamond 12.1%).
