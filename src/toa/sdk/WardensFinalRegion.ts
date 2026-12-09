@@ -81,6 +81,7 @@ class WardensFinalController extends MonsterRoomController {
         });
         this.wardenMob.setRotationImmediate(FACE_NORTH);
         this.add(this.wardenMob);
+        region.setBoss(this.wardenMob);
         const amascut = new MonsterMob(region, toTrainer(AMASCUT_TILE), fight.amascut, {
             ...this.spec("Phantom", "npc.toa_amascut_p3", AMASCUT_SEQS, AMASCUT_SIZE),
             model: () => fight.amascutForm as Gameval,
