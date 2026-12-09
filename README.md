@@ -16,6 +16,9 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   be attacked (feeding a grub, picking a blossom).
   `patches/osrs-sdk-hitsplats.patch` adds the poison and venom hitsplats (applied after the cox patch;
   keep its hunks out of the cox patch when regenerating that one from `git diff`).
+  `patches/osrs-sdk-perf.patch` keeps the frame cheap: a textured model draws one call per run of faces
+  sharing a texture (not one per triangle), and an actor builds a spotanim's mesh only once one is attached
+  to it (not a hidden mesh for every spotanim in the bundle).
   This directory is GPL-3 for that reason (`LICENSE`).
   `patches/osrs-sdk-lighting.patch` lights locs with negative contrast (the Gauntlet's glass
   floor tiles) the way the client does.
@@ -45,6 +48,17 @@ npm run gen       # gameval ids, room collision, gear-setup items (after changin
 npm run build && npm run art   # optional: banner shots of every ready sim for the homescreen (needs Playwright)
 npm start         # http://127.0.0.1:8000 (homescreen), play.html?sim=<key> for one sim
 ```
+
+`npm run build` makes a production build in `dist/` (`npm start` serves a development one). `dist/_headers` lets
+Cloudflare tell browsers to keep the content-hashed game assets; the page asks for the asset manifest as
+`manifest.json?v=<hash>`, so a new asset build is picked up at once.
+
+## Tab keys
+
+Every sim switches side tabs with keys like the game client: F1 combat, F2 skills, F4 worn equipment, F5 prayer,
+F6 spellbook, F10 settings and Esc inventory. **Keys** in the sidebar picks a key per tab (F1-F12, Esc or the
+number row) or the **Number keys** preset (1-7 in tab-bar order); the choice is saved in the browser for every
+boss (`src/site/tabKeys.ts`). The engine's own key setting in its in-game Settings tab stays in step.
 
 ## Adding a boss
 
@@ -255,6 +269,27 @@ Kits: the wiki's melee setups by budget (`gear.ts`), with its 28-slot inventory:
 first, as the wiki says, to make room for the ingredients. Logic: `src/bosses/duke/duke.ts`
 (engine-neutral, `test/duke.test.ts`).
 
+## Classic bosses
+
+`?sim=fightcaves` is the TzHaar Fight Cave: 63 waves made the wiki's skew-binary way (tiers 1, 3, 7, 15,
+31, 63), spawned in one of the wiki's 15 rotations, with Tz-Kih prayer drain, Tz-Kek splitting and recoil,
+Tok-Xil and Ket-Zek at range, Yt-MejKot healing, then TzTok-Jad: magic or ranged wind-ups to pray against,
+a bite in melee range, and four Yt-HurKot below 150 hitpoints that heal him until tagged. `&wave=N` starts
+at a wave (63 is Jad alone), `&rotation=1..15` picks the rotation, `&seed=N` fixes the rolls.
+
+`?sim=barrows` is the Barrows: the hills, the six crypts and the tunnels as cache scenes swapped in place.
+Dig (spade in the inventory) on a mound to break into a crypt, search the sarcophagus to wake its brother
+(Ahrim casts Fire Wave and curses, Karil shoots, Dharok, Guthan, Torag and Verac melee, each with his set
+effect), and in the hidden brother's crypt the search offers the tunnel instead. Doors in the tunnels
+teleport you across and can bring out a skeleton, bloodworm, rat or the brother whose crypt you skipped;
+only one doorway out of each corner and one into the middle open per run, and the last door into the
+chest room asks the sequence puzzle (a wrong answer moves the ladder and reshuffles the doors). Opening
+the chest wakes the hidden brother; searching it rolls the loot (one roll plus one per brother, the
+wiki's piece odds). Prayer drains every 30 ticks in the crypts, and once looted rocks fall instead. The
+overlay shows the brothers killed and the rewards potential; the panel can show whose crypt hides the
+tunnel. `&at=dharok` (any brother) starts in his crypt with him up, `&at=tunnels` in the tunnels with the other
+five already slain.
+
 ## Zulrah
 
 `play.html?sim=zulrah` is Zulrah's shrine (the cache's own island, pillars and swamp) with the fight
@@ -405,6 +440,18 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   other). Guesses: its first attack 5 ticks in; protection counts when it attacks rather than when the
   hit lands; a tornado stands still the tick it appears; a trample does its unprayed max at most and
   ignores accuracy; the staff ignores Augury's damage boost (wiki: 40 with it).
+- Fight Cave: Tz-Kih drain 1 prayer a hit (wiki); the next wave comes 8 ticks after the last kill and
+  the first 5 ticks in (the Inferno's gaps); Jad's prayer is read 3 ticks after the wind-up and the hit
+  lands on the 4th (the Inferno trainers' timing); next to the player Jad bites a third of the time;
+  Yt-MejKot heals 1-10; healers go back to Jad once the player is 15 tiles away ("too far" on the wiki).
+  The cave walls are teal until the loc recolour fix in the cache reader (Zulrah PR) is in.
+- Barrows: Ahrim casts from 10 tiles and Karil shoots from 8 (a staff's and a crossbow's range); a curse
+  drains 5% of the base level; Verac's Defiler hits through Protect from Melee at two thirds (server);
+  doors move you across without the door swing; no hint arrow over the brother; clue scrolls are left out
+  of the chest; the budget gear setup has an amulet of glory where the wiki has an amulet of air (not in
+  the rev 236 cache). The brothers' melee attack bonuses come from the cache npc params (Dharok slash
+  +103, Guthan +75, Torag and Verac crush +82); the wiki infoboxes list 0. Rockfall 0-6, crypt drain
+  timing, door spawn odds, leash and the 11-enemy cap are the server's.
 - Tormented Demons: wiki numbers where it has them (fire bomb 40-45, bound 2 ticks then 2 more to
   step off before the bombs burst); the server port's 20-25 bomb damage isn't used. A single fire
   bomb (no bind) lands 4 ticks after the throw, like the bound pair.
