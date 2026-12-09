@@ -216,12 +216,41 @@ the engine has no class for into one from its cache stats:
   combination runes). The homescreen's pouch icon lists the runes on hover. Lockpicks and the like just sit in
   the inventory.
 
-Not modelled: special attacks, set effects other than the engine's own, salve/slayer bonuses, keris and
+Not modelled: set effects other than the engine's own, salve/slayer bonuses, keris and
 inquisitor passives, the swamp trident's venom. Items newer than the rev 236 cache play as the nearest older
 one (`STAND_INS` in `scripts/gen-gear.mjs`: necklace of rupture as anguish, seeking dragon arrows as dragon
 arrows, dragon shortsword as dragon sword). A boss that registers its own class for an item id (as the
 engine's items, `RaidItems` and a boss's items do) wins over the generic one. In CoX, a gear setup gets the
 tools a room needs (pickaxe, axe, tinderbox) in free slots, or over its last slots when full.
+
+## Special attacks
+
+`src/site/specials.ts` gives every gear-setup weapon with a special its wiki special (numbers in
+`src/core/specials.ts`, tested in `test/specials.test.ts`), on whatever class holds the item: the engine's
+own, a boss's, or the generic gear class. The engine draws the spec bar and orb and calls the weapon's
+`specialAttack()`; the equipped weapon is armed with one that runs ordinary attacks while a `Strike` bends
+their accuracy, max hit, hit chance or damage roll. The engine's own dragon claws and blowpipe specials stay.
+
+- Energy: 10% every 50 ticks, every 25 with a lightbearer; "You do not have enough special attack energy
+  left." and a normal attack when short. Liquid adrenaline (ToA) halves the cost as before.
+- Gear switches keep the player on their target, as in game, so switch-and-spec works without clicking
+  the boss again.
+- Defence drains: warhammer 30% / maul 35% of current Defence on a damaging hit; Bandos godsword drains
+  by damage in the wiki order; bone dagger by damage; arclight/emberlight 5% + 1 (x2/x3 on a mob with
+  `isDemon`). Tekton: the first warhammer or maul spec always lands, a later miss still drains 5%, a
+  Bandos godsword spec drains at least 10. ToA bosses stop at their wiki floors (Zebak, Ba-Ba, Kephri 20
+  below base, Obelisk 40, Wardens 30). The Olm's parts are separate mobs, so drains stay on the part hit.
+- Zaryte crossbow: Evoke doubles accuracy and makes ruby/diamond bolt effects certain on a landed hit; its
+  passive makes ruby bolts 22% (cap 110) and diamond bolts 126% at all times. Dragon crossbow specials
+  never proc bolts.
+- Burning claws burns (10 damage over 40 ticks, up to five) and the chainmace bleed (20 over 10 ticks)
+  land as hidden one-point and four-point hits; they use the normal red hitsplat.
+
+Guessed or left out: binds and stuns (tentacle, hasta, scorching bow) only hold size-1 mobs, as bosses
+are bind-immune; tentacle and webweaver poison on mobs, the dragon pickaxe's Mining boost and the
+whip's run-energy drain do nothing here; the 2h sword, dragon crossbow and rune thrownaxe treat every
+area as multi-combat; spec hits land on the same tick as a normal hit (the elder maul's one-tick-slower
+animation is not modelled); Keris partisan of the sun only works on the ToA page.
 
 ## Raid pages
 

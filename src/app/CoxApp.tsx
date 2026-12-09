@@ -246,7 +246,8 @@ function createTrainer() {
     let cleared = 0;
     raidEvents.onCleared(() => cleared++);
     fightLog.follow(`${site.raid}-${room}`, ROOMS[room].title, region, () => cleared, {}, () => practice.active);
-    (window as unknown as { simDebug: unknown }).simDebug = { raidEvents, raid: RAID, suppliesOf };
+    const debug = window as unknown as { simDebug?: Record<string, unknown> };
+    debug.simDebug = { ...debug.simDebug, raidEvents, raid: RAID, suppliesOf };
     return startTrainer(region);
 }
 
