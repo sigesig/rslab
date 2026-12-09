@@ -12,6 +12,7 @@ import { RoomRegion } from "../../../cox/sdk/RoomRegion";
 import { UseMob } from "../../../cox/sdk/UseMob";
 import { SPAWN_SEQS, VORKATH_SEQS } from "../assets";
 import { DEATH_TICKS, DragonfireProtection, MAGIC_MAX, MELEE_MAX, PLAYER_START, RANGED_MAX, STANDARD_BEFORE_SPECIAL, VORKATH_SIZE, Venom, VorkathFight } from "../fight";
+import { useVorkathSpellbook } from "./VorkathSpellbook";
 import { AntiDragonShield, CrumbleUndead, DRACONIC, DragonfireWard, PLAYER_ANTIFIRE, PLAYER_VENOM, UNDEAD } from "./VorkathItems";
 import { VORKATH_LOADOUTS } from "./VorkathLoadout";
 
@@ -44,6 +45,9 @@ const DEFAULTS: AttackBonuses = {
 
 /** Vorkath: lies asleep until poked, is put back to sleep by his own death. */
 class VorkathMob extends MonsterMob {
+    /** Read by the site's generic dragonbane weapons. */
+    readonly isDragon = true;
+
     override get deathAnimationLength() {
         return DEATH_TICKS;
     }
@@ -310,6 +314,7 @@ export class VorkathRegion extends RoomRegion {
             move();
             for (const { x, y } of player.visualPath.slice(before)) controller.stepped.push({ x, y });
         };
+        useVorkathSpellbook();
         controller.fx.message("Poke Vorkath to wake him. Drink your antifire first.", "ff981f");
     }
 }

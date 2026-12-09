@@ -149,24 +149,30 @@ tile; acid hurts 1-10 and heals him, he takes half damage until it ends) and the
 (the ice breath freezes you, the spawn lands ten tiles away and walks at you; Crumble Undead kills it
 outright, otherwise it explodes for up to 60 scaled by its hitpoints left, and he takes no damage
 while it lives). Dragonfire follows the wiki's shield/potion/prayer table, venom ramps 6, 8, ... 20.
-Six kits at different budgets, taken from the rows of the wiki's Vorkath/Strategies "Recommended
-equipment" tables (ascension crossbows, the top ranged row, are newer than the rev 236 cache):
+The page's own kit is the dragon hunter crossbow with Masori (f), a dragonfire ward, ruby then diamond
+dragon bolts (e) and a slayer's staff set to Crumble Undead. The sidebar's Gear picker adds six setups
+by budget (`src/bosses/vorkath/gear.ts`, `&gear=<key>`): the wiki's three written inventory setups and
+three kits built from rows of its recommended equipment tables.
 
-| Kit | Weapon | Armour | Shield |
+| Tier | Setup (`&gear=`) | From the wiki | Weapon, armour, shield |
 |---|---|---|---|
-| Ranged max | dragon hunter crossbow, ruby then diamond dragon bolts (e) | Masori (f), Dizana's quiver, zaryte, avernic treads, venator | dragonfire ward |
-| Ranged mid | Bow of Faerdhinen | crystal, Ava's assembler, Barrows gloves, Pegasian, ring of suffering (i) | none, pray Protect from Magic |
-| Ranged budget | toxic blowpipe (dragon darts) | blessed d'hide, Ava's accumulator, Barrows gloves | none, pray Protect from Magic |
-| Ranged starter | rune crossbow, ruby then diamond bolts (e) | blessed d'hide, Ava's accumulator, Barrows gloves | anti-dragon shield |
-| Melee max | dragon hunter lance | Torva, infernal, ferocious, avernic treads, ultor | avernic defender, pray Protect from Magic |
-| Melee mid | dragon hunter lance | Justiciar, fire cape, Barrows gloves, dragon boots, berserker (i) | dragon defender, pray Protect from Magic |
+| Budget | Blowpipe (`blowpipe`) | inventory setup | toxic blowpipe, ancient d'hide, no shield |
+| Budget | Rune crossbow (`rune-crossbow`) | table rows 4-5 | rune crossbow, ruby then diamond bolts (e), Saradomin d'hide, anti-dragon shield |
+| Mid | Bow of Faerdhinen (`bowfa`) | table row 3 | Bowfa, crystal armour, no shield |
+| Mid | Lance + Justiciar (`justiciar`) | melee table row 3 | dragon hunter lance, Justiciar, dragon defender |
+| Max | Crossbow (elite void) (`void`) | inventory setup | dragon hunter crossbow, elite void, dragonfire ward |
+| Max | Lance + Torva (`melee`) | inventory setup | dragon hunter lance, Torva, avernic defender |
 
-Every kit wears a salve amulet(ei) and carries a slayer's staff set to Crumble Undead, extended
-super antifire, anti-venom+, two super restores, a boost potion, sharks and karambwans. The sim's own
-rune crossbow, Bowfa and blowpipe replace the engine's on this page: they take the salve bonus,
-fire the cache bolts/arrows/darts, and the crossbow gets the wiki's stats (no ranged strength) and
-enchanted bolt effects. Justiciar's set effect now also cuts scripted npc hits (FxBridge.npcHit).
-The sidebar counts each kill: hits landed in clean
+Ascension crossbows (the top ranged table row) are newer than the rev 236 cache, and so is the heavy
+bonesack (a bonesack stands in). The wiki's ranged setups cast Crumble Undead from the spellbook with a
+rune pouch: the magic tab shows Crumble Undead in its standard-spellbook slot, lit when a rune pouch is
+carried (click it, then the spawn); the rest of the book isn't drawn. Without a shield, pray Protect
+from Magic (the sidebar says so). Items the sim adds for these: rune crossbow (wiki stats, enchanted
+bolt effects), Bowfa and blowpipe (salve bonus, cache arrow and dart), elite void's ranged effect on
+crossbows (+10% accuracy, +12.5% damage), anti-dragon shield, fire cape, dragon boots, ranging potion,
+extended anti-venom+, Guthix rest, every dose of the antifire and anti-venom potions. Justiciar's set
+effect also cuts scripted npc hits (FxBridge.npcHit). Specials of switch weapons (Zaryte crossbow,
+Bandos godsword, Voidwaker) are not modelled. The sidebar counts each kill: hits landed in clean
 acid phases (12 is The Walk), acid tiles stepped on, fireballs and firebombs dodged, spawn kill
 times and damage taken by source. `&seed=` fixes the attack rolls, `&poke=1` starts him awake.
 

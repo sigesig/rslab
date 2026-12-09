@@ -52,6 +52,7 @@ export const VORKATH_SPOTANIMS = [
 
 export const VORKATH_PLAYER_SEQS = [
     "seq.xbows_human_fire_and_reload",
+    "seq.human_castcrumbleundead",
     "seq.human_castcrumbleundead_staff",
     "seq.human_dhunter_lance_attack",
 ] as const satisfies readonly Gameval[];

@@ -3,6 +3,7 @@ import type { AttackBonuses, Item, ItemName, ProjectileOptions } from "osrs-sdk"
 import { gv } from "../../../assets";
 import type { Gameval } from "../../../generated/gamevals";
 import { chat } from "../../../app/chat";
+import { PLAYER_POISON } from "../../../cox/sdk/FxBridge";
 import { Venom } from "../fight";
 
 const icon = (name: Gameval) => `item-icons/${gv(name)}.png`;
@@ -100,6 +101,17 @@ export class DiamondDragonBoltsE extends Ammo {
     }
 }
 
+/** Elite void with the ranger helm (wiki): +10% ranged accuracy, +12.5% ranged damage. */
+const VOID_ACCURACY = 1.1;
+const ELITE_VOID_DAMAGE = 1.125;
+const ELITE_VOID_RANGER = ["Void ranger helm", "Elite void top", "Elite void robe", "Void knight gloves"];
+
+function eliteVoidRanger(unit: Unit): boolean {
+    const e = unit.equipment;
+    const worn = [e?.helmet, e?.chest, e?.legs, e?.gloves].map((item) => String(item?.itemName ?? ""));
+    return ELITE_VOID_RANGER.every((name, i) => worn[i] === name);
+}
+
 type BoltProc = "ruby" | "diamond";
 
 const boltProc = (ammo: Item | null | undefined): BoltProc | null => {
@@ -154,7 +166,15 @@ abstract class EnchantedBoltCrossbow extends RangedWeapon {
     }
 
     override attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}) {
-        return super.attack(from, to, withSalve(from, to, bonuses), options);
+        const voided = eliteVoidRanger(from) ? { voidMultiplier: ELITE_VOID_DAMAGE } : {};
+        return super.attack(from, to, withSalve(from, to, { ...bonuses, ...voided }), options);
+    }
+
+    /** The engine applies one void multiplier to both rolls; elite void's accuracy is lower than its damage. */
+    override _rangedAttack(from: Unit, to: Unit, bonuses: AttackBonuses) {
+        const voided = (bonuses.voidMultiplier ?? 1) > 1;
+        const level = super._rangedAttack(from, to, { ...bonuses, voidMultiplier: 1 });
+        return voided ? Math.floor(level * VOID_ACCURACY) : level;
     }
 
     override rollDamage(from: Unit, to: Unit, bonuses: AttackBonuses) {
@@ -355,7 +375,8 @@ export class DragonHunterLance extends MeleeWeapon {
 
 /** Crumble Undead (wiki): max hit 15, five ticks a cast; it kills Vorkath's spawn outright (see VorkathRegion). */
 export class CrumbleUndead extends MagicWeapon {
-    constructor() {
+    /** [staff]: cast through a staff (autocast) rather than from the spellbook, which changes the animation. */
+    constructor(private readonly staff = true) {
         super({ visuals: { spotAnim: { id: gv("spotanim.crumbleundead_travel") } } });
     }
 
@@ -372,7 +393,7 @@ export class CrumbleUndead extends MagicWeapon {
     }
 
     override get attackAnimationId() {
-        return gv("seq.human_castcrumbleundead_staff");
+        return this.staff ? gv("seq.human_castcrumbleundead_staff") : gv("seq.human_castcrumbleundead");
     }
 
     override get attackSpotAnim() {
@@ -675,8 +696,9 @@ export class ExtendedSuperAntifire extends Potion {
 }
 
 const ANTIVENOM_DOSES: Gameval[] = ["obj.antivenom_1", "obj.antivenom_2", "obj.antivenom_3", "obj.antivenom_4"];
-/** Anti-venom+ cures venom and keeps it off for three minutes (wiki), poison for fifteen. */
-const ANTIVENOM_IMMUNITY = 300;
+/** Anti-venom+ cures venom and poison and keeps them off for about 3.6 and 15 minutes (wiki). */
+const ANTIVENOM_IMMUNITY = 360;
+const ANTIVENOM_POISON_IMMUNITY = 1500;
 
 export class AntiVenomPlus extends Potion {
     constructor(doses = 4) {
@@ -697,10 +719,89 @@ export class AntiVenomPlus extends Potion {
         return icon(ANTIVENOM_DOSES[Math.max(1, this.doses ?? 4) - 1]);
     }
 
+    protected get immunity() {
+        return ANTIVENOM_IMMUNITY;
+    }
+
+    protected get poisonImmunity() {
+        return ANTIVENOM_POISON_IMMUNITY;
+    }
+
     override drink(player: Player) {
         super.drink(player);
-        PLAYER_VENOM.get(player)?.cure(ANTIVENOM_IMMUNITY);
+        PLAYER_VENOM.get(player)?.cure(this.immunity);
+        PLAYER_POISON.get(player)?.cure(this.poisonImmunity);
         chat.push("You drink some of your anti-venom potion.");
+    }
+
+    override updateInventorySprite() {
+        this.inventorySprite = this.doses > 0 ? ImageLoader.createImage(this.inventoryImage) : this.vial;
+    }
+}
+
+const EXTENDED_ANTIVENOM_DOSES: Gameval[] = ["obj.extended_antivenom_1", "obj.extended_antivenom_2", "obj.extended_antivenom_3", "obj.extended_antivenom_4"];
+/** Extended anti-venom+ keeps venom off for about 6.3 minutes a dose and poison for 17.7 (wiki). */
+const EXTENDED_ANTIVENOM_IMMUNITY = 630;
+const EXTENDED_ANTIVENOM_POISON_IMMUNITY = 1770;
+
+export class ExtendedAntiVenomPlus extends AntiVenomPlus {
+    override get cacheItemId() {
+        return gv(EXTENDED_ANTIVENOM_DOSES[Math.max(1, this.doses ?? 4) - 1]);
+    }
+
+    override get itemName(): ItemName {
+        return "Extended anti-venom+" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return icon(EXTENDED_ANTIVENOM_DOSES[Math.max(1, this.doses ?? 4) - 1]);
+    }
+
+    protected override get immunity() {
+        return EXTENDED_ANTIVENOM_IMMUNITY;
+    }
+
+    protected override get poisonImmunity() {
+        return EXTENDED_ANTIVENOM_POISON_IMMUNITY;
+    }
+}
+
+const GUTHIX_REST_DOSES: Gameval[] = ["obj.cup_guthix_rest_1", "obj.cup_guthix_rest_2", "obj.cup_guthix_rest_3", "obj.cup_guthix_rest_4"];
+const GUTHIX_REST_HEAL = 5;
+
+/** Guthix rest (wiki): heals 5, up to 5 past full; turns venom into poison of the same damage, or weakens poison by 1. */
+export class GuthixRest extends Potion {
+    constructor(doses = 4) {
+        super();
+        this.doses = doses;
+        this.updateInventorySprite();
+    }
+
+    override get cacheItemId() {
+        return gv(GUTHIX_REST_DOSES[Math.max(1, this.doses ?? 4) - 1]);
+    }
+
+    override get itemName(): ItemName {
+        return "Guthix rest" as ItemName;
+    }
+
+    override get inventoryImage() {
+        return icon(GUTHIX_REST_DOSES[Math.max(1, this.doses ?? 4) - 1]);
+    }
+
+    override drink(player: Player) {
+        super.drink(player);
+        const hp = player.currentStats.hitpoint;
+        player.currentStats.hitpoint = Math.max(hp, Math.min(hp + GUTHIX_REST_HEAL, player.stats.hitpoint + GUTHIX_REST_HEAL));
+        const venom = PLAYER_VENOM.get(player);
+        const poison = PLAYER_POISON.get(player);
+        if (venom?.active) {
+            const damage = venom.damage;
+            venom.cure();
+            poison?.apply(damage);
+        } else if (poison && poison.strength > 0) {
+            poison.strength--;
+        }
     }
 
     override updateInventorySprite() {
@@ -728,7 +829,24 @@ export class NamedHolyBlessing extends HolyBlessing {
     }
 }
 
+/** One class per dose, so a loadout naming the 2-dose potion gets 2 doses (the registry builds items with no arguments). */
+function everyDose(Base: new (doses?: number) => Potion): Item[] {
+    return [1, 2, 3, 4].map((dose) => {
+        const Fixed = class extends Base {
+            constructor(doses = dose) {
+                super(doses);
+            }
+        };
+        return new Fixed();
+    });
+}
+
 for (const item of [
+    ...everyDose(ExtendedSuperAntifire),
+    ...everyDose(AntiVenomPlus),
+    ...everyDose(ExtendedAntiVenomPlus),
+    ...everyDose(GuthixRest),
+    ...everyDose(RangingPotion),
     new DragonHunterCrossbow(),
     new VorkathRuneCrossbow(),
     new VorkathBowfa(),
@@ -736,15 +854,12 @@ for (const item of [
     new AntiDragonShield(),
     new FireCape(),
     new DragonBoots(),
-    new RangingPotion(),
     new DragonHunterLance(),
     new RubyDragonBoltsE(),
     new DiamondDragonBoltsE(),
     new SlayersStaff(),
     new DragonfireWard(),
     new SalveAmuletEI(),
-    new ExtendedSuperAntifire(),
-    new AntiVenomPlus(),
     new CacheShark(),
     new CacheKarambwan(),
     new NamedHolyBlessing(),
