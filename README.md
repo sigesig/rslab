@@ -66,6 +66,24 @@ F6 spellbook, F10 settings and Esc inventory. **Keys** in the sidebar picks a ke
 number row) or the **Number keys** preset (1-7 in tab-bar order); the choice is saved in the browser for every
 boss (`src/site/tabKeys.ts`). The engine's own key setting in its in-game Settings tab stays in step.
 
+## Practice modes and share links
+
+Every sim's sidebar has a Practice block (src/site/practice/): the boss's own options declared as
+`setup` choices in its `bossSim(...)` (mode, `&phase=` start, forced patterns; the first option is the
+default and stays out of the address), game speed (`&speed=0.75|0.5|0.25`, sets `Settings.tickMs`, no
+reload), invincibility (`&invincible=1`: a hit that would kill puts you back on full hitpoints and is
+counted) and Copy link, which copies the page address with the fight's live `&seed=` (and without
+`&from=`). `&seed=N` works on every seeded sim and also seeds the engine's `Random`, so a link replays
+the same fight. A yellow PRACTICE banner shows over the game view while any of these is on, and
+`practice.active` (state.ts) says so to code that saves personal bests. Late starts that need the
+fight to exist first go in `applyStart`, which runs after each tick until it returns true, and again
+after every reset. Starts: Duke (brew, fight, near enrage; old `&awake=1` still works), Whisperer
+(figure, fight, near enrage), Vardorvis, Leviathan and Araxxor (near enrage), Muspah (near shield),
+Hydra (any of its four phases), Vorkath (acid or spawn first), Hueycoatl (body, summit, tail, final),
+Fight Cave (wave), Barrows (hills, a crypt, tunnels), Hunllef (preset kit or prep), Zulrah (rotation),
+CoX and ToA (the room list). "Near enrage" leaves the boss just above its enrage hitpoints, so your
+next hit enrages it.
+
 ## Adding a boss
 
 One folder, nothing else to edit: the site finds it.
