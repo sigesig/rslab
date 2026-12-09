@@ -684,6 +684,7 @@ export class LeviathanFight {
     hitBoss(rolled: number, style: "melee" | "ranged" | "magic", maxHit: number): number {
         if (this.phase === "submerged" || this.dead) return 0;
         let damage = Math.max(0, rolled);
+        const wasStunned = this.stunned;
         if (this.stunned) {
             if (this.behind()) {
                 if (style === "ranged") damage = Math.max(damage, Math.floor(maxHit * WEAK_SPOT_RANGED_MIN));
@@ -700,7 +701,7 @@ export class LeviathanFight {
         this.damageSinceReset += dealt;
         if (this.boss.hp <= 0) this.die();
         else {
-            if (this.phase === "fight" && this.boss.hp <= this.boss.maxHp * ENRAGE_FRACTION) this.enrage();
+            if (this.phase === "fight" && this.boss.hp <= this.boss.maxHp * ENRAGE_FRACTION) this.enrage(wasStunned);
             if (this.rules.tornado && !this.tornado && !this.tornadoDue && this.boss.hp <= this.boss.maxHp * TORNADO_FRACTION) this.tornadoDue = true;
         }
         return dealt;
@@ -732,6 +733,11 @@ export class LeviathanFight {
         this.beamTiles = [];
         this.lastAbility = "volley";
         yield recovery;
+        if (this.phase === "enraged") {
+            this.nextEnragedOrb = this.ticks;
+            this.nextRockfall = Math.max(this.nextRockfall, this.ticks + ENRAGED_ROCKFALL_EVERY);
+            return;
+        }
         this.run(this.volley());
     }
 
@@ -855,7 +861,10 @@ export class LeviathanFight {
         });
     }
 
-    private enrage() {
+    /** Enrage at a fifth of its hitpoints; a hit that gets there while it's stunned is answered with a special (wiki). */
+    private enrage(retaliate = false) {
+        const chosen = this.special !== null;
+        const special: Special | null = retaliate ? (this.special ?? this.nextSpecial ?? (this.fx.random.bool() ? "lightning" : "smoke")) : null;
         this.phase = "enraged";
         this.interrupt();
         this.stunned = false;
@@ -870,6 +879,18 @@ export class LeviathanFight {
         this.rockfall(true, false);
         this.nextRockfall = this.ticks + RECOVERY + ENRAGED_ROCKFALL_EVERY;
         this.nextEnragedOrb = this.ticks + RECOVERY;
+        if (special !== null) {
+            if (!chosen) this.nextSpecial = special === "lightning" ? "smoke" : "lightning";
+            this.special = special;
+            const fight = this;
+            this.run(
+                (function* () {
+                    yield 1;
+                    yield* special === "lightning" ? fight.lightning() : fight.smoke();
+                })(),
+            );
+            return;
+        }
         this.run(
             (function* () {
                 yield RECOVERY;
