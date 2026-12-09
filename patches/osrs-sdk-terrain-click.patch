@@ -1,0 +1,51 @@
+diff --git a/src/sdk/Viewport3d.ts b/src/sdk/Viewport3d.ts
+index 72f4b13..0ad7544 100644
+--- a/src/sdk/Viewport3d.ts
++++ b/src/sdk/Viewport3d.ts
+@@ -784,6 +784,38 @@ export class Viewport3d implements ViewportDelegate {
+       y: Math.floor(height / 2) + Math.trunc(-projected.y * height / 2) };
+   }
+ 
++  /**
++   * Moves [floor] to where [ray] first meets the region's floor heights (raised stairs, bridges,
++   * hills): the flat plane alone picks a tile behind anything above it.
++   */
++  private intersectTerrain(ray: THREE.Ray, floor: THREE.Vector3) {
++    const region = Trainer.player?.region;
++    if (!region) return;
++    const below = (t: number) => {
++      const p = ray.at(t, new THREE.Vector3());
++      return p.y <= region.groundHeight(p.x, p.z) + FLOOR_Y_POS;
++    };
++    const flat = ray.origin.distanceTo(floor);
++    const limit = (Number.isFinite(flat) && flat > 0 ? flat : 100) + 40;
++    const step = 0.1;
++    let hit = -1;
++    for (let t = 0; t <= limit; t += step) {
++      if (below(t)) {
++        hit = t;
++        break;
++      }
++    }
++    if (hit < 0) return;
++    let lo = Math.max(0, hit - step);
++    let hi = hit;
++    for (let i = 0; i < 12; i++) {
++      const mid = (lo + hi) / 2;
++      if (below(mid)) hi = mid;
++      else lo = mid;
++    }
++    ray.at(hi, floor);
++  }
++
+   // return intersection with world object or world coordinates from canvas coordinates
+   translateClick(offsetX, offsetY, world, viewport) {
+     const { width, height } = this.canvasDimensions;
+@@ -795,6 +827,7 @@ export class Viewport3d implements ViewportDelegate {
+     const floorPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), FLOOR_Y_POS);
+     const floor = new THREE.Vector3(0, 0, 0);
+     this.raycaster.ray.intersectPlane(floorPlane, floor);
++    this.intersectTerrain(this.raycaster.ray, floor);
+ 
+     this.selectedTile = {
+       x: Math.floor(floor.x) + 0.5,

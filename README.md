@@ -26,6 +26,8 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   floor tiles) the way the client does. `patches/osrs-sdk-kits.patch` draws the player's bare body
   parts from the cache identity kits (`kits` assets, `src/boss-kit/kits.ts`), hidden the way worn
   gear hides them, so a player in only a few pieces (the Gauntlet) isn't half invisible.
+  `patches/osrs-sdk-terrain-click.patch` places a click where the mouse ray meets the room's floor heights, not a
+  flat plane at ground level, so a raised stair, bridge or corridor (Duke Sucellus' asylum) can be clicked.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
