@@ -103,6 +103,7 @@ class AkkhaController extends MonsterRoomController {
             },
         });
         this.add(this.akkhaMob);
+        region.setBoss(this.akkhaMob);
         for (const q of QUADRANTS) this.addPillar(q);
     }
 

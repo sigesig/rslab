@@ -267,6 +267,7 @@ export class VasaFight {
             this.fx.hazard(p, share);
         }
         this.grabbed.clear();
+        this.last = null;
         this.chooseCrystal();
     }
 
