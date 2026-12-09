@@ -85,7 +85,7 @@ function hookPlayerDeath() {
 /**
  * Applies the address's practice options to the engine before [region] starts: game speed,
  * invincibility, the fight's seed (&seed=N) and a seeded engine Random for that seed, so one seed gives
- * one fight. Each reset reseeds, so Restart replays the same seed.
+ * one fight. Each reset reseeds from the region's seed: [rollSeed] first for a new fight, or not to replay it.
  */
 export function installPractice(region: Region, params: URLSearchParams) {
     hookPlayerDeath();
@@ -112,6 +112,17 @@ export function installPractice(region: Region, params: URLSearchParams) {
 export function seedNow(region: Region): number | null {
     const seed = (region as Region & { seed?: unknown }).seed;
     return typeof seed === "number" ? seed >>> 0 : null;
+}
+
+/**
+ * Gives a seeded [region] a fresh random seed and points the address at it, so the next reset is a new fight
+ * (a different rotation, Jad's attacks in a different order) while a copied link still replays it.
+ */
+export function rollSeed(region: Region) {
+    const seeded = region as Region & { seed?: number };
+    if (typeof seeded.seed !== "number") return;
+    seeded.seed = (Math.random() * 2 ** 32) >>> 0;
+    rememberSeed(seeded.seed);
 }
 
 /** Points the address at [seed] without reloading, so a copied or reloaded link keeps the new fight. */

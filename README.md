@@ -103,7 +103,8 @@ default and stays out of the address), game speed (`&speed=0.75|0.5|0.25`, sets 
 reload), invincibility (`&invincible=1`: a hit that would kill puts you back on full hitpoints and is
 counted) and Copy link, which copies the page address with the fight's live `&seed=` (and without
 `&from=`). `&seed=N` works on every seeded sim and also seeds the engine's `Random`, so a link replays
-the same fight. A yellow PRACTICE banner shows over the game view while any of these is on, and
+the same fight. Restart and Try again roll a fresh seed (and put it in the address), so a retry is a new
+fight; **Same seed** replays the current one. A yellow PRACTICE banner shows over the game view while any of these is on, and
 `practice.active` (state.ts) says so to code that saves personal bests. Late starts that need the
 fight to exist first go in `applyStart`, which runs after each tick until it returns true, and again
 after every reset. Starts: Duke (brew, fight, near enrage; old `&awake=1` still works), Whisperer
@@ -160,7 +161,7 @@ src/bosses/<key>/
   the works) and `loop`: the fight at a glance as 3-6 short steps (`{ label: "Acid walk", kind: "special" }`),
   which the homescreen draws as a cycle.
 - `sim.tsx`: `bossSim({ create: (loadouts, params) => new MyRegion(loadouts ?? [myLoadout]), loadouts: [myLoadout], Panel?, Overlay?, deathNotes? })`
-  gives the shared page (back to the site, restart, new seed if the region has a `seed`, settings, loadout) and the
+  gives the shared page (back to the site, restart with a new seed, Same seed if the region has a `seed`, settings, loadout) and the
   death screen (`src/site/DeathScreen.tsx`: "Oh dear, you are dead!", the lines `deathNotes(region)` returns, and
   Try again, also on Enter or Space). Export `{ App }` instead for full control, as the raids do (`raidSim` in
   `src/app/CoxApp.tsx`, which mounts the same death screen with "Retry room").
@@ -514,6 +515,16 @@ Two items have their own classes in `sdk/ZulrahItems.ts` (wiki numbers) over the
 Trident of the swamp (floor(magic / 3) - 2, 4 ticks, 7 tiles; its venom does nothing to Zulrah), ring
 of recoil (floor(damage / 10) + 1 back, 40 damage in all, then it shatters).
 The wiki's void hybrid isn't offered: the engine has no void set effect yet.
+
+## Standing under a boss
+
+The engine holds a monster's attack while its target stands on one of its tiles and walks it off (OSRS:
+an npc can't attack from on top of you). The wiki names the bosses that hit you there anyway, and the
+sims do the same: Hunllef tramples (up to 68 typeless), Ba-Ba stomps after 2 ticks, Vasa and Tekton
+stomp every tick, Vespula stomps when enraged, Akkha melees anyone under him, the Whisperer melees under
+her as beside her, Araxxor's cleave shrinks to 1x1. Jad, Zuk, Vorkath, Zulrah, Hydra, Muspah, the DT2
+bosses, the Hueycoatl and Tormented Demons have no trample on the wiki, so they get none here (Jad,
+like every Fight Cave monster, just holds his attack until he has walked off you).
 
 ## Guessed numbers
 

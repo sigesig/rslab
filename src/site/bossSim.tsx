@@ -18,7 +18,7 @@ import { RunePouchPanel } from "./RunePouchPanel";
 import { AppliedToast, ChoiceButton, LoadingSplash, usePickedOptions } from "./ui";
 import { SetupChoice, choiceValue, startLabel } from "./practice/choices";
 import { PracticeBanner, PracticeToggles, SetupChoices, ShareLink } from "./practice/PracticePanel";
-import { installPractice, practice, rememberSeed } from "./practice/state";
+import { installPractice, practice, rollSeed } from "./practice/state";
 import { applyEachFight } from "./practice/start";
 import { installSound } from "./sound";
 import { SoundPanel } from "./SoundPanel";
@@ -199,7 +199,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <OverlayHud />
                     <PracticeBanner />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
-                    <DeathScreen region={region} notes={options.deathNotes as ((region: Region) => string[]) | undefined} />
+                    <DeathScreen region={region} beforeRetry={() => rollSeed(region)} notes={options.deathNotes as ((region: Region) => string[]) | undefined} />
                     <KillCard />
                     <RunePouchPanel />
                     <LoadoutManager
@@ -214,18 +214,19 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                 <DefaultSidebar>
                     <SiteHeader card={card} />
                     <div className={seeded ? "sidebar-row" : undefined}>
-                        <RuneScapeButton type="button" style={{ width: "100%" }} onClick={() => Trainer.reset()}>Restart</RuneScapeButton>
+                        <RuneScapeButton
+                            type="button"
+                            style={{ width: "100%" }}
+                            onClick={() => {
+                                rollSeed(region);
+                                Trainer.reset();
+                            }}
+                        >
+                            Restart
+                        </RuneScapeButton>
                         {seeded ? (
-                            <RuneScapeButton
-                                type="button"
-                                onClick={() => {
-                                    const seed = (Math.random() * 2 ** 32) >>> 0;
-                                    (region as unknown as { seed: number }).seed = seed;
-                                    rememberSeed(seed);
-                                    Trainer.reset();
-                                }}
-                            >
-                                New seed
+                            <RuneScapeButton type="button" title="Replay this exact fight again" onClick={() => Trainer.reset()}>
+                                Same seed
                             </RuneScapeButton>
                         ) : null}
                     </div>

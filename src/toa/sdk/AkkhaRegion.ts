@@ -97,6 +97,7 @@ class AkkhaController extends MonsterRoomController {
             overheads: () =>
                 fight.praying === "final" ? [PRAYERS.ranged, PRAYERS.magic] : fight.finalPhase === "none" ? [PRAYERS[fight.praying]] : [],
             attack: (mob) => this.attack(mob),
+            hitsUnder: true,
             hit: (rolled, style, by) => {
                 if (fight.frozen && by === player) player.attackDelay += 1;
                 return fight.hitAkkha(rolled, style);
@@ -282,8 +283,8 @@ class AkkhaController extends MonsterRoomController {
             return true;
         }
         const sim = this.bridge.sim;
-        if (plan === "melee") {
-            if (!beside(mob, this.player)) return false;
+        if (plan === "melee" || mob.covers(this.player)) {
+            if (!beside(mob, this.player) && !mob.covers(this.player)) return false;
             mob.play("seq.npc_akkha_attack_melee_spear");
             this.bridge.npcHit(mob, this.melee, "slash", "melee", MELEE_PENETRATION, 1);
             return true;
