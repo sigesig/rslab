@@ -72,7 +72,7 @@ export class DragonPickaxe extends MeleeWeapon {
     }
 
     override attackStyleCategory(): AttackStyleTypes {
-        return AttackStyleTypes.AXE;
+        return AttackStyleTypes.PICKAXE;
     }
 
     override defaultStyle(): AttackStyle {

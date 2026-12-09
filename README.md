@@ -23,6 +23,10 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   to it (not a hidden mesh for every spotanim in the bundle).
   `patches/osrs-sdk-tooltip.patch` keeps the hover text inside the game view (it ran under the sidebar
   when hovering the inventory's right column).
+  `patches/osrs-sdk-styles.patch` names the combat tab's buttons the way the game does (Chop, Slash, Lunge,
+  Block for a sword; Flick, Lash, Deflect for a whip) for every weapon category, draws a button even where
+  the engine has no icon for that category, and lets a weapon name its own buttons. Gear-setup weapons pick
+  their category by name (`src/core/weaponStyles.ts`), so each button also hits with its own attack type.
   This directory is GPL-3 for that reason (`LICENSE`).
   `patches/osrs-sdk-lighting.patch` lights locs with negative contrast (the Gauntlet's glass
   floor tiles) the way the client does. `patches/osrs-sdk-kits.patch` draws the player's bare body
