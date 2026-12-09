@@ -653,6 +653,37 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "bastion potion(4)": {
+  "id": 22461,
+  "name": "Bastion potion(4)",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0,
+  "doses": [
+   22470,
+   22467,
+   22464,
+   22461
+  ]
+ },
  "berserker ring (i)": {
   "id": 11773,
   "name": "Berserker ring (i)",
@@ -1324,6 +1355,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   ],
   "meleeStrength": 0,
   "rangedStrength": 3,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "dragon arrow": {
+  "id": 11212,
+  "name": "Dragon arrow",
+  "slot": 13,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 60,
   "magicDamage": 0,
   "prayer": 0
  },
@@ -2853,6 +2909,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    169,
    2444
   ]
+ },
+ "ring of recoil": {
+  "id": 2550,
+  "name": "Ring of recoil",
+  "slot": 12,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
  },
  "ring of shadows": {
   "id": 28327,

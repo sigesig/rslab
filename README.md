@@ -14,11 +14,17 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   heights for rooms that aren't flat (units, outlines, projectiles and the camera follow the floor), static map collision
   with walls in pathing, NPC steps and line of sight, and left-click options on NPCs that can't
   be attacked (feeding a grub, picking a blossom).
+  `patches/osrs-sdk-hitsplats.patch` adds the poison and venom hitsplats (applied after the cox patch;
+  keep its hunks out of the cox patch when regenerating that one from `git diff`).
   This directory is GPL-3 for that reason (`LICENSE`).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
   (`src/cox/olm`, `src/cox/rooms`, `src/toa/rooms`), checked against the OSRS wiki and unit tested with `node --test`.
-- Room floors (`src/cox/data/rooms.ts`) and their collision (`scripts/gen-collision.mjs`, from
-  tile settings and loc footprints/walls in the cache) come straight from the cache.
+- Room floors (`src/cox/data/rooms.ts`, `src/bosses/<key>/rooms.ts`) and their collision (`scripts/gen-collision.mjs`, from
+  tile settings and loc footprints/walls in the cache) come straight from the cache. Both read it through
+  `scripts/reader`, the pinned cache reader plus two things it lacks: regions with y of 128 or more are a
+  64x64 window stitched from two regions (for arenas across a region border, like Zulrah's shrine), and loc
+  recolours and retextures, which the reader decodes but never applied (pillars and rocks kept their
+  model's own colours).
 - `src/cox/sdk` and `src/toa/sdk` run that logic inside the engine: units, projectiles, graphics, hits, prayers.
 - Item icons (`scripts/gen-item-icons.mjs`, run by `npm run assets`) are rendered from each
   item's inventory model the way the game client draws its 36x32 sprites.
@@ -110,8 +116,9 @@ tools a room needs (pickaxe, axe, tinderbox) in free slots, or over its last slo
 `npm test` runs the encounter logic tests. `?room=tekton`, `vanguards`, `vasa`, `vespula`, `muttadiles`, `guardians`, `mystics`, `shamans`, `iceDemon`, `tightrope`, `crabs`, `thieving` or `olm` picks the room (the
 sidebar lists them).
 
-`?raid=<seed>` (or **Solo raid** in the sidebar) plays a whole solo raid: the seed lays out the floors the
-way the server does (combat rooms in their cycle order, puzzles, a resource room per floor), and the
+`?raid=<seed>` (or **Solo raid** in the sidebar; add `&large=1` for the large map pool) plays a whole
+solo raid: the seed lays out the floors the way the server does (combat rooms in their cycle order,
+puzzles, a resource room per floor), and the
 rooms follow one another with the raider's hitpoints, stats, doses and items carried over and one
 clock running. Resource and scavenger rooms are listed but skipped: the raid loadout stands in for prep. `?debug` marks the Olm arena corners.
 
@@ -176,11 +183,54 @@ Bandos godsword, Voidwaker) are not modelled. The sidebar counts each kill: hits
 acid phases (12 is The Walk), acid tiles stepped on, fireballs and firebombs dodged, spawn kill
 times and damage taken by source. `&seed=` fixes the attack rolls, `&poke=1` starts him awake.
 
+### Zulrah
+
+`play.html?sim=zulrah` is Zulrah's shrine (the cache's own island, pillars and swamp) with the fight
+from the wiki: the opening's four cloud barrages, then one of the four rotations at random (`&rotation=1`
+to `4` practises one, also from the sidebar), each phase's spot, form and acts as the wiki's
+Zulrah/Strategies page lists them, the Jad phase swapping styles every attack, and a new rotation from
+the middle green phase. Green spits ranged, tanzanite mostly magic with some ranged, crimson stares
+at your tile and whips it 5 ticks later (20-30, a 5-tick stun) unless you've stepped off or a pillar
+is in the way. Attacks are rolled when they're launched, against the prayer up then; an accurate
+spit envenoms even through prayer (6, then 2 more a hit up to 20; anti-venom+ cures it). Hits over 50
+become 45-50. Orbs thrown as it dives hatch when it surfaces again. Snakelings (melee or magic, 1
+hitpoint) live 40 seconds, die with Zulrah and die to recoil from a ring of suffering or recoil, as the wiki advises. Its defences change with its form (`src/bosses/zulrah/sdk/ZulrahRegion.ts`).
+
+Hints (on by default, sidebar toggle) mark the wiki's five tile markers in yellow and, in cyan, where
+to stand for this phase, or for the next while Zulrah is under: the old RuneLite Zulrah plugin's stand
+spots, moved to the nearest tile with line of sight to Zulrah in phases where it spits (some of those
+spots are pillar safespots, from which neither side can attack). The panel names the rotation once
+the phases seen so far leave one, the next phase, the prayer to use, and counts prayed attacks,
+dodged whips and cloud damage. Its weakness to fire spells isn't modelled.
+
+The sidebar's Gear picker (and the homescreen's Budget/Mid/Max panel) offers the wiki's Zulrah/Strategies
+setups (`src/bosses/zulrah/gear.ts`); the sim's own kit is the max hybrid:
+
+- Budget: toxic blowpipe, blessed coif, black d'hide, glory, Ava's accumulator, ring of recoil (and a
+  spare); Trident of the swamp, mystic robes, imbued god cape and mage's book for green and red.
+- Mid: Bow of Faerdhinen and crystal, anguish, suffering (i); Trident of the swamp, Ahrim's, occult and
+  imbued god cape as the switch. Ranged only: the same bow and crystal for every form.
+- Max: twisted bow, Masori (f), rupture, quiver; Tumeken's shadow, Ancestral, occult, confliction.
+
+Hybrid setups leave a slot free, since a staff and book going back to a two-handed bow need one. A
+scripted player (prays, switches by form, eats) killed rotation 1 in 2:28 with budget, 2:33 with mid,
+1:36 with max and 4:03 with ranged only.
+
+Two items have their own classes in `sdk/ZulrahItems.ts` (wiki numbers) over the generic gear items:
+Trident of the swamp (floor(magic / 3) - 2, 4 ticks, 7 tiles; its venom does nothing to Zulrah), ring
+of recoil (floor(damage / 10) + 1 back, 40 damage in all, then it shatters).
+The wiki's void hybrid isn't offered: the engine has no void set effect yet.
+
 ## Guessed numbers
 
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
 
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
+- Raid layout (`?raid=`): built from the wiki's rules (regular raids hold five rooms a floor, large raids
+  six; a resource and a scavenger room on every floor, the first scavenger room before the first puzzle;
+  large raids hold five combat rooms and three puzzles). Jagex says regular raids are small or medium
+  equally often without defining them; here a medium raid has four combat rooms and two puzzles, and a
+  small one trades a combat room or a puzzle for a second scavenger room.
 - Path of Scabaras: puzzle rules, rock damage and scarab top-ups (one a side every 10 ticks) come from the server port; the stepping stone between the second rooms is not in the rev 236 map, so the sim places it where the server expects it.
 - Path of Het: the four mirror and barrier drafts, beam timing (first shot 10 ticks in, then every 9), orb waves (2 every 7 ticks) and seal damage come from the server port; the wiki only gives the solo seal hitpoints.
 - Kephri: server numbers for timings the wiki doesn't give (autos every 6 ticks, 3 autos before the
@@ -221,7 +271,15 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   5.3% of max hp). Enraged lightning picks random free tiles (the server takes the first ones).
 - ToA supplies: the spirit's offer shows at the start of the room instead of in the Nexus; supplies go
   into the bag with a "Store" option instead of using them on the bag; silk dressing heals up to 5
-  over max hitpoints (server cap); ambrosia cures poison (venom isn't modelled in the sim).
+  over max hitpoints (server cap); ambrosia cures poison and venom.
+- Zulrah: where cloud barrages and snakeling orbs land (the opening fills the U's base and lower arms and
+  leaves the tips clear, as the wiki says; later barrages sweep the island but keep clear of this phase's
+  and the next phase's stand tiles), clouds last 30 ticks and hurt 1-5 a tick (no venom), the whip's
+  wind-up (it lands 5 ticks after the stare, its animation runs 7) and stun (5 ticks), tanzanite spits
+  magic 3 times in 4, and from the second rotation on a phase comes in another form 1 time in 10 and
+  green mixes in magic 1 time in 10 (the wiki: rotations can deviate, no rate given). Act timing is
+  attack speed 3; dive, rise and spawn follow the animations. Magic snakelings reach 8 tiles.
+  Snakeling stats from the wiki.
 - Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.

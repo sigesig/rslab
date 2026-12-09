@@ -69,7 +69,7 @@ export class FxBridge {
         p.frozenTicks = 0;
         for (const tick of playerTickers) tick(this.player);
         const poisoned = this.poison.tick();
-        if (poisoned > 0) this.player.addProjectile(new Projectile(null, poisoned, this.player, this.player, "typeless", { setDelay: 0 }));
+        if (poisoned > 0) this.player.addProjectile(new Projectile(null, poisoned, this.player, this.player, this.poison.venom ? "venom" : "poison", { setDelay: 0 }));
         if (this.prayerLock > 0) {
             this.prayerLock--;
             for (const prayer of this.player.prayerController.activePrayers()) prayer.deactivate();
