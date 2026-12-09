@@ -231,7 +231,13 @@ export class SupplyBagItem extends Item {
     }
 }
 
+let tickedPlayer: Player | null = null;
+
 playerTickers.add((player) => {
+    if (player !== tickedPlayer) {
+        tickedPlayer = player;
+        supplyStore.changed();
+    }
     const state = STATES.get(player);
     if (!state) return;
     for (const message of state.effects.tick(bodyOf(player))) chat.push(message);
