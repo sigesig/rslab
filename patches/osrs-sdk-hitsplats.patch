@@ -1,0 +1,32 @@
+diff --git a/src/sdk/Unit.ts b/src/sdk/Unit.ts
+--- a/src/sdk/Unit.ts
++++ b/src/sdk/Unit.ts
+@@ -1,6 +1,8 @@
+ import HealSplat from "../assets/images/hitsplats/heal.png";
+ import MissSplat from "../assets/images/hitsplats/miss.png";
+ import DamageSplat from "../assets/images/hitsplats/damage.png";
++import PoisonSplat from "../assets/images/hitsplats/poison.png";
++import VenomSplat from "../assets/images/hitsplats/venom.png";
+ import { LineOfSight, LineOfSightMask } from "./LineOfSight";
+ import { remove, filter, clamp } from "lodash";
+ import { BasePrayer } from "./BasePrayer";
+@@ -138,6 +140,8 @@
+   healHitsplatImage: HTMLImageElement = ImageLoader.createImage(HealSplat);
+   missedHitsplatImage: HTMLImageElement = ImageLoader.createImage(MissSplat);
+   damageHitsplatImage: HTMLImageElement = ImageLoader.createImage(DamageSplat);
++  poisonHitsplatImage: HTMLImageElement = ImageLoader.createImage(PoisonSplat);
++  venomHitsplatImage: HTMLImageElement = ImageLoader.createImage(VenomSplat);
+   unitImage: HTMLImageElement = ImageLoader.createImage(this.image);
+   currentStats: UnitStats;
+   stats: UnitStats;
+@@ -969,6 +973,10 @@
+ 
+         if (projectile.damage < 0) {
+           image = this.healHitsplatImage;
++        } else if (projectile.damage > 0 && projectile.attackStyle === "poison") {
++          image = this.poisonHitsplatImage;
++        } else if (projectile.damage > 0 && projectile.attackStyle === "venom") {
++          image = this.venomHitsplatImage;
+         }
+ 
+         context.drawImage(image, projectile.offsetX - 11, verticalOffset - projectile.offsetY - 1, 24, 23);
