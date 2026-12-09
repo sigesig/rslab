@@ -21,11 +21,13 @@
       canvas { image-rendering: pixelated; }
       #disclaimer_panel { position: absolute; bottom: 4px; left: 4px; pointer-events: none; font-size: 12px; color: #9f9f9f; }
       #chatbox {
-        position: absolute; left: 6px; bottom: 40px; width: 480px; pointer-events: none;
+        position: absolute; left: 6px; bottom: 40px; width: min(480px, calc(100% - 260px)); pointer-events: none;
         font-size: 15px; text-shadow: 1px 1px 0 black; line-height: 18px;
       }
       .site-back { display: block; color: #ffff00; text-decoration: none; font-size: 14px; text-shadow: 1px 1px 0 black; }
       .site-back:hover { color: #ffffff; }
+      .site-name { color: #ff981f; margin: 6px 0 2px; font-size: 18px; text-shadow: 1px 1px 0 black; }
+      .site-area { color: #9f9f9f; font-size: 13px; margin: 0; }
       .not-here { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 8px; color: #ffffff; text-shadow: 1px 1px 0 black; }
       .not-here-title { color: #ff981f; font-size: 28px; margin: 0; }
       .not-here a { color: #ffff00; }
@@ -51,6 +53,48 @@
       .practice-share { margin-top: 6px; }
       .practice-seed { color: #9f9f9f; font-size: 13px; margin: 2px 0; }
       .practice-link { width: 100%; box-sizing: border-box; font-size: 12px; color: #fff; background: #3e3529; border: 1px solid #000; }
+      .panel-heading { color: #ff981f; margin: 8px 0 2px; font-size: 16px; }
+      .choice { margin: 6px 0 4px; }
+      .choice-label { color: #ff981f; font-size: 16px; margin-bottom: 2px; text-shadow: 1px 1px 0 black; }
+      .choice-row { display: grid; gap: 3px; }
+      .choice-button { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; color: #ffffff; text-shadow: 1px 1px 0 #000; cursor: pointer; }
+      .choice-text { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 4px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .choice-mark { flex: none; width: 7px; height: 7px; background: #1e1a15; box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #5a4d3c; }
+      .choice-on { color: #ffff00; cursor: default; }
+      :not(.choice-row) > .choice-button { margin: 3px 0; }
+      .choice-on .choice-text { transform: translateY(1px); }
+      .choice-on .choice-mark { background: #00ff00; box-shadow: 0 0 4px #00ff00, inset -1px -1px 0 #007a00; }
+      .choice-button:not(.choice-on):hover { color: #ffff00; }
+      .choice-busy { color: #9f9f9f; cursor: progress; }
+      .choice-busy .choice-mark { background: #ffff00; }
+      .applied-toast {
+        position: absolute; top: 96px; left: 50%; transform: translateX(-50%); z-index: 900; pointer-events: none;
+        display: flex; align-items: center; gap: 8px; padding: 6px 14px; color: #ffff00; font-size: 16px; text-shadow: 1px 1px 0 #000;
+        background: rgba(30, 26, 21, 0.92); border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c, inset -1px -1px 0 #0e0c09;
+        animation: applied-in 0.2s ease-out, applied-out 0.5s ease-in 3s forwards;
+      }
+      .applied-tick { width: 8px; height: 8px; background: #00ff00; box-shadow: 0 0 4px #00ff00; }
+      @keyframes applied-in { from { opacity: 0; transform: translate(-50%, -6px); } }
+      @keyframes applied-out { to { opacity: 0; } }
+      .site-picked { display: flex; flex-wrap: wrap; gap: 3px; margin: 5px 0 2px; }
+      .site-chip-label { color: #ff981f; }
+      .site-chip { font-size: 13px; color: #ffff00; padding: 1px 6px; background: #1e1a15; box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #5a4d3c; }
+      .panel-select { display: flex; align-items: center; gap: 6px; margin: 4px 0; color: #ff981f; text-shadow: 1px 1px 0 black; font-size: 14px; }
+      .panel-select select { flex: 1; min-width: 0; margin: 0; font: inherit; color: #ffffff; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; padding: 2px; }
+      button:focus-visible, select:focus-visible, a:focus-visible { outline: 1px solid #ffff00; outline-offset: 1px; }
+      .splash { position: absolute; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 20px; background: radial-gradient(ellipse at center, #1e1a15 0%, #000 75%); text-shadow: 1px 1px 0 #000; }
+      .splash-title { margin: 0 0 6px; color: #ff981f; font-size: 28px; }
+      .splash-step { margin: 0; color: #ffffff; font-size: 16px; }
+      .splash-bar { width: min(320px, 70%); height: 14px; margin-top: 4px; background: #1e1a15; border: 1px solid #000; box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #5a4d3c; }
+      .splash-fill { height: 100%; background: linear-gradient(#c40000, #8b0000); transition: width 0.2s; }
+      .splash-error { margin: 0; color: #ff0000; font-size: 16px; }
+      .splash-detail { margin: 0; max-width: 460px; color: #9f9f9f; font-size: 13px; word-break: break-word; }
+      .splash-actions { display: flex; gap: 8px; margin-top: 10px; }
+      .splash-button { display: inline-block; width: auto; margin: 0; padding: 6px 18px; font: inherit; font-size: 16px; color: #ff981f; text-decoration: none; text-shadow: 1px 1px 0 #000; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c, inset -1px -1px 0 #1e1a15; cursor: pointer; }
+      .splash-button:hover { color: #ffff00; }
+      .sidebar-row { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 3px 0; }
+      .sidebar-row > button { margin: 0; }
+      .sidebar-row-3 { grid-template-columns: 1fr 1fr 1fr; }
     </style>
   </head>
   <body>

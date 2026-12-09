@@ -30,6 +30,17 @@ function Panel({ region }: { region: FightCavesRegion }) {
     const jad = controller?.jad;
     return (
         <div style={{ fontSize: 13 }}>
+            <label className="panel-select">
+                <span>Rotation</span>
+                <select value={new URLSearchParams(window.location.search).get("rotation") ?? ""} onChange={(e) => setParam("rotation", e.target.value || null)}>
+                    <option value="">From the seed</option>
+                    {Array.from({ length: ROTATIONS }, (_, i) => (
+                        <option key={i + 1} value={i + 1}>
+                            Rotation {i + 1}
+                        </option>
+                    ))}
+                </select>
+            </label>
             <p style={{ color: "#ff981f", margin: "2px 0" }}>Wave</p>
             <p style={{ color: "#ffffff", margin: "2px 0" }}>
                 {run?.won ? "Complete" : `${wave} / ${WAVES}`}
@@ -48,19 +59,6 @@ function Panel({ region }: { region: FightCavesRegion }) {
                     Jad {jad.npc.hp} / {jad.npc.maxHp} · healers {controller.healersUp}
                 </p>
             ) : null}
-            <p style={{ color: "#ff981f", margin: "8px 0 2px" }}>Rotation</p>
-            <select
-                value={new URLSearchParams(window.location.search).get("rotation") ?? ""}
-                onChange={(e) => setParam("rotation", e.target.value || null)}
-                style={{ width: "100%" }}
-            >
-                <option value="">From the seed</option>
-                {Array.from({ length: ROTATIONS }, (_, i) => (
-                    <option key={i + 1} value={i + 1}>
-                        Rotation {i + 1}
-                    </option>
-                ))}
-            </select>
         </div>
     );
 }

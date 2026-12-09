@@ -1,7 +1,7 @@
 import React, { useState, useSyncExternalStore } from "react";
 import type { Region } from "osrs-sdk";
 import { RuneScapeButton } from "osrs-sdk-react";
-import { ChoiceButton, ChoiceGroup, Heading } from "../ui";
+import { ChoiceButton, ChoiceGroup } from "../ui";
 import { SetupChoice, choiceValue, pickChoice } from "./choices";
 import { practice, seedNow } from "./state";
 import { SPEEDS, Speed, shareLink, speedLabel } from "./url";
@@ -28,11 +28,11 @@ export function PracticeToggles() {
                 value={String(practice.speed)}
                 options={SPEEDS.map((speed) => ({ value: String(speed), label: speedLabel(speed) }))}
                 onPick={(value) => practice.setSpeed(Number(value) as Speed)}
+                columns={SPEEDS.length}
                 live
             />
-            <Heading>Damage</Heading>
             <ChoiceButton on={practice.invincible} onClick={() => practice.setInvincible(!practice.invincible)}>
-                {practice.invincible ? "Invincible: on" : "Invincible: off"}
+                Invincible
             </ChoiceButton>
         </>
     );

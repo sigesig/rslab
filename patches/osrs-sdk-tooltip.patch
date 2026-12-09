@@ -1,0 +1,18 @@
+diff --git a/src/sdk/ClickController.ts b/src/sdk/ClickController.ts
+index 8d2606c..774fa44 100644
+--- a/src/sdk/ClickController.ts
++++ b/src/sdk/ClickController.ts
+@@ -151,9 +151,11 @@ export class ClickController {
+     context.font = "16px Stats_11";
+     context.textAlign = "left";
+     context.textBaseline = "top";
+-    let textX = x + 12;
+-    const textY = y + 12;
+     const textWidth = text.reduce((width, block) => width + context.measureText(block.text).width, 0);
++    // Keep the box on the canvas: past the right or bottom edge it would sit under the page around it.
++    const { width, height } = context.canvas;
++    let textX = Math.max(4, Math.min(x + 12, width - textWidth - 5));
++    const textY = y + 12 + 18 <= height ? y + 12 : Math.max(3, y - 32);
+     context.fillStyle = "rgba(64, 64, 64, 0.5)";
+     context.fillRect(textX - 4, textY - 3, textWidth + 8, 21);
+     context.lineWidth = 1;

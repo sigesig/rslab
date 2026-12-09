@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
 import { SetupChoice } from "../../site/practice/choices";
+import { ChoiceButton } from "../../site/ui";
 import { ROTATIONS, type Form, type Phase, type Spot } from "./logic/rotations";
 import type { ZulrahFight } from "./logic/fight";
 import { ZULRAH_LOADOUTS } from "./sdk/loadouts";
@@ -76,9 +77,9 @@ function ZulrahPanel({ region }: { region: ZulrahRegion }) {
             <Line label="Cloud damage" value={String(s.cloudDamage)} />
             <Line label="Snakelings" value={String(s.snakelings)} />
             <hr />
-            <RuneScapeButton type="button" onClick={() => region.setHints(!region.hints)}>
-                {region.hints ? "Hints: on" : "Hints: off"}
-            </RuneScapeButton>
+            <ChoiceButton on={region.hints} onClick={() => region.setHints(!region.hints)}>
+                Show hints
+            </ChoiceButton>
         </div>
     );
 }

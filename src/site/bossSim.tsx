@@ -1,13 +1,14 @@
 import React, { useState, useSyncExternalStore } from "react";
 import { CacheRender, ControlPanelController, Settings, Trainer, TrainerInstance, TrainerLoadingState, Viewport } from "osrs-sdk";
 import type { Loadout, Region } from "osrs-sdk";
-import { DefaultSidebar, GameOverlay, LoadoutManager, RuneScapeButton, TrainerApp, TrainerLoadingSplash } from "osrs-sdk-react";
+import { DefaultSidebar, GameOverlay, LoadoutManager, RuneScapeButton, TrainerApp } from "osrs-sdk-react";
 import { chat } from "../app/chat";
 import type { BossCard } from "./card";
 import { GEAR_TIERS } from "./gear";
 import { DeathScreen } from "./DeathScreen";
 import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
 import { KeysButton } from "./KeysPanel";
+import { AppliedToast, ChoiceButton, LoadingSplash, usePickedOptions } from "./ui";
 import { SetupChoice, choiceValue, startLabel } from "./practice/choices";
 import { PracticeBanner, PracticeToggles, SetupChoices, ShareLink } from "./practice/PracticePanel";
 import { installPractice, practice, rememberSeed } from "./practice/state";
@@ -139,7 +140,8 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
             <TrainerApp trainer={trainer} onLoadingStateChange={setLoading}>
                 <GameOverlay>
                     <Disclaimer />
-                    <TrainerLoadingSplash state={loading} />
+                    <LoadingSplash state={loading} title={card.name} />
+                    <AppliedToast ready={loading?.status === "ready"} />
                     <Chatbox />
                     <PracticeBanner />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
@@ -155,20 +157,22 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                 </GameOverlay>
                 <DefaultSidebar>
                     <SiteHeader card={card} />
-                    <RuneScapeButton type="button" onClick={() => Trainer.reset()}>Restart</RuneScapeButton>
-                    {seeded ? (
-                        <RuneScapeButton
-                            type="button"
-                            onClick={() => {
-                                const seed = (Math.random() * 2 ** 32) >>> 0;
-                                (region as unknown as { seed: number }).seed = seed;
-                                rememberSeed(seed);
-                                Trainer.reset();
-                            }}
-                        >
-                            New seed
-                        </RuneScapeButton>
-                    ) : null}
+                    <div className={seeded ? "sidebar-row" : undefined}>
+                        <RuneScapeButton type="button" style={{ width: "100%" }} onClick={() => Trainer.reset()}>Restart</RuneScapeButton>
+                        {seeded ? (
+                            <RuneScapeButton
+                                type="button"
+                                onClick={() => {
+                                    const seed = (Math.random() * 2 ** 32) >>> 0;
+                                    (region as unknown as { seed: number }).seed = seed;
+                                    rememberSeed(seed);
+                                    Trainer.reset();
+                                }}
+                            >
+                                New seed
+                            </RuneScapeButton>
+                        ) : null}
+                    </div>
                     <hr />
                     <div className="practice">
                         <SetupChoices choices={options.setup ?? []} />
@@ -176,10 +180,14 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                         <ShareLink region={region} />
                     </div>
                     <hr />
-                    <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>Settings</RuneScapeButton>
-                    <KeysButton />
+                    <div className="sidebar-row">
+                        <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>Settings</RuneScapeButton>
+                        <KeysButton />
+                    </div>
                     <GearPicker boss={card.key} />
-                    <RuneScapeButton type="button" onClick={() => setLoadoutOpen((open) => !open)}>Loadout</RuneScapeButton>
+                    <ChoiceButton on={loadoutOpen} onClick={() => setLoadoutOpen((open) => !open)}>
+                        Loadout
+                    </ChoiceButton>
                     {options.Panel ? (
                         <>
                             <hr />
@@ -195,11 +203,27 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
 
 /** Top of every sim's sidebar: the way back to the homescreen and the fight's name. */
 export function SiteHeader({ card }: { card: BossCard }) {
+    const picked = usePickedOptions();
+    const gear = chosenSetup(card.key, new URLSearchParams(window.location.search));
     return (
         <div className="site-header">
-            <a href="index.html" className="site-back">◂ All bosses</a>
-            <p style={{ color: "#ff981f", margin: "6px 0 2px" }}>{card.name}</p>
-            <p style={{ color: "#9f9f9f", fontSize: 13, margin: 0 }}>{card.area}</p>
+            <a href={`index.html#${card.key}`} className="site-back">◂ All bosses</a>
+            <p className="site-name">{card.name}</p>
+            <p className="site-area">{card.area}</p>
+            {picked.length > 0 || gear ? (
+                <div className="site-picked" aria-label="Playing with">
+                    {picked.map(([label, value]) => (
+                        <span key={label} className="site-chip">
+                            <span className="site-chip-label">{label}</span> {value}
+                        </span>
+                    ))}
+                    {gear ? (
+                        <span className="site-chip">
+                            <span className="site-chip-label">Gear</span> {gear.name}
+                        </span>
+                    ) : null}
+                </div>
+            ) : null}
         </div>
     );
 }
