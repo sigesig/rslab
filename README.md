@@ -88,6 +88,32 @@ Fight Cave (wave), Barrows (hills, a crypt, tunnels), Hunllef (preset kit or pre
 CoX and ToA (the room list). "Near enrage" leaves the boss just above its enrage hitpoints, so your
 next hit enrages it.
 
+## Sounds
+
+Sound is on by default; the sidebar's Sound effects and Area sounds sliders (0 mutes) are kept in the browser
+(`rs-lab-sound`) for every page and follow the engine's own sound toggles in its Settings tab. The engine ships
+with sound off and never unlocked the browser's audio, which is why the sims used to be silent
+(`patches/osrs-sdk-sound.patch` unlocks it on the first click or key and adds the slider gains).
+
+Where sounds come from, so new sims get most of them for free:
+
+- Animations: the cache's own frame sounds play with every npc, spotanim and player animation (`npm run assets`
+  packs each sound an extracted animation names). Newer bosses (DT2, Araxxor, Hueycoatl, Hydra, raids) are
+  covered this way.
+- `src/bosses/<key>/sounds.ts` (`SimSounds` in `src/core/sounds.ts`): for animations the cache leaves silent
+  because the live server sends their sounds (Vorkath, Zulrah, Fight Cave, Barrows, Hunllef, Leviathan),
+  `{ seqs: { "seq.x": "synth.y" } }` or `[frame, "synth.y"]` pairs. `scripts/reader` bakes them into the
+  animations as area sounds, so whatever plays the animation plays the sound. Rebuild with `npm run assets`.
+- Events no animation marks (a projectile landing, one animation used for two attack styles): `fx.sound(name, at?)`
+  from engine-neutral fight code (`FxBridge` plays it), or `sfx(name, at?)` from `src/boss-kit/sfx.ts`.
+- Player weapons: each weapon's attack sound per combat style from the server's `items.toml`
+  (`scripts/gen-sounds.mjs`, part of `npm run gen`, -> `src/generated/weapon-sounds.ts`). Weapons with their own
+  sound in the engine keep it. Eating, potions, prayers and equipping use the engine's sounds.
+
+Every `"synth.<name>"` written under `src/` (names from RuneLite's `SoundEffectID`, the game's own) is resolved by
+`npm run gen` and shipped in the sound pack. Zulrah and TzTok-Jad have no named sounds in the game's list, so
+theirs are the closest named ones (sea snakes, TzHaar) until someone matches the real ids.
+
 ## Adding a boss
 
 One folder, nothing else to edit: the site finds it.
@@ -100,6 +126,7 @@ src/bosses/<key>/
   assets.ts   export const ASSETS = {...}     optional: npcs, locs, spotAnims, rooms, ... for npm run assets
   sprites.json [{ name, model, ... }]        optional: cache models drawn as interface pictures (below)
   gear.ts     export const GEAR: GearSetup[]  optional: setups by budget, shown on the homescreen and picked in the sim
+  sounds.ts   export const SOUNDS: SimSounds  optional: sounds for animations the cache leaves silent (see Sounds)
 ```
 
 - `card.ts` (`src/site/card.ts` documents every field): name, kind (`boss`/`raid`), area, a one-line blurb,

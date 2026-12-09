@@ -53,6 +53,7 @@ import { KeysButton } from "../site/KeysPanel";
 import { PracticeBanner, PracticeToggles, ShareLink } from "../site/practice/PracticePanel";
 import { rememberSeed } from "../site/practice/state";
 import { AppliedToast, ChoiceButton, LoadingSplash } from "../site/ui";
+import { SoundPanel } from "../site/SoundPanel";
 import { GEAR_ITEMS } from "../generated/gear-items";
 import { gv } from "../assets";
 import type { Gameval } from "../generated/gamevals";
@@ -333,6 +334,7 @@ function Sidebar({ card, region, loadoutOpen, onLoadoutToggle }: { card: BossCar
                 </RuneScapeButton>
                 <KeysButton />
             </div>
+            <SoundPanel />
             {RAID && RAID.step > 0 ? null : (
                 <>
                     <GearPicker boss={site.raid} />

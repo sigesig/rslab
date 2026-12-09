@@ -1,5 +1,5 @@
 import React, { useState, useSyncExternalStore } from "react";
-import { CacheRender, ControlPanelController, Settings, Trainer, TrainerInstance, TrainerLoadingState, Viewport } from "osrs-sdk";
+import { CacheRender, ControlPanelController, Settings, SoundCache, Trainer, TrainerInstance, TrainerLoadingState, Viewport } from "osrs-sdk";
 import type { Loadout, Region } from "osrs-sdk";
 import { DefaultSidebar, GameOverlay, LoadoutManager, RuneScapeButton, TrainerApp } from "osrs-sdk-react";
 import { chat } from "../app/chat";
@@ -13,6 +13,8 @@ import { SetupChoice, choiceValue, startLabel } from "./practice/choices";
 import { PracticeBanner, PracticeToggles, SetupChoices, ShareLink } from "./practice/PracticePanel";
 import { installPractice, practice, rememberSeed } from "./practice/state";
 import { applyEachFight } from "./practice/start";
+import { installSound } from "./sound";
+import { SoundPanel } from "./SoundPanel";
 
 /** Hash of the asset manifest this build was made with (webpack.config.cjs). */
 declare const __ASSETS_VERSION__: string;
@@ -50,9 +52,10 @@ export function startTrainer(region: Region) {
     CacheRender.configure(new URL(`osrs-assets/manifest.json?v=${__ASSETS_VERSION__}`, window.location.href).href);
     Settings.readFromStorage();
     installPractice(region, new URLSearchParams(window.location.search));
+    installSound();
     const trainer = new TrainerInstance(region, { readyTimer: 5 });
     const debug = window as unknown as { simDebug?: Record<string, unknown> };
-    debug.simDebug = { ...debug.simDebug, trainer, Trainer, Viewport, ControlPanelController, Settings, practice };
+    debug.simDebug = { ...debug.simDebug, trainer, Trainer, Viewport, ControlPanelController, Settings, SoundCache, practice };
     return trainer;
 }
 
@@ -184,6 +187,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                         <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>Settings</RuneScapeButton>
                         <KeysButton />
                     </div>
+                    <SoundPanel />
                     <GearPicker boss={card.key} />
                     <ChoiceButton on={loadoutOpen} onClick={() => setLoadoutOpen((open) => !open)}>
                         Loadout
