@@ -59,6 +59,30 @@ const STAND_INS = {
     "heavy bonesack": "bonesack",
 };
 
+/**
+ * Equipment bonuses the wiki (and its DPS calculator, weirdgloop/osrs-dps-calc equipment.json) gives
+ * differently from the rev 236 cache: later rebalances, the charged Dragonfire ward, and the stand-ins'
+ * own stats. They win over the cache. scripts/check-gear-stats.mjs lists any new difference.
+ */
+const WIKI_STATS = {
+    "pegasian boots": { rangedStrength: 1 },
+    "master wand": { magicDamage: 0.1 },
+    "dragonfire ward": { defence: [25, 30, 28, 28, 68] },
+    "ghrazi rapier": { attack: [100, 55, 0, 0, 0], meleeStrength: 93 },
+    "blade of saeldor (c)": { attack: [55, 100, 0, 0, 0], meleeStrength: 93 },
+    "inquisitor's mace": { attack: [52, -4, 102, 0, 0], meleeStrength: 96 },
+    "inquisitor's great helm": { attack: [0, 0, 10, -5, -5], meleeStrength: 6 },
+    "inquisitor's hauberk": { attack: [0, 0, 16, -11, -10] },
+    "inquisitor's plateskirt": { attack: [0, 0, 12, -9, -5] },
+    "bellator ring": { attack: [0, 20, 0, 0, 0], meleeStrength: 6 },
+    "soulreaper axe": { meleeStrength: 125 },
+    "ursine chainmace": { defence: [0, 0, 0, 0, 0] },
+    "viggora's chainmace": { defence: [0, 1, 0, 0, 0] },
+    "necklace of rupture": { attack: [0, 0, 0, 0, 20], rangedStrength: 8, prayer: 3 },
+    "seeking dragon arrow": { attack: [0, 0, 0, 0, 20], rangedStrength: 60 },
+    "dragon shortsword": { attack: [65, 55, -2, 0, 0], defence: [0, 2, 1, 0, 0], meleeStrength: 63 },
+};
+
 // The reader decodes param keys with a signed low byte, so 189 (ranged strength) arrives as -67, where
 // other params whose low byte is 189 land too: trust it only on ammo and ranged gear.
 const param = (def, key) => Number(def.params?.[key] ?? def.params?.[key - 256] ?? 0);
@@ -95,6 +119,7 @@ for (const [name, where] of [...names].sort()) {
         rangedStrength: param(def, 12) + (slot === 13 || attack[4] > 0 ? param(def, 189) : 0),
         magicDamage: param(def, 299) / 1000,
         prayer: param(def, 11),
+        ...WIKI_STATS[name],
         ...(doses ? { doses } : {}),
     };
 }

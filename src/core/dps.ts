@@ -1,3 +1,5 @@
+import { Weakness, autocastSurge, elementalAttackRoll, elementalMaxHit, surgeMaxHit } from "./weakness.js";
+
 /**
  * Damage per second of a gear setup against one target, by the OSRS wiki's formulas (Damage per second/Melee,
  * /Ranged, /Magic and the items' own pages). Levels are 99s; prayers and boosts are options. Pure: the
@@ -36,7 +38,7 @@ export interface DpsTarget {
     /** Share of a demonbane boost the demon takes, when not all of it (Duke Sucellus: 0.7, wiki). */
     demonbaneShare?: number;
     /** Elemental weakness (wiki infobox): spells of this element gain severity% accuracy and max hit. */
-    weakness?: { element: "fire" | "water" | "earth" | "air"; severity: number };
+    weakness?: Weakness;
     /** Hits above limit become low..high instead (Zulrah: above 50 hits 45-50, wiki). */
     damageCap?: { limit: number; low: number; high: number };
 }
@@ -116,8 +118,6 @@ const SANG_BONUS = 8;
 const capped = (damage: number, target: DpsTarget) =>
     target.damageCap && damage > target.damageCap.limit ? (target.damageCap.low + target.damageCap.high) / 2 : damage;
 
-/** What the sim's other staves and wands autocast: Fire Surge. */
-export const AUTOCAST = { name: "Fire Surge", maxHit: 24 };
 
 const lower = (item?: DpsItem) => item?.name.toLowerCase() ?? "";
 
@@ -414,38 +414,35 @@ export function dps(worn: Partial<Record<GearSlot, DpsItem>>, target: DpsTarget,
     } else {
         const powered = POWERED[weaponName] as ((magic: number) => number) | undefined;
         const level = boosted("magic", options.boost);
-        label = powered ? weapon!.name : AUTOCAST.name;
-        if (!powered) {
-            speedTicks = 5;
-            notes.push(`The sim's staves and wands autocast ${AUTOCAST.name}`);
-        }
+        if (!powered) speedTicks = 5;
         const shadow = weaponName === "tumeken's shadow";
         const shadowMul = shadow ? (target.raid === "toa" ? 4 : 3) : 1;
         const voidMul = voids?.style === "magic" ? 1.45 : 1;
         const effMagic = Math.floor(Math.floor(level * prayAcc) * voidMul) + (powered && stance === "accurate" ? 2 : 0) + 9;
         const magicAttack = stats.attack[3] * shadowMul;
-        attackRoll = effMagic * (magicAttack + 64);
-        const weakness = !powered && target.weakness?.element === "fire" ? target.weakness.severity : 0;
-        attackRoll += Math.floor((attackRoll * weakness) / 100);
         let damage = stats.magicDamage + (options.prayer === "best" ? 0.04 : 0) + (voids?.style === "magic" && voids.elite ? 0.05 : 0);
         if (shadow) damage = Math.min(1, damage + (shadowMul - 1) * stats.magicDamage);
         if (salve) damage += 0.2;
-        const base = powered ? powered(level) : AUTOCAST.maxHit;
-        let max = Math.floor(base * (1 + damage));
-        if (salve) attackRoll = Math.floor(attackRoll * 1.2);
-        else if (slayer) {
-            attackRoll = Math.floor(attackRoll * 1.15);
-            max = Math.floor(max * 1.15);
-        }
-        if (bane) {
-            attackRoll = Math.floor(attackRoll * bane.accuracy);
-            max = Math.floor(max * bane.damage);
-        }
-        if (weakness) {
-            max += Math.floor((base * weakness) / 100);
-            notes.push(`Weak to fire: +${weakness}% accuracy and damage`);
-        }
         defenceRoll = (target.magic + 9) * (target.bonuses.magic + 64);
+        const baseRoll = effMagic * (magicAttack + 64);
+        attackRoll = salve ? Math.floor(baseRoll * 1.2) : slayer ? Math.floor(baseRoll * 1.15) : baseRoll;
+        if (bane) attackRoll = Math.floor(attackRoll * bane.accuracy);
+        const maxOf = (base: number) => {
+            let max = Math.floor(base * (1 + damage));
+            if (!salve && slayer) max = Math.floor(max * 1.15);
+            return bane ? Math.floor(max * bane.damage) : max;
+        };
+        const weakness = target.weakness;
+        const spell = powered ? undefined : autocastSurge(weakness);
+        label = powered ? weapon!.name : spell!.name;
+        if (spell) notes.push(`The sim's staves and wands autocast ${spell.name}${spell.element === weakness?.element ? " (the target's weakness)" : ""}`);
+        const base = powered ? powered(level) : surgeMaxHit(LEVEL);
+        let max = maxOf(base);
+        if (spell && weakness?.element === spell.element) {
+            attackRoll = elementalAttackRoll(attackRoll, baseRoll, weakness, spell.element);
+            max = elementalMaxHit(max, base, weakness, spell.element);
+            notes.push(`Weak to ${weakness.element}: +${weakness.severity}% accuracy and damage`);
+        }
         maxHits = [max];
     }
 

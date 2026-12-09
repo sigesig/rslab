@@ -1,4 +1,4 @@
-import type { DpsTarget } from "../../core/dps";
+import type { DpsTarget } from "../../core/dps.js";
 
 /** What the loadout builder measures DPS against: the wiki's infobox stats (version in `source`). */
 export const TARGETS: DpsTarget[] = [

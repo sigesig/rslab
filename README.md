@@ -201,12 +201,19 @@ inventory layout and the worn bonuses; Fight adds `&gear=<key>`, and the sim's s
 ("Sim kit" is the boss's own loadout). Setups are lists of item names; `src/site/gearItems.ts` turns every item
 the engine has no class for into one from its cache stats:
 
-- armour, jewellery, capes and ammo carry their cache bonuses (blessings count without a ranged weapon);
+- armour, jewellery, capes and ammo carry their cache bonuses (blessings count without a ranged weapon); where
+  the wiki's DPS calculator gives an item other bonuses than the rev 236 cache (later rebalances, Pegasian
+  boots' +1 ranged strength, the stand-ins' own stats), `WIKI_STATS` in `scripts/gen-gear.mjs` wins.
+  `node scripts/check-gear-stats.mjs` lists any item that still differs;
 - melee weapons hit with their best bonus (sword styles tab), crossbows and bows need matching ammo, enchanted
   ruby and diamond bolts proc as on the wiki, powered staves use their own max hit formula, and other staves
-  and wands autocast Fire Surge (max 24);
+  and wands autocast Fire Surge, or the Surge of the target's elemental weakness (Wind Surge on the Barrows
+  brothers). Every Surge hits 24 at 95+ Magic (wiki); a weakness adds its severity in % of the base attack
+  roll and of the 24 (`src/core/weakness.ts`, weaknesses by in-game monster name in
+  `src/generated/weaknesses.ts`, from `node scripts/gen-weaknesses.mjs`);
 - dragonbane weapons (lance, crossbow, wand) get their wiki bonus against a mob with `isDragon` (the Great Olm
-  has it); Osmumten's fang re-rolls missed stabs and keeps its damage between 15% of max and max less 15%;
+  has it); Osmumten's fang rolls its stab attack twice and keeps the higher roll (in ToA: re-rolls a miss), and
+  keeps its damage between 15% of max and max less 15%;
 - potions act as the engine's nearest one (sanfew serum as super restore plus a poison cure, divine potions as
   the plain ones), ranging/magic/super/prayer potions boost as on the wiki, anglerfish overheal;
 - rune pouches hold the runes the setup's `pouch` lists (the wiki's {{Rune pouch}} beside its inventory; 1,000
@@ -495,7 +502,7 @@ to stand for this phase, or for the next while Zulrah is under: the old RuneLite
 spots, moved to the nearest tile with line of sight to Zulrah in phases where it spits (some of those
 spots are pillar safespots, from which neither side can attack). The panel names the rotation once
 the phases seen so far leave one, the next phase, the prayer to use, and counts prayed attacks,
-dodged whips and cloud damage. Its weakness to fire spells isn't modelled.
+dodged whips and cloud damage. Its weakness to fire spells counts for staves autocasting Fire Surge.
 
 The sidebar's Gear picker (and the homescreen's Budget/Mid/Max panel) offers the wiki's Zulrah/Strategies
 setups (`src/bosses/zulrah/gear.ts`); the sim's own kit is the max hybrid:
@@ -558,8 +565,7 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   first special and 4-5 after, dung 5 ticks after the warning, eggs land in 4 and burst after 15,
   stuns of 54 and 51 ticks, soldier heals 5-7% every 5 ticks, arcane swarm 27 ticks after charging,
   max 65). The spitting scarab reaches 8 tiles (wiki strategy page; the server says 10). The dung
-  strike's 2-second stun is a 3-tick freeze. Her 35% fire weakness isn't modelled (the engine has
-  no elemental weakness). The rev 236 cache lacks the 30-cycle fireball shadow, so path 6 shows the
+  strike's 2-second stun is a 3-tick freeze. Her 40% fire weakness counts for staves autocasting Fire Surge. The rev 236 cache lacks the 30-cycle fireball shadow, so path 6 shows the
   60-cycle one.
 - Path of Apmeken: wave order and pacing (first wave 16 ticks in, next when 2 or fewer non-thralls
   are left, 3 before the last), Sight timing (first issue 30 ticks in, 20 to fix it, then every 26-30),
@@ -665,7 +671,7 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   Yt-MejKot heals 1-10; healers go back to Jad once the player is 15 tiles away ("too far" on the wiki).
   The cave walls are teal until the loc recolour fix in the cache reader (Zulrah PR) is in.
 - Barrows: no standing tunnel monsters yet (crypt spiders, giant crypt rats and spiders), only what
-  doors spawn; the brothers' 50% air weakness isn't modelled (no loadout casts air spells).
+  doors spawn; the brothers' 50% air weakness counts: staves autocast Wind Surge at them.
 - Barrows: Ahrim casts from 10 tiles and Karil shoots from 8 (a staff's and a crossbow's range); a curse
   drains 5% of the base level; Verac's Defiler hits through Protect from Melee at two thirds (server);
   doors move you across without the door swing; no hint arrow over the brother; clue scrolls are left out
@@ -679,7 +685,7 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   bind per cycle (the wiki: "the demon(s) will briefly bind the player"); the other's 10-attack count starts over.
   Projectile heights are the server port's (magic 344, ranged 400, bomb 344). The wiki contradicts itself on 4-tick
   weapons against two or three demons (text: faster, table: stays 4); the sim follows the text. The first attack's
-  reduced damage through prayer, healing when combat breaks off and the 30% water weakness aren't modelled.
+  reduced damage through prayer, healing when combat breaks off aren't modelled; the 30% water weakness counts for staves (Water Surge).
 - Araxxor (the server has a port, so projectile heights, offsets and timings come from its capture; the rest is
   the wiki): an acid pool hurts 4, then 1 more a tick you stay on it; pools grow 1 a tick and venom procs
   1 in 3 (guesses; the server rolls 4-5). Max melee uses the Scythe because the Obligator isn't in the item data.
@@ -696,7 +702,7 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   at the north end of the body pocket. The seer's pillars (damage buff for teams of three or more)
   aren't modelled: solo can't light them. A tail miss chips 1 only when crush is your best attack bonus (the wiki's
   sentence is ambiguous). Defence drains stop at 120. The launch graphic plays on her centre tile at 500 units.
-  Her 60% earth weakness isn't modelled.
+  Her 60% earth weakness counts for staves (Earth Surge).
 - Alchemical Hydra (not on the server; wiki, OpenOSRS hydra helper, wiki footage): the vents spray
   together every 8 ticks (player guides), the hydra has to cover the vent tile then; each wrong vent
   adds half the gap to the empowered max, two at most. It attacks from up to 10 tiles while it walks

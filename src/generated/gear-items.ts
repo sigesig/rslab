@@ -1479,7 +1479,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "stackable": false,
   "attack": [
    0,
-   12,
+   20,
    0,
    0,
    0
@@ -1491,7 +1491,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0,
    0
   ],
-  "meleeStrength": 4,
+  "meleeStrength": 6,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0
@@ -1707,7 +1707,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "speed": 4,
   "attack": [
    55,
-   94,
+   100,
    0,
    0,
    0
@@ -1719,7 +1719,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0,
    0
   ],
-  "meleeStrength": 89,
+  "meleeStrength": 93,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0
@@ -3474,11 +3474,11 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    15
   ],
   "defence": [
-   -25,
-   -20,
-   -22,
+   25,
+   30,
    28,
-   18
+   28,
+   68
   ],
   "meleeStrength": -2,
   "rangedStrength": 8,
@@ -4144,7 +4144,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "stackable": false,
   "speed": 4,
   "attack": [
-   94,
+   100,
    55,
    0,
    0,
@@ -4157,7 +4157,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0,
    0
   ],
-  "meleeStrength": 89,
+  "meleeStrength": 93,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0
@@ -4887,9 +4887,9 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "twoHanded": false,
   "stackable": false,
   "attack": [
-   -2,
-   -2,
-   8,
+   0,
+   0,
+   10,
    -5,
    -5
   ],
@@ -4900,7 +4900,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0,
    12
   ],
-  "meleeStrength": 4,
+  "meleeStrength": 6,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 1
@@ -4912,9 +4912,9 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "twoHanded": false,
   "stackable": false,
   "attack": [
-   -3,
-   -3,
-   12,
+   0,
+   0,
+   16,
    -11,
    -10
   ],
@@ -4940,7 +4940,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "attack": [
    52,
    -4,
-   95,
+   102,
    0,
    0
   ],
@@ -4951,7 +4951,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0,
    0
   ],
-  "meleeStrength": 89,
+  "meleeStrength": 96,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 2
@@ -4963,8 +4963,8 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "twoHanded": false,
   "stackable": false,
   "attack": [
-   -3,
-   -3,
+   0,
+   0,
    12,
    -9,
    -5
@@ -5717,7 +5717,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   ],
   "meleeStrength": 0,
   "rangedStrength": 0,
-  "magicDamage": 0,
+  "magicDamage": 0.1,
   "prayer": 0
  },
  "mixed hide boots": {
@@ -5931,7 +5931,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0,
    0,
    0,
-   15
+   20
   ],
   "defence": [
    0,
@@ -5941,9 +5941,9 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0
   ],
   "meleeStrength": 0,
-  "rangedStrength": 5,
+  "rangedStrength": 8,
   "magicDamage": 0,
-  "prayer": 2
+  "prayer": 3
  },
  "neitiznot faceguard": {
   "id": 24271,
@@ -6295,7 +6295,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    5
   ],
   "meleeStrength": 0,
-  "rangedStrength": 0,
+  "rangedStrength": 1,
   "magicDamage": 0,
   "prayer": 0
  },
@@ -7410,7 +7410,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0,
    0,
    0,
-   0
+   20
   ],
   "defence": [
    0,
@@ -7646,7 +7646,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0,
    0
   ],
-  "meleeStrength": 121,
+  "meleeStrength": 125,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0
@@ -8524,7 +8524,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   ],
   "defence": [
    0,
-   1,
+   0,
    0,
    0,
    0
@@ -8602,7 +8602,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   ],
   "defence": [
    0,
-   0,
+   1,
    0,
    0,
    0
