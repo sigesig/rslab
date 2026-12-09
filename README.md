@@ -127,6 +127,23 @@ inside the window (5 ticks, 3 awakened) or take 25 (40). At a third of his hitpo
 strangle screen is the game's own `vardorvis_qte` interface, drawn from its cache models and animations.
 Logic: `src/bosses/vardorvis/vardorvis.ts` (engine-neutral, `test/vardorvis.test.ts`).
 
+### Phantom Muspah
+
+`play.html?sim=muspah` (`&form=ranged` or `&form=melee` to pick the starting form, random otherwise):
+the Ghorrock Dungeon lair from the cache. The ranged form (weak to ranged) shoots every 6 ticks, one
+in six a magic orb: Protect from Magic must be up when the orb is 3 ticks in, or it hits and corrupts
+your prayer (3, 6 and 9 points 10, 20 and 30 ticks later). After 100 damage it turns into the melee
+form (weak to magic), which hits harder and through Protect from Melee the longer it stands still;
+80 damage, and from the second swap at least 4 hits, swap it back. Every swap slams spikes under you
+and round the arena: 2 ticks of warning, then 15-25 damage that heals it 75%. Below 637 and 425 it uses
+its two specials, in an order set by its starting form: Lightning Clouds (it blinks round the arena
+leaving drifting clouds, then comes back in melee form) and Homing Spikes (existing spikes slide at you,
+one tile every 2 ticks, and stop at other spikes). Below 127 it teleports home and sends out a shockwave
+only spikes stop, then raises a 75-point Soul Split shield: hits do nothing, Smite drains a quarter of
+each hit, its own attacks drain 2 and Soul Split heals it half of what it deals. If its hitpoints reach
+0 before the shield and you don't hit it again, it skips the shield. Afterwards it grows spikes every 4
+attacks. Logic: `src/bosses/muspah/muspah.ts` (engine-neutral, `test/muspah.test.ts`).
+
 ## Guessed numbers
 
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
@@ -188,3 +205,14 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   1 time in 4, axes 15 ticks after the first hit then every 13 (8), the head and strangle gap
   (7-12 ticks, strangle 25 ticks apart at a 1 in 3 roll). Guesses: enraged heads every 5-8 ticks; the
   awakened fight scales the 570 head threshold and the dash-count thresholds with his hitpoints.
+- Phantom Muspah: wiki over server: the starting form is random and sets which special comes first
+  (ranged: clouds; melee: homing spikes); homing spikes are existing spikes (never ones beside you or
+  under it), move orthogonally and stop at idle spikes; players walk through spikes (Mod Arcane), spikes
+  under the Muspah block the shockwave; the shockwave lands 3 ticks after it arrives home and the shield
+  2 later (server: 11 ticks); the shield skip. From the server where the wiki gives no number: its 5 to 1
+  ranged to magic mix, 2-4 extra spikes a swap, cloud hops and their 3-6 tick drift (the real cloud
+  pattern isn't documented, so there's no fixed safe tile), cloud hits up to 20. Guesses: a magic orb
+  you pray against after the 3rd tick does half damage; the shockwave corrupts twice as hard as the
+  orb (6, 12, 18); in the shield phase a spike comes under you every 4th attack; after the shield 3-5
+  spikes grow next to existing ones every 4 attacks, and 6-8 when the shield breaks. Freeze resistance
+  33% (wiki) is modelled.

@@ -7,6 +7,7 @@
 // An entry with "seq" is a horizontal strip of "frames" poses, one every "step" client ticks (20 ms) of
 // that animation. "obj" is the size the zoom is meant for (if3 modelobjwidth) when width differs.
 // "projection" replaces the client's 3D zoom of 512 (resizable mode raises it with the view's size).
+// An entry with "sprite" (and "frame") copies that cache sprite instead (an npc's overhead icon).
 // Writes public/model-sprites/<name>.png. Run after `npm run assets` has downloaded the cache.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
@@ -253,8 +254,30 @@ function strip(frames, W, H) {
     return out;
 }
 
+/** A cache sprite frame on its full canvas, as premultiplied RGBA for [png]. */
+async function cacheSprite(spec) {
+    const s = (await cache.getDef(IndexType.SPRITES.id, spec.sprite)).sprites[spec.frame ?? 0];
+    const width = s.maxWidth || s.width;
+    const height = s.maxHeight || s.height;
+    const rgba = new Float64Array(width * height * 4);
+    for (let y = 0; y < s.height; y++)
+        for (let x = 0; x < s.width; x++) {
+            const p = s.pixels[y * s.width + x];
+            const alpha = ((p >>> 24) & 255) / 255;
+            if (!alpha) continue;
+            const i = ((y + s.offsetY) * width + x + s.offsetX) * 4;
+            rgba.set([((p >> 16) & 255) * alpha, ((p >> 8) & 255) * alpha, (p & 255) * alpha, alpha], i);
+        }
+    return { rgba, width, height };
+}
+
 mkdirSync(OUT, { recursive: true });
 for (const spec of sprites) {
+    if (spec.sprite != null) {
+        const { rgba, width, height } = await cacheSprite(spec);
+        writeFileSync(join(OUT, `${spec.name}.png`), png(rgba, width, height));
+        continue;
+    }
     const model = await cache.getDef(IndexType.MODELS.id, spec.model);
     const frames = (await posesOf(spec, model)).map((pose) => render(spec, pose));
     writeFileSync(join(OUT, `${spec.name}.png`), png(strip(frames, spec.width, spec.height), spec.width * frames.length, spec.height));
