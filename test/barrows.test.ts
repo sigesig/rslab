@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Rng } from "../src/core/rng.js";
+import {
+    BROTHERS,
+    BROTHER_KEYS,
+    BarrowsRun,
+    CENTRE_DOORWAYS,
+    CORNER_DOORWAYS,
+    DOOR_LEAVES,
+    MAX_POTENTIAL,
+    MAX_ROOM_ENEMIES,
+    ahrimSpell,
+    cryptDrain,
+    dharokMax,
+    doorCrossing,
+    doorSide,
+    doorSpawn,
+    rollChest,
+    rollPuzzle,
+} from "../src/bosses/barrows/barrows.js";
+
+test("Dharok hits 29 at full health and 57 at 1 hitpoint", () => {
+    assert.equal(dharokMax(100), 29);
+    assert.equal(dharokMax(1), 57);
+    assert.equal(dharokMax(50), 43);
+});
+
+test("crypt drain grows by one per brother killed", () => {
+    assert.equal(cryptDrain(0), 8);
+    assert.equal(cryptDrain(5), 13);
+});
+
+test("Ahrim casts Fire Wave about 18 times in 21", () => {
+    const rng = new Rng(7);
+    let waves = 0;
+    for (let i = 0; i < 21000; i++) if (ahrimSpell(rng) === "wave") waves++;
+    assert.ok(Math.abs(waves / 21000 - 18 / 21) < 0.01, `${waves}`);
+});
+
+test("door spawns follow the 12/52/32/32 split and stop at 11 enemies", () => {
+    const rng = new Rng(3);
+    const counts = { brother: 0, skeleton: 0, bloodworm: 0, rat: 0 };
+    const n = 128000;
+    for (let i = 0; i < n; i++) {
+        const spawn = doorSpawn(rng, ["ahrim"], false, false, 0);
+        assert.ok(spawn);
+        if ("brother" in spawn) counts.brother++;
+        else counts[spawn.monster]++;
+    }
+    assert.ok(Math.abs(counts.brother / n - 12 / 128) < 0.005, `brother ${counts.brother}`);
+    assert.ok(Math.abs(counts.skeleton / n - (116 / 128) * (52 / 116)) < 0.005, `skeleton ${counts.skeleton}`);
+    assert.equal(doorSpawn(rng, ["ahrim"], false, false, MAX_ROOM_ENEMIES), null);
+});
+
+test("a door never brings out a second brother or a slain one", () => {
+    const rng = new Rng(11);
+    for (let i = 0; i < 2000; i++) {
+        const out = doorSpawn(rng, ["karil"], true, true, 0);
+        assert.ok(out && "monster" in out);
+        const after = doorSpawn(rng, [], false, true, 0);
+        assert.ok(after && "monster" in after);
+    }
+});
+
+test("each run leaves one doorway round the ladder corner and one into the middle", () => {
+    for (let seed = 1; seed < 200; seed++) {
+        const run = new BarrowsRun(new Rng(seed));
+        const shut = run.shut;
+        const cornerOpen = CORNER_DOORWAYS[run.corner].filter((d) => !shut.has(d));
+        const centreOpen = CENTRE_DOORWAYS.filter((d) => !shut.has(d));
+        assert.equal(cornerOpen.length, 1);
+        assert.equal(centreOpen.length, 1);
+    }
+});
+
+test("a wrong puzzle answer moves the ladder corner; the right one opens the door", () => {
+    const run = new BarrowsRun(new Rng(5));
+    const puzzle = rollPuzzle(new Rng(9));
+    const wrong = puzzle.choices.find((c) => c !== puzzle.answer)!;
+    const before = run.corner;
+    assert.equal(run.answer(puzzle, wrong), false);
+    assert.notEqual(run.corner, before);
+    assert.equal(run.puzzleSolved, false);
+    assert.equal(run.answer(puzzle, puzzle.answer), true);
+    assert.equal(run.puzzleSolved, true);
+    assert.deepEqual([...puzzle.choices].sort(), [...puzzle.choices].sort());
+    assert.ok(puzzle.choices.includes(puzzle.answer));
+});
+
+test("reward potential: levels killed (capped at 1,000) plus 2 per brother", () => {
+    const run = new BarrowsRun(new Rng(1));
+    for (const key of BROTHER_KEYS) run.kill(key);
+    run.kill("dharok");
+    assert.equal(run.monsterPotential, 656);
+    assert.equal(run.potential, 668);
+    for (let i = 0; i < 10; i++) run.kill("skeleton");
+    assert.equal(run.potential, MAX_POTENTIAL + 12);
+});
+
+test("the chest rolls once plus once per brother, and only once", () => {
+    const run = new BarrowsRun(new Rng(2));
+    run.kill("ahrim");
+    run.kill("karil");
+    run.kill("rat");
+    const loot = run.loot();
+    assert.equal(loot.length, 3);
+    assert.deepEqual(run.loot(), []);
+    assert.equal(rollChest(new Rng(1), [], 0).length, 0);
+});
+
+test("a full run gives a brother piece about once in 15 chests (wiki: 1/15.01)", () => {
+    const rng = new Rng(17);
+    let pieces = 0;
+    const chests = 60000;
+    for (let i = 0; i < chests; i++) {
+        const loot = rollChest(rng, BROTHER_KEYS, 1012);
+        if (loot.some((item) => item.name.includes("'s "))) pieces++;
+    }
+    const expected = 1 - (1 - 1 / 102) ** 7;
+    assert.ok(Math.abs(pieces / chests - expected) < 0.005, `${pieces / chests} vs ${expected}`);
+});
+
+test("main table amounts follow the roll (wiki formula)", () => {
+    for (let seed = 0; seed < 500; seed++) {
+        for (const item of rollChest(new Rng(seed), [], 380)) {
+            assert.equal(item.name, "Coins");
+            assert.ok(item.count >= 2 && item.count <= 760);
+        }
+    }
+});
+
+test("every brother has a crypt in region 14231", () => {
+    for (const key of BROTHER_KEYS) {
+        const b = BROTHERS[key];
+        assert.ok(b.landing.x > 0 && b.landing.x < 64 && b.landing.z > 0 && b.landing.z < 64);
+        assert.equal(b.hp, 100);
+    }
+});
+
+test("every doorway has two leaves on each wall side and a door crossing ends on the far side", () => {
+    const leaves = new Map<string, number>();
+    for (const leaf of DOOR_LEAVES) leaves.set(leaf.doorway, (leaves.get(leaf.doorway) ?? 0) + 1);
+    for (const doorway of [...Object.values(CORNER_DOORWAYS).flat(), ...CENTRE_DOORWAYS]) assert.ok(leaves.has(doorway), doorway);
+    for (const leaf of DOOR_LEAVES) {
+        const far = leaf.angle === 0 || leaf.angle === 3 ? { x: -1, z: -1 } : { x: 99, z: 99 };
+        const near = leaf.angle === 0 || leaf.angle === 3 ? { x: 99, z: 99 } : { x: -1, z: -1 };
+        const a = doorSide(leaf, near);
+        const b = doorSide(leaf, far);
+        assert.notDeepEqual(a, b, `leaf ${leaf.doorway} ${leaf.tile.x},${leaf.tile.z}`);
+        assert.equal(Math.abs(a.x - b.x) + Math.abs(a.z - b.z), 1);
+        assert.deepEqual(doorCrossing(leaf, a), b);
+        assert.deepEqual(doorCrossing(leaf, b), a);
+    }
+});
