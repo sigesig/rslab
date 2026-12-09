@@ -9,103 +9,70 @@ export type RaidRoom = CombatRoom | PuzzleRoom | PrepRoom | "olm";
 export const COMBAT_CYCLE: readonly CombatRoom[] = ["tekton", "vasa", "guardians", "mystics", "shamans", "muttadiles", "vanguards", "vespula"];
 export const PUZZLES: readonly PuzzleRoom[] = ["iceDemon", "tightrope", "crabs", "thieving"];
 
-const GRID_X = 4;
-const GRID_Z = 2;
-const MIN_PATH = 5;
-const MAX_PATH = 7;
-const FIVE_COMBAT_CHANCE = 0.08;
-const THREE_PUZZLE_CHANCE = 0.05;
-const MIN_ROOMS_FOR_SCAVENGER = 4;
-const MAX_ATTEMPTS = 1000;
+/** Rooms between a floor's start and finish: a small raid's floors, and a large raid's. */
+export const SMALL_FLOOR_ROOMS = 5;
+export const LARGE_FLOOR_ROOMS = 6;
+const SMALL_RAID_COMBAT = 4;
+const LARGE_RAID_COMBAT = 5;
+const RAID_PUZZLES = 2;
+// Guesses (sim README): how often a raid is large, has a third puzzle or a second scavenger room.
+const LARGE_RAID_CHANCE = 0.08;
+const THIRD_PUZZLE_CHANCE = 0.5;
+const EXTRA_SCAVENGER_CHANCE = 0.33;
 
-const STEPS = [
-    { dx: 0, dz: 1, rotation: 0 },
-    { dx: 1, dz: 0, rotation: 1 },
-    { dx: 0, dz: -1, rotation: 2 },
-    { dx: -1, dz: 0, rotation: 3 },
-];
-
-/** Length of a random self-avoiding walk over a floor's 4x2 room grid, as the server lays floors out. */
-export function floorLength(rng: Rng): number {
-    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-        const length = MIN_PATH + rng.nextInt(MAX_PATH - MIN_PATH + 1);
-        const walk = [[rng.nextInt(GRID_X), rng.nextInt(GRID_Z)]];
-        let entered = 0;
-        while (walk.length < length) {
-            const [x, z] = walk[walk.length - 1];
-            const options = STEPS.filter((s) => {
-                if (walk.length === 1 && s.dz !== 0) return false;
-                if ((s.rotation - entered + 4) % 4 === 2) return false;
-                const nx = x + s.dx;
-                const nz = z + s.dz;
-                return nx >= 0 && nx < GRID_X && nz >= 0 && nz < GRID_Z && !walk.some(([wx, wz]) => wx === nx && wz === nz);
-            });
-            if (options.length === 0) break;
-            const step = rng.pick(options);
-            walk.push([x + step.dx, z + step.dz]);
-            entered = step.rotation;
-        }
-        if (walk.length === length) return length;
+function shuffle<T>(rng: Rng, items: T[]): T[] {
+    for (let i = items.length - 1; i > 0; i--) {
+        const j = rng.nextInt(i + 1);
+        [items[i], items[j]] = [items[j], items[i]];
     }
-    throw new Error("Could not lay out a CoX floor.");
+    return items;
 }
 
+type Slot = "combat" | "puzzle" | "scavengers" | "resources";
+
 /**
- * A solo raid's rooms floor by floor, the way the server's CoxLayout picks them: each floor's
- * middle rooms hold one resource room, a scavenger room on floors of four or more, and the rest
- * combat rooms taken in cycle order (from a random start, either direction) and puzzles, four
- * combat rooms (five, 8%) and two puzzles (three, 5%) in all. The Great Olm follows.
+ * A solo raid's rooms floor by floor, the way the server's CoxLayout picks them (the wiki's layout
+ * rules): a small raid's floors hold five rooms, a large raid's six; every floor has one resource
+ * room and one scavenger room, and the rest are combat rooms (in cycle order from a random start,
+ * either direction) and puzzles, four combat rooms and two puzzles in a small raid, five and two or
+ * three in a large one. A small raid sometimes trades one of them for a second scavenger room, but
+ * never its last puzzle. The first scavenger room comes before the first puzzle. The Great Olm follows.
  */
 export function planRaid(rng: Rng): RaidRoom[][] {
-    const upper = floorLength(rng) - 2;
-    const lower = floorLength(rng) - 2;
-    const puzzles = [...PUZZLES];
-    for (let i = puzzles.length - 1; i > 0; i--) {
-        const j = rng.nextInt(i + 1);
-        [puzzles[i], puzzles[j]] = [puzzles[j], puzzles[i]];
+    const puzzles = shuffle(rng, [...PUZZLES]);
+    const large = rng.next() < LARGE_RAID_CHANCE;
+    const floorRooms = large ? LARGE_FLOOR_ROOMS : SMALL_FLOOR_ROOMS;
+
+    let combatCount = large ? LARGE_RAID_COMBAT : SMALL_RAID_COMBAT;
+    let puzzleCount = large && rng.next() < THIRD_PUZZLE_CHANCE ? RAID_PUZZLES + 1 : RAID_PUZZLES;
+    if (!large && rng.next() < EXTRA_SCAVENGER_CHANCE) {
+        if (rng.bool()) combatCount--;
+        else puzzleCount--;
     }
-    let combatLeft = rng.next() < FIVE_COMBAT_CHANCE ? 5 : 4;
-    let puzzleLeft = rng.next() < THREE_PUZZLE_CHANCE ? 3 : 2;
-    const fixed = 2 + [upper, lower].filter((n) => n >= MIN_ROOMS_FOR_SCAVENGER).length;
-    combatLeft = Math.min(combatLeft, upper + lower - fixed);
-    puzzleLeft = Math.min(puzzleLeft, upper + lower - fixed - combatLeft);
+    const slots = 2 * (floorRooms - 2);
+    const challenges = shuffle<Slot>(rng, [
+        ...Array<Slot>(combatCount).fill("combat"),
+        ...Array<Slot>(puzzleCount).fill("puzzle"),
+        ...Array<Slot>(slots - combatCount - puzzleCount).fill("scavengers"),
+    ]);
+    const fixed: Slot[] = ["resources", "scavengers"];
+    const upper = shuffle(rng, [...fixed, ...challenges.slice(0, slots / 2)]);
+    const lower = shuffle(rng, [...fixed, ...challenges.slice(slots / 2)]);
+    const firstPuzzle = upper.indexOf("puzzle");
+    const firstScavenger = upper.indexOf("scavengers");
+    if (firstPuzzle >= 0 && firstPuzzle < firstScavenger) [upper[firstPuzzle], upper[firstScavenger]] = ["scavengers", "puzzle"];
+
     let combatIndex = rng.nextInt(COMBAT_CYCLE.length);
     const combatStep = rng.bool() ? 1 : -1;
-
-    const fill = (count: number): RaidRoom[] => {
-        const resourceAt = rng.nextInt(count);
-        const others = Array.from({ length: count }, (_, i) => i).filter((i) => i !== resourceAt);
-        const scavengerAt = count >= MIN_ROOMS_FOR_SCAVENGER ? rng.pick(others) : -1;
-        const out: RaidRoom[] = [];
-        for (let i = 0; i < count; i++) {
-            if (i === resourceAt) {
-                out.push("resources");
-                continue;
-            }
-            if (i === scavengerAt) {
-                out.push("scavengers");
-                continue;
-            }
-            const options: ("combat" | "puzzle")[] = [];
-            if (combatLeft > 0) options.push("combat");
-            if (puzzleLeft > 0) options.push("puzzle");
-            if (options.length === 0) {
-                out.push("scavengers");
-                continue;
-            }
-            if (rng.pick(options) === "combat") {
-                out.push(COMBAT_CYCLE[combatIndex]);
-                combatIndex = (combatIndex + combatStep + COMBAT_CYCLE.length) % COMBAT_CYCLE.length;
-                combatLeft--;
-            } else {
-                out.push(puzzles.shift()!);
-                puzzleLeft--;
-            }
+    const room = (slot: Slot): RaidRoom => {
+        if (slot === "combat") {
+            const next = COMBAT_CYCLE[combatIndex];
+            combatIndex = (combatIndex + combatStep + COMBAT_CYCLE.length) % COMBAT_CYCLE.length;
+            return next;
         }
-        return out;
+        return slot === "puzzle" ? puzzles.shift()! : slot;
     };
-
-    return [fill(upper), fill(lower), ["olm"]];
+    return [upper.map(room), lower.map(room), ["olm"]];
 }
 
 /** The rooms of a plan the sim plays, in order: prep rooms are left out (the loadout is the prep). */

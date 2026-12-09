@@ -69,6 +69,11 @@ adrenaline, smelling salts and ambrosia work as on the wiki (`src/toa/supplies.t
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
 
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
+- Raid layout (`?raid=`): the wiki gives the rules (small raids hold five rooms a floor, large raids six;
+  a resource and a scavenger room on every floor, the first scavenger room before the first puzzle) but
+  not the odds. Estimated from RuneLite's list of known layouts (which isn't weighted by how often each
+  shows up): 8% of raids are large, half of those have a third puzzle, and a third of small raids trade a
+  combat room or a puzzle for a second scavenger room.
 - Path of Scabaras: puzzle rules, rock damage and scarab top-ups (one a side every 10 ticks) come from the server port; the stepping stone between the second rooms is not in the rev 236 map, so the sim places it where the server expects it.
 - Path of Het: the four mirror and barrier drafts, beam timing (first shot 10 ticks in, then every 9), orb waves (2 every 7 ticks) and seal damage come from the server port; the wiki only gives the solo seal hitpoints.
 - Kephri: server numbers for timings the wiki doesn't give (autos every 6 ticks, 3 autos before the
