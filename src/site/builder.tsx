@@ -87,8 +87,10 @@ function initialKit(boss: BossCard, params: URLSearchParams): Kit {
     if (built) return built;
     const setups = gearOf(boss.key);
     const setup = setups.find((s) => s.key === params.get("gear")) ?? setups.find((s) => s.tier === "mid") ?? setups[0];
-    return setup ? { ...kitOf(setup), name: `My ${setup.name.toLowerCase()} setup` } : emptyKit();
+    return setup ? { ...kitOf(setup), name: autoName(setup) } : emptyKit();
 }
+
+const autoName = (setup: GearSetup) => `My ${setup.name.toLowerCase()} setup`;
 
 function Builder() {
     const params = useMemo(() => new URLSearchParams(window.location.search), []);
@@ -181,7 +183,8 @@ function Builder() {
             if (found) setKit(found);
         } else {
             const setup = gearOf(boss.key).find((s) => s.key === value);
-            if (setup) setKit({ ...kitOf(setup), name: kit.name });
+            const named = gearOf(boss.key).some((s) => autoName(s) === kit.name) && !isSaved;
+            if (setup) setKit({ ...kitOf(setup), name: named ? autoName(setup) : kit.name });
         }
         setCell(null);
     };
