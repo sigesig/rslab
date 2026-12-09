@@ -145,7 +145,7 @@ class GuardianMob extends Mob {
         projectile.beforeHit = () => {
             beforeHit();
             const weapon = projectile.from?.equipment?.weapon;
-            const pickaxe = weapon instanceof DragonPickaxe ? DRAGON_PICKAXE_LEVEL : null;
+            const pickaxe = weapon instanceof DragonPickaxe ? DRAGON_PICKAXE_LEVEL : ((weapon as { pickaxeLevel?: number } | null)?.pickaxeLevel ?? null);
             const dealt = this.fight.hit(this.npc, projectile.damage, MINING, pickaxe);
             projectile.damage = dealt;
             this.currentStats.hitpoint = this.npc.hp + dealt;

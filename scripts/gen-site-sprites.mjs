@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Extracts the interface sprites the site's homescreen is built from, straight from the cache: every
 // hiscores boss icon, the overhead protection prayers, Combat Achievements tier swords, the dark
-// interface backing, and the steel window border and stone button as 9-slice images for CSS
-// border-image. Sprite ids come from RuneLite's SpriteID gameval table (pinned like gen-gamevals).
-// Writes public/site-sprites/*.png and sprites.json (which boss icons exist). Run after `npm run assets`.
+// interface backing, the equipment slot tile and empty-slot icons, and the steel window border and
+// stone button as 9-slice images for CSS border-image. Sprite ids come from RuneLite's SpriteID
+// gameval table (pinned like gen-gamevals). Writes public/site-sprites/*.png and sprites.json (which
+// boss icons exist). Run after `npm run assets`.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -155,6 +156,11 @@ for (const [file, cls] of [["stone-button", "V2StoneButton"], ["stone-button-in"
     save(file, slice.image);
     manifest.slices[file] = slice.slice;
 }
+
+// The equipment tab's slot tile and the silhouettes of empty slots, for the homescreen's gear panel.
+save("slot-tile", await sprite(spriteClass("Miscgraphics").EQUIPMENT_SLOT_TILE));
+const worn = spriteClass("Wornicons");
+for (const slot of ["HEAD", "CAPE", "NECK", "WEAPON", "RING", "TORSO", "SHIELD", "LEGS", "HANDS", "FEET", "AMMUNITION"]) save(`worn-${slot.toLowerCase()}`, await sprite(worn[slot]));
 
 const divider = spriteClass("SteelborderDivider");
 for (const [i, id] of Object.values(divider).entries()) save(`divider-${i}`, await sprite(id));

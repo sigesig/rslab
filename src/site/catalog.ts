@@ -17,7 +17,7 @@ export const CATALOG: BossCard[] = [...built, ...planned].sort(
 export const cardOf = (key: string | null): BossCard | undefined => CATALOG.find((card) => card.key === key);
 
 /** The page that plays [card]; `{seed}` in the query becomes a fresh random seed. */
-export function playUrl(card: BossCard, query = card.query): string {
+export function playUrl(card: BossCard, query = card.query, gear?: string): string {
     const filled = query?.replace("{seed}", String((Math.random() * 2 ** 32) >>> 0));
-    return `play.html?sim=${card.key}${filled ? `&${filled}` : ""}`;
+    return `play.html?sim=${card.key}${filled ? `&${filled}` : ""}${gear ? `&gear=${gear}` : ""}`;
 }
