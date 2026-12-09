@@ -6,6 +6,7 @@ import {
     BastionPotion,
     Cape,
     Chest,
+    DelayedAction,
     Equipment,
     EquipmentTypes,
     Feet,
@@ -107,6 +108,9 @@ const DRAGONBANE: Record<string, { accuracy: number; damage: number }> = {
 /** Targets that count as demons for demonbane weapons: a mob says so with `isDemon`. */
 export const isDemon = (unit: Unit) => (unit as Unit & { isDemon?: boolean }).isDemon === true;
 
+/** How much of a demonbane boost a demon takes: 1 unless it says otherwise (Duke Sucellus: 0.7, wiki). */
+export const demonbaneShare = (unit: Unit) => (unit as Unit & { demonbaneShare?: number }).demonbaneShare ?? 1;
+
 /** Demonbane weapons (wiki, Demonbane weapons): accuracy and damage against demons. */
 const DEMONBANE: Record<string, { accuracy: number; damage: number }> = {
     silverlight: { accuracy: 1, damage: 1.6 },
@@ -121,14 +125,19 @@ interface Bane {
     accuracy: number;
     damage: number;
     applies: (to: Unit) => boolean;
+    share: (to: Unit) => number;
 }
 
 const baneOf = (item: GearItem): Bane | undefined => {
     const dragon = DRAGONBANE[nameOf(item)];
-    if (dragon) return { ...dragon, applies: isDragon };
+    if (dragon) return { ...dragon, applies: isDragon, share: () => 1 };
     const demon = DEMONBANE[nameOf(item)];
-    return demon && { ...demon, applies: isDemon };
+    return demon && { ...demon, applies: isDemon, share: demonbaneShare };
 };
+
+/** A bane weapon's multiplier against [to]: its whole boost, or the share a partly vulnerable demon takes. */
+const baneMultiplier = (bane: Bane | undefined, to: Unit, kind: "accuracy" | "damage") =>
+    bane?.applies(to) ? 1 + (bane[kind] - 1) * bane.share(to) : 1;
 
 /** Mining level a pickaxe needs; the Guardians' damage reads it. */
 export const PICKAXE_LEVELS: Record<string, number> = {
@@ -228,12 +237,12 @@ function meleeClass(item: GearItem) {
 
         override _attackRoll(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const roll = super._attackRoll(from, to, bonuses);
-            return bane?.applies(to) ? Math.floor(roll * bane.accuracy) : roll;
+            return bane?.applies(to) ? Math.floor(roll * baneMultiplier(bane, to, "accuracy")) : roll;
         }
 
         override _maxHit(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const max = super._maxHit(from, to, bonuses);
-            return bane?.applies(to) ? Math.floor(max * bane.damage) : max;
+            return bane?.applies(to) ? Math.floor(max * baneMultiplier(bane, to, "damage")) : max;
         }
 
         /** The fang re-rolls a missed stab once (wiki). */
@@ -298,11 +307,11 @@ function rangedClass(item: GearItem) {
         }
 
         override _accuracyMultiplier(from: Unit, to: Unit) {
-            return bane?.applies(to) ? bane.accuracy : 1;
+            return baneMultiplier(bane, to, "accuracy");
         }
 
         override _damageMultiplier(from: Unit, to: Unit) {
-            return bane?.applies(to) ? bane.damage : 1;
+            return baneMultiplier(bane, to, "damage");
         }
 
         /** Enchanted ruby and diamond bolts (wiki): Blood Forfeit and Armour Piercing. */
@@ -400,12 +409,12 @@ function spellClass(item: GearItem) {
 
         override _attackRoll(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const roll = super._attackRoll(from, to, bonuses);
-            return bane?.applies(to) ? Math.floor(roll * bane.accuracy) : roll;
+            return bane?.applies(to) ? Math.floor(roll * baneMultiplier(bane, to, "accuracy")) : roll;
         }
 
         override _maxHit(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const max = super._maxHit(from, to, bonuses);
-            return bane?.applies(to) ? Math.floor(max * bane.damage) : max;
+            return bane?.applies(to) ? Math.floor(max * baneMultiplier(bane, to, "damage")) : max;
         }
     };
 }
@@ -507,8 +516,15 @@ const FOOD: Record<string, number> = {
     "tuna potato": 22,
     "sea turtle": 21,
     "cooked karambwan": 18,
+    marlin: 24,
+    "cooked moonlight antelope": 14,
     anglerfish: 0,
 };
+
+/** Hunter meat heals the rest 7 ticks later; another piece eaten first replaces the pending heal (wiki). */
+const DELAYED_HEAL: Record<string, number> = { "cooked moonlight antelope": 12 };
+const DELAYED_HEAL_TICKS = 7;
+const pendingHeal = new WeakMap<Player, number>();
 
 function foodClass(item: GearItem): Ctor<Item> {
     const name = nameOf(item);
@@ -517,6 +533,16 @@ function foodClass(item: GearItem): Ctor<Item> {
         override healAmount = FOOD[name];
 
         override eat(player: Player) {
+            const later = DELAYED_HEAL[name];
+            if (later) {
+                super.eat(player);
+                const heal = new DelayedAction(() => {
+                    if (pendingHeal.get(player) !== heal.identifier) return;
+                    player.currentStats.hitpoint = Math.min(player.stats.hitpoint, player.currentStats.hitpoint + later);
+                }, DELAYED_HEAL_TICKS);
+                pendingHeal.set(player, DelayedAction.registerDelayedAction(heal));
+                return;
+            }
             if (!angler) return super.eat(player);
             const level = player.stats.hitpoint;
             const heal = anglerfishHeal(level);

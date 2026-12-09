@@ -101,15 +101,34 @@ async function roomCollision(room) {
     for (let x = room.x; x <= room.x + room.width; x++) row.push((heights?.[x]?.[y] ?? base) - base);
     ground.push(row);
   }
-  const flat = ground.every((row) => row.every((h) => h === 0));
-  return { move: cut(move), los: cut(los), swim: swimIds.size ? cut(swim) : undefined, ground: flat ? undefined : ground, counts };
+  // A room that also draws the plane above (bridges): its bridged tiles stand on that plane's floor.
+  const above = room.plane + 1;
+  let upper;
+  if ((room.planes ?? []).includes(above)) {
+    const high = map?.getHeights?.()?.[above];
+    const bridge = [];
+    for (let y = room.y; y < room.y + room.height; y++) {
+      let row = "";
+      for (let x = room.x; x < room.x + room.width; x++) row += settings(above, x, y) & 2 ? "1" : "0";
+      bridge.push(row);
+    }
+    const raised = [];
+    for (let y = room.y; y <= room.y + room.height; y++) {
+      const row = [];
+      for (let x = room.x; x <= room.x + room.width; x++) row.push((high?.[x]?.[y] ?? base) - base);
+      raised.push(row);
+    }
+    if (bridge.some((row) => row.includes("1"))) upper = { bridge, ground: raised };
+  }
+  const flat = !upper && ground.every((row) => row.every((h) => h === 0));
+  return { move: cut(move), los: cut(los), swim: swimIds.size ? cut(swim) : undefined, ground: flat ? undefined : ground, upper, counts };
 }
 
 const out = {};
 for (const [name, room] of Object.entries(rooms)) {
   const c = await roomCollision(room);
   console.log(name, c.counts);
-  out[name] = { x: room.x, y: room.y, move: c.move, los: c.los, ...(c.swim ? { swim: c.swim } : {}), ...(c.ground ? { ground: c.ground } : {}) };
+  out[name] = { x: room.x, y: room.y, move: c.move, los: c.los, ...(c.swim ? { swim: c.swim } : {}), ...(c.ground ? { ground: c.ground } : {}), ...(c.upper ? { upper: c.upper } : {}) };
 }
 mkdirSync(resolve(here, "src/generated"), { recursive: true });
 writeFileSync(
@@ -118,6 +137,7 @@ writeFileSync(
     `// Rows run south to north from the room's south-west tile; one base-32 digit per tile.\n` +
     `// swim marks tiles that only water blocks (for npcs that swim through it).\n` +
     `// ground: floor corner heights (1/128 tiles, larger is higher) against the room centre, for rooms that aren't flat.\n` +
-    `export const COLLISION: Record<string, { x: number; y: number; move: string[]; los: string[]; swim?: string[]; ground?: number[][] }> = ${JSON.stringify(out)};\n`,
+    `// upper: for rooms drawn with the plane above, its bridged tiles ("1", rows as above) and that plane's corner heights.\n` +
+    `export const COLLISION: Record<string, { x: number; y: number; move: string[]; los: string[]; swim?: string[]; ground?: number[][]; upper?: { bridge: string[]; ground: number[][] } }> = ${JSON.stringify(out)};\n`,
 );
 process.exit(0);

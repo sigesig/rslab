@@ -446,6 +446,8 @@ export class WhispererRegion extends RoomRegion {
     constructor(
         loadouts: Loadout[],
         readonly mode: WhispererMode = "normal",
+        /** Disturbs the Odd Figure at once (the homescreen banner). */
+        private readonly awake = false,
     ) {
         super(loadouts, "whisperer", mode === "awakened" ? "The Whisperer (awakened)" : "The Whisperer");
     }
@@ -462,6 +464,7 @@ export class WhispererRegion extends RoomRegion {
         this.addEntity(new RealmScene(this, "room:whispererShadow", () => controller.fight.inShadow));
         this.addEntity(controller);
         controller.fragment = this.giveFragment(player);
+        if (this.awake) controller.fight.disturb();
         const rules = MODES[this.mode];
         controller.fx.message(
             `${this.mode === "awakened" ? "Awakened Whisperer" : "The Whisperer"}: ${rules.hitpoints} hitpoints. Disturb the Odd Figure to start. Activate the blackstone fragment when it pulses to see her specials in the Shadow Realm.`,

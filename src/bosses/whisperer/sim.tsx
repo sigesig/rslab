@@ -128,7 +128,7 @@ function formatSeconds(s: number) {
 }
 
 export default bossSim({
-    create: (loadouts, params) => new WhispererRegion(loadouts ?? WHISPERER_LOADOUTS(), modeOf(params)),
+    create: (loadouts, params) => new WhispererRegion(loadouts ?? WHISPERER_LOADOUTS(), modeOf(params), params.get("awake") === "1"),
     loadouts: WHISPERER_LOADOUTS(),
     Panel,
     Overlay: Sanity,

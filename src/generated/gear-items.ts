@@ -98,6 +98,32 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "abyssal whip": {
+  "id": 4151,
+  "name": "Abyssal whip",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 4,
+  "attack": [
+   0,
+   82,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 82,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "ahrim's hood": {
   "id": 4708,
   "name": "Ahrim's hood",
@@ -888,6 +914,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    22461
   ]
  },
+ "bellator ring": {
+  "id": 25488,
+  "name": "Bellator ring",
+  "slot": 12,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   12,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 4,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "berserker ring (i)": {
   "id": 11773,
   "name": "Berserker ring (i)",
@@ -1394,6 +1445,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "cooked moonlight antelope": {
+  "id": 29143,
+  "name": "Cooked moonlight antelope",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "crystal body": {
   "id": 23975,
   "name": "Crystal body",
@@ -1468,6 +1544,32 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 2
+ },
+ "crystal pickaxe": {
+  "id": 23680,
+  "name": "Crystal pickaxe",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 5,
+  "attack": [
+   38,
+   -2,
+   32,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   1,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 42,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
  },
  "dark crab": {
   "id": 11936,
@@ -4515,6 +4617,37 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0
+ },
+ "stamina potion(4)": {
+  "id": 12625,
+  "name": "Stamina potion(4)",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0,
+  "doses": [
+   12631,
+   12629,
+   12627,
+   12625
+  ]
  },
  "super combat potion(4)": {
   "id": 12695,
