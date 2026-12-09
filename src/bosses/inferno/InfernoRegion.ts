@@ -1,6 +1,7 @@
 "use strict";
 import { CardinalDirection, Entity, EntityNames, InvisibleMovementBlocker, Mob, Player, Region, Settings, TileMarker } from "osrs-sdk";
-import type { Loadout, Location } from "osrs-sdk";
+import { Viewport } from "osrs-sdk";
+import type { Loadout, Location, RegionCamera } from "osrs-sdk";
 
 import { shuffle } from "lodash";
 import { chat } from "../../app/chat";
@@ -33,6 +34,8 @@ const WAVE_START: Location = { x: 28, y: 17 };
 const JAD_START: Location = { x: 18, y: 25 };
 const TRIPLE_JAD_START: Location = { x: 25, y: 27 };
 const ZUK_START: Location = { x: 25, y: 15 };
+/** Zuk stands far taller than the north ridge: start zoomed out enough to see his head and shoulders. */
+const ZUK_CAMERA: RegionCamera = { pitch: -0.85, zoomOut: 5 };
 
 /** Zuk's safespot markers: green tiles to stand on, red ones to avoid (upstream trainer). */
 const ZUK_MARKERS: [number, string][] = [
@@ -68,6 +71,10 @@ export class InfernoRegion extends Region {
 
   get initialFacing() {
     return this.options.wave === ZUK_WAVE ? CardinalDirection.NORTH : CardinalDirection.SOUTH;
+  }
+
+  get initialCamera() {
+    return this.options.wave === ZUK_WAVE ? ZUK_CAMERA : null;
   }
 
   getName() {
@@ -211,6 +218,7 @@ export class InfernoRegion extends Region {
     }
 
     player.location = { ...ZUK_START };
+    Viewport.viewport?.setCamera(ZUK_CAMERA);
     this.entities = this.entities.filter((entity) => entity.entityName() !== EntityNames.PILLAR);
     const shield = new ZukShield(this, { x: 23, y: 13 }, { aggro: player }, this.options.shield);
     this.addMob(shield);

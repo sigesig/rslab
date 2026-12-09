@@ -35,6 +35,8 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   `patches/osrs-sdk-terrain-click.patch` places a click where the mouse ray meets the room's floor heights, not a
   flat plane at ground level, so a raised stair, bridge or corridor (Duke Sucellus' asylum) can be clicked; the hovered
   tile, true tiles and tile markers are drawn on that floor too.
+  `patches/osrs-sdk-camera.patch` lets a region start the camera at its own pitch and zoom (`initialCamera`), never
+  closer than the player had it, so a boss taller than the screen (TzKal-Zuk) starts in view.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
