@@ -16,6 +16,9 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   be attacked (feeding a grub, picking a blossom).
   `patches/osrs-sdk-hitsplats.patch` adds the poison and venom hitsplats (applied after the cox patch;
   keep its hunks out of the cox patch when regenerating that one from `git diff`).
+  `patches/osrs-sdk-perf.patch` keeps the frame cheap: a textured model draws one call per run of faces
+  sharing a texture (not one per triangle), and an actor builds a spotanim's mesh only once one is attached
+  to it (not a hidden mesh for every spotanim in the bundle).
   This directory is GPL-3 for that reason (`LICENSE`).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
   (`src/cox/olm`, `src/cox/rooms`, `src/toa/rooms`), checked against the OSRS wiki and unit tested with `node --test`.
@@ -41,6 +44,17 @@ npm run gen       # gameval ids, room collision, gear-setup items (after changin
 npm run build && npm run art   # optional: banner shots of every ready sim for the homescreen (needs Playwright)
 npm start         # http://127.0.0.1:8000 (homescreen), play.html?sim=<key> for one sim
 ```
+
+`npm run build` makes a production build in `dist/` (`npm start` serves a development one). `dist/_headers` lets
+Cloudflare tell browsers to keep the content-hashed game assets; the page asks for the asset manifest as
+`manifest.json?v=<hash>`, so a new asset build is picked up at once.
+
+## Tab keys
+
+Every sim switches side tabs with keys like the game client: F1 combat, F2 skills, F4 worn equipment, F5 prayer,
+F6 spellbook, F10 settings and Esc inventory. **Keys** in the sidebar picks a key per tab (F1-F12, Esc or the
+number row) or the **Number keys** preset (1-7 in tab-bar order); the choice is saved in the browser for every
+boss (`src/site/tabKeys.ts`). The engine's own key setting in its in-game Settings tab stays in step.
 
 ## Adding a boss
 
