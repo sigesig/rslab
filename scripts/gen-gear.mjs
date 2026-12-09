@@ -32,6 +32,17 @@ for (const boss of readdirSync(join(root, "src/bosses"))) {
     }
 }
 
+// The loadout builder's extra items: resolved like the setups' items, skipped with a warning when unknown.
+const { BUILDER_ITEMS } = await import(pathToFileURL(join(root, "src/site/builderItems.ts")).href);
+const optional = new Set();
+for (const item of BUILDER_ITEMS) {
+    const name = item.toLowerCase();
+    if (!names.has(name)) {
+        names.set(name, "builder");
+        optional.add(name);
+    }
+}
+
 const byName = new Map();
 for (const def of await cache.getAllDefs(IndexType.CONFIGS.id, ConfigType.ITEM.id)) {
     if (!def?.name || def.name === "null") continue;
@@ -57,6 +68,10 @@ const items = {};
 const missing = [];
 for (const [name, where] of [...names].sort()) {
     const def = byName.get(name) ?? byName.get(STAND_INS[name]);
+    if (!def && optional.has(name)) {
+        console.warn(`Loadout builder item not in the cache, skipped: ${name}`);
+        continue;
+    }
     if (!def) {
         const near = [...byName.keys()].filter((k) => k.includes(name.split(/[ (]/)[0])).slice(0, 4);
         missing.push(`${name} (${where})${near.length ? ` - did you mean: ${near.join(", ")}` : ""}`);

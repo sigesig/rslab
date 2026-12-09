@@ -85,6 +85,16 @@ boss (`src/site/tabKeys.ts`). The engine's own key setting in its in-game Settin
   boss only picks an attack from it.
 - RuneLite-style tiles: NPC tiles, true tile, hovered and destination tile, each with a colour. Tile markers
   (right-click a tile, Mark / Unmark Tile) are kept per boss and room.
+
+## Loadout builder
+
+`builder.html?boss=<key>` builds any setup from the items the sim can play (every gear-setup item plus
+`src/site/builderItems.ts`): OSRS-style worn equipment and inventory, item search by slot, and live DPS against the
+boss (`src/core/dps.ts`, the wiki's formulas with 99s; monster stats from the wiki in `src/bosses/<key>/targets.ts`,
+including awakened versions). Setups start from the wiki presets, save in the browser and play as
+`play.html?sim=<key>&kit=<name>~<worn ids>~<inventory ids>` (`src/core/kit.ts`); the sim sidebar's Gear list shows
+saved setups and links back to the builder.
+
 ## Practice modes and share links
 
 Every sim's sidebar has a Practice block (src/site/practice/): the boss's own options declared as
@@ -141,6 +151,7 @@ src/bosses/<key>/
   assets.ts   export const ASSETS = {...}     optional: npcs, locs, spotAnims, rooms, ... for npm run assets
   sprites.json [{ name, model, ... }]        optional: cache models drawn as interface pictures (below)
   gear.ts     export const GEAR: GearSetup[]  optional: setups by budget, shown on the homescreen and picked in the sim
+  targets.ts  export const TARGETS: DpsTarget[] optional: wiki combat stats the loadout builder's DPS uses
   sounds.ts   export const SOUNDS: SimSounds  optional: sounds for animations the cache leaves silent (see Sounds)
 ```
 
