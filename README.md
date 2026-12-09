@@ -183,7 +183,12 @@ the engine has no class for into one from its cache stats:
   has it); Osmumten's fang re-rolls missed stabs and keeps its damage between 15% of max and max less 15%;
 - potions act as the engine's nearest one (sanfew serum as super restore plus a poison cure, divine potions as
   the plain ones), ranging/magic/super/prayer potions boost as on the wiki, anglerfish overheal;
-- rune pouches, lockpicks and the like just sit in the inventory.
+- rune pouches hold the runes the setup's `pouch` lists (the wiki's {{Rune pouch}} beside its inventory; 1,000
+  each where it gives no count, `npm run gen` checks they fit: 3 kinds in a rune pouch, 4 in a divine one).
+  Left-click Open shows them over the game like the game's pouch window, with any runes carried loose
+  (`src/site/RunePouchPanel.tsx`); spells the sim casts pay from the pouch (`pouchOf`, `src/core/runes.ts` with
+  combination runes). The homescreen's pouch icon lists the runes on hover. Lockpicks and the like just sit in
+  the inventory.
 
 Not modelled: special attacks, set effects other than the engine's own, salve/slayer bonuses, keris and
 inquisitor passives, the swamp trident's venom. Items newer than the rev 236 cache play as the nearest older
@@ -331,9 +336,10 @@ three kits built from rows of its recommended equipment tables.
 | Max | Lance + Torva (`melee`) | inventory setup | dragon hunter lance, Torva, avernic defender |
 
 Ascension crossbows (the top ranged table row) are newer than the rev 236 cache, and so is the heavy
-bonesack (a bonesack stands in). The wiki's ranged setups cast Crumble Undead from the spellbook with a
-rune pouch: the magic tab shows Crumble Undead in its standard-spellbook slot, lit when a rune pouch is
-carried (click it, then the spawn); the rest of the book isn't drawn. Without a shield, pray Protect
+bonesack (a bonesack stands in). Every setup and the own kit carry the wiki's rune pouch (law, dust and chaos
+runes); each Crumble Undead, from the slayer's staff or the spellbook, takes 2 dust and 1 chaos from it. The
+wiki's ranged setups cast it from the spellbook: the magic tab shows Crumble Undead in its standard-spellbook
+slot, lit while the pouch holds its runes (click it, then the spawn); the rest of the book isn't drawn. Without a shield, pray Protect
 from Magic (the sidebar says so). Items the sim adds for these: rune crossbow (wiki stats, enchanted
 bolt effects), Bowfa and blowpipe (salve bonus, cache arrow and dart), elite void's ranged effect on
 crossbows (+10% accuracy, +12.5% damage), anti-dragon shield, fire cape, dragon boots, ranging potion,
@@ -576,6 +582,9 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   in your room; the boss barrier lets you pass from any side; cooking takes 4 ticks a fish. Gathering every
   3 ticks and the pump filling a vial every 2 are the server's; crystalline spiders are size 1 (cache) where
   the wiki says 2; the barrier and platform yes/no question text is the sim's own.
+- Rune pouches: 1,000 of a rune where the wiki's {{Rune pouch}} names it without a count. The wiki's CoX setups
+  don't say what their pouch holds: Death Charge runes (blood, death, soul) in the rune pouch, thralls and
+  Death Charge (fire, blood, aether, death, ToA's divine pouch) in the divine ones.
 - Vorkath (not on the lab server, so wiki numbers where they exist and the sim's own choices where
   they don't): standard attack odds (ranged 4, magic 3, one each for dragonfire, venom, prayer
   breath and firebomb; beside him half his ranged attacks become melee); his first special is a coin flip; firebomb

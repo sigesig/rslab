@@ -1,4 +1,7 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/** The wiki's normal-mode {{Rune pouch}}. */
+const POUCH: PouchRune[] = ["Blood rune", "Death rune", "Aether rune", "Smoke rune"];
 
 const EQUIPMENT = "Duke Sucellus/Strategies#Equipment";
 
@@ -51,6 +54,7 @@ export const GEAR: GearSetup[] = [
             ring: "Bellator ring",
         },
         inventory: inventory("Bandos godsword"),
+        pouch: POUCH,
     },
     {
         key: "mid-emberlight",
@@ -71,6 +75,7 @@ export const GEAR: GearSetup[] = [
             ring: "Ultor ring",
         },
         inventory: inventory("Bandos godsword"),
+        pouch: POUCH,
     },
     {
         key: "budget-whip",
@@ -91,5 +96,6 @@ export const GEAR: GearSetup[] = [
             ring: "Berserker ring (i)",
         },
         inventory: inventory("Bandos godsword"),
+        pouch: POUCH,
     },
 ];

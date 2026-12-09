@@ -1,4 +1,11 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/**
+ * The wiki's CoX setups carry a pouch but don't say what is in it; its text suggests Death Charge and, with the
+ * Book of the Dead, thralls. Guessed: Death Charge in a rune pouch, thralls and Death Charge in a divine one (ToA's).
+ */
+const RUNE_POUCH: PouchRune[] = ["Blood rune", "Death rune", "Soul rune"];
+const DIVINE_POUCH: PouchRune[] = ["Fire rune", "Blood rune", "Aether rune", "Death rune"];
 
 /** The OSRS wiki's five CoX setups, cheapest first. */
 export const GEAR: GearSetup[] = [
@@ -29,6 +36,7 @@ export const GEAR: GearSetup[] = [
             "Super restore(4)", "Saradomin brew(4)", "Saradomin brew(4)", "Super combat potion(4)",
             "Super restore(4)", "Saradomin brew(4)", "Saradomin brew(4)", "Ranging potion(4)",
         ],
+        pouch: RUNE_POUCH,
     },
     {
         key: "standard",
@@ -57,6 +65,7 @@ export const GEAR: GearSetup[] = [
             "Super restore(4)", "Saradomin brew(4)", "Saradomin brew(4)", "Ranging potion(4)",
             "super restore(4)", "Bandos godsword", "Salve amulet(ei)", "Divine rune pouch",
         ],
+        pouch: DIVINE_POUCH,
     },
     {
         key: "bowfa",
@@ -85,6 +94,7 @@ export const GEAR: GearSetup[] = [
             "Super restore(4)", "Saradomin brew(4)", "Saradomin brew(4)", "Ranging potion(4)",
             "super restore(4)", "Dragon pickaxe", "Salve amulet(ei)", "Divine rune pouch",
         ],
+        pouch: DIVINE_POUCH,
     },
     {
         key: "dhcb",
@@ -113,6 +123,7 @@ export const GEAR: GearSetup[] = [
             "Super restore(4)", "Saradomin brew(4)", "Saradomin brew(4)", "Ranging potion(4)",
             "super restore(4)", "Dragon pickaxe", "Salve amulet(ei)", "Divine rune pouch",
         ],
+        pouch: DIVINE_POUCH,
     },
     {
         key: "max",
@@ -141,5 +152,6 @@ export const GEAR: GearSetup[] = [
             "Saradomin brew(4)", "Saradomin brew(4)", "Super restore(4)", "Ranging potion(4)",
             "Scythe of Vitur", "Bandos godsword", "Book of the Dead", "Divine rune pouch",
         ],
+        pouch: DIVINE_POUCH,
     },
 ];

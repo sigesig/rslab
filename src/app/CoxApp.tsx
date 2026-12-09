@@ -52,6 +52,7 @@ import { DeathScreen } from "../site/DeathScreen";
 import { KeysButton } from "../site/KeysPanel";
 import { PracticeBanner, PracticeToggles, ShareLink } from "../site/practice/PracticePanel";
 import { rememberSeed } from "../site/practice/state";
+import { RunePouchPanel } from "../site/RunePouchPanel";
 import { AppliedToast, ChoiceButton, LoadingSplash } from "../site/ui";
 import { SoundPanel } from "../site/SoundPanel";
 import { GEAR_ITEMS } from "../generated/gear-items";
@@ -388,6 +389,7 @@ function CoxApp({ card }: { card: BossCard }) {
                     <SpiritOffer bundles={rollBundles(new Rng(RAID.seed + RAID.step), (k) => toaSettings().invocations.has(k))} />
                 ) : null}
                 <DeathScreen region={trainer.region} retry={RAID ? "Retry room" : "Try again"} />
+                <RunePouchPanel />
                 <LoadoutManager loadouts={pageLoadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
             </GameOverlay>
             <DefaultSidebar>

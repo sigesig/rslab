@@ -1,4 +1,8 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/** The wiki's {{Rune pouch}}es: thralls in a rune pouch, thralls and Death Charge in a divine one. */
+const RUNE_POUCH: PouchRune[] = ["Fire rune", "Blood rune", "Cosmic rune"];
+const DIVINE_POUCH: PouchRune[] = ["Fire rune", "Blood rune", "Aether rune", "Death rune"];
 
 /** The OSRS wiki's five ToA example setups, by raid level, cheapest first. */
 export const GEAR: GearSetup[] = [
@@ -29,6 +33,7 @@ export const GEAR: GearSetup[] = [
             "Saradomin brew(4)", "Saradomin brew(4)", "Sanfew serum(4)", "Super combat potion(4)",
             "Saradomin brew(4)", "Saradomin brew(4)", "Book of the Dead", "Rune pouch",
         ],
+        pouch: RUNE_POUCH,
     },
     {
         key: "normal",
@@ -57,6 +62,7 @@ export const GEAR: GearSetup[] = [
             "Saradomin brew(4)", "Saradomin brew(4)", "Super restore(4)", "Super restore(4)",
             "Saradomin brew(4)", "Saradomin brew(4)", "Super restore(4)", "Rune pouch",
         ],
+        pouch: RUNE_POUCH,
     },
     {
         key: "masori",
@@ -85,6 +91,7 @@ export const GEAR: GearSetup[] = [
             "Saradomin brew(4)", "Super restore(4)", "Super restore(4)", "Book of the Dead",
             "Saradomin brew(4)", "Super restore(4)", "Sanfew serum(4)", "Divine rune pouch",
         ],
+        pouch: DIVINE_POUCH,
     },
     {
         key: "bowfa",
@@ -113,6 +120,7 @@ export const GEAR: GearSetup[] = [
             "Divine super combat potion(4)", "Super restore(4)", "Super restore(4)", "Book of the Dead",
             "Saradomin brew(4)", "Super restore(4)", "Sanfew serum(4)", "Divine rune pouch",
         ],
+        pouch: DIVINE_POUCH,
     },
     {
         key: "max",
@@ -141,5 +149,6 @@ export const GEAR: GearSetup[] = [
             "Sanfew serum(4)", "Sanfew serum(4)", "Sanfew serum(4)", "Sanfew serum(4)",
             "Sanfew serum(4)", "Divine super combat potion(4)", "Book of the Dead", "Divine rune pouch",
         ],
+        pouch: DIVINE_POUCH,
     },
 ];

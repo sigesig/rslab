@@ -13,6 +13,9 @@ const { RSCache, IndexType, ConfigType } = await import(pathToFileURL(resolve(ro
 const cache = new RSCache(resolve(root, ".cache-render/openrs2/2499/cache"));
 await cache.onload;
 
+/** Kinds of rune a pouch holds (src/core/runes.ts POUCH_CAPACITY). */
+const POUCH_KINDS = { "rune pouch": 3, "divine rune pouch": 4 };
+
 const names = new Map();
 for (const boss of readdirSync(join(root, "src/bosses"))) {
     const file = join(root, "src/bosses", boss, "gear.ts");
@@ -21,6 +24,11 @@ for (const boss of readdirSync(join(root, "src/bosses"))) {
     for (const setup of GEAR) {
         if (setup.inventory.length > 28) throw new Error(`${boss} ${setup.key}: ${setup.inventory.length} inventory slots`);
         for (const item of [...Object.values(setup.worn), ...setup.inventory]) if (item) names.set(item.toLowerCase(), `${boss}/${setup.key}`);
+        if (!setup.pouch) continue;
+        const pouch = setup.inventory.find((item) => item && POUCH_KINDS[item.toLowerCase()]);
+        if (!pouch) throw new Error(`${boss} ${setup.key}: pouch runes without a rune pouch in the inventory`);
+        if (setup.pouch.length > POUCH_KINDS[pouch.toLowerCase()]) throw new Error(`${boss} ${setup.key}: ${setup.pouch.length} kinds of rune in a ${pouch}`);
+        for (const rune of setup.pouch) names.set((Array.isArray(rune) ? rune[0] : rune).toLowerCase(), `${boss}/${setup.key} pouch`);
     }
 }
 

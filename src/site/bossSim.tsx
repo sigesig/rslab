@@ -8,6 +8,7 @@ import { GEAR_TIERS } from "./gear";
 import { DeathScreen } from "./DeathScreen";
 import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
 import { KeysButton } from "./KeysPanel";
+import { RunePouchPanel } from "./RunePouchPanel";
 import { AppliedToast, ChoiceButton, LoadingSplash, usePickedOptions } from "./ui";
 import { SetupChoice, choiceValue, startLabel } from "./practice/choices";
 import { PracticeBanner, PracticeToggles, SetupChoices, ShareLink } from "./practice/PracticePanel";
@@ -62,7 +63,7 @@ export function startTrainer(region: Region) {
 /**
  * [own] kits followed by [boss]'s gear setups (each through [adapt], e.g. to add raid tools). The address's
  * &gear=<key> makes that setup the one the engine starts with; without it, a setup picked on an earlier
- * page gives way to [own]'s first kit.
+ * page (or another boss's kit) gives way to [own]'s first kit, so Settings.loadout names what is worn.
  */
 export function withGear(boss: string, own: Loadout[], adapt: (loadout: Loadout) => Loadout = (loadout) => loadout): Loadout[] {
     Settings.readFromStorage();
@@ -72,7 +73,7 @@ export function withGear(boss: string, own: Loadout[], adapt: (loadout: Loadout)
     const picked = own.find((loadout) => loadout.name === params.get(LOADOUT_PARAM));
     if (chosen) Settings.set({ loadout: setupTitle(chosen), customLoadout: null });
     else if (picked) Settings.set({ loadout: picked.name, customLoadout: null });
-    else if (gear.some((loadout) => loadout.name === Settings.loadout)) Settings.set({ loadout: own[0]?.name ?? "", customLoadout: null });
+    else if (!own.some((loadout) => loadout.name === Settings.loadout)) Settings.set({ loadout: (own[0] ?? gear[0])?.name ?? "", customLoadout: null });
     return [...own, ...gear];
 }
 
@@ -149,6 +150,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <PracticeBanner />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
                     <DeathScreen region={region} notes={options.deathNotes as ((region: Region) => string[]) | undefined} />
+                    <RunePouchPanel />
                     <LoadoutManager
                         loadouts={loadouts}
                         open={loadoutOpen}
