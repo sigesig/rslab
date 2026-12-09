@@ -31,7 +31,7 @@ export interface AttemptLog {
     readonly taken: HitTaken[];
     readonly dealt: HitDealt[];
     readonly prayers: PrayerCheck[];
-    readonly practice: boolean;
+    practice: boolean;
     readonly gear: string;
 }
 

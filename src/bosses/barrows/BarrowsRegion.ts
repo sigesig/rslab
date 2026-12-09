@@ -66,11 +66,13 @@ const SPAWN_RADIUS = 3;
 const AHRIM_REACH = 10;
 const KARIL_REACH = 8;
 
-const SPELL_LOOKS: Record<AhrimSpell, { anim: Gameval; cast: Gameval; travel: Gameval; impact: Gameval; drains: "attack" | "strength" | "defence" | null }> = {
-    wave: { anim: "seq.human_castwave", cast: "spotanim.firewave_casting", travel: "spotanim.firewave_travel", impact: "spotanim.firewave_impact", drains: null },
-    confuse: { anim: "seq.human_castconfuse", cast: "spotanim.confuse_casting", travel: "spotanim.confuse_travel", impact: "spotanim.confuse_impact", drains: "attack" },
-    weaken: { anim: "seq.human_castweaken", cast: "spotanim.weaken_casting", travel: "spotanim.weaken_travel", impact: "spotanim.weaken_impact", drains: "strength" },
-    curse: { anim: "seq.human_castcurse", cast: "spotanim.curse_casting", travel: "spotanim.curse_travel", impact: "spotanim.curse_impact", drains: "defence" },
+type Synth = Extract<Gameval, `synth.${string}`>;
+
+const SPELL_LOOKS: Record<AhrimSpell, { anim: Gameval; cast: Gameval; travel: Gameval; impact: Gameval; sound: Synth; hitSound: Synth; drains: "attack" | "strength" | "defence" | null }> = {
+    wave: { anim: "seq.human_castwave", cast: "spotanim.firewave_casting", travel: "spotanim.firewave_travel", impact: "spotanim.firewave_impact", sound: "synth.ahrim_attack", hitSound: "synth.fire_wave_all", drains: null },
+    confuse: { anim: "seq.human_castconfuse", cast: "spotanim.confuse_casting", travel: "spotanim.confuse_travel", impact: "spotanim.confuse_impact", sound: "synth.confuse_cast_and_fire", hitSound: "synth.confuse_hit", drains: "attack" },
+    weaken: { anim: "seq.human_castweaken", cast: "spotanim.weaken_casting", travel: "spotanim.weaken_travel", impact: "spotanim.weaken_impact", sound: "synth.weaken_cast_and_fire", hitSound: "synth.weaken_hit", drains: "strength" },
+    curse: { anim: "seq.human_castcurse", cast: "spotanim.curse_casting", travel: "spotanim.curse_travel", impact: "spotanim.curse_impact", sound: "synth.curse_cast_and_fire", hitSound: "synth.curse_hit", drains: "defence" },
 };
 
 const MELEE_ANIM: Record<Exclude<BrotherKey, "ahrim" | "karil">, Gameval> = {
@@ -584,6 +586,7 @@ export class BarrowsController extends MonsterRoomController {
         const sim = this.bridge.sim;
         const delay = magicDelay(this.distanceTo(mob));
         mob.play(look.anim);
+        this.fx.sound(look.sound, mob.npc);
         this.fx.spot(look.cast, mob.npc.tile, 92);
         this.fx.projectile(mob.npc, sim, look.travel, delay);
         const weapon = fixedMax(this.weapons.magic, BROTHERS.ahrim.maxHit);
@@ -592,8 +595,10 @@ export class BarrowsController extends MonsterRoomController {
         this.fx.later(delay, () => {
             if (!landed) {
                 this.fx.spot("spotanim.failedspell_impact", sim, 124);
+                this.fx.sound("synth.spellfail");
                 return;
             }
+            this.fx.sound(look.hitSound);
             this.fx.spot(blighted ? "spotanim.barrows_ahirm_blighted_aura" : look.impact, sim, blighted ? 92 : 124);
             if (look.drains) sim.drain(look.drains, Math.max(1, Math.floor((this.player.stats[look.drains] * CURSE_PERCENT) / 100)));
             if (blighted) sim.drain("strength", AURA_STRENGTH);

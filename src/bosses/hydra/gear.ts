@@ -1,4 +1,7 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/** The wiki's {{Rune pouch}} for its inventory: High Level Alchemy and teleports. */
+const POUCH: PouchRune[] = [["Nature rune", 1000], ["Lava rune", 5000], ["Law rune", 1000], ["Dust rune", 1000]];
 
 /**
  * Alchemical Hydra setups from the wiki's Alchemical Hydra/Strategies page, all ranged (its weakest
@@ -62,6 +65,7 @@ export const GEAR: GearSetup[] = [
             null,
             null,
         ],
+        pouch: POUCH,
     },
     {
         key: "max",
@@ -91,5 +95,6 @@ export const GEAR: GearSetup[] = [
             null,
             "Divine rune pouch",
         ],
+        pouch: POUCH,
     },
 ];

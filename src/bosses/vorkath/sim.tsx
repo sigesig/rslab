@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { bossSim } from "../../site/bossSim";
-import { DamageSource, KillRecord, THE_WALK_HITS } from "./fight";
+import { startChoice } from "../../site/practice/choices";
+import { DamageSource, KillRecord, STANDARD_BEFORE_SPECIAL, Special, THE_WALK_HITS } from "./fight";
 import { AntiDragonShield, DragonfireWard, PLAYER_ANTIFIRE } from "./sdk/VorkathItems";
 import { VORKATH_LOADOUTS } from "./sdk/VorkathLoadout";
 import { VorkathRegion } from "./sdk/VorkathRegion";
@@ -126,4 +127,19 @@ export default bossSim<VorkathRegion>({
     deathNotes,
     sourceNames: SOURCE_NAMES,
     kills: (region) => region.controller?.fight.record.length ?? 0,
+    setup: [
+        startChoice([
+            { value: "start", label: "Regular" },
+            { value: "acid", label: "Acid first" },
+            { value: "spawn", label: "Spawn first" },
+        ]),
+    ],
+    /** Acid or spawn first: his first attack once awake is that special instead of six regular ones. */
+    applyStart: (region, start) => {
+        const fight = region.controller?.fight;
+        if (!fight || fight.phase !== "fighting") return false;
+        fight.nextSpecial = start as Special;
+        fight.standardsDone = STANDARD_BEFORE_SPECIAL;
+        return true;
+    },
 });

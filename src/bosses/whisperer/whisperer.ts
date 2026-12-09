@@ -232,16 +232,39 @@ export const MESSAGES = {
     insane: "You have gone insane!",
 } as const;
 
-/** Corrupted Seeds layouts (server WhispererTables): the light seeds to crush and the dark ones to avoid. */
-const SEED_LAYOUTS: readonly { safe: readonly Tile[]; danger: readonly Tile[] }[] = [
-    {
-        safe: [[30, 33], [28, 33], [28, 35], [30, 37], [32, 35], [34, 33], [36, 33], [36, 35], [32, 37], [34, 37], [28, 31], [30, 29], [32, 31], [36, 31], [32, 29], [34, 29]].map(([x, z]) => tile(x, z)),
-        danger: [[29, 32], [34, 35], [35, 34], [35, 36], [33, 36], [30, 31], [29, 30], [31, 30]].map(([x, z]) => tile(x, z)),
-    },
-    {
-        safe: [[27, 33], [27, 35], [31, 37], [29, 35], [37, 33], [37, 35], [33, 37], [35, 35], [27, 31], [29, 31], [31, 29], [37, 31], [33, 29], [35, 31]].map(([x, z]) => tile(x, z)),
-        danger: [[29, 33], [28, 33], [26, 33], [31, 39], [32, 39], [32, 37], [35, 33], [36, 33], [38, 33], [33, 39], [31, 27], [32, 27], [32, 29], [33, 27]].map(([x, z]) => tile(x, z)),
-    },
+const tiles = (list: readonly (readonly [number, number])[]): Tile[] => list.map(([x, z]) => tile(x, z));
+
+/** The two seed layouts (server WhispererTables): every seed of each, light or dark. */
+const LAYOUT_A = tiles([
+    [30, 33], [28, 33], [28, 35], [30, 37], [32, 35], [34, 33], [36, 33], [36, 35], [32, 37], [34, 37], [28, 31], [30, 29], [32, 31], [36, 31], [32, 29], [34, 29],
+    [29, 32], [34, 35], [35, 34], [35, 36], [33, 36], [30, 31], [29, 30], [31, 30],
+]);
+const LAYOUT_B = tiles([
+    [27, 33], [27, 35], [31, 37], [29, 35], [37, 33], [37, 35], [33, 37], [35, 35], [27, 31], [29, 31], [31, 29], [37, 31], [33, 29], [35, 31],
+    [29, 33], [28, 33], [26, 33], [31, 39], [32, 39], [32, 37], [35, 33], [36, 33], [38, 33], [33, 39], [31, 27], [32, 27], [32, 29], [33, 27],
+]);
+
+/**
+ * The light seeds of the wiki's four routes ("All Corrupted Seeds Alternate View"): routes 1 and 2 share
+ * layout A, 3 and 4 layout B. Tiles marked 1/2 are light in both of a pair, the rest in one.
+ */
+const ROUTE_1_2 = tiles([[30, 37], [34, 37], [28, 35], [32, 35], [36, 35], [30, 33], [34, 33], [28, 31], [32, 31], [36, 31], [30, 29], [34, 29]]);
+const ROUTE_3_4 = tiles([[31, 37], [33, 37], [29, 35], [35, 35], [27, 33], [37, 33], [29, 31], [35, 31], [31, 29], [33, 29]]);
+const ROUTE_2_ONLY = tiles([[32, 37], [28, 33], [36, 33], [32, 29]]);
+const ROUTE_3_ONLY = tiles([[27, 35], [37, 35], [27, 31], [37, 31]]);
+const ROUTE_4_ONLY = tiles([[31, 39], [33, 39], [31, 27], [33, 27]]);
+
+const route = (layout: readonly Tile[], light: readonly Tile[]) => ({
+    safe: light,
+    danger: layout.filter((t) => !light.some((l) => sameTile(l, t))),
+});
+
+/** Corrupted Seeds: the wiki's four routes, each the light seeds to crush and the dark ones to avoid. */
+export const SEED_ROUTES: readonly { safe: readonly Tile[]; danger: readonly Tile[] }[] = [
+    route(LAYOUT_A, ROUTE_1_2),
+    route(LAYOUT_A, [...ROUTE_1_2, ...ROUTE_2_ONLY]),
+    route(LAYOUT_B, [...ROUTE_3_4, ...ROUTE_3_ONLY]),
+    route(LAYOUT_B, [...ROUTE_3_4, ...ROUTE_4_ONLY]),
 ];
 
 const SOUL_COUNTS: Record<SoulPhrase, number> = { vita: 2, sanitas: 3, mors: 4, oratio: 3 };
@@ -661,7 +684,7 @@ export class WhispererFight {
         this.fx.message(MESSAGES.seeds, "a53fff");
         yield SEED_SUMMON_WAIT;
         this.fx.anim(this.boss, SEQ.summon);
-        const layout = this.fx.random.pick(SEED_LAYOUTS);
+        const layout = this.fx.random.pick(SEED_ROUTES);
         for (const t of layout.safe) this.seeds.push({ tile: t, safe: true });
         for (const t of layout.danger) this.seeds.push({ tile: t, safe: false });
         for (const s of this.seeds) this.fx.spot(SPOT.seedSpawn, s.tile);

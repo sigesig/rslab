@@ -11,6 +11,14 @@ export const HEAD_SIZE = 7;
 export const TAIL_SIZE = 5;
 /** "Upon reaching 50% or less health, the Hueycoatl will shield herself." */
 export const SHIELD_AT = HEAD_HITPOINTS / 2;
+/** "Defence-draining effects will only drain up to 5 levels" (strategy page). */
+export const DEFENCE = 125;
+export const MAX_DEFENCE_DRAIN = 5;
+
+/** Her Defence after a drain: never more than [MAX_DEFENCE_DRAIN] below 125. */
+export function drainedDefence(level: number): number {
+    return Math.max(level, DEFENCE - MAX_DEFENCE_DRAIN);
+}
 
 /** Region 5939, x east and z north. The head lies over the north wall of the summit (the wiki's map pin, 1509,3290). */
 export const HEAD_TILE: Tile = { x: 37, z: 26 };
@@ -74,7 +82,10 @@ export const SYMBOL_HIT: Range = range(0, 16);
 /** Symbols cover every other tile within 2 of you (checkerboard, clips): one step off any of them is safe. */
 export const SYMBOL_RADIUS = 2;
 
-/** Tail hits: "Damage is usually capped at 4, but this can be increased to 9 if the player's crush attack bonus is their highest". */
+/**
+ * Tail hits: "Damage is usually capped at 4, but this can be increased to 9 if the player's crush attack bonus is their
+ * highest attack bonus, in addition to having all missed hits rounded up to 1 damage."
+ */
 export const TAIL_CAP = 4;
 export const TAIL_CRUSH_CAP = 9;
 /** "The tail will change sides approximately every 20 seconds." */
@@ -364,11 +375,12 @@ export class HueyFight {
         this.rise(this.tail);
     }
 
-    /** Your hit on the tail: capped at 4 (9 when crush is your best attack bonus), and a miss still chips 1. */
+    /** Your hit on the tail: capped at 4, or at 9 with a miss still chipping 1 when crush is your best attack bonus. */
     tailHit(damage: number, crushBest: boolean): number {
         const tail = this.tail;
         if (!tail || !tail.targetable) return 0;
-        const dealt = Math.min(tail.npc.hp, Math.max(1, Math.min(damage, crushBest ? TAIL_CRUSH_CAP : TAIL_CAP)));
+        const capped = Math.max(0, Math.min(damage, crushBest ? TAIL_CRUSH_CAP : TAIL_CAP));
+        const dealt = Math.min(tail.npc.hp, crushBest ? Math.max(1, capped) : capped);
         tail.npc.hp -= dealt;
         if (tail.npc.hp <= 0) this.breakTail(tail);
         return dealt;

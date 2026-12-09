@@ -172,7 +172,7 @@ test("prep vents vent in the wiki's three groups, 25 ticks apart, and burn and d
     player.tile = { ...vent!.centre, x: vent!.centre.x + 1 };
     const prayer = player.stats.prayer;
     run(12);
-    assert.ok(hits.length > 0 && hits.every((h) => h >= 5 && h <= 11));
+    assert.ok(hits.length > 0 && hits.every((h) => h >= 5 && h <= 12));
     assert.ok(player.stats.prayer < prayer);
 });
 

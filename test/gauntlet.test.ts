@@ -5,6 +5,10 @@ import {
     BOSS_INDEX,
     DEMI,
     GRID,
+    MAX_NODES,
+    MAX_WEAK,
+    STRONG,
+    WEAK,
     ROOM_TILES,
     RESOURCE_SIZE,
     edgeOf,
@@ -38,6 +42,7 @@ import {
     mixEgniol,
     recipes,
     sing,
+    timerWarning,
 } from "../src/bosses/hunllef/prep.js";
 
 const STARTS = [index(3, 2), index(2, 3), index(4, 3), index(3, 4)];
@@ -312,4 +317,55 @@ test("door walls and arches, turned with their room, still stand on its turned w
                 }
             }
     assert.ok(checked > 1000);
+});
+
+test("rooms hold at most five nodes, one to three weak monsters or a pair of strong ones", () => {
+    const weakCounts = new Set<number>();
+    for (let seed = 0; seed < 200; seed++) {
+        const rng = new Rng(seed);
+        const layout = generateLayout(rng);
+        for (const room of generateContents(layout, seed % 2 === 0, rng).values()) {
+            assert.ok(room.resources.length <= MAX_NODES);
+            const weak = room.monsters.filter((m) => WEAK.includes(m.kind)).length;
+            const strong = room.monsters.filter((m) => STRONG.includes(m.kind)).length;
+            assert.ok(weak === 0 || strong === 0);
+            assert.ok(weak <= MAX_WEAK);
+            assert.ok(strong === 0 || strong === 2);
+            if (weak) weakCounts.add(weak);
+        }
+    }
+    assert.deepEqual([...weakCounts].sort(), [1, 2, 3]);
+});
+
+test("the bowl gives half the shards sung as Crafting and Smithing experience each", () => {
+    const xp = (product: PrepItem, held: PrepItem[] = []) => recipes((item) => held.includes(item)).find((r) => r.product === product)!.xp;
+    assert.equal(xp("teleport_crystal"), 25);
+    assert.equal(xp("vial_empty"), 5);
+    assert.equal(xp("escape_crystal"), 100);
+    assert.equal(xp("combo_food"), 5);
+    assert.equal(xp("helmet_t1"), 25);
+    assert.equal(xp("chestplate_t2", ["chestplate_t1"]), 50);
+    assert.equal(xp("platelegs_t2", ["platelegs_t1"]), 25);
+    assert.equal(xp("helmet_t3", ["helmet_t2"]), 50);
+    assert.equal(xp("ranged_t1"), 0);
+    assert.equal(xp("ranged_t2", ["ranged_t1"]), 25);
+});
+
+test("teleport crystals stack in one slot", () => {
+    const { bag: b, slots } = bag(["teleport_crystal", 1], ["teleport_crystal", 2]);
+    assert.equal(b.count("teleport_crystal"), 3);
+    assert.equal(slots.filter(Boolean).length, 1);
+    assert.ok(b.take("teleport_crystal", 1));
+    assert.equal(b.count("teleport_crystal"), 2);
+});
+
+test("the timer warns at 7:30, 5:00, 2:30, 1:00, 0:30 and 0:10 left", () => {
+    const said: string[] = [];
+    for (let ticks = 999; ticks > 0; ticks--) {
+        const warning = timerWarning(ticks);
+        if (warning) said.push(warning);
+    }
+    assert.deepEqual(said, ["7:30", "5:00", "2:30", "1:00", "0:30", "0:10"].map((t) => `Time remaining: ${t}`));
+    assert.equal(timerWarning(750), "Time remaining: 7:30");
+    assert.equal(timerWarning(17), "Time remaining: 0:10");
 });

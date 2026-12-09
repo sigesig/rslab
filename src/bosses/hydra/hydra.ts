@@ -574,6 +574,21 @@ export class HydraFight {
         }
     }
 
+    /** Practice: starts in [phase] on the hitpoints the phase before it ends at, with no head falling. */
+    skipTo(phase: Phase) {
+        if (phase <= this.phase) return;
+        this.phase = phase;
+        this.boss.hp = PHASES[(phase - 1) as Phase].endsAt;
+        this.attacks = 0;
+        this.nextSpecial = FIRST_SPECIAL;
+        this.weakened = phase === 4;
+        if (phase === 4) {
+            this.empowered = EMPOWER_STACKS;
+            this.style = this.lastStyle === "magic" ? "ranged" : "magic";
+            this.sinceSwitch = 0;
+        }
+    }
+
     private nextPhase() {
         this.fx.anim(this.boss, this.rules.seqs.death);
         this.phase = (this.phase + 1) as Phase;

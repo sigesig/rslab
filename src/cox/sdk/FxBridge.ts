@@ -1,4 +1,15 @@
-import { GraphicsObject, Player, Projectile, Region, SetEffectTypes, Unit, Weapon } from "osrs-sdk";
+import {
+    GraphicsObject,
+    LinearProjectileMotionInterpolator,
+    Location3,
+    Player,
+    Projectile,
+    ProjectileMotionInterpolator,
+    Region,
+    SetEffectTypes,
+    Unit,
+    Weapon,
+} from "osrs-sdk";
 import type { ProjectileOptions } from "osrs-sdk";
 import { Protection, SimNpc, SimPlayer, Stat } from "../../core/actors";
 import { FxEvent, ProjectileHeights } from "../../core/fx";
@@ -9,6 +20,7 @@ import { gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
 import { chat } from "../../app/chat";
 import { toSim, toTrainer } from "./coords";
+import { sfx } from "../../boss-kit/sfx";
 
 const PROTECTIONS: Record<Protection, string> = {
     melee: "Protect from Melee",
@@ -130,12 +142,24 @@ export class FxBridge {
                 case "npc-anim":
                     this.unitOf(e.npc)?.play?.(e.seq);
                     break;
+                case "sound":
+                    sfx(e.name as Parameters<typeof sfx>[0], e.at ? this.soundTile(e.at) : undefined);
+                    break;
                 default:
                     rest.push(e);
             }
         }
         this.push();
         return rest;
+    }
+
+    /** Where an area sound comes from: an npc's centre, or a tile. */
+    private soundTile(at: SimNpc | Tile) {
+        if (!(at instanceof SimNpc)) return toTrainer(at);
+        const unit = this.unitOf(at);
+        if (!unit) return toTrainer(at.tile);
+        const half = (unit.size - 1) / 2;
+        return { x: unit.location.x + half, y: unit.location.y - half };
     }
 
     private push() {
@@ -163,8 +187,6 @@ export class FxBridge {
     }
 
     private projectile(from: SimNpc | Tile, to: SimPlayer | Tile, spot: string, ticks: number, heights?: ProjectileHeights) {
-        const source = from instanceof SimNpc ? this.unitOf(from) : this.tileSource(from, heights?.start ?? 0);
-        if (!source) return;
         const target: Unit | { x: number; y: number; z: number } =
             to instanceof SimPlayer
                 ? this.player
@@ -172,16 +194,45 @@ export class FxBridge {
                       ...toTrainer(to),
                       z: this.region.groundHeight(toTrainer(to).x + 0.5, toTrainer(to).y - 0.5) + (heights?.end ?? 0) / 128,
                   };
+        const unit = from instanceof SimNpc ? this.unitOf(from) : undefined;
+        if (from instanceof SimNpc && !unit) return;
+        const source = unit
+            ? heights?.forward
+                ? this.pointSource(this.inFront(unit, to instanceof SimPlayer ? this.player.location : toTrainer(to), heights.forward), heights.start ?? unit.height * 96)
+                : unit
+            : this.tileSource(from as Tile, heights?.start ?? 0);
+        const start = heights?.start;
+        const end = heights?.end;
         const visual = new Projectile(null, 0, source as Unit, target as never, "magic", {
             setDelay: Math.max(1, ticks),
-            visuals: { spotAnim: { id: gv(spot as Gameval) } },
+            visuals: {
+                spotAnim: { id: gv(spot as Gameval) },
+                verticalOffset: source === unit && unit && start !== undefined ? start / 128 - unit.height * 0.75 : 0,
+                motionInterpolator: to instanceof SimPlayer && end !== undefined ? landAt(end / 128 - this.player.height * 0.5) : undefined,
+                startCycleOffset: heights?.delay,
+            },
         });
         this.region.addProjectileGraphic(visual.graphic);
     }
 
+    /** The point [tiles] from [unit]'s centre towards [to] (never past it), in trainer coordinates. */
+    private inFront(unit: Unit, to: { x: number; y: number }, tiles: number) {
+        const half = (unit.size - 1) / 2;
+        const x = unit.location.x + half;
+        const y = unit.location.y - half;
+        const dx = to.x - x;
+        const dy = to.y - y;
+        const length = Math.hypot(dx, dy);
+        const step = length === 0 ? 0 : Math.min(tiles, length) / length;
+        return { x: x + dx * step, y: y + dy * step };
+    }
+
     /** A stand-in for a projectile that starts on a bare tile, [height] cache units up. */
     private tileSource(at: Tile, height: number) {
-        const location = toTrainer(at);
+        return this.pointSource(toTrainer(at), height);
+    }
+
+    private pointSource(location: { x: number; y: number }, height: number) {
         const z = this.region.groundHeight(location.x + 0.5, location.y - 0.5) + height / 128;
         return {
             location,
@@ -201,6 +252,16 @@ export class FxBridge {
         }
         this.region.addEntity(new GraphicsObject(this.region, toTrainer(at), id, { height: height / 128, delay }));
     }
+}
+
+/** Straight flight that lands [rise] tiles above where the engine aims at a unit (half its height). */
+function landAt(rise: number): ProjectileMotionInterpolator {
+    const line = new LinearProjectileMotionInterpolator();
+    const lift = (to: Location3) => ({ ...to, z: (to.z ?? 0) + rise });
+    return {
+        interpolate: (from, to, percent) => line.interpolate(from, lift(to), percent),
+        interpolatePitch: (from, to, percent) => line.interpolatePitch(from, lift(to), percent),
+    };
 }
 
 /** Justiciar set effect, as the engine applies it to its own attacks: 1% less damage per 30 defence against the style. */

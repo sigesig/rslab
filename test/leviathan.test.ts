@@ -274,3 +274,21 @@ test("killing it clears the rubble", () => {
 test("arena box covers the platform", () => {
     assert.ok(ARENA.minX <= PLAYER_START.x);
 });
+
+test("a hit that enrages it while stunned breaks the stun into a special, then the enraged orbs follow", () => {
+    const { fight, run, messages } = setup({ seed: 2, at: tile(24, 36) });
+    run(3 + 4 + 2);
+    assert.equal(fight.shadowSpell(), true);
+    fight.boss.hp = Math.floor(fight.boss.maxHp * ENRAGE_FRACTION) + 5;
+    fight.hitBoss(10, "ranged", 50);
+    assert.equal(fight.phase, "enraged");
+    assert.equal(fight.stunned, false);
+    assert.ok(fight.special !== null, "it retaliates with a special");
+    run(2);
+    assert.ok(messages.includes(MESSAGES.lightning) || messages.includes(MESSAGES.smoke));
+    for (let i = 0; i < 80 && fight.special !== null; i++) run(1);
+    assert.equal(fight.special, null, "the special ends");
+    const landed = fight.orbsLanded + fight.orbsBlocked;
+    run(12);
+    assert.ok(fight.orbsLanded + fight.orbsBlocked > landed, "enraged orbs resume");
+});

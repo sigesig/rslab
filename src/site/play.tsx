@@ -5,6 +5,7 @@ import type { BossCard } from "./card";
 import type { SimModule } from "./bossSim";
 import { gearItemsReady } from "./gearItems";
 import { installTabKeys } from "./tabKeys";
+import { ErrorCard, LoadingSplash } from "./ui";
 
 const sims = import.meta.webpackContext("../bosses", { recursive: true, regExp: /^\.\/[^/]+\/sim\.tsx$/, mode: "lazy" });
 
@@ -41,8 +42,15 @@ async function main() {
     }
     document.title = `${card.name} · RS Lab boss practice`;
     installTabKeys();
-    const [sim] = await Promise.all([sims<Promise<{ default: SimModule }>>(path).then((module) => module.default), gearItemsReady]);
-    createRoot(root).render(<sim.App card={card} />);
+    const view = createRoot(root);
+    view.render(<LoadingSplash title={card.name} />);
+    try {
+        const [sim] = await Promise.all([sims<Promise<{ default: SimModule }>>(path).then((module) => module.default), gearItemsReady]);
+        view.render(<sim.App card={card} />);
+    } catch (error) {
+        console.error(error);
+        view.render(<ErrorCard title={card.name} detail={error instanceof Error ? error.message : String(error)} />);
+    }
 }
 
 void main();

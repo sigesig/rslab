@@ -1,4 +1,7 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/** The wiki's {{Rune pouch}} for its inventory. */
+const POUCH: PouchRune[] = ["Blood rune", "Death rune", "Soul rune"];
 
 const SOURCE = "TzHaar Fight Cave/Strategies#Equipment";
 
@@ -65,6 +68,7 @@ export const GEAR: GearSetup[] = [
             ring: "Ring of suffering (i)",
         },
         inventory: RANGED_INVENTORY,
+        pouch: POUCH,
     },
     {
         key: "max",
@@ -84,5 +88,6 @@ export const GEAR: GearSetup[] = [
             ring: "Venator ring",
         },
         inventory: RANGED_INVENTORY,
+        pouch: POUCH,
     },
 ];

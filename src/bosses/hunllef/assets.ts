@@ -189,6 +189,8 @@ export const PREP_ITEMS = [
     "obj.gauntlet_harpoon",
     "obj.gauntlet_pestle",
     "obj.gauntlet_teleport_crystal",
+    "obj.gauntlet_escape_crystal",
+    "obj.gauntlet_escape_crystal_hm",
     "obj.gauntlet_crystal_shard",
     "obj.gauntlet_crystal_shard_crushed",
     "obj.gauntlet_ore",

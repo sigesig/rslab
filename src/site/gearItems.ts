@@ -2,6 +2,7 @@ import {
     Ammo,
     AmmoType,
     AttackStyle,
+    AttackStylesController,
     AttackStyleTypes,
     BastionPotion,
     Cape,
@@ -29,6 +30,7 @@ import {
     RangedWeapon,
     Ring,
     SuperCombatPotion,
+    Settings,
     SuperRestore,
     Weapon,
     loadLoadoutRegistry,
@@ -36,10 +38,14 @@ import {
 import type { AttackBonuses, Player, ProjectileOptions, Unit, UnitBonuses } from "osrs-sdk";
 import { gv } from "../assets";
 import { PLAYER_POISON } from "../cox/sdk/FxBridge";
+import { chat } from "../app/chat";
 import { anglerfishHeal, fangDamage, fangHitChance } from "../core/gear";
+import { POUCH_CAPACITY } from "../core/runes";
+import { defaultButton, MeleeCategory, MeleeType, meleeCategory, MELEE_STYLES, StyleButton, StyleKind, styleLevels } from "../core/weaponStyles";
 import { GEAR_ITEMS, GearItem } from "../generated/gear-items";
 import { iconOf } from "./gearCatalog";
 import { GEAR_SEQS, GearLook, LOOKS } from "./gearLooks";
+import { Pouch, pouchRunesFor, pouchView } from "./runePouch";
 
 /**
  * Engine items for every gear-setup item the engine has no class of its own for, built from the cache
@@ -181,12 +187,70 @@ const ARROWS = ammoNames(/arrow/, [ItemName.DRAGON_ARROWS]);
 /** Blood Forfeit's cap for ruby bolts (e) and ruby dragon bolts (e) alike (wiki; 110 is only the Zaryte crossbow special). */
 const RUBY_BOLT_CAP = 100;
 
-type MeleeType = "stab" | "slash" | "crush";
+/** The engine's category for each melee category; it keys the style the player last picked. */
+const ENGINE_CATEGORY: Record<MeleeCategory, AttackStyleTypes> = {
+    "2h sword": AttackStyleTypes.TWOHANDSWORD,
+    axe: AttackStyleTypes.AXE,
+    blunt: AttackStyleTypes.BLUNT,
+    bludgeon: AttackStyleTypes.BLUDGEON,
+    claw: AttackStyleTypes.CLAW,
+    partisan: AttackStyleTypes.SPEAR,
+    pickaxe: AttackStyleTypes.PICKAXE,
+    polearm: AttackStyleTypes.POLEARM,
+    scythe: AttackStyleTypes.SCYTHE,
+    "slash sword": AttackStyleTypes.SLASHSWORD,
+    spear: AttackStyleTypes.SPEAR,
+    spiked: AttackStyleTypes.SPIKEDWEAPON,
+    "stab sword": AttackStyleTypes.STABSWORD,
+    whip: AttackStyleTypes.WHIP,
+    staff: AttackStyleTypes.STAFF,
+    "bladed staff": AttackStyleTypes.BLADEDSTAFF,
+    unarmed: AttackStyleTypes.UNARMED,
+};
+
+/** An engine style that drops [kind]'s xp for any melee weapon. */
+const XP_STYLE: Record<StyleKind, AttackStyle> = {
+    accurate: AttackStyle.ACCURATE,
+    aggressive: AttackStyle.AGGRESSIVESLASH,
+    controlled: AttackStyle.CONTROLLED,
+    defensive: AttackStyle.DEFENSIVE,
+};
+
+const SPARE_STYLES = [
+    AttackStyle.ACCURATE,
+    AttackStyle.AGGRESSIVESLASH,
+    AttackStyle.AGGRESSIVECRUSH,
+    AttackStyle.STAB,
+    AttackStyle.CONTROLLED,
+    AttackStyle.DEFENSIVE,
+    AttackStyle.REAP,
+];
+
+/** One distinct engine style per button (the engine tells buttons apart by style), the closest one where it is free. */
+function engineStyles(buttons: StyleButton[]): AttackStyle[] {
+    const closest = ({ kind, type }: StyleButton) =>
+        kind === "accurate" ? AttackStyle.ACCURATE
+        : kind === "defensive" ? AttackStyle.DEFENSIVE
+        : kind === "controlled" ? AttackStyle.CONTROLLED
+        : type === "slash" ? AttackStyle.AGGRESSIVESLASH
+        : type === "crush" ? AttackStyle.AGGRESSIVECRUSH
+        : AttackStyle.STAB;
+    const taken: AttackStyle[] = [];
+    for (const button of buttons) {
+        const style = closest(button);
+        taken.push(taken.includes(style) ? SPARE_STYLES.find((spare) => !taken.includes(spare))! : style);
+    }
+    return taken;
+}
 
 function meleeClass(item: GearItem) {
     const [stab, slash, crush] = item.attack;
     const type: MeleeType = stab >= slash && stab >= crush ? "stab" : slash >= crush ? "slash" : "crush";
     const look = lookOf(item, type);
+    const category = meleeCategory(nameOf(item), type);
+    const buttons = MELEE_STYLES[category];
+    const styles = engineStyles(buttons);
+    const startStyle = styles[defaultButton(buttons, type)];
     const bane = baneOf(item);
     const fang = nameOf(item) === "osmumten's fang";
     const pickaxeLevel = PICKAXE_LEVELS[nameOf(item)];
@@ -201,15 +265,48 @@ function meleeClass(item: GearItem) {
         }
 
         override attackStyles() {
-            return [AttackStyle.ACCURATE, AttackStyle.AGGRESSIVESLASH, AttackStyle.STAB, AttackStyle.DEFENSIVE];
+            return styles;
         }
 
         override attackStyleCategory() {
-            return AttackStyleTypes.SLASHSWORD;
+            return ENGINE_CATEGORY[category];
         }
 
         override defaultStyle() {
-            return AttackStyle.AGGRESSIVESLASH;
+            return startStyle;
+        }
+
+        override attackStyleName(style: AttackStyle) {
+            return this.button(style).name;
+        }
+
+        /** The button [style] stands for; a style left over from another weapon reads as this one's start. */
+        button(style: AttackStyle = this.attackStyle()): StyleButton {
+            return buttons[styles.indexOf(style)] ?? buttons[styles.indexOf(startStyle)];
+        }
+
+        /** No icons of its own: borrow the sword's (or the axe's smash) for what the button hits with. */
+        override attackStyleImage(style: AttackStyle) {
+            const { type, kind } = this.button(style);
+            const like =
+                kind === "defensive" ? AttackStyle.DEFENSIVE
+                : type === "stab" ? AttackStyle.STAB
+                : type === "crush" ? AttackStyle.AGGRESSIVECRUSH
+                : kind === "accurate" ? AttackStyle.ACCURATE
+                : AttackStyle.AGGRESSIVESLASH;
+            return AttackStylesController.styleImage(AttackStyleTypes.SLASHSWORD, like);
+        }
+
+        override styleStrengthBonus() {
+            return styleLevels(this.button().kind).strength;
+        }
+
+        /** Xp by the button's style, not the engine style standing in for it (a stab Lunge is aggressive, a bludgeon's Pummel too). */
+        override grantXp(from: Unit, to: Unit) {
+            if (!from.isPlayer || this.damage <= 0) return;
+            AttackStylesController.controller
+                .getWeaponXpDrops(XP_STYLE[this.button().kind], this.damage, to.xpBonusMultiplier, this.attackStyleCategory())
+                .forEach((drop) => from.grantXp(drop));
         }
 
         override get isTwoHander() {
@@ -229,9 +326,9 @@ function meleeClass(item: GearItem) {
         }
 
         override attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}) {
-            const style = this.attackStyle();
-            const styleBonus = style === AttackStyle.ACCURATE ? 3 : style === AttackStyle.STAB ? 1 : 0;
-            return super.attack(from, to, { ...bonuses, attackStyle: bonuses.attackStyle ?? type, styleBonus: bonuses.styleBonus ?? styleBonus }, options);
+            const button = this.button();
+            const styleBonus = styleLevels(button.kind).attack;
+            return super.attack(from, to, { ...bonuses, attackStyle: bonuses.attackStyle ?? button.type, styleBonus: bonuses.styleBonus ?? styleBonus }, options);
         }
 
         override _attackRoll(from: Unit, to: Unit, bonuses: AttackBonuses) {
@@ -536,10 +633,42 @@ function foodClass(item: GearItem): Ctor<Item> {
     };
 }
 
-/** Rune pouches, lockpicks and other things that only sit in the inventory. */
+/** Lockpicks, loose runes and other things that only sit in the inventory. */
 const inertClass = (item: GearItem): Ctor<Item> => class GearItemOnly extends cached(Item, item) {};
 
+/** In-game examine texts (wiki). */
+const POUCH_EXAMINE: Record<string, string> = {
+    "rune pouch": "You can store runes in here.",
+    "divine rune pouch": "A vessel used to store runes that's been imbued with the powers of Elidinis.",
+};
+
+/**
+ * A rune pouch: left-click Open shows its runes over the game (src/site/RunePouchPanel.tsx). It starts
+ * with the runes the chosen setup's pouch holds; spells that need runes pay from it (pouchOf).
+ */
+function pouchClass(item: GearItem): Ctor<Item> {
+    return class GearRunePouch extends cached(Item, item) {
+        readonly pouch = new Pouch(item.name, POUCH_CAPACITY[nameOf(item)], pouchRunesFor(Settings.loadout));
+        override defaultAction = "Open";
+
+        override get hasInventoryLeftClick() {
+            return true;
+        }
+
+        override inventoryLeftClick() {
+            pouchView.open(this.pouch);
+        }
+
+        override contextActions(player: Player) {
+            return super.contextActions(player).map((option) =>
+                option.text[0]?.text.startsWith("Examine") ? { ...option, action: () => chat.push(POUCH_EXAMINE[nameOf(item)]) } : option,
+            );
+        }
+    };
+}
+
 function classOf(item: GearItem): Ctor<Item> {
+    if (POUCH_CAPACITY[nameOf(item)]) return pouchClass(item);
     if (item.slot === 3) return weaponClass(item);
     if (item.slot === 13) return ammoClass(item);
     if (item.slot !== null && SLOT_CLASSES[item.slot]) return gearClass(item);

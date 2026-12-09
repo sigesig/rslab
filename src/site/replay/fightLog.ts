@@ -135,6 +135,7 @@ class FightLog {
         const current = this.current!;
         current.tick++;
         current.attempt.log.endTick = current.tick;
+        if (!current.attempt.log.practice && this.practice()) current.attempt.log.practice = true;
         current.recording.markTick();
         if (player && player.currentStats.hitpoint <= 0) {
             this.end("death");
