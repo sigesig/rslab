@@ -123,7 +123,7 @@ at your tile and whips it 5 ticks later (20-30, a 5-tick stun) unless you've ste
 is in the way. Attacks are rolled when they're launched, against the prayer up then; an accurate
 spit envenoms even through prayer (6, then 2 more a hit up to 20; anti-venom+ cures it). Hits over 50
 become 45-50. Orbs thrown as it dives hatch when it surfaces again. Snakelings (melee or magic, 1
-hitpoint) live 40 seconds and die with Zulrah. Its defences change with its form (`src/bosses/zulrah/sdk/ZulrahRegion.ts`).
+hitpoint) live 40 seconds, die with Zulrah and die to a ring of suffering's recoil, as the wiki advises. Its defences change with its form (`src/bosses/zulrah/sdk/ZulrahRegion.ts`).
 
 Hints (on by default, sidebar toggle) mark the wiki's five tile markers in yellow and, in cyan, where
 to stand for this phase, or for the next while Zulrah is under: the old RuneLite Zulrah plugin's stand

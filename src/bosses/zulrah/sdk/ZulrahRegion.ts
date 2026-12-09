@@ -155,14 +155,15 @@ class ZulrahController extends MonsterRoomController {
         const ranged = style === "ranged";
         const weapon = fixedMax(ranged ? new RangedWeapon() : new MagicWeapon(), ZULRAH_MAX);
         const damage = this.bridge.npcHit(this.zulrahMob, weapon, ranged ? "range" : "magic", ranged ? "missiles" : "magic", 0, delay);
-        if (damage > 0 && this.player.equipment.ring?.itemName === ItemName.RING_OF_SUFFERING_I) {
-            const recoil = Math.floor(damage * 0.1) + 1;
-            this.fx.later(delay, () => {
-                const dealt = this.fight.hit(recoil);
-                if (dealt > 0) this.zulrahMob.splat(dealt);
-            });
-        }
+        this.recoil(this.zulrahMob, damage, delay);
         return { hit: weapon.lastHitHit, damage };
+    }
+
+    /** Ring of suffering recoil (10% + 1 back at the attacker), which npcHit skips; it is what kills snakelings. */
+    private recoil(mob: MonsterMob, damage: number, delay: number) {
+        if (damage <= 0 || this.player.equipment.ring?.itemName !== ItemName.RING_OF_SUFFERING_I) return;
+        const recoil = Math.floor(damage * 0.1) + 1;
+        mob.addProjectile(new Projectile(null, recoil, this.player, mob, "recoil", { setDelay: delay, visuals: { hidden: true } }));
     }
 
     /** A kill ends with the fight's own summary, not a room-cleared line. */
@@ -284,14 +285,14 @@ class ZulrahController extends MonsterRoomController {
             if (!beside(mob, this.player)) return false;
             mob.play("seq.snakeboss_pet_attack");
             const weapon = fixedMax(new MeleeWeapon(), SNAKELING_MELEE_MAX);
-            this.bridge.npcHit(mob, weapon, "stab", "melee", 0, 1);
+            this.recoil(mob, this.bridge.npcHit(mob, weapon, "stab", "melee", 0, 1), 1);
             if (weapon.lastHitHit) this.bridge.poison.envenom();
             return true;
         }
         mob.play("seq.snakeboss_pet_attack");
         const delay = magicDelay(this.distanceTo(mob));
         const weapon = fixedMax(new MagicWeapon(), SNAKELING_MAGIC_MAX);
-        this.bridge.npcHit(mob, weapon, "magic", "magic", 0, delay);
+        this.recoil(mob, this.bridge.npcHit(mob, weapon, "magic", "magic", 0, delay), delay);
         if (weapon.lastHitHit) this.bridge.poison.envenom();
         this.fx.projectile(snakeling.npc, this.bridge.sim, "spotanim.snakeboss_minion_spell", delay);
         this.flush();
