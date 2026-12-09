@@ -1,5 +1,6 @@
 import type { BossCard } from "./card";
 import { UPCOMING } from "./upcoming";
+import { randomSeed } from "../core/rng";
 
 const cards = import.meta.webpackContext("../bosses", { recursive: true, regExp: /^\.\/[^/]+\/card\.ts$/ });
 const built = cards.keys().map((path) => cards<{ card: BossCard }>(path).card);
@@ -18,6 +19,6 @@ export const cardOf = (key: string | null): BossCard | undefined => CATALOG.find
 
 /** The page that plays [card]; `{seed}` in the query becomes a fresh random seed. */
 export function playUrl(card: BossCard, query = card.query, gear?: string): string {
-    const filled = query?.replace("{seed}", String((Math.random() * 2 ** 32) >>> 0));
+    const filled = query?.replace("{seed}", String(randomSeed()));
     return `play.html?sim=${card.key}${filled ? `&${filled}` : ""}${gear ? `&gear=${gear}` : ""}`;
 }

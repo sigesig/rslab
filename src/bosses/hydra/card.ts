@@ -10,7 +10,6 @@ export const card: BossCard = {
     tier: 6,
     icon: "ALCHEMICAL_HYDRA",
     status: "ready",
-    query: "seed={seed}",
     art: { query: "seed=1", wait: 25, yaw: -Math.PI * 3 / 4, pitch: -0.55, distance: 13 },
     loop: [
         { label: "Lure to red vent", kind: "phase" },

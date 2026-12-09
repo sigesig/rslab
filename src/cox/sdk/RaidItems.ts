@@ -363,3 +363,61 @@ export function addBats(player: Player, amount: number): number {
 void loadLoadoutRegistry().then((registry) => {
     for (const item of [new Kindling(), new KeystoneCrystal(), new Hammer(), new CavernGrubs(), new RawPsykkBat()]) registry.set(item.cacheItemId as number, item);
 });
+
+/** Items that hold water for dousing Olm's fire wall, and what they are once poured out. */
+const WATER_ITEM_NAMES: Record<string, string> = {
+    "obj.raids_vial_water": "Water-filled gourd vial",
+    "obj.raids_vial_empty": "Empty gourd vial",
+    "obj.bucket_water": "Bucket of water",
+    "obj.bucket_empty": "Bucket",
+    "obj.watering_can_8": "Watering can(8)",
+    "obj.watering_can_7": "Watering can(7)",
+    "obj.watering_can_6": "Watering can(6)",
+    "obj.watering_can_5": "Watering can(5)",
+    "obj.watering_can_4": "Watering can(4)",
+    "obj.watering_can_3": "Watering can(3)",
+    "obj.watering_can_2": "Watering can(2)",
+    "obj.watering_can_1": "Watering can(1)",
+    "obj.watering_can_0": "Watering can",
+};
+
+/** A water container (gourd vial, bucket, watering can) or its empty self; one class per item, as loadouts rebuild items with no arguments. */
+export abstract class WaterItem extends Item {
+    abstract get obj(): Gameval;
+
+    override get cacheItemId() {
+        return gv(this.obj);
+    }
+
+    override get itemName(): ItemName {
+        return WATER_ITEM_NAMES[this.obj] as ItemName;
+    }
+
+    override get inventoryImage() {
+        return `item-icons/${gv(this.obj)}.png`;
+    }
+}
+
+const waterItemClass = (obj: Gameval) =>
+    class extends WaterItem {
+        override get obj() {
+            return obj;
+        }
+
+        constructor() {
+            super();
+            this.inventorySprite = ImageLoader.createImage(this.inventoryImage);
+        }
+    };
+
+const WATER_ITEMS = new Map<Gameval, new () => WaterItem>(Object.keys(WATER_ITEM_NAMES).map((obj) => [obj as Gameval, waterItemClass(obj as Gameval)]));
+
+/** A fresh [obj] water item. */
+export const waterItem = (obj: Gameval): WaterItem => new (WATER_ITEMS.get(obj)!)();
+
+/** The obj gameval of a water item the player carries, by cache id. */
+export const WATER_OBJ_BY_ID = new Map<number, Gameval>([...WATER_ITEMS.keys()].map((obj) => [gv(obj), obj]));
+
+void loadLoadoutRegistry().then((registry) => {
+    for (const obj of WATER_ITEMS.keys()) registry.set(gv(obj), waterItem(obj));
+});

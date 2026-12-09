@@ -1,0 +1,92 @@
+diff --git a/src/sdk/Region.ts b/src/sdk/Region.ts
+index b466b38..ce74988 100644
+--- a/src/sdk/Region.ts
++++ b/src/sdk/Region.ts
+@@ -21,6 +21,13 @@ import type { UnitEquipment } from "./Unit";
+ import { ChunkUtils } from "./utils/Chunk";
+ import type { Location } from "./Location";
+ 
++export interface RegionCamera {
++  /** Pitch in radians (negative looks down). */
++  pitch?: number;
++  /** Extra orbit distance in tiles over the default for that pitch. */
++  zoomOut?: number;
++}
++
+ interface GroundYItems {
+   [key: number]: Item[];
+ }
+@@ -65,6 +72,11 @@ export abstract class Region {
+     return CardinalDirection.SOUTH;
+   }
+ 
++  /** A camera a big boss needs to fit on screen; applied on reset, never closer than the player's own zoom. */
++  get initialCamera(): RegionCamera | null {
++    return null;
++  }
++
+   midTick() {
+     // Override me
+   }
+diff --git a/src/sdk/Viewport.ts b/src/sdk/Viewport.ts
+index 0e0f9a3..7102836 100644
+--- a/src/sdk/Viewport.ts
++++ b/src/sdk/Viewport.ts
+@@ -9,7 +9,7 @@ import { MapController } from "./MapController";
+ import { XpDropController } from "./XpDropController";
+ import { ImageLoader } from "./utils/ImageLoader";
+ import ButtonActiveIcon from "../assets/images/interface/button_active.png";
+-import { CardinalDirection, Region } from "./Region";
++import { CardinalDirection, Region, type RegionCamera } from "./Region";
+ import { Viewport3d } from "./Viewport3d";
+ import { Location } from "./Location";
+ import { Mob } from "./Mob";
+@@ -64,6 +64,8 @@ export interface ViewportDelegate {
+ 
+   setMapRotation(direction: CardinalDirection);
+ 
++  setCamera?(camera: RegionCamera): void;
++
+   resize?(width: number, height: number): void;
+ }
+ 
+@@ -145,9 +147,14 @@ export class Viewport {
+     return;
+   }
+ 
++  setCamera(camera: RegionCamera) {
++    this.delegate.setCamera?.(camera);
++  }
++
+   reset(region: Region) {
+     this.delegate.reset();
+     this.delegate.setMapRotation(region.initialFacing);
++    if (region.initialCamera) this.setCamera(region.initialCamera);
+     this.components = [];
+   }
+ 
+diff --git a/src/sdk/Viewport3d.ts b/src/sdk/Viewport3d.ts
+index 46e5455..43f87c1 100644
+--- a/src/sdk/Viewport3d.ts
++++ b/src/sdk/Viewport3d.ts
+@@ -1,7 +1,7 @@
+ "use strict";
+ import { World } from "./World";
+ import { Viewport, ViewportDelegate } from "./Viewport";
+-import { CardinalDirection, Region } from "./Region";
++import { CardinalDirection, Region, type RegionCamera } from "./Region";
+ 
+ import * as THREE from "three";
+ import Stats from "three/examples/jsm/libs/stats.module";
+@@ -887,4 +887,11 @@ export class Viewport3d implements ViewportDelegate {
+   getMapRotation(): number {
+     return this.yaw.rotation.y;
+   }
++
++  setCamera({ pitch, zoomOut }: RegionCamera) {
++    if (pitch !== undefined) {
++      this.pitch.rotation.x = Math.max(this.minimumCameraPitch, Math.min(this.maximumCameraPitch, pitch));
++    }
++    if (zoomOut !== undefined) this.orbitZoomOffset = Math.max(this.orbitZoomOffset, zoomOut);
++  }
+ }

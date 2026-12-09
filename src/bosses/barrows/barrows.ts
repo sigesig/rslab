@@ -196,10 +196,10 @@ export const AURA_STRENGTH = 5;
 export const CRYPT_DRAIN_TICKS = 30;
 export const cryptDrain = (slain: number) => 8 + slain;
 
-export type CryptMonster = "skeleton" | "bloodworm" | "rat";
+export type CryptMonster = "skeleton" | "bloodworm" | "rat" | "giantRat" | "spider" | "giantSpider";
 
 /** Monster levels (wiki); reward potential is the sum of what you kill, plus 2 per brother, capped at 1,012. */
-export const MONSTER_LEVELS: Record<CryptMonster, number> = { skeleton: 77, bloodworm: 52, rat: 43 };
+export const MONSTER_LEVELS: Record<CryptMonster, number> = { skeleton: 77, bloodworm: 52, rat: 43, giantRat: 76, spider: 56, giantSpider: 79 };
 export const MAX_POTENTIAL = 1000;
 export const MAX_REWARD_POTENTIAL = 1012;
 
@@ -210,7 +210,10 @@ export const DOOR_SKELETON = 52;
 export const DOOR_BLOODWORM = 32;
 export const MAX_ROOM_ENEMIES = 11;
 
-export type DoorSpawn = { brother: BrotherKey } | { monster: CryptMonster } | null;
+/** The monsters a door can let out; the rest only stand in their own rooms. */
+export type DoorMonster = Extract<CryptMonster, "skeleton" | "bloodworm" | "rat">;
+
+export type DoorSpawn = { brother: BrotherKey } | { monster: DoorMonster } | null;
 
 export function doorSpawn(rng: Rng, alive: readonly BrotherKey[], brotherOut: boolean, looted: boolean, roomEnemies: number): DoorSpawn {
     if (roomEnemies >= MAX_ROOM_ENEMIES) return null;
@@ -374,6 +377,7 @@ export interface CryptMonsterSpec {
     style: "stab" | "slash" | "crush";
     stats: { attack: number; strength: number; defence: number };
     defence: { stab: number; slash: number; crush: number; magic: number; range: number };
+    size?: number;
 }
 
 /** Tunnel monsters (wiki infoboxes; all attack every 4 ticks). Armed skeletons slash, unarmed crush. */
@@ -402,9 +406,92 @@ export const CRYPT_MONSTERS: Record<CryptMonster, CryptMonsterSpec> = {
         stats: { attack: 70, strength: 20, defence: 20 },
         defence: { stab: 0, slash: 0, crush: 0, magic: 0, range: 0 },
     },
+    giantRat: {
+        name: "Giant crypt rat",
+        hp: 70,
+        maxHit: 6,
+        style: "stab",
+        stats: { attack: 80, strength: 50, defence: 65 },
+        defence: { stab: 0, slash: 0, crush: 0, magic: 0, range: 0 },
+        size: 2,
+    },
+    spider: {
+        name: "Crypt spider",
+        hp: 60,
+        maxHit: 6,
+        style: "stab",
+        stats: { attack: 45, strength: 47, defence: 45 },
+        defence: { stab: 20, slash: 20, crush: 10, magic: 17, range: 20 },
+    },
+    giantSpider: {
+        name: "Giant crypt spider",
+        hp: 80,
+        maxHit: 8,
+        style: "stab",
+        stats: { attack: 65, strength: 67, defence: 65 },
+        defence: { stab: 20, slash: 20, crush: 10, magic: 17, range: 20 },
+    },
 };
 
 export const CRYPT_MONSTER_SPEED = 4;
+
+/** A tunnel monster that always stands in the tunnels (not let out by a door), on its spawn tile. */
+export interface TunnelSpawn {
+    monster: CryptMonster;
+    /** Which of the cache's look-alike npcs it is (the giant crypt rats come in three). */
+    variant: number;
+    tile: Tile;
+}
+
+/**
+ * The tunnels' own monsters (cache map spawns, region 14231 plane 0; the wiki's location pins agree): giant crypt
+ * rats and crypt rats in the west room, crypt spiders and giant ones in the east, bloodworms in the south and
+ * skeletons in the north. Door spawns come on top of these.
+ */
+export const TUNNEL_SPAWNS: readonly TunnelSpawn[] = (
+    [
+        ["bloodworm", 0, 28, 11], ["bloodworm", 0, 29, 15], ["bloodworm", 0, 31, 12], ["bloodworm", 0, 32, 15],
+        ["bloodworm", 0, 32, 18], ["bloodworm", 0, 35, 11], ["bloodworm", 0, 35, 15],
+        ["giantRat", 0, 13, 28], ["giantRat", 0, 16, 33], ["giantRat", 1, 12, 32], ["giantRat", 2, 17, 30],
+        ["rat", 0, 11, 30], ["rat", 0, 14, 26], ["rat", 0, 14, 34], ["rat", 0, 15, 31], ["rat", 0, 17, 28], ["rat", 0, 19, 31],
+        ["giantSpider", 0, 46, 31], ["giantSpider", 0, 47, 27], ["giantSpider", 0, 47, 33],
+        ["giantSpider", 0, 50, 33], ["giantSpider", 0, 51, 28], ["giantSpider", 0, 52, 30],
+        ["spider", 0, 46, 29], ["spider", 0, 47, 34], ["spider", 0, 49, 31], ["spider", 0, 50, 27], ["spider", 0, 52, 33],
+        ["skeleton", 1, 28, 45], ["skeleton", 0, 29, 49], ["skeleton", 2, 31, 50],
+        ["skeleton", 0, 33, 43], ["skeleton", 3, 34, 49], ["skeleton", 2, 35, 45],
+    ] as const
+).map(([monster, variant, x, z]) => ({ monster, variant, tile: { x, z } }));
+
+/** Ticks before a killed tunnel monster stands on its spawn again (wiki infobox respawn). */
+export const TUNNEL_RESPAWN_TICKS = 50;
+
+/**
+ * An ordinary npc's ranges (the cache's npc type defaults, as the server reads them): it wanders up to 5 tiles from
+ * its spawn, notices a player 5 tiles away, and gives up a chase once its target is more than max range plus its
+ * reach (7 + 1) from the spawn.
+ */
+export const WANDER_RANGE = 5;
+export const HUNT_RANGE = 5;
+export const CHASE_RANGE = 7 + 1;
+/** Each idle tick there's a 1 in 8 chance it sets off for a random tile in its wander range (server NpcWanderModeProcessor). */
+export const WANDER_ODDS = 8;
+
+const chebyshevTiles = (a: Tile, b: Tile) => Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z));
+
+/** A tile a tunnel monster idling round [home] sets off for this tick, or null when it stays put. */
+export function wanderTarget(rng: Rng, home: Tile): Tile | null {
+    if (rng.nextInt(WANDER_ODDS) !== 0) return null;
+    return { x: home.x - WANDER_RANGE + rng.nextInt(WANDER_RANGE * 2 + 1), z: home.z - WANDER_RANGE + rng.nextInt(WANDER_RANGE * 2 + 1) };
+}
+
+/** Whether a tunnel monster at [at] notices a player at [player] (it also needs a clear line of sight). */
+export const notices = (at: Tile, player: Tile) => chebyshevTiles(at, player) <= HUNT_RANGE;
+
+/** Whether a tunnel monster at [at] has strayed past its wander range (after a chase) and walks straight home. */
+export const strayed = (home: Tile, at: Tile) => chebyshevTiles(home, at) > WANDER_RANGE;
+
+/** Whether a tunnel monster keeps chasing a player at [player], or turns back to [home]. */
+export const keepsChasing = (home: Tile, player: Tile) => chebyshevTiles(home, player) <= CHASE_RANGE;
 
 export type PuzzleType = "arrows" | "squares" | "offset" | "shapes";
 

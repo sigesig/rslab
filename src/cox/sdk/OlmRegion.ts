@@ -1,4 +1,5 @@
 import { CardinalDirection, InvisibleMovementBlocker, Player, Region, Settings, TileMarker } from "osrs-sdk";
+import { randomSeed } from "../../core/rng";
 import type { Loadout } from "osrs-sdk";
 import { OLM_ARENA } from "../olm/olm";
 import { OLM_ROOM_REGION } from "../../assets";
@@ -14,7 +15,7 @@ const START = { x: 33, z: OLM_ARENA.minZ + 1 };
 /** The Great Olm's chamber, played solo. */
 export class OlmRegion extends Region {
     controller: OlmController | null = null;
-    seed = Date.now() >>> 0;
+    seed = randomSeed();
 
     constructor(loadouts: Loadout[] = [olmLoadout]) {
         super(loadouts);

@@ -26,11 +26,25 @@ export function useGameOver(region: Region): [boolean, () => void] {
 }
 
 /** Over the stopped game view after a death: what happened, then "Try again" (Enter or Space too). */
-export function DeathScreen({ region, notes, retry = "Try again" }: { region: Region; notes?: (region: Region) => string[]; retry?: string }) {
+export function DeathScreen({
+    region,
+    notes,
+    retry = "Try again",
+    beforeRetry,
+}: {
+    region: Region;
+    notes?: (region: Region) => string[];
+    retry?: string;
+    /** Runs just before the reset (the boss pages roll a new seed, so a retry isn't the same fight again). */
+    beforeRetry?: () => void;
+}) {
     const [over, clear] = useGameOver(region);
     // Enter on the focused button fires both the key and the click: only the first one resets.
     const retryFight = () => {
-        if (region.players.length === 0) Trainer.reset();
+        if (region.players.length === 0) {
+            beforeRetry?.();
+            Trainer.reset();
+        }
         clear();
     };
     useEffect(() => {

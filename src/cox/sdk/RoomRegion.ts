@@ -1,6 +1,7 @@
 import { CardinalDirection, Player, Region, Settings } from "osrs-sdk";
 import type { Loadout, Location } from "osrs-sdk";
 import { Tile } from "../../core/tile";
+import { randomSeed } from "../../core/rng";
 import { SCENES } from "../../site/scenes";
 import { chat } from "../../app/chat";
 import { toTrainer } from "./coords";
@@ -13,7 +14,7 @@ import { COLLISION } from "../../generated/collision";
  * its map region, the player at the entrance, and whatever the room's controller adds.
  */
 export abstract class RoomRegion extends Region {
-    seed = Date.now() >>> 0;
+    seed = randomSeed();
     /** Tiles (trainer coordinates, y * 64 + x) that only water blocks, or null for a dry room. */
     swim: Uint8Array | null = null;
 
@@ -29,6 +30,15 @@ export abstract class RoomRegion extends Region {
     protected abstract get start(): Tile;
 
     protected abstract setup(player: Player): void;
+
+    /** Runs after the engine has put the picked loadout on the player, which replaces anything [setup] gave them. */
+    protected afterLoadout(player: Player): void {}
+
+    override reset(startWorld = true) {
+        const reset = super.reset(startWorld);
+        this.afterLoadout(reset.player);
+        return reset;
+    }
 
     /** Tiles (trainer coordinates) whose scenery the room's content lets projectiles pass over. */
     protected seeThrough(x: number, y: number): boolean {

@@ -1,4 +1,4 @@
-import { MagicWeapon, MeleeWeapon, Player, RangedWeapon, Settings } from "osrs-sdk";
+import { LineOfSight, MagicWeapon, MeleeWeapon, Player, RangedWeapon, Settings } from "osrs-sdk";
 import type { Location, Loadout } from "osrs-sdk";
 import { gv } from "../../assets";
 import { SimNpc } from "../../core/actors";
@@ -34,12 +34,17 @@ import {
     DOOR_LEAVES,
     DoorLeaf,
     EFFECT_ODDS,
+    HUNT_RANGE,
     LEASH_DISTANCE,
     LootItem,
     MAX_REWARD_POTENTIAL,
+    MONSTER_LEVELS,
     PUZZLE_DOOR_TILES,
     Puzzle,
     ROCKFALL_MAX,
+    TUNNEL_RESPAWN_TICKS,
+    TUNNEL_SPAWNS,
+    TunnelSpawn,
     VERAC_THROUGH_PRAYER,
     ahrimSpell,
     cryptDrain,
@@ -47,8 +52,12 @@ import {
     doorCrossing,
     doorSide,
     doorSpawn,
+    keepsChasing,
     moundAt,
+    notices,
     rollPuzzle,
+    strayed,
+    wanderTarget,
 } from "./barrows";
 import { ROOMS } from "./rooms";
 
@@ -83,6 +92,24 @@ const MELEE_ANIM: Record<Exclude<BrotherKey, "ahrim" | "karil">, Gameval> = {
 };
 
 const SKELETONS: readonly BarrowsNpcKey[] = ["skeleton", "skeleton2", "skeletonArmed", "skeletonArmed2"];
+
+/** Each crypt monster's look-alike cache npcs; a tunnel spawn's variant picks one. */
+const LOOKS: Record<CryptMonster, readonly BarrowsNpcKey[]> = {
+    skeleton: SKELETONS,
+    bloodworm: ["bloodworm"],
+    rat: ["rat"],
+    giantRat: ["giantRat", "giantRat2", "giantRat3"],
+    spider: ["spider"],
+    giantSpider: ["giantSpider"],
+};
+
+/** A tunnel spawn's monster: up and wandering, or dead until [respawnAt]; [heading] is where it is wandering to. */
+interface Standing {
+    spawn: TunnelSpawn;
+    mob: BarrowsMob | null;
+    respawnAt: number;
+    heading: Tile | null;
+}
 
 const NO_BONUS = { stab: 0, slash: 0, crush: 0, magic: 0, range: 0 };
 
@@ -138,6 +165,7 @@ export class BarrowsController extends MonsterRoomController {
     private nextCryptTick = 0;
     private promptAt: Location | null = null;
     private readonly weapons = { melee: new MeleeWeapon(), ranged: new RangedWeapon(), magic: new MagicWeapon() };
+    private readonly standing: Standing[] = TUNNEL_SPAWNS.map((spawn) => ({ spawn, mob: null, respawnAt: 0, heading: null }));
 
     constructor(
         private readonly barrows: BarrowsRegion,
@@ -164,6 +192,7 @@ export class BarrowsController extends MonsterRoomController {
         this.ops.tick();
         if (this.promptAt && (this.player.location.x !== this.promptAt.x || this.player.location.y !== this.promptAt.y)) this.closeModals();
         this.leash();
+        this.tickStanding();
         this.cryptTick();
         this.prune();
     }
@@ -365,7 +394,7 @@ export class BarrowsController extends MonsterRoomController {
     }
 
     private spawnFromDoor() {
-        const spawn = doorSpawn(this.rng, this.run.alive, this.brotherOut !== null, this.run.looted, this.mobs.size);
+        const spawn = doorSpawn(this.rng, this.run.alive, this.brotherOut !== null, this.run.looted, this.doorMonsters());
         if (!spawn) return;
         if ("brother" in spawn) this.spawnBrother(spawn.brother, null);
         else this.spawnMonster(spawn.monster);
@@ -491,10 +520,13 @@ export class BarrowsController extends MonsterRoomController {
     }
 
     private spawnMonster(kind: CryptMonster) {
-        const spec = CRYPT_MONSTERS[kind];
-        const look: BarrowsNpcKey = kind === "skeleton" ? this.rng.pick(SKELETONS) : kind;
-        const style = look === "skeletonArmed" || look === "skeletonArmed2" ? "slash" : spec.style;
         const at = this.reachableNear(this.here(), true, (t) => this.chasesPlayer(t)) ?? this.here();
+        this.add(this.monster(kind, this.rng.pick(LOOKS[kind]), at)).aggro = this.player;
+    }
+
+    private monster(kind: CryptMonster, look: BarrowsNpcKey, at: Tile): BarrowsMob {
+        const spec = CRYPT_MONSTERS[kind];
+        const style = look === "skeletonArmed" || look === "skeletonArmed2" ? "slash" : spec.style;
         const npc = new SimNpc(kind, at, spec.hp);
         const seqs = BARROWS_NPCS[look].seqs;
         const mob: BarrowsMob = new BarrowsMob(
@@ -505,7 +537,7 @@ export class BarrowsController extends MonsterRoomController {
                 name: spec.name,
                 npc: BARROWS_NPCS[look].npc,
                 seqs,
-                size: 1,
+                size: spec.size ?? 1,
                 stats: { ...spec.stats, range: 1, magic: 1 },
                 bonuses: { attack: NO_BONUS, defence: spec.defence, other: { meleeStrength: 0, rangedStrength: 0, magicDamage: 1, prayer: 0 } },
                 attackSpeed: CRYPT_MONSTER_SPEED,
@@ -526,10 +558,88 @@ export class BarrowsController extends MonsterRoomController {
             look,
             null,
             kind,
-            kind === "skeleton" ? 77 : kind === "bloodworm" ? 52 : 43,
+            MONSTER_LEVELS[kind],
         );
-        this.add(mob);
-        mob.aggro = this.player;
+        return mob;
+    }
+
+    // ---- the tunnels' own monsters ----
+
+    private standingOf(mob: MonsterMob): Standing | undefined {
+        return this.standing.find((s) => s.mob === mob);
+    }
+
+    private doorMonsters(): number {
+        return [...this.mobs.values()].filter((mob) => !this.standingOf(mob)).length;
+    }
+
+    /** Wakes a tunnel monster that sees the player close by; it turns back once the player is past its chase range. */
+    protected override awake(mob: MonsterMob): boolean {
+        const standing = this.standingOf(mob);
+        if (!standing) return true;
+        const player = this.here();
+        if (!keepsChasing(standing.spawn.tile, player)) return false;
+        if (mob.aggro || this.player.aggro === mob) return true;
+        return notices(toSim(mob.location), player) && LineOfSight.mobHasLineOfSightOfPlayer(this.region, this.player, mob.location.x, mob.location.y, mob.size, HUNT_RANGE, true);
+    }
+
+    /** Respawns the tunnels' monsters, walks idle ones round their spawn and takes those who gave up a chase home. */
+    private tickStanding() {
+        for (const standing of this.standing) {
+            const mob = standing.mob;
+            if (mob && !mob.npc.alive) {
+                standing.mob = null;
+                standing.heading = null;
+                standing.respawnAt = this.ticks + TUNNEL_RESPAWN_TICKS;
+                continue;
+            }
+            if (!mob) {
+                if (this.area === "tunnels" && this.ticks >= standing.respawnAt && this.free(standing.spawn.tile, CRYPT_MONSTERS[standing.spawn.monster].size ?? 1, null)) {
+                    const { monster, variant, tile } = standing.spawn;
+                    standing.mob = this.add(this.monster(monster, LOOKS[monster][variant], tile));
+                }
+                continue;
+            }
+            if (mob.aggro) {
+                standing.heading = null;
+                continue;
+            }
+            if (strayed(standing.spawn.tile, mob.npc.tile)) standing.heading = standing.spawn.tile;
+            standing.heading ??= wanderTarget(this.rng, standing.spawn.tile);
+            if (standing.heading && !this.stepToward(mob, standing.heading)) standing.heading = null;
+        }
+    }
+
+    /** Whether [size] tiles from [at] (south-west corner) are open floor with no other npc on them. */
+    private free(at: Tile, size: number, except: MonsterMob | null): boolean {
+        const loc = toTrainer(at);
+        if (this.region.isMapBlocked(loc.x, loc.y, size)) return false;
+        for (const other of this.mobs.values()) {
+            if (other === except || !other.npc.alive) continue;
+            const o = other.location;
+            const overlapX = loc.x < o.x + other.size && o.x < loc.x + size;
+            const overlapY = loc.y - size < o.y && o.y - other.size < loc.y;
+            if (overlapX && overlapY) return false;
+        }
+        const p = this.player.location;
+        return !(p.x >= loc.x && p.x < loc.x + size && p.y <= loc.y && p.y > loc.y - size);
+    }
+
+    /** One step of an idle walk towards [to], diagonal first (npcs don't path); false once there or stuck. */
+    private stepToward(mob: BarrowsMob, to: Tile): boolean {
+        const at = mob.npc.tile;
+        const dx = Math.sign(to.x - at.x);
+        const dz = Math.sign(to.z - at.z);
+        if (dx === 0 && dz === 0) return false;
+        const from = toTrainer(at);
+        for (const [sx, sz] of [[dx, dz], [dx, 0], [0, dz]]) {
+            if (sx === 0 && sz === 0) continue;
+            const next = { x: at.x + sx, z: at.z + sz };
+            if (!this.region.canMapStep(from.x, from.y, mob.size, sx, -sz) || !this.free(next, mob.size, mob)) continue;
+            mob.npc.tile = next;
+            return true;
+        }
+        return false;
     }
 
     private onHit(mob: BarrowsMob, rolled: number): number {
@@ -627,13 +737,18 @@ export class BarrowsController extends MonsterRoomController {
         if (!mob) return;
         if (mob.brother && npc.alive && message) chat.push(message);
         if (mob === this.brother) this.brother = null;
+        const standing = this.standingOf(mob);
+        if (standing) {
+            standing.mob = null;
+            standing.heading = null;
+        }
         this.remove(npc);
     }
 
     /** Monsters left this far behind go away; a brother says he'll finish this later (server presence hook). */
     private leash() {
         for (const [npc, mob] of [...this.mobs]) {
-            if (npc.alive && this.distanceTo(mob) >= LEASH_DISTANCE) this.dropNpc(npc, "We'll finish this later...");
+            if (npc.alive && !this.standingOf(mob) && this.distanceTo(mob) >= LEASH_DISTANCE) this.dropNpc(npc, "We'll finish this later...");
         }
     }
 

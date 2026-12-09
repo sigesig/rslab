@@ -395,12 +395,12 @@ export class WhispererFight {
         return translate(this.boss.tile, 1, 1);
     }
 
-    /** Whether [t] touches her 3x3 on a side (not a corner): where she melees from. */
+    /** Whether [t] touches her 3x3 on a side (not a corner) or is under her: where she melees (wiki). */
     inMelee(t: Tile = this.player.tile): boolean {
         const sw = this.boss.tile;
         const dx = t.x < sw.x ? sw.x - t.x : t.x > sw.x + SIZE - 1 ? t.x - (sw.x + SIZE - 1) : 0;
         const dz = t.z < sw.z ? sw.z - t.z : t.z > sw.z + SIZE - 1 ? t.z - (sw.z + SIZE - 1) : 0;
-        return dx + dz === 1;
+        return dx + dz <= 1;
     }
 
     private underBoss(t: Tile): boolean {

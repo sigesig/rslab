@@ -10,7 +10,6 @@ export const card: BossCard = {
     tier: 6,
     icon: "ARAXXOR",
     status: "ready",
-    query: "seed={seed}",
     art: { query: "seed=1&special=ball", wait: 20, yaw: Math.PI / 2, pitch: -0.55, distance: 14 },
     loop: [
         { label: "6 attacks", kind: "melee" },

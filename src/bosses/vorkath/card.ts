@@ -10,7 +10,6 @@ export const card: BossCard = {
     tier: 6,
     icon: "VORKATH",
     status: "ready",
-    query: "seed={seed}",
     art: { query: "seed=7&poke=1", wait: 10 },
     loop: [
         { label: "6 attacks", kind: "ranged" },
