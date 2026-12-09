@@ -4,7 +4,8 @@
 // interface backing, and the steel window border and stone button as 9-slice images for CSS
 // border-image. Sprite ids come from RuneLite's SpriteID gameval table (pinned like gen-gamevals).
 // Writes public/site-sprites/*.png and sprites.json (which boss icons exist). Run after `npm run assets`.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
@@ -125,6 +126,19 @@ for (const [name, id] of Object.entries(small)) {
     const img = await sprite(large[smallIndex[id]]);
     if (!img) continue;
     save(`boss-${name.toLowerCase()}`, img);
+    manifest.bosses.push(name);
+}
+
+// Bosses the hiscores don't list get an item icon of theirs instead (see BossIcon in src/site/card.ts).
+const ITEM_ICONS = { TORMENTED_DEMON: "TORMENTED_SYNAPSE" };
+const itemJava = await (await fetch(url.replace("SpriteID.java", "ItemID.java"))).text();
+for (const [name, item] of Object.entries(ITEM_ICONS)) {
+    const id = Number(itemJava.match(new RegExp(`^\\tpublic static final int ${item} = (\\d+);`, "m"))?.[1]);
+    if (!id) continue;
+    execFileSync(process.execPath, [join(root, "scripts/gen-item-icons.mjs"), String(id)], { stdio: "ignore" });
+    const icon = join(root, "public/item-icons", `${id}.png`);
+    if (!existsSync(icon)) continue;
+    copyFileSync(icon, join(OUT, `boss-${name.toLowerCase()}.png`));
     manifest.bosses.push(name);
 }
 

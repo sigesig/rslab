@@ -45,8 +45,12 @@ export interface Step {
     kind?: Style | "special" | "phase";
 }
 
-/** Hiscores boss icons (SpriteID.IconBoss25x25 names) that the rev 236 cache has; scripts/gen-site-sprites.mjs extracts them all. */
+/**
+ * Hiscores boss icons (SpriteID.IconBoss25x25 names) that the rev 236 cache has; scripts/gen-site-sprites.mjs extracts them all.
+ * TORMENTED_DEMON isn't on the hiscores: that script draws the tormented synapse's item icon for it.
+ */
 export type BossIcon =
+    | "TORMENTED_DEMON"
     | "ABYSSAL_SIRE"
     | "ALCHEMICAL_HYDRA"
     | "AMOXLIATL"
