@@ -41,6 +41,8 @@ const PRAYER_NAMES = { melee: "Protect from Melee", ranged: "Protect from Range"
 /** The two looks the temple's demons come in; spawns alternate between them. */
 const VARIANTS = ["npc.tormented_demon_1", "npc.tormented_demon_2"] as const satisfies readonly Gameval[];
 export const RESPAWN_TICKS = 21;
+/** The npc config's height (460 units, 128 to a tile), where the game draws its health bar and overhead prayer. */
+const OVERHEAD_HEIGHT = 460 / 128;
 
 class DemonMob extends MonsterMob {
     /** Demonbane weapons work on it (src/site/gearItems.ts). */
@@ -55,16 +57,27 @@ class DemonMob extends MonsterMob {
         super(region, toTrainer(demon.npc.tile), demon.npc, spec);
     }
 
-    /** Flames out: the body without its back fire (a bare model with the npc's sequences). */
+    /**
+     * Flames out: the body without its back fire (a bare model with the npc's sequences). The health bar and prayer
+     * sit at the npc config's height: the model's own top includes flames far above its head, off the screen.
+     */
     override create3dModel() {
-        if (!this.demon?.defenceless) return super.create3dModel();
-        return CacheRenderModel.forRenderable(this, CacheRenderReferences.model(FLAMES_OUT_MODELS[this.spec.npc as keyof typeof FLAMES_OUT_MODELS]));
+        const model = this.demon?.defenceless
+            ? CacheRenderModel.forRenderable(this, CacheRenderReferences.model(FLAMES_OUT_MODELS[this.spec.npc as keyof typeof FLAMES_OUT_MODELS]))
+            : super.create3dModel();
+        model.getLogicalHeight = () => OVERHEAD_HEIGHT;
+        return model;
     }
 
     /** Flames out: every attack lands. */
     override incomingAttackRollModifiers(attack: IncomingAttackRoll): IncomingAttackRollModifiers {
         if (this.demon?.defenceless) return { guaranteedHit: true };
         return super.incomingAttackRollModifiers(attack);
+    }
+
+    /** Demons stack on top of each other (Tormented Demon/Strategies): they neither block nor are blocked by one another. */
+    override get consumesSpace() {
+        return false;
     }
 
     /** Walks only while it can't hit you from where it stands (the shared mob walks into melee range otherwise). */

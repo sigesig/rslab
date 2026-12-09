@@ -1,0 +1,14 @@
+diff --git a/packages/osrs-sdk-assets/src/adapter.mts b/packages/osrs-sdk-assets/src/adapter.mts
+--- a/packages/osrs-sdk-assets/src/adapter.mts
++++ b/packages/osrs-sdk-assets/src/adapter.mts
+@@ -148,8 +148,9 @@
+       const divisor = renderType === 1
+         ? Math.trunc(scaledContrast / 2) + scaledContrast
+         : scaledContrast * Math.max(1, normal.magnitude);
++      // Negative contrast (glass floor tiles) divides by a negative number in the client too.
+       const brightness = Math.trunc(
+-        (lighting.y * normal.y + lighting.z * normal.z + lighting.x * normal.x) / Math.max(1, divisor),
++        (lighting.y * normal.y + lighting.z * normal.z + lighting.x * normal.x) / (divisor || 1),
+       ) + lighting.ambient;
+       return brightness;
+     };

@@ -109,6 +109,9 @@ const DRAGONBANE: Record<string, { accuracy: number; damage: number }> = {
 /** Targets that count as demons for demonbane weapons: a mob says so with `isDemon`. */
 export const isDemon = (unit: Unit) => (unit as Unit & { isDemon?: boolean }).isDemon === true;
 
+/** How much of a demonbane boost a demon takes: 1 unless it says otherwise (Duke Sucellus: 0.7, wiki). */
+export const demonbaneShare = (unit: Unit) => (unit as Unit & { demonbaneShare?: number }).demonbaneShare ?? 1;
+
 /** Demonbane weapons (wiki, Demonbane weapons): accuracy and damage against demons. */
 const DEMONBANE: Record<string, { accuracy: number; damage: number }> = {
     silverlight: { accuracy: 1, damage: 1.6 },
@@ -123,14 +126,19 @@ interface Bane {
     accuracy: number;
     damage: number;
     applies: (to: Unit) => boolean;
+    share: (to: Unit) => number;
 }
 
 const baneOf = (item: GearItem): Bane | undefined => {
     const dragon = DRAGONBANE[nameOf(item)];
-    if (dragon) return { ...dragon, applies: isDragon };
+    if (dragon) return { ...dragon, applies: isDragon, share: () => 1 };
     const demon = DEMONBANE[nameOf(item)];
-    return demon && { ...demon, applies: isDemon };
+    return demon && { ...demon, applies: isDemon, share: demonbaneShare };
 };
+
+/** A bane weapon's multiplier against [to]: its whole boost, or the share a partly vulnerable demon takes. */
+const baneMultiplier = (bane: Bane | undefined, to: Unit, kind: "accuracy" | "damage") =>
+    bane?.applies(to) ? 1 + (bane[kind] - 1) * bane.share(to) : 1;
 
 /** Mining level a pickaxe needs; the Guardians' damage reads it. */
 export const PICKAXE_LEVELS: Record<string, number> = {
@@ -227,12 +235,12 @@ function meleeClass(item: GearItem) {
 
         override _attackRoll(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const roll = super._attackRoll(from, to, bonuses);
-            return bane?.applies(to) ? Math.floor(roll * bane.accuracy) : roll;
+            return bane?.applies(to) ? Math.floor(roll * baneMultiplier(bane, to, "accuracy")) : roll;
         }
 
         override _maxHit(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const max = super._maxHit(from, to, bonuses);
-            return bane?.applies(to) ? Math.floor(max * bane.damage) : max;
+            return bane?.applies(to) ? Math.floor(max * baneMultiplier(bane, to, "damage")) : max;
         }
 
         /** The fang re-rolls a missed stab once (wiki). */
@@ -303,11 +311,11 @@ function rangedClass(item: GearItem) {
         }
 
         override _accuracyMultiplier(from: Unit, to: Unit) {
-            return bane?.applies(to) ? bane.accuracy : 1;
+            return baneMultiplier(bane, to, "accuracy");
         }
 
         override _damageMultiplier(from: Unit, to: Unit) {
-            return bane?.applies(to) ? bane.damage : 1;
+            return baneMultiplier(bane, to, "damage");
         }
 
         /**
@@ -420,12 +428,12 @@ function spellClass(item: GearItem) {
 
         override _attackRoll(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const roll = super._attackRoll(from, to, bonuses);
-            return bane?.applies(to) ? Math.floor(roll * bane.accuracy) : roll;
+            return bane?.applies(to) ? Math.floor(roll * baneMultiplier(bane, to, "accuracy")) : roll;
         }
 
         override _maxHit(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const max = super._maxHit(from, to, bonuses);
-            return bane?.applies(to) ? Math.floor(max * bane.damage) : max;
+            return bane?.applies(to) ? Math.floor(max * baneMultiplier(bane, to, "damage")) : max;
         }
     };
 }
@@ -527,6 +535,7 @@ const FOOD: Record<string, number> = {
     "tuna potato": 22,
     "sea turtle": 21,
     "cooked karambwan": 18,
+    marlin: 24,
     anglerfish: 0,
 };
 

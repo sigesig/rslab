@@ -1,5 +1,5 @@
 import { CardinalDirection, Player, Region, Settings } from "osrs-sdk";
-import type { Loadout } from "osrs-sdk";
+import type { Loadout, Location } from "osrs-sdk";
 import { Tile } from "../../core/tile";
 import { SCENES } from "../../site/scenes";
 import { chat } from "../../app/chat";
@@ -54,16 +54,22 @@ export abstract class RoomRegion extends Region {
         return this.title;
     }
 
-    /** The cache floor's height under a trainer-space point, between its tile corners (3D view only; the reader's heights grow upwards, like the scene's). */
+    /** The room whose floor the 3D view stands units on (a region that swaps scenes in place overrides it). */
+    protected get groundRoom(): string {
+        return this.room;
+    }
+
+    /** The cache floor's height under a trainer-space point, between its tile corners, a bridge's own floor on a bridged tile (3D view only; the reader's heights grow upwards, like the scene's). */
     override groundHeight(x: number, y: number): number {
-        const data = COLLISION[this.room];
+        const data = COLLISION[this.groundRoom];
         if (!data?.ground || !Settings.use3dView) return 0;
         const gx = x - data.x;
         const gz = 63 - y - data.y;
         const x0 = Math.floor(gx);
         const z0 = Math.floor(gz);
+        const grid = data.upper?.bridge[z0]?.[x0] === "1" ? data.upper.ground : data.ground;
         const corner = (cx: number, cz: number) => {
-            const row = data.ground![Math.max(0, Math.min(data.ground!.length - 1, cz))];
+            const row = grid[Math.max(0, Math.min(grid.length - 1, cz))];
             return row[Math.max(0, Math.min(row.length - 1, cx))];
         };
         const fx = gx - x0;
@@ -89,9 +95,14 @@ export abstract class RoomRegion extends Region {
         return !Settings.use3dView;
     }
 
+    /** The player for this room; a room may draw a body under the gear (boss-kit KitPlayer). */
+    protected makePlayer(location: Location): Player {
+        return new Player(this, location);
+    }
+
     initialiseRegion() {
         chat.clear();
-        const player = new Player(this, toTrainer(this.start));
+        const player = this.makePlayer(toTrainer(this.start));
         this.addPlayer(player);
         this.swim = applyRoomCollision(this, this.room, (x, y) => this.seeThrough(x, y));
         if (Settings.use3dView) this.addEntity(new RegionScene(this, `room:${this.room}`));

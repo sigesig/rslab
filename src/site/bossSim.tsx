@@ -5,6 +5,7 @@ import { DefaultSidebar, GameOverlay, LoadoutManager, RuneScapeButton, TrainerAp
 import { chat } from "../app/chat";
 import type { BossCard } from "./card";
 import { GEAR_TIERS } from "./gear";
+import { DeathScreen } from "./DeathScreen";
 import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
 import { KeysButton } from "./KeysPanel";
 
@@ -28,6 +29,8 @@ export interface BossSimOptions<R extends Region> {
     Panel?: React.ComponentType<{ region: R }>;
     /** Extra things drawn over the game view. */
     Overlay?: React.ComponentType<{ region: R }>;
+    /** Lines for the death screen, e.g. how far the fight got. */
+    deathNotes?: (region: R) => string[];
 }
 
 /** Starts the engine on [region]: cache assets, saved settings, and window.simDebug for headless shots. */
@@ -103,6 +106,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <TrainerLoadingSplash state={loading} />
                     <Chatbox />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
+                    <DeathScreen region={region} notes={options.deathNotes as ((region: Region) => string[]) | undefined} />
                     <LoadoutManager loadouts={loadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
                 </GameOverlay>
                 <DefaultSidebar>

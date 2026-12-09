@@ -1,0 +1,96 @@
+import React from "react";
+import { Settings } from "osrs-sdk";
+import { RuneScapeButton } from "osrs-sdk-react";
+import { bossSim } from "../../site/bossSim";
+import { setParam, usePoll } from "../../boss-kit/hooks";
+import type { Carry } from "../../cox/sdk/RaidCarry";
+import { HunllefRegion, hunllefLoadouts } from "./HunllefRegion";
+import { ATTACKS_PER_STYLE, MODES, Mode, OFF_PRAYER_SWITCH } from "./hunllef";
+import { GAUNTLET_CARRY_KEY, PrepRegion } from "./PrepRegion";
+import { PrepPanel, SingingBowl } from "./PrepPanels";
+
+const modeOf = (params: URLSearchParams): Mode => (params.get("mode") === "normal" ? "normal" : "corrupted");
+
+const PROTECT_TEXT = { melee: "Protect from Melee", ranged: "Protect from Missiles", magic: "Protect from Magic" } as const;
+const STYLE_TEXT = { ranged: { text: "Ranged", colour: "#00ff00", pray: "Protect from Missiles" }, magic: { text: "Magic", colour: "#00ffff", pray: "Protect from Magic" } } as const;
+
+/** Switches mode and keeps the same kit, in the other mode's gear. */
+function switchMode(from: Mode, to: Mode) {
+    const prefix = `${MODES[from].name} / `;
+    if (Settings.loadout?.startsWith(prefix)) {
+        Settings.loadout = `${MODES[to].name} / ${Settings.loadout.slice(prefix.length)}`;
+        Settings.persistToStorage();
+    }
+    setParam("mode", to);
+}
+
+function Panel({ region }: { region: HunllefRegion | PrepRegion }) {
+    if (region instanceof PrepRegion) return <PrepPanel region={region} />;
+    return <FightPanel region={region} />;
+}
+
+function Overlay({ region }: { region: HunllefRegion | PrepRegion }) {
+    return region instanceof PrepRegion ? <SingingBowl region={region} /> : null;
+}
+
+function FightPanel({ region }: { region: HunllefRegion }) {
+    usePoll(300);
+    const controller = region.controller;
+    const fight = controller?.fight;
+    const rules = MODES[region.mode];
+    const style = STYLE_TEXT[fight?.style ?? "ranged"];
+    return (
+        <div style={{ fontSize: 13 }}>
+            <p style={{ color: "#ff981f", margin: "2px 0" }}>Mode</p>
+            <RuneScapeButton type="button" disabled={region.mode === "corrupted"} onClick={() => switchMode(region.mode, "corrupted")}>Corrupted</RuneScapeButton>
+            <RuneScapeButton type="button" disabled={region.mode === "normal"} onClick={() => switchMode(region.mode, "normal")}>Normal</RuneScapeButton>
+            <p style={{ color: "#ffffff", margin: "6px 0 2px" }}>
+                {fight?.boss.hp ?? rules.hitpoints} / {rules.hitpoints} hp, stage {fight?.stage ?? 1}
+            </p>
+            {fight && !fight.dead ? (
+                <>
+                    <p style={{ color: style.colour, margin: "2px 0" }}>
+                        {style.text}: {ATTACKS_PER_STYLE - fight.attacksInStyle} left, then {fight.style === "ranged" ? "magic" : "ranged"}
+                    </p>
+                    <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Pray {style.pray}.</p>
+                    <p style={{ color: "#ff981f", margin: "2px 0" }}>
+                        It prays {PROTECT_TEXT[fight.protect]}: {OFF_PRAYER_SWITCH - fight.offPrayer} more hits in another style and it switches.
+                    </p>
+                </>
+            ) : null}
+            <RuneScapeButton type="button" onClick={() => setParam("prep", "1")}>
+                {region.prepped ? "Prep again" : "Prep first (the maze)"}
+            </RuneScapeButton>
+            {region.prepped ? <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Fighting with the kit you made. Restart keeps it.</p> : null}
+            {controller && controller.killSeconds > 0 ? (
+                <p style={{ color: "#ffffff", margin: "2px 0" }}>{fight?.dead ? "Kill" : "Time"} {formatSeconds(controller.killSeconds)}</p>
+            ) : null}
+        </div>
+    );
+}
+
+function formatSeconds(s: number) {
+    return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+}
+
+const LOADOUTS = { corrupted: hunllefLoadouts("corrupted"), normal: hunllefLoadouts("normal") };
+
+/** The kit a prep run left for the boss page, if this page came from one. */
+function prepped(params: URLSearchParams): Carry | null {
+    if (params.get("from") !== "prep") return null;
+    const saved = sessionStorage.getItem(GAUNTLET_CARRY_KEY);
+    return saved ? (JSON.parse(saved) as Carry) : null;
+}
+
+export default bossSim<HunllefRegion | PrepRegion>({
+    create: (loadouts, params) => {
+        const mode = modeOf(params);
+        if (params.has("prep")) return new PrepRegion(mode);
+        const carry = prepped(params);
+        if (carry) return new HunllefRegion([], mode, carry);
+        return new HunllefRegion(loadouts ?? [...LOADOUTS[mode], ...LOADOUTS[mode === "corrupted" ? "normal" : "corrupted"]], mode);
+    },
+    loadouts: [...LOADOUTS.corrupted, ...LOADOUTS.normal],
+    Panel,
+    Overlay,
+});
