@@ -1,4 +1,4 @@
-import { CacheRenderModel, CacheRenderReferences, MagicWeapon, MeleeWeapon, Player, Projectile, RangedWeapon, Region, Unit } from "osrs-sdk";
+import { CacheRenderModel, CacheRenderReferences, MagicWeapon, MeleeWeapon, Player, PoweredStaff, Projectile, RangedWeapon, Region, Unit } from "osrs-sdk";
 import type { IncomingAttackRoll, IncomingAttackRollModifiers, Loadout } from "osrs-sdk";
 import { CombatStyle, SimNpc } from "../../core/actors";
 import { Tile } from "../../core/tile";
@@ -36,6 +36,21 @@ const STATS = { attack: 255, strength: 255, defence: 150, range: 255, magic: 255
 /** Wiki "demonbane weapons" plus spells: the fire shield doesn't reduce them. Abyssal weapons are matched by name. */
 const DEMONBANE = /^(silverlight|darklight|arclight|emberlight|scorching bow|purging staff|burning claws|bone claws|holy water|demonbane|superior demonbane|dark demonbane|inferior demonbane)/i;
 const HEAVY_RANGED = /crossbow|ballista/i;
+const LIGHT_RANGED = /dart|knife|knives|thrownaxe|blowpipe/i;
+/** Ranged defence by the weapon's class (infobox light 140, standard 150, heavy 90). */
+const RANGED_DEFENCE = { light: 140, standard: 150, heavy: 90 } as const;
+
+function rangedDefenceOf(name: string): number {
+    if (HEAVY_RANGED.test(name)) return RANGED_DEFENCE.heavy;
+    if (LIGHT_RANGED.test(name)) return RANGED_DEFENCE.light;
+    return RANGED_DEFENCE.standard;
+}
+
+const nameOf = (weapon: unknown) => String((weapon as { itemName?: string } | null)?.itemName ?? "");
+/** Projectile heights from the server's capture (cache units above the floor). */
+const MAGIC_HEIGHTS = { start: 344, end: 120 };
+const RANGED_HEIGHTS = { start: 400, end: 120 };
+const BOMB_HEIGHTS = { start: 344, end: 0 };
 
 const PRAYER_NAMES = { melee: "Protect from Melee", ranged: "Protect from Range", magic: "Protect from Magic" } as const;
 /** The two looks the temple's demons come in; spawns alternate between them. */
@@ -69,8 +84,17 @@ class DemonMob extends MonsterMob {
         return model;
     }
 
+    /** Ranged defence of the weapon rolling now; the engine reads the defence bonus right after this. */
+    private rangeDefence: number = RANGED_DEFENCE.standard;
+
+    override get bonuses() {
+        const bonuses = super.bonuses;
+        return { ...bonuses, defence: { ...bonuses.defence, range: this.rangeDefence ?? RANGED_DEFENCE.standard } };
+    }
+
     /** Flames out: every attack lands. */
     override incomingAttackRollModifiers(attack: IncomingAttackRoll): IncomingAttackRollModifiers {
+        if (attack.weapon instanceof RangedWeapon) this.rangeDefence = rangedDefenceOf(nameOf(attack.weapon));
         if (this.demon?.defenceless) return { guaranteedHit: true };
         return super.incomingAttackRollModifiers(attack);
     }
@@ -179,8 +203,8 @@ class TormentedController extends MonsterRoomController {
         const player = projectile.from as Player;
         const weapon = projectile.weapon!;
         const style = styleOf(projectile.attackStyle);
-        const name = String((weapon as unknown as { itemName?: string }).itemName ?? "");
-        const spell = weapon instanceof MagicWeapon && player.equipment.weapon !== weapon;
+        const name = nameOf(weapon);
+        const spell = weapon instanceof MagicWeapon && !(weapon instanceof PoweredStaff);
         const heavy = projectile.attackStyle === "crush" || (style === "ranged" && HEAVY_RANGED.test(name)) || spell;
         const bane = DEMONBANE.test(name) || /abyssal/i.test(name);
         if (this.lastSwing.tick === this.ticks && this.lastSwing.demon === demon) {
@@ -192,8 +216,13 @@ class TormentedController extends MonsterRoomController {
         const result = this.fight.swing(demon, projectile.damage, { style, speed: player.attackSpeed, heavy, bane });
         projectile.damage = result.damage;
         this.pendingSpeed = result.speed;
-        if (result.shield === "restored") mob.addSpotAnim({ id: gv("spotanim.luc2_undead_demon_shield_restore_spot"), channel: "shield" });
-        if (result.shield === "dropped") mob.addSpotAnim({ id: gv("spotanim.luc2_undead_demon_shield_spot"), channel: "shield" });
+        const shieldSpot: Gameval =
+            result.shield === "dropped"
+                ? "spotanim.luc2_undead_demon_explosion_fire_spot"
+                : result.shield === "restored"
+                  ? "spotanim.luc2_undead_demon_shield_restore_spot"
+                  : "spotanim.luc2_undead_demon_shield_spot";
+        mob.addSpotAnim({ id: gv(shieldSpot), channel: "shield" });
     }
 
     protected step() {
@@ -227,7 +256,7 @@ class TormentedController extends MonsterRoomController {
             }
             case "magic": {
                 const delay = magicDelay(this.distanceTo(mob));
-                this.fx.projectile(npc, player, "spotanim.luc2_undead_demon_fireball_proj", delay, { start: 160, end: 80 });
+                this.fx.projectile(npc, player, "spotanim.luc2_undead_demon_fireball_proj", delay, MAGIC_HEIGHTS);
                 this.fx.later(delay, () => this.fx.spot("spotanim.luc2_undead_demon_fireball_impact", player, 0));
                 this.auto(mob, this.magic, "magic", "magic", delay);
                 break;
@@ -235,7 +264,7 @@ class TormentedController extends MonsterRoomController {
             case "ranged": {
                 const delay = thrownDelay(this.distanceTo(mob)) + 1;
                 mob.addSpotAnim({ id: gv("spotanim.luc2_rib_bone_shard_spotanim"), channel: "attack" });
-                this.fx.projectile(npc, player, "spotanim.luc2_rib_bone_shard_projectile", delay, { start: 160, end: 80 });
+                this.fx.projectile(npc, player, "spotanim.luc2_rib_bone_shard_projectile", delay, RANGED_HEIGHTS);
                 this.auto(mob, this.ranged, "range", "ranged", delay);
                 break;
             }
@@ -245,7 +274,7 @@ class TormentedController extends MonsterRoomController {
                 const lands = attack.kind === "bomb" ? BOMB_LANDS : SINGLE_BOMB_LANDS;
                 for (const t of attack.tiles) {
                     this.fx.spot("spotanim.gargboss_debris_shadow_90", t, 0, 30);
-                    this.fx.projectile(npc, t, "spotanim.luc2_undead_demon_fireball_large_proj", lands, { start: 200, end: 0 });
+                    this.fx.projectile(npc, t, "spotanim.luc2_undead_demon_fireball_large_proj", lands, BOMB_HEIGHTS);
                 }
                 if (attack.kind === "bomb") {
                     this.player.addSpotAnim({ id: gv("spotanim.entangle_impact"), channel: "room" });
@@ -283,6 +312,7 @@ class TormentedController extends MonsterRoomController {
             const due = this.respawnAt.get(i);
             if (due === undefined) {
                 this.respawnAt.set(i, this.ticks + RESPAWN_TICKS);
+                this.mobOf(demon)?.addSpotAnim({ id: gv("spotanim.luc2_undead_demon_death_spot"), channel: "attack" });
                 if (demon.engaged) this.kills.push((this.ticks - demon.engagedAt) * 0.6);
                 this.fx.message(`Tormented Demon killed in ${formatSeconds((this.ticks - demon.engagedAt) * 0.6)}.`, "00ff00");
                 return;

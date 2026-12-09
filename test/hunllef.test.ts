@@ -70,8 +70,22 @@ test("stages by thirds of its hitpoints", () => {
     assert.equal(stageFor(1000, 1000), 1);
     assert.equal(stageFor(667, 1000), 1);
     assert.equal(stageFor(666, 1000), 2);
-    assert.equal(stageFor(334, 1000), 2);
-    assert.equal(stageFor(333, 1000), 3);
+    assert.equal(stageFor(333, 1000), 2, "wiki: 666-333 is the second set");
+    assert.equal(stageFor(332, 1000), 3);
+    assert.equal(stageFor(401, 600), 1);
+    assert.equal(stageFor(400, 600), 2);
+    assert.equal(stageFor(200, 600), 2);
+    assert.equal(stageFor(199, 600), 3);
+});
+
+test("its projectiles leave its centre tile at mouth height, not its south-west corner", () => {
+    const { fight, run, events } = setup({ seed: 11 });
+    run(FIRST_ATTACK);
+    const shot = events.find((e) => e.kind === "projectile");
+    assert.ok(shot && shot.kind === "projectile");
+    assert.deepEqual(shot.from, translate(HOME, 2, 2));
+    assert.deepEqual(shot.from, fight.centre);
+    assert.deepEqual(shot.heights, { start: 214, end: 124 });
 });
 
 test("starts with 4 ranged attacks then 4 magic, one every 5 ticks from tick 5", () => {

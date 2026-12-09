@@ -17,10 +17,16 @@ export type FxEvent =
     | { kind: "npc-anim"; npc: SimNpc; seq: string }
     | { kind: "sound"; name: string; at?: SimNpc | Tile };
 
-/** Start and end heights in cache units (128 a tile) above the floor, for projectiles thrown high. */
+/**
+ * Projectile shape like the client's: start and end heights in cache units (128 a tile) above the floor,
+ * the client cycles (20 ms) before it shows, and how far in front of an npc it leaves. Without a start height an npc throws from 3/4 of its size up.
+ */
 export interface ProjectileHeights {
     readonly start?: number;
     readonly end?: number;
+    readonly delay?: number;
+    /** Tiles from an npc's centre towards its target where it lets go (a mouth out in front of a big body). */
+    readonly forward?: number;
 }
 
 export interface SimLoc {

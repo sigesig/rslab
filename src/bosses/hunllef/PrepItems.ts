@@ -169,17 +169,31 @@ export class Sceptre extends MeleeWeapon {
     }
 }
 
-/** The teleport crystal: back to the start room (the region decides where that is). */
+/** The teleport crystal, a stack: back to the start room (the region decides where that is). */
 export class TeleportCrystal extends PrepThing {
-    constructor(mode: Mode) {
-        super("teleport_crystal", mode);
+    constructor(mode: Mode, quantity = 1) {
+        super("teleport_crystal", mode, quantity);
         this.defaultAction = "Activate";
     }
 
     override inventoryLeftClick(player: Player) {
         if (prepUse.pending) return prepUse.click(player, this);
         if (!prepUse.teleport?.(player)) return;
-        this.consumeItem(player);
+        bagOf(player, this.mode).take("teleport_crystal", 1);
+    }
+}
+
+/** The escape crystal: leaves the Gauntlet at once (wiki Escape crystal (The Gauntlet)). */
+export class EscapeCrystal extends PrepThing {
+    constructor(mode: Mode) {
+        super("escape_crystal", mode);
+        this.defaultAction = "Activate";
+    }
+
+    override inventoryLeftClick(player: Player) {
+        if (prepUse.pending) return prepUse.click(player, this);
+        if (!prepUse.escape?.(player)) return;
+        bagOf(player, this.mode).take("escape_crystal", 1);
     }
 }
 
@@ -198,7 +212,8 @@ export function makePrepItem(item: PrepItem, mode: Mode, quantity = 1): Item {
     if (item === "food") return new Paddlefish();
     if (item === "combo_food") return corrupted ? new CorruptedPaddlefish() : new CrystalPaddlefish();
     if (item === "sceptre") return new Sceptre(mode);
-    if (item === "teleport_crystal") return new TeleportCrystal(mode);
+    if (item === "teleport_crystal") return new TeleportCrystal(mode, quantity);
+    if (item === "escape_crystal") return new EscapeCrystal(mode);
     return new PrepThing(item, mode, quantity > 1 || STACKABLE.has(item) ? quantity : undefined);
 }
 
@@ -246,18 +261,20 @@ export function holds(player: Player, item: PrepItem, mode: Mode): boolean {
 
 /**
  * "Use" from the inventory: the first click picks an item, the next one decides what it is used on.
- * Nodes and stations read [pending] for their "Use X ->" option. [teleport] is set by the region.
+ * Nodes and stations read [pending] for their "Use X ->" option. [teleport] and [escape] are set by the region.
  */
 export const prepUse: {
     pending: PrepThing | null;
     mode: Mode;
     teleport: ((player: Player) => boolean) | null;
+    escape: ((player: Player) => boolean) | null;
     click(player: Player, item: PrepThing): void;
     clear(): void;
 } = {
     pending: null,
     mode: "corrupted",
     teleport: null,
+    escape: null,
     click(player, item) {
         const first = this.pending;
         if (!first || first === item || !first.selected || !player.inventory.includes(first)) {
