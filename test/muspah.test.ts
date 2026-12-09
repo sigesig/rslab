@@ -8,6 +8,9 @@ import {
     ARENA,
     AttackRoll,
     CENTRE,
+    CENTRE_OF,
+    CLEAR_MIND_DRAIN,
+    CLOUD_SAFE_TILES,
     CORRUPTION_INTERVAL,
     HOME,
     MAX_HP,
@@ -15,6 +18,7 @@ import {
     MuspahFight,
     PLAYER_START,
     SHIELD_POINTS,
+    launchTile,
     rayTiles,
     shockwaveTiles,
     under,
@@ -307,4 +311,65 @@ test("lightning clouds drift one tile a tick and hit for up to 20", () => {
     run(1);
     if (fight.clouds.includes(cloud)) assert.equal(chebyshev(from, cloud.tile), 1);
     assert.ok(chebyshev(CENTRE, from) <= 8);
+});
+
+test("its spit leaves from the front of its body a tile up, the orb from high over its middle", () => {
+    assert.ok(sameTile(launchTile(HOME, tile(31, 25), 244), tile(31, 32)), "player due south: the south edge");
+    assert.ok(sameTile(launchTile(HOME, tile(40, 45), 244), tile(32, 35)), "diagonal: inside the body, not its corner");
+    assert.ok(sameTile(launchTile(HOME, CENTRE, 244), CENTRE));
+
+    const { fx, fight, run, player } = setup({ at: tile(31, 25) });
+    run(3);
+    (fight as unknown as { ranged(): void }).ranged();
+    const spit = fx.drain().find((e) => e.kind === "projectile");
+    assert.ok(spit && spit.kind === "projectile");
+    assert.ok(sameTile(spit.from as Tile, launchTile(fight.boss.tile, player.tile, 244)));
+    assert.equal(spit.heights?.start, 128);
+
+    (fight as unknown as { magic(): void }).magic();
+    const events = [];
+    for (let i = 0; i < 2; i++) {
+        fx.tick();
+        fight.tick();
+        events.push(...fx.drain());
+    }
+    const orb = events.find((e) => e.kind === "projectile");
+    assert.ok(orb && orb.kind === "projectile");
+    assert.ok(sameTile(orb.from as Tile, CENTRE_OF(fight.boss.tile)));
+    assert.equal(orb.heights?.start, 400);
+});
+
+test("no lightning cloud crosses the wiki's safe tile", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+        const { fight, run } = setup({ spawn: "ranged", seed });
+        run(3);
+        fight.hitBoss(MAX_HP - 636);
+        fight.attack(false, 0);
+        for (let i = 0; i < 20; i++) {
+            run(1);
+            for (const cloud of fight.clouds) assert.ok(!CLOUD_SAFE_TILES.some((t) => sameTile(t, cloud.tile)));
+        }
+    }
+});
+
+test("enchanted sapphire bolts drain 33 from the shield 1 time in 4", () => {
+    const { fight, run } = setup();
+    run(3);
+    fight.hitBoss(MAX_HP - 120);
+    fight.attack(false, 0);
+    run(9);
+    assert.equal(fight.form, "shield");
+    let procs = 0;
+    for (let i = 0; i < 40 && fight.form === "shield"; i++) {
+        const before = fight.shield;
+        fight.hitBoss(0, false, true);
+        assert.equal(fight.shield, before, "a miss never procs");
+        fight.hitBoss(5, false, true);
+        if (fight.shield < before) {
+            procs++;
+            assert.equal(fight.shield, Math.max(0, before - CLEAR_MIND_DRAIN));
+        }
+    }
+    assert.ok(procs >= 1);
+    assert.equal(fight.form as string, "final", "a few procs break the 75-point shield");
 });
