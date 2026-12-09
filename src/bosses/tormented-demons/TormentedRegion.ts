@@ -43,6 +43,9 @@ const VARIANTS = ["npc.tormented_demon_1", "npc.tormented_demon_2"] as const sat
 export const RESPAWN_TICKS = 21;
 
 class DemonMob extends MonsterMob {
+    /** Demonbane weapons work on it (src/site/gearItems.ts). */
+    readonly isDemon = true;
+
     constructor(
         region: Region,
         readonly demon: Demon,

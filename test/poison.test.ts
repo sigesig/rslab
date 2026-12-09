@@ -27,3 +27,15 @@ test("a stronger poison replaces a weaker one, a weaker one does nothing", () =>
     poison.apply(20);
     assert.deepEqual(run(poison, 30), [20]);
 });
+
+test("venom hits for 6, then 2 more each time up to 20, and beats poison", () => {
+    const poison = new Poison();
+    poison.apply(4);
+    poison.envenom();
+    poison.apply(10);
+    assert.deepEqual(run(poison, 30 * 10), [6, 8, 10, 12, 14, 16, 18, 20, 20, 20]);
+    poison.cure(10);
+    poison.envenom();
+    assert.equal(poison.venom, false);
+    assert.deepEqual(run(poison, 60), []);
+});

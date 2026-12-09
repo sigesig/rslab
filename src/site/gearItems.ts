@@ -104,6 +104,32 @@ const DRAGONBANE: Record<string, { accuracy: number; damage: number }> = {
     "dragon hunter wand": { accuracy: 1.75, damage: 1.4 },
 };
 
+/** Targets that count as demons for demonbane weapons: a mob says so with `isDemon`. */
+export const isDemon = (unit: Unit) => (unit as Unit & { isDemon?: boolean }).isDemon === true;
+
+/** Demonbane weapons (wiki, Demonbane weapons): accuracy and damage against demons. */
+const DEMONBANE: Record<string, { accuracy: number; damage: number }> = {
+    silverlight: { accuracy: 1, damage: 1.6 },
+    darklight: { accuracy: 1, damage: 1.6 },
+    arclight: { accuracy: 1.7, damage: 1.7 },
+    emberlight: { accuracy: 1.7, damage: 1.7 },
+    "burning claws": { accuracy: 1.05, damage: 1.05 },
+    "scorching bow": { accuracy: 1.3, damage: 1.3 },
+};
+
+interface Bane {
+    accuracy: number;
+    damage: number;
+    applies: (to: Unit) => boolean;
+}
+
+const baneOf = (item: GearItem): Bane | undefined => {
+    const dragon = DRAGONBANE[nameOf(item)];
+    if (dragon) return { ...dragon, applies: isDragon };
+    const demon = DEMONBANE[nameOf(item)];
+    return demon && { ...demon, applies: isDemon };
+};
+
 /** Mining level a pickaxe needs; the Guardians' damage reads it. */
 export const PICKAXE_LEVELS: Record<string, number> = {
     "bronze pickaxe": 1,
@@ -150,7 +176,7 @@ function meleeClass(item: GearItem) {
     const [stab, slash, crush] = item.attack;
     const type: MeleeType = stab >= slash && stab >= crush ? "stab" : slash >= crush ? "slash" : "crush";
     const look = lookOf(item, type);
-    const bane = DRAGONBANE[nameOf(item)];
+    const bane = baneOf(item);
     const fang = nameOf(item) === "osmumten's fang";
     const pickaxeLevel = PICKAXE_LEVELS[nameOf(item)];
     return class GearMeleeWeapon extends cached(MeleeWeapon, item) {
@@ -199,12 +225,12 @@ function meleeClass(item: GearItem) {
 
         override _attackRoll(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const roll = super._attackRoll(from, to, bonuses);
-            return bane && isDragon(to) ? Math.floor(roll * bane.accuracy) : roll;
+            return bane?.applies(to) ? Math.floor(roll * bane.accuracy) : roll;
         }
 
         override _maxHit(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const max = super._maxHit(from, to, bonuses);
-            return bane && isDragon(to) ? Math.floor(max * bane.damage) : max;
+            return bane?.applies(to) ? Math.floor(max * bane.damage) : max;
         }
 
         /** The fang re-rolls a missed stab once (wiki). */
@@ -225,7 +251,7 @@ function meleeClass(item: GearItem) {
 function rangedClass(item: GearItem) {
     const crossbow = /crossbow/.test(nameOf(item));
     const bow = !crossbow && /bow/.test(nameOf(item));
-    const bane = DRAGONBANE[nameOf(item)];
+    const bane = baneOf(item);
     return class GearRangedWeapon extends cached(RangedWeapon, item) {
         constructor() {
             super();
@@ -269,11 +295,11 @@ function rangedClass(item: GearItem) {
         }
 
         override _accuracyMultiplier(from: Unit, to: Unit) {
-            return bane && isDragon(to) ? bane.accuracy : 1;
+            return bane?.applies(to) ? bane.accuracy : 1;
         }
 
         override _damageMultiplier(from: Unit, to: Unit) {
-            return bane && isDragon(to) ? bane.damage : 1;
+            return bane?.applies(to) ? bane.damage : 1;
         }
 
         /** Enchanted ruby and diamond bolts (wiki): Blood Forfeit and Armour Piercing. */
@@ -330,7 +356,7 @@ function poweredClass(item: GearItem, maxHit: (magic: number) => number) {
 }
 
 function spellClass(item: GearItem) {
-    const bane = DRAGONBANE[nameOf(item)];
+    const bane = baneOf(item);
     const look = lookOf(item, "staff");
     return class GearAutocastWeapon extends cached(MagicWeapon, item) {
         constructor() {
@@ -372,12 +398,12 @@ function spellClass(item: GearItem) {
 
         override _attackRoll(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const roll = super._attackRoll(from, to, bonuses);
-            return bane && isDragon(to) ? Math.floor(roll * bane.accuracy) : roll;
+            return bane?.applies(to) ? Math.floor(roll * bane.accuracy) : roll;
         }
 
         override _maxHit(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const max = super._maxHit(from, to, bonuses);
-            return bane && isDragon(to) ? Math.floor(max * bane.damage) : max;
+            return bane?.applies(to) ? Math.floor(max * bane.damage) : max;
         }
     };
 }
@@ -426,6 +452,10 @@ const boost = (player: Player, skill: "attack" | "strength" | "defence" | "range
 /** Potions the engine has no item for, by their name without the dose. [Base] is the engine potion they act as. */
 const POTIONS: Record<string, { Base: Ctor<Potion>; drink?: (player: Player) => void }> = {
     "sanfew serum": { Base: SuperRestore, drink: (player) => PLAYER_POISON.get(player)?.cure(0) },
+    // Venom immunity per dose (wiki): 36-54 s, 3 min, ~6.3 min.
+    "anti-venom": { Base: Potion, drink: (player) => PLAYER_POISON.get(player)?.cure(75) },
+    "anti-venom+": { Base: Potion, drink: (player) => PLAYER_POISON.get(player)?.cure(300) },
+    "extended anti-venom+": { Base: Potion, drink: (player) => PLAYER_POISON.get(player)?.cure(630) },
     "divine super combat potion": { Base: SuperCombatPotion },
     "divine bastion potion": { Base: BastionPotion },
     "ranging potion": { Base: Potion, drink: (player) => boost(player, "range", 4, 0.1) },

@@ -7,7 +7,6 @@ export const card: BossCard = {
     area: "Ancient Guthixian Temple",
     blurb: "Prayer-switching drill: one to three demons, punish the dropped shield, step off fire bombs.",
     styles: ["melee", "ranged", "magic"],
-    tier: 5,
     icon: "TORMENTED_DEMON",
     status: "ready",
     query: "demons=1&seed={seed}",
