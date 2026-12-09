@@ -5754,6 +5754,56 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "sapphire bolts (e)": {
+  "id": 9240,
+  "name": "Sapphire bolts (e)",
+  "slot": 13,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 83,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "sapphire dragon bolts (e)": {
+  "id": 21940,
+  "name": "Sapphire dragon bolts (e)",
+  "slot": 13,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 122,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "sarachnis cudgel": {
   "id": 23528,
   "name": "Sarachnis cudgel",

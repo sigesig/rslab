@@ -332,7 +332,7 @@ export class DragonHunterLance extends MeleeWeapon {
     }
 
     override attackStyleCategory(): AttackStyleTypes {
-        return AttackStyleTypes.SLASHSWORD;
+        return AttackStyleTypes.SPEAR;
     }
 
     override defaultStyle(): AttackStyle {

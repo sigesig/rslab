@@ -9,6 +9,7 @@ const POUCH: PouchRune[] = ["Blood rune", "Fire rune", "Cosmic rune", "Soul rune
  * ranged-only budget kit from its Ranged setup. Worn items come from the recommended equipment tables
  * (max from the first column, cheaper tiers from later ones). The sim models no special attacks, so the
  * spec weapons and Surge potions are left out and the Saturated heart is a Divine magic potion.
+ * Enchanted sapphire bolts are there for the prayer shield, as the page recommends.
  * Hybrid kits keep a slot free for the shield or book a two-handed weapon pushes off.
  */
 export const GEAR: GearSetup[] = [
@@ -36,7 +37,7 @@ export const GEAR: GearSetup[] = [
             ...Array<string>(20).fill("Manta ray"),
             "Ring of shadows",
             "Teleport to house",
-            null,
+            "Sapphire bolts (e)",
         ],
     },
     {
@@ -76,7 +77,7 @@ export const GEAR: GearSetup[] = [
             head: "Masori mask (f)",
             cape: "Dizana's quiver",
             neck: "Necklace of rupture",
-            ammo: "Ruby dragon bolts (e)",
+            ammo: "Sapphire dragon bolts (e)",
             weapon: "Twisted bow",
             body: "Masori body (f)",
             legs: "Masori chaps (f)",
