@@ -47,6 +47,21 @@ const BROOD_BONUSES = {
 const BROOD_STATS = { attack: 150, strength: 120, defence: 50, range: 60, magic: 1 };
 
 const HEAVY_RANGED = /crossbow|ballista/i;
+
+interface Launch {
+    readonly start: number;
+    readonly progress: number;
+    readonly launch: number;
+}
+/**
+ * His ranged and magic throws as the server's capture sends them: start height, offset from his middle, and the
+ * 30 cycles before they show; both then fly 90 cycles, so they land 4 ticks after the throw.
+ */
+const RANGED_PROJECTILE: Launch = { start: 296, progress: 0, launch: 30 };
+const MAGIC_PROJECTILE: Launch = { start: 69, progress: 62, launch: 30 };
+const PROJECTILE_TICKS = 4;
+/** The acidic araxyte's spit leaves low from its mouth, 39 cycles after the throw. */
+const ACIDIC_PROJECTILE: Launch = { start: 32, progress: 40, launch: 39 };
 const NO_GEAR_BONUS = { styleBonus: 0, voidMultiplier: 1, gearMeleeMultiplier: 1, gearMageMultiplier: 1, gearRangeMultiplier: 1, overallMultiplier: 1 };
 
 class AraxxorMob extends MonsterMob {
@@ -289,8 +304,8 @@ export class AraxxorController extends MonsterRoomController {
                 break;
             case "ranged": {
                 if (!boss) break;
-                const delay = 3;
-                this.fx.projectile(this.fight.boss, player, "spotanim.fx_venenatis_web_projectile", delay, { start: 120, end: 60 });
+                const delay = PROJECTILE_TICKS;
+                this.launch(boss, "spotanim.fx_venenatis_web_projectile", delay, RANGED_PROJECTILE);
                 if (!attack.dodged) {
                     const damage = this.strike(boss, this.ranged, "range", "missiles", (d) => Math.floor(d * PRAYED_RANGED), delay, true);
                     if (damage > 0) this.fx.later(delay, () => this.drain("defence"));
@@ -299,8 +314,8 @@ export class AraxxorController extends MonsterRoomController {
             }
             case "magic": {
                 if (!boss) break;
-                const delay = 3;
-                this.fx.projectile(this.fight.boss, player, "spotanim.araxxor_magic_projectile", delay, { start: 120, end: 60 });
+                const delay = PROJECTILE_TICKS;
+                this.launch(boss, "spotanim.araxxor_magic_projectile", delay, MAGIC_PROJECTILE);
                 this.fx.later(delay, () => this.fx.spot("spotanim.araxxor_magic_impact", player, 50));
                 const damage = this.strike(boss, this.magic, "magic", "magic", (d) => Math.floor(d * PRAYED_MAGIC), delay, true);
                 if (damage > 0) this.fx.later(delay, () => this.drain("prayer"));
@@ -311,7 +326,7 @@ export class AraxxorController extends MonsterRoomController {
                 if (!mob) break;
                 if (attack.brood.kind === "acidic") {
                     const delay = thrownDelay(this.distanceTo(mob)) + 1;
-                    this.fx.projectile(attack.brood.npc, player, "spotanim.tob_nylocas_rangedprojectile_sizemid", delay, { start: 40, end: 40 });
+                    this.launch(mob, "spotanim.tob_nylocas_rangedprojectile_sizemid", delay, ACIDIC_PROJECTILE);
                     this.strike(mob, this.broodRanged, "range", "missiles", () => 0, delay, false);
                 } else this.strike(mob, this.broodMelee, "crush", "melee", () => 0, 0, false);
                 break;
@@ -319,6 +334,33 @@ export class AraxxorController extends MonsterRoomController {
             default:
                 break;
         }
+    }
+
+    /**
+     * Shows a thrown projectile the way the game sends it: from the thrower's middle, [progress] cache units (128 a
+     * tile) on towards you, [start] units above the floor, appearing [launch] client cycles after the throw. Left to
+     * the SDK it would leave from three quarters of the npc's size up, over five tiles above Araxxor's back.
+     */
+    private launch(from: Unit, spot: Gameval, ticks: number, { start, progress, launch }: Launch) {
+        const centre = { x: from.location.x + (from.size - 1) / 2, y: from.location.y - (from.size - 1) / 2 };
+        const to = this.player.location;
+        const length = Math.hypot(to.x - centre.x, to.y - centre.y);
+        const along = length > 0 ? Math.min(progress / 128, length) / length : 0;
+        const location = { x: centre.x + (to.x - centre.x) * along, y: centre.y + (to.y - centre.y) * along };
+        const z = (from.getPerceivedLocation(0).z ?? 0) + start / 128;
+        const source = {
+            location,
+            size: 1,
+            height: 0,
+            isPlayer: false,
+            getPerceivedLocation: () => ({ ...location, z }),
+            getClosestTileTo: () => [location.x, location.y],
+        };
+        const visual = new Projectile(null, 0, source as unknown as Unit, this.player, "magic", {
+            setDelay: Math.max(1, ticks),
+            visuals: { spotAnim: { id: gv(spot) }, startCycleOffset: Math.min(launch, Math.max(1, ticks) * 30 - 1) },
+        });
+        this.region.addProjectileGraphic(visual.graphic);
     }
 
     /** An accuracy-rolled hit, with the protection prayer read now (as thrown) and [prayed] shaping what gets through. */

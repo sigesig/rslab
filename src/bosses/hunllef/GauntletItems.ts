@@ -220,7 +220,12 @@ export class CrystalStaff extends PoweredStaff {
     }
 
     protected override get baseAttackRange() {
-        return 8;
+        return 10;
+    }
+
+    /** Wiki: 10 tiles on either style; longrange adds nothing past the 10-tile cap. */
+    override get attackRange() {
+        return this.baseAttackRange;
     }
 
     override get attackSpeed() {
