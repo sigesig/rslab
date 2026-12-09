@@ -398,7 +398,7 @@ export class BarrowsController extends MonsterRoomController {
         if (this.run.looted) {
             if (this.area !== "tunnels" || this.reward || this.puzzle || this.prompt) return;
             this.fx.spot("spotanim.rockfall", sim);
-            this.fx.hazard(sim, this.rng.nextInt(ROCKFALL_MAX + 1));
+            this.fx.hazard(sim, this.rng.nextInt(ROCKFALL_MAX + 1), 0, "Rockfall");
         } else {
             sim.drain("prayer", cryptDrain(this.run.slain.size));
             chat.push("Your prayers have been drained!", "ff3045");
@@ -556,7 +556,7 @@ export class BarrowsController extends MonsterRoomController {
             if (key === "verac" && effect) {
                 const rolled = this.rng.nextInt(b.maxHit + 1);
                 this.fx.spot("spotanim.barrows_verac_desolation", sim);
-                this.fx.hazard(sim, sim.protects("melee") ? Math.floor(rolled * VERAC_THROUGH_PRAYER) : rolled, 1);
+                this.fx.hazard(sim, sim.protects("melee") ? Math.floor(rolled * VERAC_THROUGH_PRAYER) : rolled, 1, "Verac the Defiled");
             } else {
                 const max = key === "dharok" ? dharokMax(mob.npc.hp, mob.npc.maxHp, b.maxHit) : b.maxHit;
                 const weapon = fixedMax(this.weapons.melee, max);

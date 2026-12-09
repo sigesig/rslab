@@ -88,5 +88,6 @@ export default bossSim<ZulrahRegion>({
     create: (loadouts, params) => new ZulrahRegion(loadouts, rotationOf(params)),
     loadouts: ZULRAH_LOADOUTS,
     Panel: ZulrahPanel,
+    kills: (region) => region.controller?.fight.dead ? 1 : 0,
     setup: [ROTATION],
 });

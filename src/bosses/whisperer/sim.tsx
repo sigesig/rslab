@@ -141,6 +141,8 @@ export default bossSim({
     loadouts: WHISPERER_LOADOUTS(),
     Panel,
     Overlay: Sanity,
+    sourceNames: Object.fromEntries(SOURCES.map((s) => [s.key, s.label])),
+    kills: (region) => region.controller?.fight.dead ? 1 : 0,
     setup: [DT2_MODE, START],
     applyStart: (region, start) => {
         const fight = region.controller?.fight;

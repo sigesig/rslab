@@ -66,6 +66,7 @@ export default bossSim({
     },
     loadouts: [],
     Panel,
+    kills: (region) => region.controller?.fight.dead ? 1 : 0,
     setup: [SPECIAL, START],
     /** Near enrage: once he's out, one hitpoint above 255, so the next hit enrages him. */
     applyStart: (region) => {

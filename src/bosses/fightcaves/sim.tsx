@@ -73,5 +73,6 @@ export default bossSim({
         ),
     loadouts: caveLoadouts,
     Panel,
+    kills: (region) => region.controller?.run.won ? 1 : 0,
     setup: [START],
 });

@@ -209,5 +209,6 @@ export default bossSim({
     loadouts: barrowsLoadouts,
     Panel,
     Overlay,
+    kills: (region) => region.controller?.run.looted ? 1 : 0,
     setup: [START],
 });

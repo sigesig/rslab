@@ -459,7 +459,7 @@ export class HueyFight {
         if (boxDistance(wave.from, TAIL_SIZE, p) === r && !SAFESPOTS.some((s) => sameTile(s, p))) {
             const damage = this.fx.roll(WAVE_HIT);
             this.fx.spot(`spotanim.vfx_huey_tail_slam_shockwave_impact_${waveDirection(wave.from, TAIL_SIZE, p)}`, this.player);
-            this.fx.hazard(this.player, damage);
+            this.fx.hazard(this.player, damage, 0, "Tail shockwave");
             this.waveHits++;
             this.waveDamage += damage;
         }
@@ -475,7 +475,7 @@ export class HueyFight {
             this.rains++;
             if (prayed) this.prayed++;
             this.fx.spot(RAIN_IMPACT[style], this.player);
-            this.fx.hazard(this.player, this.fx.roll(prayed ? RAIN_PRAYED : RAIN_HIT));
+            this.fx.hazard(this.player, this.fx.roll(prayed ? RAIN_PRAYED : RAIN_HIT), 0, "Rain");
         });
         return { kind: "rain", style };
     }
@@ -498,7 +498,7 @@ export class HueyFight {
             }
             if (struck) {
                 this.symbolHits++;
-                this.fx.hazard(this.player, this.fx.roll(SYMBOL_HIT));
+                this.fx.hazard(this.player, this.fx.roll(SYMBOL_HIT), 0, "Body symbols");
             }
         });
         return { kind: "symbols", tiles };

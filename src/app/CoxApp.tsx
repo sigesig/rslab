@@ -49,9 +49,11 @@ import type { Loadout } from "osrs-sdk";
 import type { BossCard } from "../site/card";
 import { Chatbox, Disclaimer, GearPicker, SimModule, SiteHeader, startTrainer, withGear } from "../site/bossSim";
 import { DeathScreen } from "../site/DeathScreen";
+import { fightLog } from "../site/replay/fightLog";
+import { KillCard, ReplaysButton } from "../site/replay/ReplayPanels";
 import { KeysButton } from "../site/KeysPanel";
 import { PracticeBanner, PracticeToggles, ShareLink } from "../site/practice/PracticePanel";
-import { rememberSeed } from "../site/practice/state";
+import { practice, rememberSeed } from "../site/practice/state";
 import { RunePouchPanel } from "../site/RunePouchPanel";
 import { AppliedToast, ChoiceButton, LoadingSplash } from "../site/ui";
 import { SoundPanel } from "../site/SoundPanel";
@@ -239,6 +241,9 @@ function createTrainer() {
     pageLoadouts = withGear(site.raid, RAID ? [runLoadout(RAID)] : [...ROOMS[room].loadouts], (loadout) => withTools(loadout, tools));
     const region = ROOMS[room].create(pageLoadouts);
     if (RAID) chain(RAID, region);
+    let cleared = 0;
+    raidEvents.onCleared(() => cleared++);
+    fightLog.follow(`${site.raid}-${room}`, ROOMS[room].title, region, () => cleared, {}, () => practice.active);
     (window as unknown as { simDebug: unknown }).simDebug = { raidEvents, raid: RAID, suppliesOf };
     return startTrainer(region);
 }
@@ -335,6 +340,7 @@ function Sidebar({ card, region, loadoutOpen, onLoadoutToggle }: { card: BossCar
                 </RuneScapeButton>
                 <KeysButton />
             </div>
+            <ReplaysButton />
             <SoundPanel />
             {RAID && RAID.step > 0 ? null : (
                 <>
@@ -389,6 +395,7 @@ function CoxApp({ card }: { card: BossCard }) {
                     <SpiritOffer bundles={rollBundles(new Rng(RAID.seed + RAID.step), (k) => toaSettings().invocations.has(k))} />
                 ) : null}
                 <DeathScreen region={trainer.region} retry={RAID ? "Retry room" : "Try again"} />
+                <KillCard />
                 <RunePouchPanel />
                 <LoadoutManager loadouts={pageLoadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
             </GameOverlay>

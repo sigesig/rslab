@@ -114,5 +114,6 @@ export default bossSim<HunllefRegion | PrepRegion>({
     loadouts: [...LOADOUTS.corrupted, ...LOADOUTS.normal],
     Panel,
     Overlay,
+    kills: (region) => region instanceof HunllefRegion && region.controller?.fight.dead ? 1 : 0,
     setup: [MODE, PREP],
 });

@@ -10,6 +10,8 @@ import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
 import { KeysButton } from "./KeysPanel";
 import { encodeKit } from "../core/kit";
 import { kitFromAddress, kitLoadout, kitTitle, savedKits } from "./kits";
+import { fightLog } from "./replay/fightLog";
+import { KillCard, ReplaysButton } from "./replay/ReplayPanels";
 import { RunePouchPanel } from "./RunePouchPanel";
 import { AppliedToast, ChoiceButton, LoadingSplash, usePickedOptions } from "./ui";
 import { SetupChoice, choiceValue, startLabel } from "./practice/choices";
@@ -41,6 +43,10 @@ export interface BossSimOptions<R extends Region> {
     Overlay?: React.ComponentType<{ region: R }>;
     /** Lines for the death screen, e.g. how far the fight got. */
     deathNotes?: (region: R) => string[];
+    /** Kills so far on this page (a count that goes up by one per kill), so the stats can tell a kill from a death. */
+    kills?: (region: R) => number;
+    /** Words for the damage sources the sim tags its hits with (Fx.hazard's source), e.g. { acid: "Acid" }. */
+    sourceNames?: Record<string, string>;
     /** The fight's own options in the sidebar's Practice block: mode, where it starts, forced patterns. */
     setup?: SetupChoice[];
     /**
@@ -179,6 +185,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
         const [loading, setLoading] = useState<TrainerLoadingState>();
         const [loadoutOpen, setLoadoutOpen] = useState(false);
         const region = trainer.region as R;
+        useState(() => fightLog.follow(card.key, card.name, region, options.kills as ((region: Region) => number) | undefined, options.sourceNames, () => practice.active));
         const seeded = "seed" in region;
         return (
             <TrainerApp trainer={trainer} onLoadingStateChange={setLoading}>
@@ -190,6 +197,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <PracticeBanner />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
                     <DeathScreen region={region} notes={options.deathNotes as ((region: Region) => string[]) | undefined} />
+                    <KillCard />
                     <RunePouchPanel />
                     <LoadoutManager
                         loadouts={loadouts}
@@ -229,6 +237,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                         <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>Settings</RuneScapeButton>
                         <KeysButton />
                     </div>
+                    <ReplaysButton />
                     <SoundPanel />
                     <GearPicker boss={card.key} />
                     <ChoiceButton on={loadoutOpen} onClick={() => setLoadoutOpen((open) => !open)}>

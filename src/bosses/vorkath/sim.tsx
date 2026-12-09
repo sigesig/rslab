@@ -125,6 +125,8 @@ export default bossSim<VorkathRegion>({
     loadouts: VORKATH_LOADOUTS,
     Panel,
     deathNotes,
+    sourceNames: SOURCE_NAMES,
+    kills: (region) => region.controller?.fight.record.length ?? 0,
     setup: [
         startChoice([
             { value: "start", label: "Regular" },

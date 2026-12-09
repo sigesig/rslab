@@ -59,5 +59,6 @@ export default bossSim({
     },
     loadouts: [],
     Panel,
+    kills: (region) => region.controller?.fight.dead ? 1 : 0,
     setup: [START],
 });

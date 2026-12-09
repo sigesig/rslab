@@ -148,6 +148,8 @@ export default bossSim({
     loadouts: DUKE_LOADOUTS(),
     Panel,
     Overlay: Gaze,
+    sourceNames: Object.fromEntries(SOURCES.map((s) => [s.key, s.label])),
+    kills: (region) => region.controller?.fight.kills ?? 0,
     setup: [DT2_MODE, START],
     applyStart: (region, start) => {
         const fight = region.controller?.fight;

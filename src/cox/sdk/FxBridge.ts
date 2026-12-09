@@ -10,6 +10,7 @@ import {
     Unit,
     Weapon,
 } from "osrs-sdk";
+import type { ProjectileOptions } from "osrs-sdk";
 import { Protection, SimNpc, SimPlayer, Stat } from "../../core/actors";
 import { FxEvent, ProjectileHeights } from "../../core/fx";
 import { Poison } from "../../core/poison";
@@ -118,7 +119,7 @@ export class FxBridge {
         for (const e of events) {
             switch (e.kind) {
                 case "hit":
-                    this.player.addProjectile(new Projectile(null, e.damage, this.player, this.player, "typeless", { setDelay: 0 }));
+                    this.player.addProjectile(new Projectile(null, e.damage, this.player, this.player, "typeless", { setDelay: 0, source: e.source } as ProjectileOptions));
                     break;
                 case "teleport":
                     this.player.setLocation(toTrainer(e.to));

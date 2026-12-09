@@ -199,7 +199,7 @@ class CavesController extends MonsterRoomController {
         const npc = mob.npc;
         const dealt = Math.min(npc.hp, rolled);
         npc.hp -= dealt;
-        if (mob.kind === "kek" && style === "melee" && byPlayer) this.fx.hazard(this.bridge.sim, KEK_RECOIL);
+        if (mob.kind === "kek" && style === "melee" && byPlayer) this.fx.hazard(this.bridge.sim, KEK_RECOIL, 0, "Tz-Kek recoil");
         if (mob.kind === "hurkot" && byPlayer) this.tag(mob);
         if (npc.hp <= 0) this.died(mob);
         else if (mob === this.jad) this.callHealers();
