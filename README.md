@@ -23,6 +23,9 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   to it (not a hidden mesh for every spotanim in the bundle).
   `patches/osrs-sdk-tooltip.patch` keeps the hover text inside the game view (it ran under the sidebar
   when hovering the inventory's right column).
+  `patches/osrs-sdk-level-text.patch` writes the hover level the game's way, "(level-725)", and leaves it
+  out for npcs whose cache level is 0 (most raid npcs); every npc's level comes from its cache definition
+  (`scripts/gen-npc-levels.mjs`, part of `npm run gen`, -> `src/generated/npc-levels.ts`).
   `patches/osrs-sdk-styles.patch` names the combat tab's buttons the way the game does (Chop, Slash, Lunge,
   Block for a sword; Flick, Lash, Deflect for a whip) for every weapon category, draws a button even where
   the engine has no icon for that category, and lets a weapon name its own buttons. Gear-setup weapons pick

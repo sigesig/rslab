@@ -1,0 +1,35 @@
+diff --git a/src/sdk/Mob.ts b/src/sdk/Mob.ts
+index a87c43e..3683b29 100644
+--- a/src/sdk/Mob.ts
++++ b/src/sdk/Mob.ts
+@@ -427,7 +427,7 @@ export class Mob extends Unit {
+           { text: "Attack ", fillStyle: "white" },
+           { text: this.mobName(), fillStyle: "yellow" },
+           {
+-            text: ` (level ${this.combatLevel})`,
++            text: this.combatLevel > 0 ? ` (level-${this.combatLevel})` : "",
+             fillStyle: Trainer.player.combatLevelColor(this),
+           },
+         ],
+@@ -446,7 +446,7 @@ export class Mob extends Unit {
+           { text: "Remove ", fillStyle: "white" },
+           { text: this.mobName(), fillStyle: "yellow" },
+           {
+-            text: ` (level ${this.combatLevel})`,
++            text: this.combatLevel > 0 ? ` (level-${this.combatLevel})` : "",
+             fillStyle: Trainer.player.combatLevelColor(this),
+           },
+         ],
+diff --git a/src/sdk/Player.ts b/src/sdk/Player.ts
+index 5c8c475..aa8f75b 100644
+--- a/src/sdk/Player.ts
++++ b/src/sdk/Player.ts
+@@ -107,7 +107,7 @@ export class Player extends Unit {
+           { text: "Attack ", fillStyle: "white" },
+           { text: `Player`, fillStyle: "yellow" },
+           {
+-            text: ` (level ${this.combatLevel})`,
++            text: this.combatLevel > 0 ? ` (level-${this.combatLevel})` : "",
+             fillStyle: Trainer.player.combatLevelColor(this),
+           },
+         ],

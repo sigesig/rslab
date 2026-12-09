@@ -19,8 +19,6 @@ import { recoilOf } from "../logic/recoil";
 
 const START_DELAY = 3;
 const ZULRAH_MAX = 41;
-const ZULRAH_LEVEL = 725;
-const SNAKELING_LEVEL = 90;
 /** Further than any spot is from any island tile, so Zulrah never walks or loses its target. */
 const ZULRAH_REACH = 30;
 /** A twisted bow's reach, the longest of the kits. */
@@ -135,7 +133,6 @@ class ZulrahController extends MonsterRoomController {
         ));
         this.zulrahMob = new ZulrahMob(region, toTrainer(fight.tile), fight.zulrah, {
             name: "Zulrah",
-            level: ZULRAH_LEVEL,
             npc: ZULRAH_NPCS.serpentine as MonsterSpec["npc"],
             seqs: ZULRAH_SEQS,
             size: ZULRAH_SIZE,
@@ -283,7 +280,6 @@ class ZulrahController extends MonsterRoomController {
         const magic = snakeling.kind === "magic";
         const mob = new MonsterMob(this.region, toTrainer(snakeling.npc.tile), snakeling.npc, {
             name: "Snakeling",
-            level: SNAKELING_LEVEL,
             npc: SNAKELING_NPCS[snakeling.kind] as MonsterSpec["npc"],
             seqs: SNAKELING_SEQS,
             size: 1,

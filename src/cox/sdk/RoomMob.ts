@@ -2,7 +2,7 @@ import { CacheRenderModel, CacheRenderReferences, Location, Mob, Pathing, Projec
 import { CombatStyle, SimNpc } from "../../core/actors";
 import { Tile } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
-import { gv } from "../../assets";
+import { gv, npcLevel } from "../../assets";
 
 export interface RoomMobSpec {
     name: string | (() => string);
@@ -50,7 +50,7 @@ export class RoomMob extends Mob {
     }
 
     override get combatLevel() {
-        return this.spec?.combatLevel ?? 0;
+        return this.spec ? (this.spec.combatLevel ?? npcLevel(this.spec.npc)) : 0;
     }
 
     override setStats() {

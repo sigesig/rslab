@@ -1,9 +1,13 @@
 import type { CacheAssets } from "osrs-sdk/asset-manifest";
 import { GAMEVALS, Gameval } from "./generated/gamevals";
+import { NPC_LEVELS } from "./generated/npc-levels";
 import { ROOMS } from "./cox/data/rooms";
 import { GEAR_SEQS } from "./site/gearLooks";
 
 export const gv = (name: Gameval): number => GAMEVALS[name];
+
+/** The npc's combat level in the cache, 0 for npcs without one (hover text then shows none). */
+export const npcLevel = (name: Gameval): number => NPC_LEVELS[name] ?? 0;
 
 /** Every Olm head sequence; the index in this list is the pose index the renderer plays. */
 export const OLM_HEAD_SEQS = [

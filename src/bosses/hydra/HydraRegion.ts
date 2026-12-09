@@ -49,8 +49,6 @@ const BONUSES = {
 /** Tiles it attacks from while it closes in (a guess: the wiki's lure tiles show it walking right up to you). */
 const REACH = 10;
 
-const HYDRA_LEVEL = 426;
-
 const VENT_COLOURS: readonly Vent[] = ["red", "green", "blue"];
 
 /**
@@ -103,7 +101,6 @@ class HydraController extends MonsterRoomController {
         const seqs = () => HYDRA_NPC_SEQS[fight.npc as HydraNpc];
         this.boss = new HydraMob(region, toTrainer(fight.boss.tile), fight, {
             name: "Alchemical Hydra",
-            level: HYDRA_LEVEL,
             npc: "npc.hydraboss",
             get seqs() {
                 return seqs();

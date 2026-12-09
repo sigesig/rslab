@@ -2,7 +2,7 @@ import { CacheRenderModel, CacheRenderReferences, Location, MagicWeapon, MeleeWe
 import type { IncomingAttackRoll, IncomingAttackRollModifiers } from "osrs-sdk";
 import { CombatStyle, SimNpc } from "../../core/actors";
 import type { Gameval } from "../../generated/gamevals";
-import { gv } from "../../assets";
+import { gv, npcLevel } from "../../assets";
 import { styleOf } from "./RoomMob";
 
 /** Makes [weapon] roll 0..[max] on a hit, as the server does for CoX npcs whatever their strength. */
@@ -46,8 +46,6 @@ function weaponStyle({ weapon, bonuses }: IncomingAttackRoll): CombatStyle {
 
 export interface MonsterSpec {
     name: string;
-    /** Combat level from the npc's cache definition, shown in its hover text. */
-    level?: number;
     npc: Gameval;
     /** The npc asset's extra sequences, in manifest order (pose index = 2 + position). */
     seqs: readonly Gameval[];
@@ -122,7 +120,7 @@ export class MonsterMob extends Mob {
     }
 
     override get combatLevel() {
-        return this.spec?.level ?? 0;
+        return this.spec ? npcLevel(this.spec.npc) : 0;
     }
 
     override setStats() {
