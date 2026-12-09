@@ -92,6 +92,8 @@ export interface ZulrahHooks {
     /** Whether Zulrah can see the player to spit at them. */
     canSee(): boolean;
     whip(damage: number, stunTicks: number): void;
+    /** Where the player is guided to stand for [phase], if not the strategy guides' tile: clouds keep it clear. */
+    stand?(phase: Phase): Tile;
     cloud(damage: number): void;
     envenom(): void;
 }
@@ -343,7 +345,8 @@ export class ZulrahFight {
             const barrage = this.phase.acts.slice(0, this.act).filter((a) => a === "cloud").length - 1;
             return [...OPENING_CLOUDS[barrage % OPENING_CLOUDS.length]];
         }
-        const keep = [STAND[this.phase.stand], STAND[this.nextPhase.stand]];
+        const standFor = (phase: Phase) => this.hooks.stand?.(phase) ?? STAND[phase.stand];
+        const keep = [standFor(this.phase), standFor(this.nextPhase)];
         const picked: Tile[] = [];
         for (let tries = 0; picked.length < 2 && tries < CLOUD_SPOTS.length * 2; tries++) {
             const at = CLOUD_SPOTS[this.cloudCursor++ % CLOUD_SPOTS.length];

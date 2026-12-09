@@ -46,6 +46,8 @@ function weaponStyle({ weapon, bonuses }: IncomingAttackRoll): CombatStyle {
 
 export interface MonsterSpec {
     name: string;
+    /** Combat level from the npc's cache definition, shown in its hover text. */
+    level?: number;
     npc: Gameval;
     /** The npc asset's extra sequences, in manifest order (pose index = 2 + position). */
     seqs: readonly Gameval[];
@@ -118,7 +120,7 @@ export class MonsterMob extends Mob {
     }
 
     override get combatLevel() {
-        return 0;
+        return this.spec?.level ?? 0;
     }
 
     override setStats() {

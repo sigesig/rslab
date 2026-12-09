@@ -49,6 +49,8 @@ const BONUSES = {
 /** Tiles it attacks from while it closes in (a guess: the wiki's lure tiles show it walking right up to you). */
 const REACH = 10;
 
+const HYDRA_LEVEL = 426;
+
 const VENT_COLOURS: readonly Vent[] = ["red", "green", "blue"];
 
 /**
@@ -101,6 +103,7 @@ class HydraController extends MonsterRoomController {
         const seqs = () => HYDRA_NPC_SEQS[fight.npc as HydraNpc];
         this.boss = new HydraMob(region, toTrainer(fight.boss.tile), fight, {
             name: "Alchemical Hydra",
+            level: HYDRA_LEVEL,
             npc: "npc.hydraboss",
             get seqs() {
                 return seqs();
@@ -145,7 +148,7 @@ class HydraController extends MonsterRoomController {
         return this.fight.dead;
     }
 
-    /** One of its attacks through the engine's accuracy (prayer blocks it all), for 0..[max]. */
+    /** One of its unprayed attacks through the engine's accuracy, for 0..[max]. */
     private roll(style: Style, max: number): number {
         const weapon = this.weapons[style];
         weapon._maxHit = () => max;
@@ -160,7 +163,6 @@ class HydraController extends MonsterRoomController {
         };
         weapon._calculatePrayerEffects(this.boss, this.player, bonuses);
         weapon.rollDamage(this.boss, this.player, bonuses);
-        this.bridge.sim.protects(style === "ranged" ? "missiles" : "magic");
         return Math.max(0, weapon.damage);
     }
 

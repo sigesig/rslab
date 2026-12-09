@@ -32,7 +32,9 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   floor tiles) the way the client does. `patches/osrs-sdk-kits.patch` draws the player's bare body
   parts from the cache identity kits (`kits` assets, `src/boss-kit/kits.ts`), hidden the way worn
   gear hides them, so a player in only a few pieces (the Gauntlet) isn't half invisible.
-  `patches/osrs-sdk-terrain-click.patch` places a click where the mouse ray meets the room's floor heights, not a
+  `patches/osrs-sdk-terrain-click.patch` places a click where the mouse ray first meets the drawn cache terrain
+  (its own triangles, so steep slopes in Scabaras, the Barrows hills and tunnels pick the tile under the mouse),
+  or the room's floor heights where the floor you stand on isn't that terrain (Akkha's platform over a pit), not a
   flat plane at ground level, so a raised stair, bridge or corridor (Duke Sucellus' asylum) can be clicked; the hovered
   tile, true tiles and tile markers are drawn on that floor too.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
@@ -356,7 +358,7 @@ and the OpenOSRS hydra helper's bookkeeping. Four phases, one per 275 hitpoints,
 model: it attacks every 6 ticks (4 in the last), switches style after every 3 attacks, and uses its
 phase's special after the 3rd attack, then every 9. Until it stands on the right chemical vent when
 the vents spray (red, green, blue for the first three phases) it takes a quarter of each hit; a wrong
-vent raises its max hit (17x2 to 26x2, 35 to 52). Specials: five poison blobs (3x3 splash, 0-7 and
+vent raises its max hit (17x2 to 26x2, 35 to 52); the right protection prayer still blocks all of it. Specials: five poison blobs (3x3 splash, 0-7 and
 poison, pools that hurt while you stand on them), lightning from the four corners that closes in a
 tile a tick (0-22 and a 5-tick bind), and in the flame phase it walks back to the middle, stuns you,
 breathes two 5-deep fire walls in an L round you and sends a tracking fire after you (fire 0-25 a
@@ -492,8 +494,8 @@ hitpoint) live 40 seconds, die with Zulrah and die to recoil from a ring of suff
 
 Hints (on by default, sidebar toggle) mark the wiki's five tile markers in yellow and, in cyan, where
 to stand for this phase, or for the next while Zulrah is under: the old RuneLite Zulrah plugin's stand
-spots, moved to the nearest tile with line of sight to Zulrah in phases where it spits (some of those
-spots are pillar safespots, from which neither side can attack). The panel names the rotation once
+spots, moved to the nearest tile with line of sight to Zulrah (some of those spots are pillar safespots,
+from which neither side can attack, so a crimson phase spent there dealt no damage). The panel names the rotation once
 the phases seen so far leave one, the next phase, the prayer to use, and counts prayed attacks,
 dodged whips and cloud damage. Its weakness to fire spells isn't modelled.
 
@@ -595,7 +597,7 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   over max hitpoints (server cap); ambrosia cures poison and venom.
 - Zulrah: where cloud barrages and snakeling orbs land (the opening fills the U's base and lower arms and
   leaves the tips clear, as the wiki says; later barrages sweep the island but keep clear of this phase's
-  and the next phase's stand tiles), clouds last 30 ticks and hurt 1-5 a tick (no venom), the whip's
+  and the next phase's hinted stand tiles), clouds last 30 ticks and hurt 1-5 a tick (no venom), the whip's
   wind-up (it lands 5 ticks after the stare, its animation runs 7) and stun (5 ticks), tanzanite spits
   magic 3 times in 4, and from the second rotation on a phase comes in another form 1 time in 10 and
   green mixes in magic 1 time in 10 (the wiki: rotations can deviate, no rate given). Act timing is

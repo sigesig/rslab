@@ -5,7 +5,7 @@ import { gv } from "../../../assets";
 import { SimNpc } from "../../../core/actors";
 import { Tile } from "../../../core/tile";
 import type { FxEvent } from "../../../core/fx";
-import { toTrainer } from "../../../cox/sdk/coords";
+import { toSim, toTrainer } from "../../../cox/sdk/coords";
 import { MonsterMob, MonsterSpec, beside, fixedMax } from "../../../cox/sdk/MonsterMob";
 import { MonsterRoomController, magicDelay } from "../../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../../cox/sdk/RoomRegion";
@@ -19,6 +19,8 @@ import { recoilOf } from "../logic/recoil";
 
 const START_DELAY = 3;
 const ZULRAH_MAX = 41;
+const ZULRAH_LEVEL = 725;
+const SNAKELING_LEVEL = 90;
 /** Further than any spot is from any island tile, so Zulrah never walks or loses its target. */
 const ZULRAH_REACH = 30;
 /** A twisted bow's reach, the longest of the kits. */
@@ -127,11 +129,13 @@ class ZulrahController extends MonsterRoomController {
                 },
                 cloud: (damage) => player.addProjectile(new Projectile(null, damage, player, player, "venom", { setDelay: 0, source: "Venom clouds" } as ProjectileOptions)),
                 envenom: () => this.bridge.poison.envenom(),
+                stand: (phase) => toSim(this.standFor(phase)),
             },
             forced,
         ));
         this.zulrahMob = new ZulrahMob(region, toTrainer(fight.tile), fight.zulrah, {
             name: "Zulrah",
+            level: ZULRAH_LEVEL,
             npc: ZULRAH_NPCS.serpentine as MonsterSpec["npc"],
             seqs: ZULRAH_SEQS,
             size: ZULRAH_SIZE,
@@ -190,19 +194,21 @@ class ZulrahController extends MonsterRoomController {
     standTile(): Location | null {
         const f = this.fight;
         if (f.dead || f.state === "waiting") return null;
-        const phase = f.state === "diving" || f.state === "under" ? f.nextPhase : f.phase;
+        return this.standFor(f.state === "diving" || f.state === "under" ? f.nextPhase : f.phase);
+    }
+
+    private standFor(phase: Phase): Location {
         let at = this.stands.get(phase);
         if (!at) this.stands.set(phase, (at = this.attackFrom(phase)));
         return at;
     }
 
     /**
-     * The guide's tile for [phase], or for a phase Zulrah spits in, the nearest island tile where the
-     * player and Zulrah see each other: some guide tiles sit in a pillar's shadow, where neither can attack.
+     * The guide's tile for [phase], or the nearest island tile to it where the player and Zulrah see
+     * each other: some guide tiles sit in a pillar's shadow (the crimson safespots), where neither can attack.
      */
     private attackFrom(phase: Phase): Location {
         const guide = toTrainer(STAND[phase.stand]);
-        if (!phase.acts.some((a) => a === "ranged" || a === "magic" || a === "mixed" || a === "random")) return guide;
         const zulrah = toTrainer(SPOTS[phase.spot]);
         let best: Location | null = null;
         let bestScore = Infinity;
@@ -277,6 +283,7 @@ class ZulrahController extends MonsterRoomController {
         const magic = snakeling.kind === "magic";
         const mob = new MonsterMob(this.region, toTrainer(snakeling.npc.tile), snakeling.npc, {
             name: "Snakeling",
+            level: SNAKELING_LEVEL,
             npc: SNAKELING_NPCS[snakeling.kind] as MonsterSpec["npc"],
             seqs: SNAKELING_SEQS,
             size: 1,

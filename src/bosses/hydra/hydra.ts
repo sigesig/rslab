@@ -189,7 +189,7 @@ export interface Flame {
     trailUntil: number;
 }
 
-/** Rolls one of its attacks against the player: accuracy then 0..max, protection prayers included. */
+/** Rolls one of its unprayed attacks against the player: accuracy then 0..max (a protection prayer blocks it all, empowered or not). */
 export type AttackRoll = (style: Style, max: number) => number;
 
 export function under(sw: Tile, t: Tile, size = SIZE): boolean {
@@ -368,9 +368,10 @@ export class HydraFight {
         const rules = this.rules;
         this.fx.anim(this.boss, rules.seqs[style]);
         const flight = 1 + Math.floor((3 + chebyshev(this.boss.tile, this.player.tile)) / 4);
+        const prayed = this.player.protects(style === "magic" ? "magic" : "missiles");
         for (let i = 0; i < rules.hits; i++) {
             this.fx.projectile(this.boss, this.player, style === "magic" ? "spotanim.hydraboss_magic_proj" : "spotanim.hydraboss_ranged_proj", flight);
-            this.fx.hazard(this.player, this.roll(style, this.max), flight, style === "magic" ? "Magic attacks" : "Ranged attacks");
+            this.fx.hazard(this.player, prayed ? 0 : this.roll(style, this.max), flight, style === "magic" ? "Magic attacks" : "Ranged attacks");
         }
         this.lastStyle = style;
         this.attacks++;

@@ -264,3 +264,17 @@ test("practice skipTo starts a later phase on the hitpoints the one before ends 
     fight.skipTo(2);
     assert.equal(fight.phase, 4, "never goes back");
 });
+
+test("a protection prayer blocks its attacks completely, empowered or not; the other prayer does not", () => {
+    for (const [overhead, expected] of [["missiles", 0], ["magic", 30]] as const) {
+        const { fight, player, run, events } = setup({ roll: () => 30, style: "ranged" });
+        fight.boss.tile = translate(VENTS.green, -2, -2);
+        run(VENT_CYCLE, false);
+        assert.ok(fight.empowered > 0);
+        player.overhead = overhead;
+        run(8);
+        const hits = events.filter((e): e is Extract<FxEvent, { kind: "hit" }> => e.kind === "hit" && e.source === "Ranged attacks");
+        assert.ok(hits.length > 0);
+        for (const hit of hits) assert.equal(hit.damage, expected);
+    }
+});

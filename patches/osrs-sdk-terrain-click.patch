@@ -1,8 +1,17 @@
 diff --git a/src/sdk/Viewport3d.ts b/src/sdk/Viewport3d.ts
-index 72f4b13..46e5455 100644
+index 72f4b13..36c3c9c 100644
 --- a/src/sdk/Viewport3d.ts
 +++ b/src/sdk/Viewport3d.ts
-@@ -555,7 +555,7 @@ export class Viewport3d implements ViewportDelegate {
+@@ -43,6 +43,8 @@ import { CHUNK_SIZE } from "./utils/Chunk";
+ const SPRITE_SCALE = 32;
+ 
+ const FLOOR_Y_POS = -0.5;
++/** How far drawn terrain may sit from the region's floor height and still count as that floor. */
++const TERRAIN_FLOOR_TOLERANCE = 0.3;
+ 
+ const ROTATE_MULT = 0.006;
+ const ZOOM_MULT = 0.005;
+@@ -555,7 +557,7 @@ export class Viewport3d implements ViewportDelegate {
      // highlight selected tile
      if (this.selectedTile) {
        this.selectedTileMesh.position.x = this.selectedTile.x - 0.5;
@@ -11,16 +20,33 @@ index 72f4b13..46e5455 100644
        this.selectedTileMesh.position.z = this.selectedTile.y - 0.5;
        const hoveredTileColor = Settings.hoveredTileColor;
        (this.selectedTileMesh.material as THREE.MeshBasicMaterial).color.set(hoveredTileColor);
-@@ -784,6 +784,38 @@ export class Viewport3d implements ViewportDelegate {
+@@ -784,6 +786,96 @@ export class Viewport3d implements ViewportDelegate {
        y: Math.floor(height / 2) + Math.trunc(-projected.y * height / 2) };
    }
  
 +  /**
-+   * Moves [floor] to where [ray] first meets the region's floor heights (raised stairs, bridges,
-+   * hills): the flat plane alone picks a tile behind anything above it.
++   * Moves [floor] to where [ray] first meets the drawn cache terrain, so the picked tile is the one
++   * under the mouse on slopes, hills and bridges (the flat plane alone picks a tile behind anything
++   * above it). Where the floor actors stand on is not that terrain (a platform built from scenery
++   * above a pit), or no terrain is loaded, it marches the region's floor heights instead.
 +   */
 +  private intersectTerrain(ray: THREE.Ray, floor: THREE.Vector3) {
++    const terrain: THREE.Object3D[] = [];
++    this.scene.traverseVisible((object) => {
++      if (object.userData.terrain === true) terrain.push(object);
++    });
 +    const region = Trainer.player?.region;
++    if (terrain.length) {
++      const t = this.terrainHit(ray, terrain);
++      if (t !== null) {
++        const hit = ray.at(t, new THREE.Vector3());
++        const ground = region ? region.groundHeight(hit.x, hit.z) + FLOOR_Y_POS : hit.y;
++        if (Math.abs(hit.y - ground) < TERRAIN_FLOOR_TOLERANCE) {
++          floor.copy(hit);
++          return;
++        }
++      }
++    }
 +    if (!region) return;
 +    const below = (t: number) => {
 +      const p = ray.at(t, new THREE.Vector3());
@@ -47,10 +73,51 @@ index 72f4b13..46e5455 100644
 +    ray.at(hi, floor);
 +  }
 +
++  /**
++   * Distance along [ray] to the nearest terrain triangle, or null. A small tolerance on the
++   * barycentric test closes the cracks along shared triangle edges, where an exact ray test can
++   * slip through to a tile further back.
++   */
++  private terrainHit(ray: THREE.Ray, meshes: THREE.Object3D[]): number | null {
++    const EPS = 1e-4;
++    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
++    const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), pv = new THREE.Vector3(), tv = new THREE.Vector3(), qv = new THREE.Vector3();
++    let best: number | null = null;
++    for (const object of meshes) {
++      const mesh = object as THREE.Mesh;
++      const position = mesh.geometry?.getAttribute("position");
++      if (!position) continue;
++      const index = mesh.geometry.getIndex();
++      const count = index ? index.count : position.count;
++      const vertex = (i: number) => (index ? index.getX(i) : i);
++      mesh.updateWorldMatrix(true, false);
++      for (let i = 0; i + 2 < count; i += 3) {
++        a.fromBufferAttribute(position, vertex(i)).applyMatrix4(mesh.matrixWorld);
++        b.fromBufferAttribute(position, vertex(i + 1)).applyMatrix4(mesh.matrixWorld);
++        c.fromBufferAttribute(position, vertex(i + 2)).applyMatrix4(mesh.matrixWorld);
++        e1.subVectors(b, a);
++        e2.subVectors(c, a);
++        pv.crossVectors(ray.direction, e2);
++        const det = e1.dot(pv);
++        if (Math.abs(det) < 1e-12) continue;
++        const inv = 1 / det;
++        tv.subVectors(ray.origin, a);
++        const u = tv.dot(pv) * inv;
++        if (u < -EPS || u > 1 + EPS) continue;
++        qv.crossVectors(tv, e1);
++        const v = ray.direction.dot(qv) * inv;
++        if (v < -EPS || u + v > 1 + EPS) continue;
++        const t = e2.dot(qv) * inv;
++        if (t > 0 && (best === null || t < best)) best = t;
++      }
++    }
++    return best;
++  }
++
    // return intersection with world object or world coordinates from canvas coordinates
    translateClick(offsetX, offsetY, world, viewport) {
      const { width, height } = this.canvasDimensions;
-@@ -795,6 +827,7 @@ export class Viewport3d implements ViewportDelegate {
+@@ -795,6 +887,7 @@ export class Viewport3d implements ViewportDelegate {
      const floorPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), FLOOR_Y_POS);
      const floor = new THREE.Vector3(0, 0, 0);
      this.raycaster.ray.intersectPlane(floorPlane, floor);
@@ -73,6 +140,21 @@ index 65f9d39..a54578a 100644
        const trueTileColor = Settings.trueTileColor;
        (this.trueTile.material as THREE.LineBasicMaterial).color.set(trueTileColor);
        const indicatorCoversTrueTile = this.outline?.visible
+diff --git a/src/sdk/rendering/CacheRenderSceneModel.ts b/src/sdk/rendering/CacheRenderSceneModel.ts
+index 9dca046..74acb8a 100644
+--- a/src/sdk/rendering/CacheRenderSceneModel.ts
++++ b/src/sdk/rendering/CacheRenderSceneModel.ts
+@@ -42,7 +42,9 @@ export class CacheRenderSceneModel implements Model {
+           const alphas = chunk.alphas.map(normalizeCacheAlpha);
+           const colors = cacheColorsToRgba(chunk.colors, alphas);
+           geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 4)); geometry.setIndex(chunk.indices); geometry.computeVertexNormals();
+-          this.root.add(new THREE.Mesh(geometry, material));
++          const mesh = new THREE.Mesh(geometry, material);
++          mesh.userData.terrain = kind === "terrain";
++          this.root.add(mesh);
+         });
+       }
+     })(); return this.ready;
 diff --git a/src/sdk/rendering/TileMarkerModel.ts b/src/sdk/rendering/TileMarkerModel.ts
 index 23742cd..6637563 100644
 --- a/src/sdk/rendering/TileMarkerModel.ts
