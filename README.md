@@ -264,7 +264,8 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   leaves them at 70).
 - Tormented Demons: wiki numbers where it has them (fire bomb 40-45, bound 2 ticks then 2 more to
   step off before the bombs burst); the server port's 20-25 bomb damage isn't used. A single fire
-  bomb (no bind) lands 4 ticks after the throw, like the bound pair.
+  bomb (no bind) lands 3 ticks after the throw (read off the wiki's triple-demon clip). Two demons share one
+  bind per cycle (the wiki: "the demon(s) will briefly bind the player"); the other's 10-attack count starts over.
 - Araxxor (not on the server; wiki only): an acid pool hurts 4, then 1 more a tick you stay on it.
   Ruptura bursts scale with the araxyte's remaining hitpoints. The enraged cleave reaches 2 tiles
   (wiki; the server's capture says 5). The acid splatter covers 7x7. Eggs use the hatched araxytes'

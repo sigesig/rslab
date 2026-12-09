@@ -21,8 +21,8 @@ export const SHIELD_REDUCTION = 0.2;
 /** Bound for 2 ticks, then 2 more ticks to step off before the bombs burst (wiki; the server's capture agrees). */
 export const BIND_TICKS = 2;
 export const BOMB_LANDS = 4;
-/** A third demon throws one bomb at you instead of attacking; it bursts 4 ticks later (guess). */
-export const SINGLE_BOMB_LANDS = 4;
+/** A third demon throws one bomb at you instead of attacking; it bursts 3 ticks later (the wiki's triple-demon clip). */
+export const SINGLE_BOMB_LANDS = 3;
 /** Two demons never attack on the same tick: the second starts half a cycle behind. */
 export const STAGGER = 3;
 /** How far magic and ranged attacks reach. */
@@ -193,9 +193,9 @@ export class TormentedFight {
         let shield: SwingResult["shield"] = null;
         let speed: number | null = null;
         let bonus = 0;
-        if (!demon.shieldUp) {
-            if (swing.heavy) bonus = Math.max(0, swing.speed * swing.speed - 16);
-            speed = Math.max(1, 4 - (this.engaged.length - 1));
+        if (!demon.shieldUp && swing.heavy) {
+            bonus = Math.max(0, swing.speed * swing.speed - 16);
+            if (swing.speed > 4) speed = Math.max(1, 4 - (this.engaged.length - 1));
         }
         const onPrayer = demon.prayer === swing.style;
         let damage = onPrayer ? Math.floor(bonus / 3) : (demon.shieldUp && !swing.bane ? Math.floor(rolled * (1 - SHIELD_REDUCTION)) : rolled) + bonus;
@@ -278,8 +278,9 @@ export class TormentedFight {
         return { kind: demon.style, demon };
     }
 
+    /** One bind per cycle however many demons fight you: the others start their 10 attacks over with it. */
     private bomb(demon: Demon): Attack {
-        demon.attacks = 0;
+        for (const other of this.engaged) other.attacks = 0;
         demon.nextAttack = this.ticks + ATTACK_SPEED;
         const here = this.player.tile;
         const around: Tile[] = [];

@@ -81,6 +81,18 @@ test("a second demon in the fight shortens the punish attack to 3 ticks", () => 
     assert.equal(fight.swing(a, 10, swing(offPrayer(a), 6, { heavy: true })).speed, 3);
 });
 
+test("only heavy attacks slower than 4 ticks get the punish speed; light and fast weapons keep theirs", () => {
+    const { fight } = setup({ count: 2 });
+    const [a, b] = fight.demons;
+    fight.engage(a);
+    fight.engage(b);
+    fight.swing(a, 10, swing(offPrayer(a)));
+    assert.equal(fight.swing(a, 10, swing(offPrayer(a), 4, { bane: true })).speed, null, "a tentacle on the dropped shield");
+    fight.swing(a, 10, swing(offPrayer(a)));
+    fight.demons[0].shieldUp = false;
+    assert.equal(fight.swing(a, 10, swing(offPrayer(a), 4, { heavy: true })).speed, null, "a 4-tick crush weapon stays at 4 ticks");
+});
+
 test("every 150 damage it protects from the style that last hurt it and holds its attacks 6 ticks", () => {
     const { fight, run } = setup();
     const demon = fight.demons[0];
@@ -166,6 +178,18 @@ test("two demons: one melees, the other uses magic or ranged, half a cycle apart
     run(ATTACK_SPEED * ATTACKS_PER_BOMB);
     assert.ok(attacks.some((x) => x.kind === "bomb"));
     assert.equal([a.style, b.style].filter((s) => s === "melee").length, 1);
+});
+
+test("two demons share one bind: the second starts its 10 attacks over when the first throws", () => {
+    const { fight, run, attacks } = setup({ count: 2, seed: 11 });
+    for (const d of fight.demons) fight.engage(d);
+    run(ATTACK_SPEED * ATTACKS_PER_BOMB * 3);
+    const binds = attacks.filter((x) => x.kind === "bomb");
+    assert.ok(binds.length >= 2);
+    for (let i = 1; i < binds.length; i++) {
+        const gap = attacks.indexOf(binds[i]) - attacks.indexOf(binds[i - 1]);
+        assert.ok(gap >= ATTACKS_PER_BOMB * 2, `binds come one per cycle, not one per demon (gap ${gap} attacks)`);
+    }
 });
 
 test("a third demon only throws single bombs", () => {
