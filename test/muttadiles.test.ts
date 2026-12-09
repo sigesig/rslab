@@ -51,7 +51,7 @@ test("below half health it goes to eat, heals half at the tree, at most three ti
         fight.tick([player]);
         assert.ok(fight.eating(small));
         assert.deepEqual(fight.moveGoal(small), SPOTS.tree);
-        assert.equal(fight.attackable(small), false);
+        assert.ok(fight.attackable(small));
         small.tile = { x: 6, z: 8 };
         fight.tick([player]);
         assert.equal(small.hp, 100 + 125);

@@ -82,6 +82,7 @@ class ZebakController extends MonsterRoomController {
             hit: (rolled) => fight.hitZebak(rolled),
         });
         this.add(this.zebakMob);
+        region.setBoss(this.zebakMob);
         this.add(
             new MonsterMob(region, toTrainer(fight.tail.tile), fight.tail, {
                 ...this.spec("Zebak's Tail", "npc.toa_zebak_tail", ZEBAK_TAIL_SEQS, ZEBAK_SIZE),

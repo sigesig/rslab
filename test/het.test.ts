@@ -143,7 +143,7 @@ test("seal damage follows Mining level and pickaxe", () => {
     assert.equal(SEAL_HP[0], 119);
 });
 
-test("the beam fires ten ticks in and every nine after; striking the statue weakens the seal for 24 ticks", () => {
+test("the beam fires ten ticks in and every nine after; striking the statue weakens the seal for 15 ticks (wiki)", () => {
     const s = setup();
     s.puzzle.start();
     s.fx.drain();
@@ -164,7 +164,7 @@ test("the beam fires ten ticks in and every nine after; striking the statue weak
     assert.equal(s.puzzle.barriers.size, 0);
     const hit = s.puzzle.mine(99, "dragon");
     assert.ok(hit >= 19 && hit <= 21);
-    s.run(23);
+    s.run(14);
     assert.ok(s.puzzle.weakened);
     s.run(1);
     assert.ok(!s.puzzle.weakened);

@@ -21,6 +21,7 @@ import { Tile } from "../../core/tile";
 import { GUARDIAN_SEQS, gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
 import { chat } from "../../app/chat";
+import { raidEvents } from "../../app/raidEvents";
 import { GUARDIAN_SIZE, GuardianFight } from "../rooms/guardians";
 import { CoxScaling } from "../scaling";
 import { guardiansLoadout } from "./CoxLoadout";
@@ -227,6 +228,7 @@ class GuardiansController extends Entity {
         if (this.fight.cleared) {
             this.done = true;
             chat.push(`Guardians destroyed in ${(this.ticks * 0.6).toFixed(1)}s.`, "00ff00");
+            raidEvents.cleared();
         }
     }
 
