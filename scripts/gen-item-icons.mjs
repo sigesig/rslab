@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Renders the inventory icon of every "obj.x" item in src/generated/gamevals.ts from the cache, the
-// way the game client builds its 36x32 item sprites (ItemSpriteFactory in RuneLite's cache module):
+// Renders the inventory icon of every "obj.x" item in src/generated/gamevals.ts and every gear-setup item
+// in src/generated/gear-items.ts from the cache, the way the game client builds its 36x32 item sprites
+// (ItemSpriteFactory in RuneLite's cache module):
 // the inventory model lit with the item's ambient/contrast, rotated by xan2d/yan2d/zan2d, projected
 // at zoom 512 round (16, 16), then given a black border and the 0x302020 drop shadow.
 // Writes public/item-icons/<id>.png. Run after `npm run assets` has downloaded the cache.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
@@ -29,7 +30,12 @@ await cache.onload;
 
 const gamevals = readFileSync(join(root, "src/generated/gamevals.ts"), "utf8");
 const fromArgs = process.argv.slice(2).map(Number);
-const items = fromArgs.length ? fromArgs : [...gamevals.matchAll(/"obj\.[a-z0-9_]+": (\d+)/g)].map((m) => Number(m[1]));
+const gearFile = join(root, "src/generated/gear-items.ts");
+const gear = existsSync(gearFile) ? readFileSync(gearFile, "utf8") : "";
+const gearIds = [...gear.matchAll(/"id": (\d+)/g), ...gear.matchAll(/"doses": \[([\d,\s]+)\]/g)].flatMap((m) => m[1].split(",").map(Number));
+const items = fromArgs.length
+    ? fromArgs
+    : [...new Set([...[...gamevals.matchAll(/"obj\.[a-z0-9_]+": (\d+)/g)].map((m) => Number(m[1])), ...gearIds])];
 
 function hslRgb(hsl) {
     const hue = ((hsl >> 10) & 63) / 64 + 0.5 / 64;

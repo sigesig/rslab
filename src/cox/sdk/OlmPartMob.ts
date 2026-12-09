@@ -30,6 +30,9 @@ export const OLM_PART_WIDTH = 5;
 export class OlmPartMob extends Mob {
     private idleIndex = 0;
 
+    /** The Great Olm counts as draconic for dragonbane weapons (wiki). */
+    readonly isDragon = true;
+
     constructor(
         region: Region,
         location: Location,
