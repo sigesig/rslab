@@ -1,6 +1,6 @@
 import React from "react";
-import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
+import { ChoiceGroup } from "../../site/ui";
 import { setParam, usePoll } from "../../boss-kit/hooks";
 import { TormentedRegion, formatSeconds } from "./TormentedRegion";
 import { tormentedLoadouts } from "./loadouts";
@@ -15,14 +15,12 @@ function Panel({ region }: { region: TormentedRegion }) {
     const prayed = fight && fight.autos > 0 ? Math.round((100 * fight.prayed) / fight.autos) : null;
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>Demons</p>
-            <div style={{ display: "flex", gap: 4 }}>
-                {[1, 2, 3].map((n) => (
-                    <RuneScapeButton key={n} type="button" disabled={region.count === n} onClick={() => setParam("demons", String(n))}>
-                        {n}
-                    </RuneScapeButton>
-                ))}
-            </div>
+            <ChoiceGroup
+                label="Demons"
+                value={region.count}
+                options={[1, 2, 3].map((n) => ({ value: n, label: String(n) }))}
+                onPick={(n) => setParam("demons", String(n))}
+            />
             {fight ? (
                 <>
                     <p style={{ color: "#ffffff", margin: "6px 0 2px" }}>

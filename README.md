@@ -21,6 +21,12 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   `patches/osrs-sdk-perf.patch` keeps the frame cheap: a textured model draws one call per run of faces
   sharing a texture (not one per triangle), and an actor builds a spotanim's mesh only once one is attached
   to it (not a hidden mesh for every spotanim in the bundle).
+  `patches/osrs-sdk-tooltip.patch` keeps the hover text inside the game view (it ran under the sidebar
+  when hovering the inventory's right column).
+  `patches/osrs-sdk-styles.patch` names the combat tab's buttons the way the game does (Chop, Slash, Lunge,
+  Block for a sword; Flick, Lash, Deflect for a whip) for every weapon category, draws a button even where
+  the engine has no icon for that category, and lets a weapon name its own buttons. Gear-setup weapons pick
+  their category by name (`src/core/weaponStyles.ts`), so each button also hits with its own attack type.
   This directory is GPL-3 for that reason (`LICENSE`).
   `patches/osrs-sdk-lighting.patch` lights locs with negative contrast (the Gauntlet's glass
   floor tiles) the way the client does. `patches/osrs-sdk-kits.patch` draws the player's bare body
@@ -64,6 +70,32 @@ F6 spellbook, F10 settings and Esc inventory. **Keys** in the sidebar picks a ke
 number row) or the **Number keys** preset (1-7 in tab-bar order); the choice is saved in the browser for every
 boss (`src/site/tabKeys.ts`). The engine's own key setting in its in-game Settings tab stays in step.
 
+## Sounds
+
+Sound is on by default; the sidebar's Sound effects and Area sounds sliders (0 mutes) are kept in the browser
+(`rs-lab-sound`) for every page and follow the engine's own sound toggles in its Settings tab. The engine ships
+with sound off and never unlocked the browser's audio, which is why the sims used to be silent
+(`patches/osrs-sdk-sound.patch` unlocks it on the first click or key and adds the slider gains).
+
+Where sounds come from, so new sims get most of them for free:
+
+- Animations: the cache's own frame sounds play with every npc, spotanim and player animation (`npm run assets`
+  packs each sound an extracted animation names). Newer bosses (DT2, Araxxor, Hueycoatl, Hydra, raids) are
+  covered this way.
+- `src/bosses/<key>/sounds.ts` (`SimSounds` in `src/core/sounds.ts`): for animations the cache leaves silent
+  because the live server sends their sounds (Vorkath, Zulrah, Fight Cave, Barrows, Hunllef, Leviathan),
+  `{ seqs: { "seq.x": "synth.y" } }` or `[frame, "synth.y"]` pairs. `scripts/reader` bakes them into the
+  animations as area sounds, so whatever plays the animation plays the sound. Rebuild with `npm run assets`.
+- Events no animation marks (a projectile landing, one animation used for two attack styles): `fx.sound(name, at?)`
+  from engine-neutral fight code (`FxBridge` plays it), or `sfx(name, at?)` from `src/boss-kit/sfx.ts`.
+- Player weapons: each weapon's attack sound per combat style from the server's `items.toml`
+  (`scripts/gen-sounds.mjs`, part of `npm run gen`, -> `src/generated/weapon-sounds.ts`). Weapons with their own
+  sound in the engine keep it. Eating, potions, prayers and equipping use the engine's sounds.
+
+Every `"synth.<name>"` written under `src/` (names from RuneLite's `SoundEffectID`, the game's own) is resolved by
+`npm run gen` and shipped in the sound pack. Zulrah and TzTok-Jad have no named sounds in the game's list, so
+theirs are the closest named ones (sea snakes, TzHaar) until someone matches the real ids.
+
 ## Adding a boss
 
 One folder, nothing else to edit: the site finds it.
@@ -76,6 +108,7 @@ src/bosses/<key>/
   assets.ts   export const ASSETS = {...}     optional: npcs, locs, spotAnims, rooms, ... for npm run assets
   sprites.json [{ name, model, ... }]        optional: cache models drawn as interface pictures (below)
   gear.ts     export const GEAR: GearSetup[]  optional: setups by budget, shown on the homescreen and picked in the sim
+  sounds.ts   export const SOUNDS: SimSounds  optional: sounds for animations the cache leaves silent (see Sounds)
 ```
 
 - `card.ts` (`src/site/card.ts` documents every field): name, kind (`boss`/`raid`), area, a one-line blurb,
@@ -231,7 +264,7 @@ legs by tier, paddlefish, crystal paddlefish as combo food, egniol potions. Logi
 `&prep=1` starts in the maze instead: the server's layout (7x7 rooms of 16x16 cache templates,
 `scripts/gen-gauntlet.mjs` reads them and their locs), lit room by room from the start, with
 resource nodes (ore, bark, fibre, herbs, fishing spots), the tools table, the range, the water pump,
-the recipe book and the singing bowl. Skill monsters and the two demi-bosses attack and drop
+the recipe book and the singing bowl. Skill monsters and the three demi-bosses attack and drop
 shards, frames and weapon parts; the bowl makes armour, weapons up to perfected, vials, combo food and the
 teleport and escape crystals at the wiki's shard costs. When the 10 minutes (7:30 in Corrupted) run out, or
 you pass the boss barrier, what you made goes to the Hunllef (`?from=prep`). Logic:
@@ -501,12 +534,15 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   under it), move orthogonally and stop at idle spikes; players walk through spikes (Mod Arcane), spikes
   under the Muspah block the shockwave; the shockwave lands 3 ticks after it arrives home and the shield
   2 later (server: 11 ticks); the shield skip. From the server where the wiki gives no number: its 5 to 1
-  ranged to magic mix, 2-4 extra spikes a swap, cloud hops and their 3-6 tick drift (the real cloud
-  pattern isn't documented, so there's no fixed safe tile), cloud hits up to 20. Guesses: a magic orb
+  ranged to magic mix, 2-4 extra spikes a swap, cloud hops and their 3-6 tick drift (the pattern is a
+  guess; clouds never cross the wiki's optimal tile, 28,29), cloud hits up to 20, projectile launch points
+  (the spit a tile up at the front of its body, the orb 400 units over its middle). Guesses: a magic orb
   you pray against after the 3rd tick does half damage; the shockwave corrupts twice as hard as the
   orb (6, 12, 18); in the shield phase a spike comes under you every 4th attack; after the shield 3-5
   spikes grow next to existing ones every 4 attacks, and 6-8 when the shield breaks. Freeze resistance
-  33% (wiki) is modelled.
+  33% (wiki) is modelled. Wiki: the teleporting form can be attacked; defence drains stop at 125 and
+  the shield resets it to 200; enchanted sapphire bolts take 33 from the shield 1 time in 4 (any hit above
+  0 stands in for the accuracy roll).
 - Corrupted Hunllef: from the server where the wiki gives no number: the floor patterns and their
   warning/burn ticks by stage, the first pattern at tick 7, tornadoes 8-11 attacks apart and 3 ticks
   after the summon, lasting 20 ticks, the magic to prayer-disable mix (3 to 1) and its 20-tick
@@ -514,10 +550,14 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   armour (Corrupted) do 15-25 (server 14-25) and hit every tick you share their tile (server: every
   other). Guesses: its first attack 5 ticks in; protection counts when it attacks rather than when the
   hit lands; a tornado stands still the tick it appears; a trample does its unprayed max at most and
-  ignores accuracy; the staff ignores Augury's damage boost (wiki: 40 with it).
+  ignores accuracy; the staff ignores Augury's damage boost (wiki: 40 with it); it always starts on
+  Protect from Melee (the wiki's speedrun notes hint it may vary); projectiles land 2 ticks after the
+  attack (server: 19 cycles plus distance); tornadoes move a tile a tick.
 - Gauntlet prep: monster stats are the wiki's (the rev-236 cache has none for the skill monsters);
   gathering succeeds every 3 ticks whatever your level and food never burns; monsters only aggro
-  in your room; the boss barrier lets you pass from any side; cooking takes 4 ticks a fish.
+  in your room; the boss barrier lets you pass from any side; cooking takes 4 ticks a fish. Gathering every
+  3 ticks and the pump filling a vial every 2 are the server's; crystalline spiders are size 1 (cache) where
+  the wiki says 2; the barrier and platform yes/no question text is the sim's own.
 - Vorkath (not on the lab server, so wiki numbers where they exist and the sim's own choices where
   they don't): standard attack odds (ranged 4, magic 3, one each for dragonfire, venom, prayer
   breath and firebomb; beside him half his ranged attacks become melee); his first special is a coin flip; firebomb
@@ -545,7 +585,12 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   step off before the bombs burst); the server port's 20-25 bomb damage isn't used. A single fire
   bomb (no bind) lands 3 ticks after the throw (read off the wiki's triple-demon clip). Two demons share one
   bind per cycle (the wiki: "the demon(s) will briefly bind the player"); the other's 10-attack count starts over.
-- Araxxor (not on the server; wiki only): an acid pool hurts 4, then 1 more a tick you stay on it.
+  Projectile heights are the server port's (magic 344, ranged 400, bomb 344). The wiki contradicts itself on 4-tick
+  weapons against two or three demons (text: faster, table: stays 4); the sim follows the text. The first attack's
+  reduced damage through prayer, healing when combat breaks off and the 30% water weakness aren't modelled.
+- Araxxor (the server has a port, so projectile heights, offsets and timings come from its capture; the rest is
+  the wiki): an acid pool hurts 4, then 1 more a tick you stay on it; pools grow 1 a tick and venom procs
+  1 in 3 (guesses; the server rolls 4-5). Max melee uses the Scythe because the Obligator isn't in the item data.
   Ruptura bursts scale with the araxyte's remaining hitpoints. The enraged cleave reaches 2 tiles
   (wiki; the server's capture says 5). The acid splatter covers 7x7. Eggs use the hatched araxytes'
   defences. A hatched araxyte engages 5 ticks after hatching. Start tile at the tunnel mouth.
@@ -557,7 +602,9 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   rise) and its shockwave is a square ring that grows a tile a tick from the tail, up to 16; the
   broken tail keeps slamming where it broke. The chain into the arena isn't in the map, so you start
   at the north end of the body pocket. The seer's pillars (damage buff for teams of three or more)
-  aren't modelled: solo can't light them.
+  aren't modelled: solo can't light them. A tail miss chips 1 only when crush is your best attack bonus (the wiki's
+  sentence is ambiguous). Defence drains stop at 120. The launch graphic plays on her centre tile at 500 units.
+  Her 60% earth weakness isn't modelled.
 - Alchemical Hydra (not on the server; wiki, OpenOSRS hydra helper, wiki footage): the vents spray
   together every 8 ticks (player guides), the hydra has to cover the vent tile then; each wrong vent
   adds half the gap to the empowered max, two at most. It attacks from up to 10 tiles while it walks

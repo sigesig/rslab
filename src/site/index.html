@@ -68,12 +68,13 @@
         box-shadow: inset 1px 1px 0 var(--well-light); padding: 5px 18px 4px; margin: 0;
       }
       .tab:hover { color: var(--yellow); }
-      .tab-on { background: rgba(255, 255, 255, 0.07); color: #ffffff; }
+      button:focus-visible, a:focus-visible, li:focus-visible { outline: 1px solid var(--yellow); outline-offset: 1px; }
+      .tab-on { background: rgba(255, 255, 255, 0.13); color: #ffffff; box-shadow: inset 1px 1px 0 var(--well-light), inset 0 2px 0 var(--orange); }
 
       .well { background: rgba(0, 0, 0, 0.28); box-shadow: inset 1px 1px 0 var(--well-dark), inset -1px -1px 0 var(--well-light); }
 
       .window-body { display: grid; grid-template-columns: 290px 1fr; gap: 10px; }
-      .boss-list { list-style: none; margin: 0; padding: 2px; max-height: 640px; overflow-y: auto; align-self: start; }
+      .boss-list { position: relative; list-style: none; margin: 0; padding: 2px; max-height: 640px; overflow-y: auto; align-self: start; }
       .boss-row { display: flex; align-items: center; gap: 10px; padding: 3px 8px 3px 4px; color: var(--orange); cursor: pointer; }
       .boss-row:nth-child(odd) { background: rgba(0, 0, 0, 0.18); }
       .boss-row:hover { color: var(--yellow); }
@@ -93,6 +94,7 @@
       .art-name { position: absolute; left: 16px; bottom: 10px; z-index: 2; }
       .art-name h1 { margin: 0; font: 32px 'OSRS', monospace; color: var(--orange); text-shadow: 2px 2px 0 #000; font-weight: normal; }
       .art-name p { margin: 2px 0 0; font: 16px 'Plain12', monospace; }
+      .art-fight { position: absolute; right: 14px; bottom: 12px; z-index: 2; min-width: 150px; padding: 4px 18px 3px; margin: 0; }
 
       .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
       .fact { display: flex; flex-direction: column; gap: 4px; padding: 7px 10px 8px; min-height: 62px; }
@@ -124,7 +126,7 @@
         box-shadow: inset 1px 1px 0 var(--well-light); padding: 3px 14px 2px; margin: 0;
       }
       .gear-tier:hover { color: var(--yellow); }
-      .gear-tier-on { background: rgba(255, 255, 255, 0.07); color: #ffffff; }
+      .gear-tier-on { background: rgba(255, 255, 255, 0.13); color: #ffffff; box-shadow: inset 1px 1px 0 var(--well-light), inset 0 2px 0 var(--orange); }
       .gear-tier:disabled { color: var(--grey); cursor: default; }
       .gear-body { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; padding: 10px 12px; align-items: start; background: url(site-sprites/backing.png) repeat; }
       .gear-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; align-self: stretch; }
@@ -134,7 +136,7 @@
         background: rgba(0, 0, 0, 0.22); border: none; padding: 3px 8px; box-shadow: inset 1px 1px 0 var(--well-dark), inset -1px -1px 0 var(--well-light);
       }
       .gear-setup:hover { color: var(--yellow); }
-      .gear-setup-on { color: #ffffff; background: rgba(255, 255, 255, 0.1); }
+      .gear-setup-on { color: var(--yellow); background: rgba(255, 255, 255, 0.12); box-shadow: inset 3px 0 0 var(--yellow), inset -1px -1px 0 var(--well-light); }
       .gear-stats { margin: 4px 0 0; font: 16px 'Plain12', monospace; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; }
       .gear-stats div { display: flex; justify-content: space-between; gap: 6px; }
       .gear-stats dt { color: var(--orange); }
@@ -176,6 +178,7 @@
         .brand-tag { flex-basis: 100%; }
         .facts { grid-template-columns: 1fr; }
         .art { height: 190px; }
+        .art-fight { min-width: 0; right: 10px; bottom: 10px; }
         .art-icon { transform: translate(-50%, -50%) scale(1.6); top: 38%; }
         .loop { display: none; }
         .loop-list { display: block; }

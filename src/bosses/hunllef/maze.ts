@@ -336,6 +336,10 @@ const NPC_ALONGSIDE_OBJECTS_CHANCE = 0.25;
 const GRYM_CHANCE = 0.2;
 const WEAK_CHANCE_INNER = 0.75;
 const GUARANTEED_NODES = 3;
+/** A resource room holds at most five nodes (wiki The Gauntlet; the server allows six). */
+export const MAX_NODES = 5;
+/** Weak monsters come one to three to a room (wiki Crystalline Rat; the server allows four). */
+export const MAX_WEAK = 3;
 /** Template tile a demi-boss stands on. */
 export const DEMI_TILE: Tile = { x: 7, z: 7 };
 const DEPLETING: readonly ResourceKind[] = ["deposit", "phren", "linum", "fishing"];
@@ -359,6 +363,7 @@ class Builder {
     }
 
     place(kind: ResourceKind) {
+        if (this.resources.length >= MAX_NODES) return;
         const tile = this.free(this.slots.of(kind));
         if (tile) this.resources.push({ kind, tile });
     }
@@ -423,7 +428,7 @@ function fill(room: MazeRoom, builder: Builder, guarantee: Guarantee, rng: Rng) 
         const inner = room.x >= 1 && room.x <= 5 && room.z >= 1 && room.z <= 5;
         const weak = guarantee === "weak" || (inner && rng.next() < WEAK_CHANCE_INNER);
         const pool = weak ? WEAK : STRONG;
-        const count = weak ? between(rng, 1, 5) : 2;
+        const count = weak ? between(rng, 1, MAX_WEAK + 1) : 2;
         for (let i = 0; i < count; i++) builder.placeMonster(rng.pick(pool));
     }
 }

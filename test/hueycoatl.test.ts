@@ -9,12 +9,14 @@ import {
     BARRIER_END,
     BARRIER_START,
     CAVES,
+    DEFENCE,
     FINAL_ATTACK_EVERY,
     FINAL_WAVE_EVERY,
     FIRST_ATTACK,
     HEAD_HITPOINTS,
     HeadAttack,
     HueyFight,
+    MAX_DEFENCE_DRAIN,
     PLAYER_START,
     RAIN_FLIGHT,
     SAFESPOTS,
@@ -28,6 +30,7 @@ import {
     TAIL_SWAP_EVERY,
     TAIL_TILES,
     boxDistance,
+    drainedDefence,
     symbolTiles,
 } from "../src/bosses/hueycoatl/hueycoatl.js";
 
@@ -147,7 +150,15 @@ test("at half health she shields and the western tail rises, slams and becomes a
     assert.ok(tail.targetable);
     assert.equal(fight.tailHit(30, false), TAIL_CAP);
     assert.equal(fight.tailHit(30, true), TAIL_CRUSH_CAP);
-    assert.equal(fight.tailHit(0, false), 1, "a miss still chips 1");
+    assert.equal(fight.tailHit(0, false), 0, "a miss without crush as your best bonus deals nothing");
+    assert.equal(fight.tailHit(0, true), 1, "with crush as your best bonus a miss still chips 1");
+});
+
+test("defence drains stop 5 levels below her 125", () => {
+    assert.equal(drainedDefence(DEFENCE), DEFENCE);
+    assert.equal(drainedDefence(DEFENCE - 3), DEFENCE - 3);
+    assert.equal(drainedDefence(DEFENCE - 40), DEFENCE - MAX_DEFENCE_DRAIN);
+    assert.equal(DEFENCE - MAX_DEFENCE_DRAIN, 120);
 });
 
 test("the tail swaps sides about every 20 seconds", () => {

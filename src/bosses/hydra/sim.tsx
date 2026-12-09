@@ -1,6 +1,6 @@
 import React from "react";
-import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
+import { ChoiceGroup } from "../../site/ui";
 import { setParam, usePoll } from "../../boss-kit/hooks";
 import { HydraRegion, hydraLoadout } from "./HydraRegion";
 import { EMPOWER_STACKS, MAX_HP, Phase, Style, Vent } from "./hydra";
@@ -28,10 +28,16 @@ function Panel({ region }: { region: HydraRegion }) {
     const vent = fight?.rules.vent ?? "red";
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>First attack style</p>
-            <RuneScapeButton type="button" disabled={region.startStyle === undefined} onClick={() => setParam("style", null)}>Random</RuneScapeButton>
-            <RuneScapeButton type="button" disabled={region.startStyle === "ranged"} onClick={() => setParam("style", "ranged")}>Ranged</RuneScapeButton>
-            <RuneScapeButton type="button" disabled={region.startStyle === "magic"} onClick={() => setParam("style", "magic")}>Magic</RuneScapeButton>
+            <ChoiceGroup
+                label="First attack style"
+                value={region.startStyle}
+                options={[
+                    { value: undefined, label: "Random" },
+                    { value: "ranged", label: "Ranged" },
+                    { value: "magic", label: "Magic" },
+                ]}
+                onPick={(value) => setParam("style", value ?? null)}
+            />
             <p style={{ color: info.colour, margin: "6px 0 2px" }}>
                 Phase {phase}: {info.text}
             </p>
