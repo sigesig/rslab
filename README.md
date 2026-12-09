@@ -16,6 +16,9 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   be attacked (feeding a grub, picking a blossom).
   `patches/osrs-sdk-hitsplats.patch` adds the poison and venom hitsplats (applied after the cox patch;
   keep its hunks out of the cox patch when regenerating that one from `git diff`).
+  `patches/osrs-sdk-perf.patch` keeps the frame cheap: a textured model draws one call per run of faces
+  sharing a texture (not one per triangle), and an actor builds a spotanim's mesh only once one is attached
+  to it (not a hidden mesh for every spotanim in the bundle).
   This directory is GPL-3 for that reason (`LICENSE`).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
   (`src/cox/olm`, `src/cox/rooms`, `src/toa/rooms`), checked against the OSRS wiki and unit tested with `node --test`.
@@ -41,6 +44,17 @@ npm run gen       # gameval ids, room collision, gear-setup items (after changin
 npm run build && npm run art   # optional: banner shots of every ready sim for the homescreen (needs Playwright)
 npm start         # http://127.0.0.1:8000 (homescreen), play.html?sim=<key> for one sim
 ```
+
+`npm run build` makes a production build in `dist/` (`npm start` serves a development one). `dist/_headers` lets
+Cloudflare tell browsers to keep the content-hashed game assets; the page asks for the asset manifest as
+`manifest.json?v=<hash>`, so a new asset build is picked up at once.
+
+## Tab keys
+
+Every sim switches side tabs with keys like the game client: F1 combat, F2 skills, F4 worn equipment, F5 prayer,
+F6 spellbook, F10 settings and Esc inventory. **Keys** in the sidebar picks a key per tab (F1-F12, Esc or the
+number row) or the **Number keys** preset (1-7 in tab-bar order); the choice is saved in the browser for every
+boss (`src/site/tabKeys.ts`). The engine's own key setting in its in-game Settings tab stays in step.
 
 ## Adding a boss
 
@@ -281,3 +295,20 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   the rev 236 cache). The brothers' melee attack bonuses come from the cache npc params (Dharok slash
   +103, Guthan +75, Torag and Verac crush +82); the wiki infoboxes list 0. Rockfall 0-6, crypt drain
   timing, door spawn odds, leash and the 11-enemy cap are the server's.
+
+- Tormented Demons: wiki numbers where it has them (fire bomb 40-45, bound 2 ticks then 2 more to
+  step off before the bombs burst); the server port's 20-25 bomb damage isn't used. A single fire
+  bomb (no bind) lands 4 ticks after the throw, like the bound pair.
+- Araxxor (not on the server; wiki only): an acid pool hurts 4, then 1 more a tick you stay on it.
+  Ruptura bursts scale with the araxyte's remaining hitpoints. The enraged cleave reaches 2 tiles
+  (wiki; the server's capture says 5). The acid splatter covers 7x7. Eggs use the hatched araxytes'
+  defences. A hatched araxyte engages 5 ticks after hatching. Start tile at the tunnel mouth.
+- The Hueycoatl (not on the server; wiki, cache and the wiki's clips): she attacks every 8 ticks
+  (5 in the final phase), alternating glowing symbols and rain fire, symbols first, 12 ticks after
+  you land. Rain fire takes 5 ticks to land and reads your prayer as it lands. Symbols cover every
+  other tile within 2 of you. Body parts stand on the open tile at each cave mouth; the tail lies
+  over its cave mouth (5x5), slams 5 ticks into rising, swaps sides every 33 ticks (2 to sink, 7 to
+  rise) and its shockwave is a square ring that grows a tile a tick from the tail, up to 16; the
+  broken tail keeps slamming where it broke. The chain into the arena isn't in the map, so you start
+  at the north end of the body pocket. The seer's pillars (damage buff for teams of three or more)
+  aren't modelled: solo can't light them.
