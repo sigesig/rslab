@@ -1,0 +1,328 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { SimPlayer } from "../src/core/actors.js";
+import { Fx } from "../src/core/fx.js";
+import { Rng } from "../src/core/rng.js";
+import { Tile, sameTile, tile, tileKey } from "../src/core/tile.js";
+import { ARENA, CORRIDORS, DukeFight, DukeMode, MESSAGES, MODES, PLAYER_START, PREP_VENT_GROUPS, SEQ, VENTS, Vent } from "../src/bosses/duke/duke.js";
+
+const open = (t: Tile) => t.x >= ARENA.minX && t.x <= ARENA.maxX && t.z >= ARENA.minZ && t.z <= ARENA.maxZ;
+const SAFE = tile(31, 36);
+
+function setup(opts: { mode?: DukeMode; seed?: number; at?: Tile } = {}) {
+    const fx = new Fx(new Rng(opts.seed ?? 3));
+    const player = new SimPlayer("p", opts.at ?? SAFE, 5000);
+    const fight = new DukeFight(fx, opts.mode ?? "normal", open, player, { roll: (_style, max) => max });
+    const messages: string[] = [];
+    const hits: number[] = [];
+    const anims: { tick: number; seq: string }[] = [];
+    const flush = () => {
+        for (const e of fx.drain()) {
+            if (e.kind === "message") messages.push(e.text);
+            if (e.kind === "hit") hits.push(e.damage);
+            if (e.kind === "npc-anim") anims.push({ tick: fight.ticks, seq: e.seq });
+        }
+    };
+    const run = (n: number, each?: () => void) => {
+        for (let i = 0; i < n; i++) {
+            fx.tick();
+            each?.();
+            fight.tick();
+            flush();
+        }
+    };
+    /** The last chat message, including ones a direct call (picking, filling) just sent. */
+    const said = () => (flush(), messages.at(-1));
+    /** Brews nothing: hands the player the poisons and feeds them, then runs to his first attack. */
+    const wake = () => {
+        fight.stock.poison = fight.feedsNeeded;
+        while (fight.phase === "asleep") fight.feed();
+        run(3);
+        assert.equal(fight.phase, "fight");
+    };
+    const total = () => hits.reduce((a, b) => a + b, 0);
+    return { fx, player, fight, run, wake, said, messages, hits, anims, total };
+}
+
+test("mushrooms: eight picks a cluster, three ticks apart, and the last pick says so", () => {
+    const { fight, said } = setup();
+    const waits = Array.from({ length: 8 }, () => fight.pick("arder"));
+    assert.deepEqual(waits, [3, 3, 3, 3, 3, 3, 3, 0]);
+    assert.equal(fight.stock.arder, 8);
+    assert.equal(fight.pick("arder"), 0);
+    assert.equal(fight.stock.arder, 8);
+    assert.equal(said(), MESSAGES.depleted);
+    assert.equal(fight.clusters.musca.left, 8);
+});
+
+test("grinding needs the pestle and yields powder by Herblore level (1 to 6)", () => {
+    const { fight, said } = setup();
+    fight.stock.arder = 4;
+    assert.equal(fight.grind("arder"), false);
+    assert.equal(said(), MESSAGES.noPestle);
+    fight.takeTool("pestle");
+    const yieldAt = (level: number) => {
+        fight.herblore = level;
+        const before = fight.stock.arderPowder;
+        assert.ok(fight.grind("arder"));
+        return fight.stock.arderPowder - before;
+    };
+    assert.deepEqual([yieldAt(99), yieldAt(55), yieldAt(30), yieldAt(10)], [6, 3, 1, 1]);
+    assert.equal(fight.stock.arder, 0);
+    assert.equal(fight.grind("arder"), false);
+});
+
+test("salt: yield by Mining level, nothing without a pickaxe, and a five-minute limit", () => {
+    const { fight, run, said } = setup({ seed: 7 });
+    const yields = [99, 80, 79, 75, 70, 69].map((level) => ((fight.mining = level), fight.saltYield()));
+    assert.deepEqual(yields, [6, 6, 5, 5, 4, 3]);
+    fight.mining = 99;
+    assert.equal(fight.mine("none"), 0);
+    assert.equal(said(), MESSAGES.noPickaxe);
+    fight.startMining();
+    let swings = 0;
+    while (fight.stock.salt < 60 && swings < 400) {
+        assert.equal(fight.mine("crystal"), 3);
+        swings++;
+    }
+    assert.equal(fight.stock.salt % 6, 0);
+    assert.ok(swings > 10 && swings < 25, `crystal pickaxe took ${swings} swings for 10 salt`);
+    run(500);
+    assert.equal(fight.mine("crystal"), 0);
+    assert.equal(said(), MESSAGES.mineTired);
+});
+
+test("a vat takes six of each, ferments, and gives one poison; extra stays in the inventory", () => {
+    const { fight, run, said, messages } = setup();
+    fight.stock.arderPowder = 8;
+    fight.stock.muscaPowder = 3;
+    fight.stock.salt = 6;
+    fight.fillVat(0);
+    assert.deepEqual([fight.vats[0].arderPowder, fight.vats[0].muscaPowder, fight.vats[0].salt], [6, 3, 6]);
+    assert.deepEqual([fight.stock.arderPowder, fight.stock.muscaPowder, fight.stock.salt], [2, 0, 0]);
+    assert.equal(fight.vats[0].stage, "filling");
+    fight.fillVat(0);
+    assert.equal(said(), MESSAGES.vatNothing);
+    fight.stock.muscaPowder = 6;
+    fight.fillVat(0);
+    assert.equal(fight.stock.muscaPowder, 3);
+    assert.equal(fight.vats[0].stage, "fermenting");
+    fight.collectVat(0);
+    assert.equal(fight.stock.poison, 0);
+    run(6);
+    assert.equal(fight.vats[0].stage, "fermenting");
+    run(1);
+    assert.equal(fight.vats[0].stage, "ready");
+    assert.ok(messages.includes(MESSAGES.vatReady));
+    fight.collectVat(0);
+    assert.equal(fight.stock.poison, 1);
+    assert.equal(fight.vats[0].stage, "filling");
+    assert.equal(fight.vats[0].salt, 0);
+});
+
+test("two poisons wake him (three awakened); he attacks four ticks after he transforms", () => {
+    for (const [mode, feeds] of [
+        ["normal", 2],
+        ["awakened", 3],
+    ] as const) {
+        const { fight, run, anims, player } = setup({ mode, at: tile(31, 40) });
+        assert.equal(fight.feedsNeeded, feeds);
+        fight.stock.poison = feeds;
+        for (let i = 0; i < feeds - 1; i++) fight.feed();
+        assert.equal(fight.phase, "asleep");
+        fight.feed();
+        assert.equal(fight.phase, "waking");
+        assert.equal(fight.stock.poison, 0);
+        run(3);
+        assert.equal(fight.phase, "fight");
+        assert.equal(fight.boss.hp, MODES[mode].hitpoints);
+        run(3);
+        assert.equal(anims.filter((a) => a.seq === SEQ.magic).length, 0);
+        run(1);
+        assert.equal(anims.at(-1)?.seq, SEQ.magic);
+        assert.ok(player.alive);
+    }
+});
+
+test("powder without poison fills the meter a little", () => {
+    const { fight, said } = setup();
+    fight.stock.muscaPowder = 2;
+    fight.feed();
+    assert.equal(fight.meter, 5);
+    assert.equal(said(), MESSAGES.feedPowder);
+    fight.stock.muscaPowder = 0;
+    fight.feed();
+    assert.equal(said(), MESSAGES.noPoison);
+});
+
+test("prep vents vent in the wiki's three groups, 25 ticks apart, and burn and drain prayer near them", () => {
+    const { fight, run, player, hits } = setup();
+    const groups: number[][] = [];
+    let seen = 0;
+    run(80, () => {
+        if (fight.vents.length > seen) groups.push(fight.vents.slice(seen).map((v: Vent) => VENTS.findIndex((c) => sameTile(c, v.centre))));
+        seen = fight.vents.length;
+    });
+    assert.deepEqual(
+        groups.slice(0, 3).map((g) => [...g].sort()),
+        PREP_VENT_GROUPS.map((g) => [...g]),
+    );
+    const vent = fight.vents.find((v) => fight.ticks < v.to);
+    assert.ok(vent);
+    player.tile = { ...vent!.centre, x: vent!.centre.x + 1 };
+    const prayer = player.stats.prayer;
+    run(12);
+    assert.ok(hits.length > 0 && hits.every((h) => h >= 5 && h <= 11));
+    assert.ok(player.stats.prayer < prayer);
+});
+
+test("ice only falls on corridor floor, never on the two mushroom tiles each side", () => {
+    const { fight, run } = setup({ seed: 11 });
+    const landed = new Set<string>();
+    run(600, () => fight.ice.forEach((i) => landed.add(tileKey(i.at))));
+    const inCorridor = (t: Tile) => Object.values(CORRIDORS).some((c) => t.x >= c.minX && t.x <= c.maxX) && t.z >= 38 && t.z <= 52;
+    for (const key of landed) {
+        const [x, z] = key.split(",").map(Number);
+        assert.ok(inCorridor(tile(x, z)), `ice at ${key}`);
+    }
+    for (const key of ["22,52", "23,52", "40,52", "39,52"]) assert.ok(!landed.has(key), `ice on mushroom tile ${key}`);
+    assert.ok(landed.has("24,52") || landed.has("38,52"));
+});
+
+test("an extremity's gaze freezes, hits and takes a quarter of prayer across its whole corridor width", () => {
+    for (const x of [22, 23, 24]) {
+        const { fight, run, player, messages } = setup();
+        player.tile = tile(x, 45);
+        let before = 0;
+        for (let i = 0; i < 40 && fight.taken.extremity === 0; i++) {
+            player.frozenTicks = 0;
+            before = player.stats.prayer;
+            run(1);
+        }
+        assert.equal(fight.ticks, 17, `x ${x}: the first sweep's southern-middle cone resolves on tick 17`);
+        assert.ok(fight.taken.extremity >= 30 && fight.taken.extremity <= 70);
+        assert.equal(player.frozenTicks, 5);
+        assert.equal(before - player.stats.prayer, Math.floor(before / 4));
+        assert.ok(messages.includes(MESSAGES.frozenInPlace));
+    }
+});
+
+test("melee from any adjacent tile (corners too), magic beyond; the slam only lands on the row in front", () => {
+    const front = setup({ at: tile(31, 51) });
+    front.wake();
+    front.run(5);
+    assert.equal(front.anims.at(-1)?.seq, SEQ.melee);
+    front.run(3);
+    assert.ok(front.fight.taken.slam >= MODES.normal.slam.min);
+    const corner = setup({ at: tile(27, 51) });
+    corner.wake();
+    corner.run(8);
+    assert.equal(corner.anims.at(-1)?.seq, SEQ.melee);
+    assert.equal(corner.fight.taken.slam, 0);
+    const far = setup({ at: tile(31, 45) });
+    far.wake();
+    far.run(8);
+    assert.equal(far.anims.at(-1)?.seq, SEQ.magic);
+    assert.equal(far.fight.taken.magic, MODES.normal.magicMax);
+});
+
+test("protect from melee cuts the slam to the prayed max and the icicle chip to 45%", () => {
+    const { fight, run, player, wake } = setup({ at: tile(31, 51) });
+    player.overhead = "melee";
+    wake();
+    run(8);
+    assert.ok(fight.taken.slam > 0 && fight.taken.slam <= MODES.normal.slamPrayed);
+    assert.equal(fight.taken.chip, Math.round(11 * 0.45));
+});
+
+test("every fifth standard attack is a Freezing Gaze: the pillar columns dodge it, anywhere else freezes", () => {
+    for (const [x, dodged] of [
+        [26, true],
+        [36, true],
+        [31, false],
+        [25, false],
+    ] as const) {
+        const { fight, run, wake, anims } = setup({ at: tile(x, 44) });
+        wake();
+        run(60);
+        const order = anims.map((a) => a.seq).filter((s) => s === SEQ.magic || s === SEQ.gaze);
+        assert.deepEqual(order.slice(0, 6), [SEQ.magic, SEQ.magic, SEQ.magic, SEQ.magic, SEQ.magic, SEQ.gaze]);
+        assert.equal(fight.gazesDodged === fight.gazes, dodged, `x ${x}`);
+        assert.equal(fight.taken.gaze > 0, !dodged);
+    }
+});
+
+test("gas flares: first after eight standard attacks, then every five above 75%, never straight after a gaze", () => {
+    const { run, wake, anims } = setup({ at: tile(26, 44) });
+    wake();
+    run(300);
+    const actions = anims.map((a) => a.seq).filter((s) => s === SEQ.magic || s === SEQ.gaze || s === SEQ.flare);
+    const firstFlare = actions.indexOf(SEQ.flare);
+    assert.equal(actions.slice(0, firstFlare).filter((s) => s === SEQ.magic).length, 8);
+    for (let i = 1; i < actions.length; i++) assert.ok(!(actions[i] === SEQ.flare && actions[i - 1] === SEQ.gaze), `flare right after gaze at ${i}`);
+    const flares = actions.map((s, i) => (s === SEQ.flare ? i : -1)).filter((i) => i >= 0);
+    const gaps = flares.slice(1).map((at, i) => actions.slice(flares[i] + 1, at).filter((s) => s === SEQ.magic).length);
+    assert.ok(gaps.length > 2 && gaps.every((g) => g === 5), `standard attacks between flares: ${gaps}`);
+});
+
+test("below half he flares twice (awakened: four flares below 76%), and enrages at 25% to attack every 4 ticks", () => {
+    const normal = setup({ at: tile(26, 44) });
+    normal.wake();
+    normal.fight.boss.hp = 200;
+    normal.run(120);
+    const flareTicks = normal.anims.filter((a) => a.seq === SEQ.flare).map((a) => a.tick);
+    assert.ok(flareTicks.some((t, i) => flareTicks[i + 1] === t + 3), `echo flare 3 ticks later: ${flareTicks}`);
+    normal.fight.boss.hp = 121;
+    normal.run(1);
+    assert.ok(normal.fight.enraged);
+    assert.equal(normal.fight.attackRate, 4);
+    const awakened = setup({ mode: "awakened", at: tile(26, 44) });
+    awakened.wake();
+    awakened.fight.boss.hp = 1000;
+    awakened.run(120);
+    const ticks = awakened.anims.filter((a) => a.seq === SEQ.flare).map((a) => a.tick);
+    const burst = ticks.filter((t) => t >= ticks[0] && t <= ticks[0] + 6);
+    assert.deepEqual(
+        burst.map((t) => t - ticks[0]),
+        [0, 2, 4, 6],
+    );
+});
+
+test("awakened below 32%: orbs roll along the row in front of him and drain every stat by 8", () => {
+    const { fight, run, wake, player } = setup({ mode: "awakened", at: tile(31, 51) });
+    player.overhead = "melee";
+    wake();
+    fight.boss.hp = Math.floor(fight.boss.maxHp * 0.3);
+    const attack = player.stats.attack;
+    run(1);
+    assert.deepEqual(
+        fight.orbs.map((o) => o.at.z),
+        [51],
+    );
+    run(6);
+    assert.equal(fight.orbs.length, 0);
+    assert.equal(player.stats.attack, attack - 8);
+});
+
+test("a kill: he dies, the room resets and he falls asleep again, ready to be poisoned for the next one", () => {
+    const { fight, run, wake, messages } = setup({ at: tile(26, 44) });
+    wake();
+    run(10);
+    assert.equal(fight.hitBoss(10_000), MODES.normal.hitpoints);
+    assert.equal(fight.phase, "dying");
+    assert.equal(fight.hitBoss(50), 0);
+    run(4);
+    assert.ok(messages.some((m) => m.startsWith(MESSAGES.dead)));
+    run(19);
+    assert.equal(fight.phase, "asleep");
+    assert.equal(fight.kills, 1);
+    assert.equal(fight.meter, 0);
+    assert.equal(fight.boss.hp, MODES.normal.hitpoints);
+    assert.equal(fight.clusters.arder.left, 8);
+});
+
+test("the player never takes a hit while standing still at the gate during prep", () => {
+    const { run, total } = setup({ at: PLAYER_START });
+    run(500);
+    assert.equal(total(), 0);
+});

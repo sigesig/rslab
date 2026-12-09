@@ -682,6 +682,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 1
  },
+ "arcane spirit shield": {
+  "id": 12825,
+  "name": "Arcane spirit shield",
+  "slot": 5,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   20,
+   0
+  ],
+  "defence": [
+   53,
+   55,
+   73,
+   2,
+   52
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0.03,
+  "prayer": 3
+ },
  "archers ring (i)": {
   "id": 11771,
   "name": "Archers ring (i)",
@@ -1161,6 +1186,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    8,
    -1,
    9
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "blackstone fragment": {
+  "id": 28356,
+  "name": "Blackstone fragment",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
   ],
   "meleeStrength": 0,
   "rangedStrength": 0,
@@ -1746,6 +1796,32 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 2
+ },
+ "crystal pickaxe": {
+  "id": 23680,
+  "name": "Crystal pickaxe",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 5,
+  "attack": [
+   38,
+   -2,
+   32,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   1,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 42,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
  },
  "dark crab": {
   "id": 11936,
@@ -2846,6 +2922,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "eternal boots": {
+  "id": 13235,
+  "name": "Eternal boots",
+  "slot": 10,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   8,
+   0
+  ],
+  "defence": [
+   5,
+   5,
+   5,
+   8,
+   5
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0.01,
+  "prayer": 0
+ },
  "explorer's ring 4": {
   "id": 13128,
   "name": "Explorer's ring 4",
@@ -3781,6 +3882,81 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 4
+ },
+ "karil's coif": {
+  "id": 4732,
+  "name": "Karil's coif",
+  "slot": 0,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   -1,
+   7
+  ],
+  "defence": [
+   6,
+   9,
+   12,
+   6,
+   10
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "karil's leatherskirt": {
+  "id": 4738,
+  "name": "Karil's leatherskirt",
+  "slot": 7,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   -10,
+   17
+  ],
+  "defence": [
+   26,
+   20,
+   28,
+   35,
+   33
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "karil's leathertop": {
+  "id": 4736,
+  "name": "Karil's leathertop",
+  "slot": 4,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   -15,
+   30
+  ],
+  "defence": [
+   47,
+   42,
+   50,
+   65,
+   57
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
  },
  "keris partisan of breaching": {
   "id": 25981,
@@ -5243,6 +5419,33 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "rune thrownaxe": {
+  "id": 805,
+  "name": "Rune thrownaxe",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": true,
+  "speed": 5,
+  "range": 4,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   26
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 36,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "salve amulet(ei)": {
   "id": 12018,
   "name": "Salve amulet(ei)",
@@ -6492,6 +6695,33 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 2
  },
+ "venator bow": {
+  "id": 27610,
+  "name": "Venator bow",
+  "slot": 3,
+  "twoHanded": true,
+  "stackable": false,
+  "speed": 5,
+  "range": 6,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   90
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 25,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "venator ring": {
   "id": 25487,
   "name": "Venator ring",
@@ -6665,6 +6895,59 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   ],
   "meleeStrength": 80,
   "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "volatile nightmare staff": {
+  "id": 24424,
+  "name": "Volatile nightmare staff",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 5,
+  "attack": [
+   0,
+   0,
+   0,
+   16,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   14,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0.15,
+  "prayer": 0
+ },
+ "webweaver bow": {
+  "id": 27655,
+  "name": "Webweaver bow",
+  "slot": 3,
+  "twoHanded": true,
+  "stackable": false,
+  "speed": 4,
+  "range": 9,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   85
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 65,
   "magicDamage": 0,
   "prayer": 0
  },

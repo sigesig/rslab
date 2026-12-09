@@ -292,6 +292,58 @@ Bandos godsword, Voidwaker) are not modelled. The sidebar counts each kill: hits
 acid phases (12 is The Walk), acid tiles stepped on, fireballs and firebombs dodged, spawn kill
 times and damage taken by source. `&seed=` fixes the attack rolls, `&poke=1` starts him awake.
 
+### The Leviathan
+
+`play.html?sim=leviathan` (`&mode=awakened` for the awakened fight): its island in the Scar (region
+8291) from the cache. It rises from the pool and fires volleys of orbs (ranged, magic, melee) that
+speed up volley by volley; pray each one as it lands. After each volley it roars rocks down: shadows
+show where they fall (up to 25) and the roar chips up to 7. Cast a shadow spell (the Ancient
+spellbook has them) to stun it, then hit its weak spot behind it; that sends the volleys back and
+starts Lightning Barrage (keep ahead of the turning beam and its orbs) or Smoke Blast (keep moving,
+then hide behind rubble). Where the first roar's lasting boulders land tells which special comes
+first. At a fifth of its hitpoints the abyssal pathfinder walks round the pool: stay in its aura or
+the orbs come through prayer. Awakened: a shorter stun, an orb every tick once enraged, rocks in a
+plus, a wider aura and a tornado from half hitpoints. Kits: twisted bow and Masori plus the wiki's setups by budget (`gear.ts`).
+Logic: `src/bosses/leviathan/leviathan.ts` (engine-neutral, `test/leviathan.test.ts`).
+
+### The Whisperer
+
+`play.html?sim=whisperer` (`&mode=awakened`): the sunken cathedral in the Lassar Undercity (region
+10595) and its Shadow Realm copy (region 9571), drawn instead while you are in the realm. Disturb the
+Odd Figure to start. She fires volleys of ranged and magic shots, each followed by shadow tentacles,
+and between volleys uses her three specials in a set order: Corrupted Seeds (crush the light seeds,
+avoid the dark ones, only told apart in the Shadow Realm), Screech (hide behind a floating column that
+still has hitpoints) and Soul Siphon (kill the lost souls in the Shadow Realm in the order she chants).
+The blackstone fragment in your first slot pulses when you may enter the realm; sanity drains there
+and kills at 0 (the game's Sanity overlay, from interface 834). After each special she binds you and
+chases you. At 0 hitpoints she enrages inside the Shadow Realm. Her model is split over her four npc
+ids (spawn, fight, melee, quest), each baking only the animations it plays, so no file passes
+Cloudflare's 25 MiB limit. Logic: `src/bosses/whisperer/whisperer.ts` (engine-neutral,
+`test/whisperer.test.ts`).
+
+### Duke Sucellus
+
+`play.html?sim=duke` (`&mode=awakened`; `&awake=1` skips the brewing and starts the fight): the
+Ghorrock Prison asylum (region 12132, both planes: the corridors are plane 1 bridges). He sleeps until
+fed arder-musca poison (2 poisons, 3 awakened). Take the pestle and mortar (and the iron pickaxe if
+you lack one) from the walls by the gate, pick arder and musca mushrooms past the extremities and the
+falling ice in the corridors (8 a cluster), grind them (left-click a mushroom; 6 powder at 99
+Herblore), mine salax salt among the venting floor (3 to 6 a swing by Mining level), fill a
+fermentation vat with 6 of each, collect the poison and feed it to him. The extremities sweep the
+corridors every 15 ticks (frozen 5, 30-70, a quarter of your prayer), ice falls every 2 ticks (3-18,
+frozen 2), the floor vents in three groups every 25 ticks. Awake, he melees anyone touching him
+(corners too: icicles chip up to 11, 5 prayed) and slams the row in front 2 ticks later (25-56, 42
+prayed, always hits); anyone further gets magic (48, 28 prayed). Every fifth standard attack is the
+Freezing Gaze (the game's `duke_sight` overlay over the view): only the two columns either side of him
+behind the pillars are safe; anywhere else freezes you for 8 ticks and hits 60-101. Gas flares go to
+the vent nearest you, first after 8 standard attacks, then every 5 (4 below 75%, 3 enraged), twice
+below half. He enrages at 25% (attacks every 4 ticks). Awakened adds four flares below 76%, bile
+below 65% (it drips pools behind you for 15 ticks) and an orb rolling along his front row below 32%.
+After a kill he lies dead, then falls asleep again for the next one. He takes 70% of demonbane bonuses.
+Kits: the wiki's melee setups by budget (`gear.ts`), with its 28-slot inventory: drop a few supplies
+first, as the wiki says, to make room for the ingredients. Logic: `src/bosses/duke/duke.ts`
+(engine-neutral, `test/duke.test.ts`).
+
 ### Classic bosses (Fight Cave, Barrows)
 
 `?sim=fightcaves` is the TzHaar Fight Cave: 63 waves made the wiki's skew-binary way (tiers 1, 3, 7, 15,
@@ -355,6 +407,25 @@ The wiki's void hybrid isn't offered: the engine has no void set effect yet.
 
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
 
+- The Leviathan: timings from the server port where the wiki gives none (the orb volley list, recovery
+  and bite timing, rockfall areas, weak-spot arc, the lightning orbs' strips and the pathfinder's
+  corners); outside the pathfinder's aura a quarter of an enraged orb goes through the right prayer
+  (server). Wiki over server: rocks up to 25 and roar chip up to 7, lightning 15-20, tornado 40-50, a
+  stun without a weak-spot hit still resets the volleys once a quarter of its hitpoints has gone. The
+  rubble loc draws nothing in rev 236, so lasting rocks use model 49264.
+- The Whisperer: seed layouts, volley timing and the bind/chase from the server port; awakened rules
+  from the wiki (the server has none), with one more soul at each cardinal point.
+- Duke Sucellus: from the server: ice falls one tile a corridor every 2 ticks (the server leaves the
+  outer west column out; the sim uses the whole corridor), the gaze-safe columns (two either side of
+  him, all the way down), cone timing (resolve 2 ticks in, gone after 4). Guesses: an extremity's gaze
+  covers its corridor's full width (the server's 3x3 leaves the inner column safe; footage doesn't);
+  a pickaxe swing gets salt 30% (iron), 55% (rune), 70% (dragon) or 75% (crystal) of the time, every
+  3 ticks, like picking (the wiki only says a better pickaxe is faster); the vat ferments for 7 ticks;
+  awakened poison fills 124 of 370 (3 poisons, as the wiki says); flare gaps of 3 ticks (echo) and 2
+  (awakened's four); bile 1 time in 2 after a flare, its pools last 4 ticks and hit 9-12; the orb rolls
+  a tile a tick every 17 ticks and hits 0-27. Stand-ins: the bile pools draw the Olm's acid pool, the
+  orb the Path of Het orb. The awakened slam (36-81, 60 prayed) and gaze (72-121) minimums scale the
+  wiki's maxima. Grinding is a left-click on the mushroom instead of using the pestle on it.
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
 - Raid layout (`?raid=`): built from the wiki's rules (regular raids hold five rooms a floor, large raids
   six; a resource and a scavenger room on every floor, the first scavenger room before the first puzzle;
@@ -469,7 +540,6 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   the rev 236 cache). The brothers' melee attack bonuses come from the cache npc params (Dharok slash
   +103, Guthan +75, Torag and Verac crush +82); the wiki infoboxes list 0. Rockfall 0-6, crypt drain
   timing, door spawn odds, leash and the 11-enemy cap are the server's.
-
 - Tormented Demons: wiki numbers where it has them (fire bomb 40-45, bound 2 ticks then 2 more to
   step off before the bombs burst); the server port's 20-25 bomb damage isn't used. A single fire
   bomb (no bind) lands 3 ticks after the throw (read off the wiki's triple-demon clip). Two demons share one
