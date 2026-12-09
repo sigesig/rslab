@@ -54,9 +54,14 @@ export abstract class RoomRegion extends Region {
         return this.title;
     }
 
+    /** The room whose floor the 3D view stands units on (a region that swaps scenes in place overrides it). */
+    protected get groundRoom(): string {
+        return this.room;
+    }
+
     /** The cache floor's height under a trainer-space point, between its tile corners (3D view only; the reader's heights grow upwards, like the scene's). */
     override groundHeight(x: number, y: number): number {
-        const data = COLLISION[this.room];
+        const data = COLLISION[this.groundRoom];
         if (!data?.ground || !Settings.use3dView) return 0;
         const gx = x - data.x;
         const gz = 63 - y - data.y;

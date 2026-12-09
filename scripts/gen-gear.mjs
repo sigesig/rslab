@@ -37,6 +37,7 @@ const STAND_INS = {
     "necklace of rupture": "necklace of anguish",
     "seeking dragon arrow": "dragon arrow",
     "dragon shortsword": "dragon sword",
+    "heavy bonesack": "bonesack",
 };
 
 // The reader decodes param keys with a signed low byte, so 189 (ranged strength) arrives as -67, where
