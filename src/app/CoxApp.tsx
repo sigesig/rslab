@@ -51,6 +51,8 @@ import type { BossCard } from "../site/card";
 import { Chatbox, Disclaimer, GearPicker, SimModule, SiteHeader, startTrainer, withGear } from "../site/bossSim";
 import { DeathScreen } from "../site/DeathScreen";
 import { KeysButton } from "../site/KeysPanel";
+import { PracticeBanner, PracticeToggles, ShareLink } from "../site/practice/PracticePanel";
+import { rememberSeed } from "../site/practice/state";
 import { GEAR_ITEMS } from "../generated/gear-items";
 import { gv } from "../assets";
 import type { Gameval } from "../generated/gamevals";
@@ -310,12 +312,18 @@ function Sidebar({ card, region, onLoadoutToggle }: { card: BossCard; region: Se
                     type="button"
                     onClick={() => {
                         region.seed = (Math.random() * 2 ** 32) >>> 0;
+                        rememberSeed(region.seed);
                         Trainer.reset();
                     }}
                 >
                     New seed
                 </RuneScapeButton>
             )}
+            <hr />
+            <div className="practice">
+                <PracticeToggles />
+                <ShareLink region={region} seeded={!RAID} />
+            </div>
             <hr />
             <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>
                 Settings
@@ -365,6 +373,7 @@ function CoxApp({ card }: { card: BossCard }) {
                 <Disclaimer />
                 <TrainerLoadingSplash state={loading} />
                 <Chatbox />
+                <PracticeBanner />
                 <SupplyBagPanel />
                 {RAID?.kind === "toa" && RAID.toa[RAID.step]?.supplies ? (
                     <SpiritOffer bundles={rollBundles(new Rng(RAID.seed + RAID.step), (k) => toaSettings().invocations.has(k))} />

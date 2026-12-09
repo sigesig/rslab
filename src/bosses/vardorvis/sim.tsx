@@ -1,11 +1,11 @@
 import React, { useMemo } from "react";
-import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
-import { setParam, usePoll } from "../../boss-kit/hooks";
+import { usePoll } from "../../boss-kit/hooks";
+import { DT2_MODE, startChoice } from "../../site/practice/choices";
 import { ModelStrip, spriteNamed } from "../../boss-kit/ModelStrip";
 import SPRITES from "./sprites.json";
 import { VardorvisRegion, vardorvisLoadout, vardorvisScytheLoadout } from "./VardorvisRegion";
-import { MODES, VardorvisMode } from "./vardorvis";
+import { ENRAGE_FRACTION, MODES, VardorvisMode } from "./vardorvis";
 
 const modeOf = (params: URLSearchParams): VardorvisMode => (params.get("mode") === "awakened" ? "awakened" : "normal");
 
@@ -102,10 +102,7 @@ function Panel({ region }: { region: VardorvisRegion }) {
     const hp = fight?.boss.hp ?? rules.hitpoints;
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>Mode</p>
-            <RuneScapeButton type="button" disabled={mode === "normal"} onClick={() => setParam("mode", null)}>Post-quest</RuneScapeButton>
-            <RuneScapeButton type="button" disabled={mode === "awakened"} onClick={() => setParam("mode", "awakened")}>Awakened</RuneScapeButton>
-            <p style={{ color: "#ffffff", margin: "6px 0 2px" }}>
+            <p style={{ color: "#ffffff", margin: "2px 0" }}>
                 {hp} / {rules.hitpoints} hp{fight?.enraged ? <span style={{ color: "#ff0000" }}> (enraged)</span> : null}
             </p>
             <p style={{ color: "#9f9f9f", margin: "2px 0" }}>
@@ -128,4 +125,18 @@ export default bossSim({
     loadouts: [vardorvisLoadout, vardorvisScytheLoadout],
     Panel,
     Overlay: Strangle,
+    setup: [
+        DT2_MODE,
+        startChoice([
+            { value: "start", label: "Full hitpoints" },
+            { value: "enrage", label: "Near enrage" },
+        ]),
+    ],
+    /** Near enrage: a third of his hitpoints left, so the first hit that lands enrages him. */
+    applyStart: (region) => {
+        const fight = region.controller?.fight;
+        if (!fight) return false;
+        fight.boss.hp = Math.ceil(fight.boss.maxHp * ENRAGE_FRACTION);
+        return true;
+    },
 });

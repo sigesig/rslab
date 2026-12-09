@@ -1,12 +1,17 @@
 import React from "react";
-import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
+import { SetupChoice } from "../../site/practice/choices";
 import { usePoll, setParam } from "../../boss-kit/hooks";
 import { FightCavesRegion } from "./FightCavesRegion";
 import { JAD_WAVE, ROTATIONS, SPAWN_CYCLE, ROTATION_STARTS, WAVES, waveSpawns } from "./caves";
 import { caveLoadouts } from "./loadouts";
 
-const PRACTICE_WAVES = [1, 15, 31, 62, JAD_WAVE];
+const START: SetupChoice = {
+    param: "wave",
+    label: "Start at wave",
+    start: true,
+    options: [1, 15, 31, 62, JAD_WAVE].map((wave) => ({ value: String(wave), label: wave === JAD_WAVE ? "Jad" : String(wave) })),
+};
 
 const intParam = (params: URLSearchParams, key: string, min: number, max: number) => {
     const value = Number(params.get(key));
@@ -43,14 +48,6 @@ function Panel({ region }: { region: FightCavesRegion }) {
                     Jad {jad.npc.hp} / {jad.npc.maxHp} · healers {controller.healersUp}
                 </p>
             ) : null}
-            <p style={{ color: "#ff981f", margin: "8px 0 2px" }}>Start at wave</p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                {PRACTICE_WAVES.map((w) => (
-                    <RuneScapeButton key={w} type="button" disabled={region.startWave === w} onClick={() => setParam("wave", w === 1 ? null : String(w))}>
-                        {w === JAD_WAVE ? "Jad" : w}
-                    </RuneScapeButton>
-                ))}
-            </div>
             <p style={{ color: "#ff981f", margin: "8px 0 2px" }}>Rotation</p>
             <select
                 value={new URLSearchParams(window.location.search).get("rotation") ?? ""}
@@ -78,4 +75,5 @@ export default bossSim({
         ),
     loadouts: caveLoadouts,
     Panel,
+    setup: [START],
 });
