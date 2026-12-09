@@ -81,7 +81,7 @@ test("a second demon in the fight shortens the punish attack to 3 ticks", () => 
     assert.equal(fight.swing(a, 10, swing(offPrayer(a), 6, { heavy: true })).speed, 3);
 });
 
-test("only heavy attacks slower than 4 ticks get the punish speed; light and fast weapons keep theirs", () => {
+test("only heavy attacks get the punish speed; light weapons keep theirs", () => {
     const { fight } = setup({ count: 2 });
     const [a, b] = fight.demons;
     fight.engage(a);
@@ -90,7 +90,14 @@ test("only heavy attacks slower than 4 ticks get the punish speed; light and fas
     assert.equal(fight.swing(a, 10, swing(offPrayer(a), 4, { bane: true })).speed, null, "a tentacle on the dropped shield");
     fight.swing(a, 10, swing(offPrayer(a)));
     fight.demons[0].shieldUp = false;
-    assert.equal(fight.swing(a, 10, swing(offPrayer(a), 4, { heavy: true })).speed, null, "a 4-tick crush weapon stays at 4 ticks");
+    assert.equal(fight.swing(a, 10, swing(offPrayer(a), 4, { heavy: true })).speed, 3, "a 4-tick crush weapon speeds up with a second demon");
+});
+
+test("one demon never slows a fast heavy weapon down to the punish speed", () => {
+    const { fight } = setup();
+    const demon = fight.demons[0];
+    fight.swing(demon, 10, swing(offPrayer(demon)));
+    assert.equal(fight.swing(demon, 10, swing(offPrayer(demon), 4, { heavy: true })).speed, null);
 });
 
 test("every 150 damage it protects from the style that last hurt it and holds its attacks 6 ticks", () => {
@@ -211,4 +218,23 @@ test("a melee demon that can't reach you switches to magic or ranged", () => {
     assert.notEqual(demon.style, "melee");
     assert.ok(attacks.length >= 1);
     world.blocked = false;
+});
+
+test("two demons stay half a cycle apart when the melee one has to walk in first", () => {
+    const { fight, run, attacks, world } = setup({ count: 2, seed: 3 });
+    const [a, b] = fight.demons;
+    fight.engage(a);
+    run(2);
+    fight.engage(b);
+    world.reach = false;
+    run(4);
+    world.reach = true;
+    const at = new Map<number, Demon[]>();
+    for (let i = 0; i < ATTACK_SPEED * 6; i++) {
+        const before = attacks.length;
+        run(1);
+        at.set(fight.ticks, attacks.slice(before).map((x) => x.demon));
+    }
+    assert.ok([...at.values()].flat().includes(fight.engaged.find((d) => d.style === "melee")!), "the melee demon attacks once it reaches you");
+    for (const [tick, demons] of at) assert.ok(demons.length <= 1, `both demons attack on tick ${tick}`);
 });

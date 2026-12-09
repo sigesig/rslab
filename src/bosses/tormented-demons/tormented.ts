@@ -195,7 +195,8 @@ export class TormentedFight {
         let bonus = 0;
         if (!demon.shieldUp && swing.heavy) {
             bonus = Math.max(0, swing.speed * swing.speed - 16);
-            if (swing.speed > 4) speed = Math.max(1, 4 - (this.engaged.length - 1));
+            const punish = Math.max(1, 4 - (this.engaged.length - 1));
+            if (punish < swing.speed) speed = punish;
         }
         const onPrayer = demon.prayer === swing.style;
         let damage = onPrayer ? Math.floor(bonus / 3) : (demon.shieldUp && !swing.bane ? Math.floor(rolled * (1 - SHIELD_REDUCTION)) : rolled) + bonus;
@@ -259,6 +260,7 @@ export class TormentedFight {
         return attacks;
     }
 
+    /** A melee demon still walking in waits a whole cycle when it has a partner, so the two never fall onto one tick. */
     private attackOf(demon: Demon): Attack | null {
         const role = this.roleOf(demon);
         if (role === "bomber") {
@@ -267,7 +269,10 @@ export class TormentedFight {
         }
         if (demon.attacks >= ATTACKS_PER_BOMB) return this.bomb(demon);
         if (demon.style === "melee" && !this.world.inMeleeReach(demon)) {
-            if (!this.world.blocked(demon)) return null;
+            if (!this.world.blocked(demon)) {
+                if (this.engaged.filter((d) => this.roleOf(d) !== "bomber").length === 2) demon.nextAttack += ATTACK_SPEED;
+                return null;
+            }
             if (++demon.stuck < 2) return null;
             demon.style = this.fx.random.pick(OTHER_STYLES.melee);
         }
