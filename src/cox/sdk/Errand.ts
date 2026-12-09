@@ -82,7 +82,12 @@ export class Errands {
         }
         if (this.sent) return;
         let best: Location | null = null;
-        const distance = (t: Location) => Math.max(Math.abs(t.x - p.location.x), Math.abs(t.y - p.location.y));
+        // Steps to get there, then the straightest line: along a long side every tile is as many steps away.
+        const distance = (t: Location) => {
+            const dx = Math.abs(t.x - p.location.x);
+            const dy = Math.abs(t.y - p.location.y);
+            return Math.max(dx, dy) * 1000 + dx * dx + dy * dy;
+        };
         const { w, l } = this.footprint;
         for (let x = errand.at.x - 1; x <= errand.at.x + w; x++)
             for (let y = errand.at.y - l; y <= errand.at.y + 1; y++) {
