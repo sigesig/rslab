@@ -32,6 +32,9 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   floor tiles) the way the client does. `patches/osrs-sdk-kits.patch` draws the player's bare body
   parts from the cache identity kits (`kits` assets, `src/boss-kit/kits.ts`), hidden the way worn
   gear hides them, so a player in only a few pieces (the Gauntlet) isn't half invisible.
+  `patches/osrs-sdk-terrain-click.patch` places a click where the mouse ray meets the room's floor heights, not a
+  flat plane at ground level, so a raised stair, bridge or corridor (Duke Sucellus' asylum) can be clicked; the hovered
+  tile, true tiles and tile markers are drawn on that floor too.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
@@ -221,7 +224,7 @@ cache. The first hit raises the tendril barrier. Vardorvis slashes every 5 ticks
 what he deals, and his strength rises and defence falls as he loses hitpoints. Swinging axes come every
 13 ticks (8 when he's enraged, and always in awakened), 1 to 4 of them by hitpoints, and leave a bleed
 that ticks faster while you run. He dashes into a free corner and leaves spike lines (in place when you
-stand against the barrier). Below 570 of 700 his heads gaze: pray the right style or lose 10 prayer
+stand against the barrier), and launches a crack under you when he can't reach you for two attack cycles. Below 570 of 700 his heads gaze: pray the right style or lose 10 prayer
 and protection for 3 ticks (awakened sends two, one of each). He then also strangles: click the spores
 inside the window (5 ticks, 3 awakened) or take 25 (40). At a third of his hitpoints he enrages. The
 strangle screen is the game's own `vardorvis_qte` interface, drawn from its cache models and animations.
@@ -340,7 +343,7 @@ show where they fall (up to 25) and the roar chips up to 7. Cast a shadow spell 
 spellbook has them) to stun it, then hit its weak spot behind it; that sends the volleys back and
 starts Lightning Barrage (keep ahead of the turning beam and its orbs) or Smoke Blast (keep moving,
 then hide behind rubble). Where the first roar's lasting boulders land tells which special comes
-first. At a fifth of its hitpoints the abyssal pathfinder walks round the pool: stay in its aura or
+first. A hit that enrages it while it's stunned breaks the stun into a special. At a fifth of its hitpoints the abyssal pathfinder walks round the pool: stay in its aura or
 the orbs come through prayer. Awakened: a shorter stun, an orb every tick once enraged, rocks in a
 plus, a wider aura and a tornado from half hitpoints. Kits: twisted bow and Masori plus the wiki's setups by budget (`gear.ts`).
 Logic: `src/bosses/leviathan/leviathan.ts` (engine-neutral, `test/leviathan.test.ts`).
@@ -351,7 +354,7 @@ Logic: `src/bosses/leviathan/leviathan.ts` (engine-neutral, `test/leviathan.test
 10595) and its Shadow Realm copy (region 9571), drawn instead while you are in the realm. Disturb the
 Odd Figure to start. She fires volleys of ranged and magic shots, each followed by shadow tentacles,
 and between volleys uses her three specials in a set order: Corrupted Seeds (crush the light seeds,
-avoid the dark ones, only told apart in the Shadow Realm), Screech (hide behind a floating column that
+avoid the dark ones, only told apart in the Shadow Realm; the wiki's four routes over two layouts), Screech (hide behind a floating column that
 still has hitpoints) and Soul Siphon (kill the lost souls in the Shadow Realm in the order she chants).
 The blackstone fragment in your first slot pulses when you may enter the realm; sanity drains there
 and kills at 0 (the game's Sanity overlay, from interface 834). After each special she binds you and
