@@ -413,7 +413,7 @@ export class BarrowsController extends MonsterRoomController {
     }
 
     /** A random walkable tile within [SPAWN_RADIUS] of [centre] that a walk from it reaches (server randomWalkableNear). */
-    private reachableNear(centre: Tile, excludeCentre = false): Tile | null {
+    private reachableNear(centre: Tile, excludeCentre = false, prefer?: (at: Location) => boolean): Tile | null {
         const start = toTrainer(centre);
         const seen = new Set<string>([`${start.x},${start.y}`]);
         const queue: Location[] = [start];
@@ -430,12 +430,32 @@ export class BarrowsController extends MonsterRoomController {
                 queue.push(next);
             }
         }
-        return found.length ? toSim(this.rng.pick(found)) : null;
+        const preferred = prefer ? found.filter(prefer) : found;
+        const pool = preferred.length ? preferred : found;
+        return pool.length ? toSim(this.rng.pick(pool)) : null;
+    }
+
+    /** Whether an npc at [from] gets next to the player by stepping straight at them (npcs don't path round a sarcophagus). */
+    private chasesPlayer(from: Location): boolean {
+        const to = this.player.location;
+        let { x, y } = from;
+        for (let steps = 0; steps < SPAWN_RADIUS * 3; steps++) {
+            if (Math.abs(to.x - x) + Math.abs(to.y - y) <= 1) return true;
+            const dx = Math.sign(to.x - x);
+            const dy = Math.sign(to.y - y);
+            const open = (sx: number, sy: number) => (sx !== 0 || sy !== 0) && this.region.canMapStep(x, y, 1, sx, sy) && !this.region.isMapBlocked(x + sx, y + sy, 1);
+            const [sx, sy] = open(dx, dy) ? [dx, dy] : open(dx, 0) ? [dx, 0] : open(0, dy) ? [0, dy] : [0, 0];
+            if (sx === 0 && sy === 0) return false;
+            if (x + sx === to.x && y + sy === to.y) return true;
+            x += sx;
+            y += sy;
+        }
+        return false;
     }
 
     private spawnBrother(key: BrotherKey, shout: string | null) {
         const b = BROTHERS[key];
-        const at = this.reachableNear(this.here(), true) ?? this.here();
+        const at = this.reachableNear(this.here(), true, (t) => this.chasesPlayer(t)) ?? this.here();
         const npc = new SimNpc(key, at, b.hp);
         const mob: BarrowsMob = new BarrowsMob(
             this.barrows,
@@ -472,7 +492,7 @@ export class BarrowsController extends MonsterRoomController {
         const spec = CRYPT_MONSTERS[kind];
         const look: BarrowsNpcKey = kind === "skeleton" ? this.rng.pick(SKELETONS) : kind;
         const style = look === "skeletonArmed" || look === "skeletonArmed2" ? "slash" : spec.style;
-        const at = this.reachableNear(this.here(), true) ?? this.here();
+        const at = this.reachableNear(this.here(), true, (t) => this.chasesPlayer(t)) ?? this.here();
         const npc = new SimNpc(kind, at, spec.hp);
         const seqs = BARROWS_NPCS[look].seqs;
         const mob: BarrowsMob = new BarrowsMob(

@@ -220,5 +220,6 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   drains 5% of the base level; Verac's Defiler hits through Protect from Melee at two thirds (server);
   doors move you across without the door swing; no hint arrow over the brother; clue scrolls are left out
   of the chest; the budget gear setup has an amulet of glory where the wiki has an amulet of air (not in
-  the rev 236 cache). Rockfall 0-6, crypt drain timing, door spawn odds, leash and the 11-enemy cap are
-  the server's.
+  the rev 236 cache). The brothers' melee attack bonuses come from the cache npc params (Dharok slash
+  +103, Guthan +75, Torag and Verac crush +82); the wiki infoboxes list 0. Rockfall 0-6, crypt drain
+  timing, door spawn odds, leash and the 11-enemy cap are the server's.

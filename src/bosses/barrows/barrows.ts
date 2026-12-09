@@ -48,7 +48,10 @@ export interface Brother {
 
 const MELEE_DEF = (stab: number, slash: number, crush: number, magic: number, range: number) => ({ stab, slash, crush, magic, range });
 
-/** Infobox numbers (OSRS wiki, each brother's page); mound and crypt tiles from the server's BarrowsBrother and the cache map. */
+/**
+ * Infobox numbers (OSRS wiki, each brother's page), except the melee attack bonuses: the infoboxes say 0, the cache's
+ * npc params give each weapon's (Dharok slash +103). Mound and crypt tiles from the server's BarrowsBrother and the cache map.
+ */
 export const BROTHERS: Record<BrotherKey, Brother> = {
     ahrim: {
         key: "ahrim",
@@ -61,7 +64,7 @@ export const BROTHERS: Record<BrotherKey, Brother> = {
         maxHit: 20,
         protection: "magic",
         stats: { attack: 1, strength: 1, defence: 100, range: 1, magic: 100 },
-        bonuses: { attack: MELEE_DEF(0, 0, 0, 73, -19), defence: MELEE_DEF(103, 85, 117, 73, 0), strength: 68, rangedStrength: 0 },
+        bonuses: { attack: MELEE_DEF(12, -1, 65, 73, -19), defence: MELEE_DEF(103, 85, 117, 73, 0), strength: 68, rangedStrength: 0 },
         landing: { x: 37, z: 39 },
         bySarcophagus: { x: 37, z: 35 },
         sarcophagus: { x: 35, z: 34, width: 2, height: 3 },
@@ -80,7 +83,7 @@ export const BROTHERS: Record<BrotherKey, Brother> = {
         maxHit: 29,
         protection: "melee",
         stats: { attack: 100, strength: 100, defence: 100, range: 1, magic: 1 },
-        bonuses: { attack: MELEE_DEF(0, 0, 0, -58, -18), defence: MELEE_DEF(252, 250, 244, -11, 249), strength: 105, rangedStrength: 0 },
+        bonuses: { attack: MELEE_DEF(-4, 103, 95, -58, -18), defence: MELEE_DEF(252, 250, 244, -11, 249), strength: 105, rangedStrength: 0 },
         landing: { x: 36, z: 54 },
         bySarcophagus: { x: 35, z: 52 },
         sarcophagus: { x: 34, z: 50, width: 3, height: 2 },
@@ -99,7 +102,7 @@ export const BROTHERS: Record<BrotherKey, Brother> = {
         maxHit: 24,
         protection: "melee",
         stats: { attack: 100, strength: 100, defence: 100, range: 1, magic: 1 },
-        bonuses: { attack: MELEE_DEF(0, 0, 0, -50, -19), defence: MELEE_DEF(259, 257, 241, -11, 250), strength: 75, rangedStrength: 0 },
+        bonuses: { attack: MELEE_DEF(75, 75, 75, -50, -19), defence: MELEE_DEF(259, 257, 241, -11, 250), strength: 75, rangedStrength: 0 },
         landing: { x: 14, z: 40 },
         bySarcophagus: { x: 19, z: 41 },
         sarcophagus: { x: 18, z: 39, width: 3, height: 2 },
@@ -136,7 +139,7 @@ export const BROTHERS: Record<BrotherKey, Brother> = {
         maxHit: 23,
         protection: "melee",
         stats: { attack: 100, strength: 100, defence: 100, range: 1, magic: 1 },
-        bonuses: { attack: MELEE_DEF(0, 0, 0, -33, -11), defence: MELEE_DEF(221, 235, 222, 0, 221), strength: 72, rangedStrength: 0 },
+        bonuses: { attack: MELEE_DEF(68, -2, 82, -33, -11), defence: MELEE_DEF(221, 235, 222, 0, 221), strength: 72, rangedStrength: 0 },
         landing: { x: 48, z: 19 },
         bySarcophagus: { x: 48, z: 22 },
         sarcophagus: { x: 49, z: 21, width: 2, height: 3 },
@@ -155,7 +158,7 @@ export const BROTHERS: Record<BrotherKey, Brother> = {
         maxHit: 23,
         protection: "melee",
         stats: { attack: 100, strength: 100, defence: 100, range: 1, magic: 1 },
-        bonuses: { attack: MELEE_DEF(0, 0, 0, -42, -14), defence: MELEE_DEF(227, 230, 221, 0, 225), strength: 72, rangedStrength: 0 },
+        bonuses: { attack: MELEE_DEF(68, -2, 82, -42, -14), defence: MELEE_DEF(227, 230, 221, 0, 225), strength: 72, rangedStrength: 0 },
         landing: { x: 58, z: 42 },
         bySarcophagus: { x: 55, z: 42 },
         sarcophagus: { x: 53, z: 41, width: 2, height: 3 },
@@ -491,9 +494,14 @@ export class BarrowsRun {
 
     loot(): LootItem[] {
         if (this.looted) return [];
-        const items = rollChest(this.rng, [...this.slain], this.potential);
+        const stacked = new Map<string, LootItem>();
+        for (const item of rollChest(this.rng, [...this.slain], this.potential)) {
+            const same = stacked.get(item.obj);
+            if (same) same.count += item.count;
+            else stacked.set(item.obj, { ...item });
+        }
         this.looted = true;
-        return items;
+        return [...stacked.values()];
     }
 }
 

@@ -24,6 +24,7 @@ module.exports = (env, argv) => ({
                 { from: "public/item-icons", to: "item-icons", noErrorOnMissing: true },
                 { from: "public/site-sprites", to: "site-sprites", noErrorOnMissing: true },
                 { from: "public/site-art", to: "site-art", noErrorOnMissing: true },
+                { from: "public/model-sprites", to: "model-sprites", noErrorOnMissing: true },
                 { from: "index.html", to: "", context: "src/site/" },
                 { from: "play.html", to: "", context: "src/" },
                 { from: "*.woff2", to: "fonts", context: "node_modules/osrs-sdk/src/assets/fonts/" },

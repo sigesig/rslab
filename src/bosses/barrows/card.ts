@@ -20,7 +20,6 @@ export const card: BossCard = {
         { label: "Doors, puzzle, chest", kind: "special" },
     ],
     rooms: [
-        { name: "Hills", query: "seed={seed}" },
         { name: "Dharok", query: "at=dharok" },
         { name: "Ahrim", query: "at=ahrim" },
         { name: "Karil", query: "at=karil" },

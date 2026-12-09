@@ -98,13 +98,15 @@ test("reward potential: levels killed (capped at 1,000) plus 2 per brother", () 
     assert.equal(run.potential, MAX_POTENTIAL + 12);
 });
 
-test("the chest rolls once plus once per brother, and only once", () => {
+test("the chest rolls once plus once per brother, stacks repeats, and pays out only once", () => {
+    assert.equal(rollChest(new Rng(2), ["ahrim", "karil"], 400).length, 3);
     const run = new BarrowsRun(new Rng(2));
     run.kill("ahrim");
     run.kill("karil");
     run.kill("rat");
     const loot = run.loot();
-    assert.equal(loot.length, 3);
+    assert.ok(loot.length >= 1 && loot.length <= 3);
+    assert.equal(new Set(loot.map((item) => item.obj)).size, loot.length);
     assert.deepEqual(run.loot(), []);
     assert.equal(rollChest(new Rng(1), [], 0).length, 0);
 });
