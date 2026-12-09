@@ -1,6 +1,7 @@
-import { Food, ImageLoader, Karambwan, Player, Shark, loadLoadoutRegistry } from "osrs-sdk";
+import { DelayedAction, Food, ImageLoader, Karambwan, Player, Shark, loadLoadoutRegistry } from "osrs-sdk";
 import type { ItemName } from "osrs-sdk";
 import { gv } from "../assets";
+import { PLAYER_POISON } from "../cox/sdk/FxBridge";
 
 /** PlayerAnimationIndices.Eat (not exported by the engine). */
 const EAT_ANIMATION = 12;
@@ -53,7 +54,55 @@ export class CookedShark extends Shark {
     }
 }
 
+const ANTELOPE_ICON = `item-icons/${gv("obj.antelopemoon_cooked")}.png`;
+const pendingMeat = new WeakMap<Player, DelayedAction>();
+
+/**
+ * Cooked moonlight antelope (wiki): heals 14 now and 12 more 7 ticks later, never past full; the later
+ * heal cures poison. Eating another before then replaces the pending heal.
+ */
+export class CookedMoonlightAntelope extends Food {
+    static readonly NOW = 14;
+    static readonly LATER = 12;
+    static readonly DELAY = 7;
+
+    constructor() {
+        super();
+        this.inventorySprite = ImageLoader.createImage(ANTELOPE_ICON);
+    }
+
+    override eat(player: Player) {
+        player.interruptCombat();
+        player.playAnimation(EAT_ANIMATION, false);
+        const heal = (amount: number) => {
+            player.currentStats.hitpoint = Math.max(player.currentStats.hitpoint, Math.min(player.currentStats.hitpoint + amount, player.stats.hitpoint));
+        };
+        heal(CookedMoonlightAntelope.NOW);
+        const later = new DelayedAction(() => {
+            if (pendingMeat.get(player) !== later || player.dying > -1) return;
+            pendingMeat.delete(player);
+            heal(CookedMoonlightAntelope.LATER);
+            PLAYER_POISON.get(player)?.cure(0);
+        }, CookedMoonlightAntelope.DELAY);
+        pendingMeat.set(player, later);
+        DelayedAction.registerDelayedAction(later);
+    }
+
+    override get inventoryImage() {
+        return ANTELOPE_ICON;
+    }
+
+    override get itemName(): ItemName {
+        return "Cooked moonlight antelope" as ItemName;
+    }
+
+    override get cacheItemId() {
+        return gv("obj.antelopemoon_cooked");
+    }
+}
+
 void loadLoadoutRegistry().then((registry) => {
+    registry.set(gv("obj.antelopemoon_cooked"), new CookedMoonlightAntelope());
     registry.set(gv("obj.anglerfish"), new Anglerfish());
     registry.set(gv("obj.tbwt_cooked_karambwan"), new CookedKarambwan());
     registry.set(gv("obj.shark"), new CookedShark());

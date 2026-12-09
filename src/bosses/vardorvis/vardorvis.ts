@@ -496,6 +496,13 @@ export class VardorvisFight {
         return this.bleed !== null;
     }
 
+    /** A haemostatic dressing: stops the bleed; says whether there was one (wiki: then it heals 5). */
+    stopBleed(): boolean {
+        const was = this.bleed !== null;
+        this.bleed = null;
+        return was;
+    }
+
     private dash() {
         this.dashing = true;
         this.dashReadyAt = this.ticks + (this.enraged ? DASH_COOLDOWN_ENRAGED : DASH_COOLDOWN);

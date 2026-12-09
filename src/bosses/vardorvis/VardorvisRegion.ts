@@ -10,6 +10,7 @@ import { RoomRegion } from "../../cox/sdk/RoomRegion";
 import { UseMob } from "../../cox/sdk/UseMob";
 import { PropMob } from "../../boss-kit/PropMob";
 import { FOOD } from "../../boss-kit/food";
+import "./VardorvisItems";
 import { AXE_SEQS, BARRIER_LOCS, STUB_SEQS, TENDRIL_SEQS, VARDORVIS_SEQS } from "./assets";
 import {
     ARENA,

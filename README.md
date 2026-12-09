@@ -184,6 +184,9 @@ and protection for 3 ticks (awakened sends two, one of each). He then also stran
 inside the window (5 ticks, 3 awakened) or take 25 (40). At a third of his hitpoints he enrages. The
 strangle screen is the game's own `vardorvis_qte` interface, drawn from its cache models and animations.
 Logic: `src/bosses/vardorvis/vardorvis.ts` (engine-neutral, `test/vardorvis.test.ts`).
+The Gear picker adds the wiki's setups (`gear.ts`): whip and Barrows, Blade of Saeldor and Bandos,
+soulreaper axe and Oathplate, each with the page's inventory. Cooked moonlight antelope heals 14, then 12
+seven ticks later (`src/boss-kit/food.ts`); a haemostatic dressing stops the bleed and heals 5.
 
 ### Phantom Muspah
 
@@ -201,6 +204,8 @@ only spikes stop, then raises a 75-point Soul Split shield: hits do nothing, Smi
 each hit, its own attacks drain 2 and Soul Split heals it half of what it deals. If its hitpoints reach
 0 before the shield and you don't hit it again, it skips the shield. Afterwards it grows spikes every 4
 attacks. Logic: `src/bosses/muspah/muspah.ts` (engine-neutral, `test/muspah.test.ts`).
+The Gear picker adds the wiki's setups (`gear.ts`): a ranged-only rune crossbow kit, Bow of Faerdhinen
+with a Sanguinesti staff switch, and twisted bow with a Tumeken's shadow switch.
 
 ### Corrupted Hunllef
 
