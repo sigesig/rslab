@@ -67,6 +67,7 @@ const STAND_INS = {
 const WIKI_STATS = {
     "pegasian boots": { rangedStrength: 1 },
     "master wand": { magicDamage: 0.1 },
+    "blood ancient sceptre": { magicDamage: 0.1 },
     "dragonfire ward": { defence: [25, 30, 28, 28, 68] },
     "ghrazi rapier": { attack: [100, 55, 0, 0, 0], meleeStrength: 93 },
     "blade of saeldor (c)": { attack: [55, 100, 0, 0, 0], meleeStrength: 93 },

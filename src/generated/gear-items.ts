@@ -1772,7 +1772,7 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   ],
   "meleeStrength": 60,
   "rangedStrength": 0,
-  "magicDamage": 0.05,
+  "magicDamage": 0.1,
   "prayer": -1
  },
  "blood moon chestplate": {
