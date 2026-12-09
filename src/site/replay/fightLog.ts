@@ -22,6 +22,8 @@ const BESTS_KEY = "rs-lab-bests";
 const HISTORY_KEY = "rs-lab-attempts";
 /** Recordings kept in memory; older attempts keep their stats only. */
 const VIDEOS_KEPT = 3;
+/** Total size of the kept recordings; past it the oldest ones go first (the newest is always kept). */
+const VIDEO_BUDGET_BYTES = 400 * 1024 * 1024;
 /** Filming carries on this long after the end, so the death or kill animation is in the replay. */
 const TAIL_MS = { kill: 3000, death: 2400, restart: 0 } as const;
 
@@ -181,9 +183,23 @@ class FightLog {
             if (this.finishedAttempts.indexOf(attempt) >= VIDEOS_KEPT) return;
             attempt.video = video;
             attempt.videoState = video ? "ready" : "none";
+            this.keepWithinBudget();
             this.changed();
         });
         this.changed();
+    }
+
+    private keepWithinBudget() {
+        let total = 0;
+        this.finishedAttempts.forEach((attempt, index) => {
+            if (!attempt.video) return;
+            total += attempt.video.size;
+            if (index > 0 && total > VIDEO_BUDGET_BYTES) {
+                total -= attempt.video.size;
+                attempt.video = null;
+                attempt.videoState = "dropped";
+            }
+        });
     }
 
     onReset(region: Region) {

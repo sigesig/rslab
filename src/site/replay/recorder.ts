@@ -1,6 +1,8 @@
 const MIME_TYPES = ["video/mp4;codecs=avc1", "video/webm;codecs=vp8", "video/webm;codecs=vp9", "video/webm", "video/mp4"];
 const FRAMES_PER_SECOND = 30;
 const BITS_PER_SECOND = 2_500_000;
+/** Longest stretch filmed per attempt (about 375 MB at the top bitrate); the stats still cover the whole fight. */
+export const MAX_RECORDING_MS = 20 * 60 * 1000;
 
 export const recordingSupported = typeof MediaRecorder !== "undefined" && typeof HTMLCanvasElement.prototype.captureStream === "function";
 
@@ -30,6 +32,7 @@ export class Recording {
     private readonly startedAt = performance.now();
     private done: Promise<Blob | null>;
     private stopped = false;
+    private capped = false;
 
     constructor() {
         const source = recordingSupported ? gameStream() : null;
@@ -47,9 +50,19 @@ export class Recording {
             recorder.ondataavailable = (event) => {
                 if (event.data.size > 0) this.chunks.push(event.data);
             };
-            recorder.onstop = () => resolve(this.chunks.length > 0 ? new Blob(this.chunks, { type: recorder.mimeType || type }) : null);
-            recorder.onerror = () => resolve(null);
+            recorder.onstop = () => {
+                clearTimeout(cap);
+                resolve(this.chunks.length > 0 ? new Blob(this.chunks, { type: recorder.mimeType || type }) : null);
+            };
+            recorder.onerror = () => {
+                clearTimeout(cap);
+                resolve(null);
+            };
             recorder.start(1000);
+            const cap = setTimeout(() => {
+                this.capped = true;
+                if (recorder.state !== "inactive") recorder.stop();
+            }, MAX_RECORDING_MS);
         });
     }
 
@@ -58,6 +71,7 @@ export class Recording {
     }
 
     markTick() {
+        if (this.capped) return;
         this.tickTimes.push(performance.now() - this.startedAt);
     }
 

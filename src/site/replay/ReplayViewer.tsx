@@ -4,6 +4,7 @@ import { Trainer } from "osrs-sdk";
 import { Modal, RuneScapeButton, RuneScapePanel } from "osrs-sdk-react";
 import { formatTicks, tickAt } from "../../core/attempts";
 import type { Attempt } from "./fightLog";
+import { MAX_RECORDING_MS } from "./recorder";
 
 const SPEEDS = [0.25, 0.5, 1, 2] as const;
 /** How far into a tick a still frame is taken, so it shows that tick's result rather than the one before. */
@@ -49,7 +50,8 @@ function ReplayDialog({ attempt, title, onClose }: { attempt: Attempt; title: st
     const [playing, setPlaying] = useState(false);
     const [speed, setSpeed] = useState<number>(1);
     const [ready, setReady] = useState(false);
-    const moments = useMemo(() => momentsOf(attempt), [attempt]);
+    const moments = useMemo(() => momentsOf(attempt).filter((m) => m.tick <= lastTick), [attempt, lastTick]);
+    const cutShort = attempt.log.endTick > lastTick + 1;
     const biggest = useMemo(() => Math.max(1, ...moments.filter((m) => m.kind === "taken").map((m) => m.damage)), [moments]);
 
     const seekTick = (target: number) => {
@@ -150,7 +152,7 @@ function ReplayDialog({ attempt, title, onClose }: { attempt: Attempt; title: st
                             style={{ left: at(m.tick), height: m.kind === "taken" ? `${30 + 70 * (m.damage / biggest)}%` : undefined }}
                         />
                     ))}
-                    <span className={`replay-end replay-end-${attempt.log.outcome}`} style={{ left: at(attempt.log.endTick) }} />
+                    {cutShort ? null : <span className={`replay-end replay-end-${attempt.log.outcome}`} style={{ left: at(attempt.log.endTick) }} />}
                     <span className="replay-cursor" style={{ left: at(tick) }} />
                 </div>
                 <div className="replay-controls">
@@ -182,7 +184,9 @@ function ReplayDialog({ attempt, title, onClose }: { attempt: Attempt; title: st
                     )}
                 </div>
                 <div className="replay-footer">
-                    <span className="replay-hint">← → step a tick (Shift: 10) · Space plays · Esc closes</span>
+                    <span className="replay-hint">
+                        ← → step a tick (Shift: 10) · Space plays · Esc closes{cutShort ? ` · Video covers the first ${MAX_RECORDING_MS / 60000} minutes` : ""}
+                    </span>
                     <a className="replay-download" href={url} download={fileName}>Download video</a>
                     <RuneScapeButton type="button" onClick={onClose}>Close</RuneScapeButton>
                 </div>
