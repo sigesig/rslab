@@ -14,7 +14,7 @@ import { PropMob } from "../../boss-kit/PropMob";
 import { gearOf, loadoutOf } from "../../site/gearCatalog";
 import { gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
-import { SEED_LOCS, SOUL_SEQS, TENTACLE_SEQS, WHISPERER_SEQS } from "./assets";
+import { SEED_LOCS, SOUL_SEQS, TENTACLE_SEQS, WHISPERER_SEQS, whispererNpcFor } from "./assets";
 import { ARENA, MODES, PILLAR_SHADOW_MODELS, PLAYER_START, SEQ, SIZE, ShotStyle, Soul, WhispererFight, WhispererMode } from "./whisperer";
 
 const FRAGMENT_ICON = { on: `item-icons/${gv("obj.blackstone_fragment_active")}.png`, off: `item-icons/${gv("obj.blackstone_fragment")}.png` };
@@ -111,6 +111,9 @@ class RealmScene extends RegionScene {
 
 /** The Whisperer: moved by the fight logic, the Odd Figure until disturbed, frozen only by the fight's rules. */
 class WhispererMob extends MonsterMob {
+    /** Which of her npc bundles is drawn: the one holding the sequence she last started (see WHISPERER_GROUPS). */
+    shownNpc: Gameval = "npc.whisperer";
+
     constructor(
         region: Region,
         location: { x: number; y: number },
@@ -126,6 +129,18 @@ class WhispererMob extends MonsterMob {
 
     override freeze(ticks: number) {
         this.fight.freezeBoss(ticks);
+    }
+
+    override play(seq: string) {
+        this.shownNpc = whispererNpcFor(seq) ?? this.shownNpc;
+        super.play(seq);
+    }
+
+    /** Her death sequence lives in another npc bundle: swap to it before the engine starts it. */
+    override dead() {
+        this.shownNpc = whispererNpcFor(SEQ.death) ?? this.shownNpc;
+        this.invalidateModel();
+        super.dead();
     }
 
     override canMove() {
@@ -177,7 +192,7 @@ class WhispererController extends MonsterRoomController {
         this.boss = new WhispererMob(region, toTrainer(fight.boss.tile), fight, {
             name,
             npc: "npc.whisperer",
-            model: () => (fight.phase === "dormant" ? "npc.whisperer_spawn" : "npc.whisperer"),
+            model: () => (fight.phase === "dormant" ? "npc.whisperer_spawn" : fight.dead ? "npc.whisperer_quest" : this.boss.shownNpc),
             seqs: WHISPERER_SEQS,
             size: SIZE,
             stats: LEVELS[mode],
