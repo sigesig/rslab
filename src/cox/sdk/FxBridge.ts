@@ -8,6 +8,7 @@ import { gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
 import { chat } from "../../app/chat";
 import { toSim, toTrainer } from "./coords";
+import { sfx } from "../../boss-kit/sfx";
 
 const PROTECTIONS: Record<Protection, string> = {
     melee: "Protect from Melee",
@@ -129,12 +130,24 @@ export class FxBridge {
                 case "npc-anim":
                     this.unitOf(e.npc)?.play?.(e.seq);
                     break;
+                case "sound":
+                    sfx(e.name as Parameters<typeof sfx>[0], e.at ? this.soundTile(e.at) : undefined);
+                    break;
                 default:
                     rest.push(e);
             }
         }
         this.push();
         return rest;
+    }
+
+    /** Where an area sound comes from: an npc's centre, or a tile. */
+    private soundTile(at: SimNpc | Tile) {
+        if (!(at instanceof SimNpc)) return toTrainer(at);
+        const unit = this.unitOf(at);
+        if (!unit) return toTrainer(at.tile);
+        const half = (unit.size - 1) / 2;
+        return { x: unit.location.x + half, y: unit.location.y - half };
     }
 
     private push() {

@@ -51,6 +51,7 @@ import type { BossCard } from "../site/card";
 import { Chatbox, Disclaimer, GearPicker, SimModule, SiteHeader, startTrainer, withGear } from "../site/bossSim";
 import { DeathScreen } from "../site/DeathScreen";
 import { KeysButton } from "../site/KeysPanel";
+import { SoundPanel } from "../site/SoundPanel";
 import { GEAR_ITEMS } from "../generated/gear-items";
 import { gv } from "../assets";
 import type { Gameval } from "../generated/gamevals";
@@ -321,6 +322,7 @@ function Sidebar({ card, region, onLoadoutToggle }: { card: BossCard; region: Se
                 Settings
             </RuneScapeButton>
             <KeysButton />
+            <SoundPanel />
             {RAID && RAID.step > 0 ? null : (
                 <>
                     <GearPicker boss={site.raid} />

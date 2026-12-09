@@ -8,6 +8,9 @@
 // It also fixes loc recolours: the loader stores them as recolorToFind/recolorToReplace and
 // retextureToFind/textureToReplace, but ObjectDefinition.getModel reads recolorFrom/recolorTo and
 // retextureFrom/retextureTo, so every recoloured loc in a scene kept its model's own colours.
+//
+// And it adds the sims' own animation sounds (src/bosses/<key>/sounds.ts, put on globalThis.RS_LAB_SEQ_SOUNDS
+// by osrs-assets.config.ts) to the sequences, as area sounds, so they ship and play like cache frame sounds.
 import { RSCache as BaseCache, ConfigType, IndexType } from "../../../.deps/osrscachereader/src/index.js";
 
 export * from "../../../.deps/osrscachereader/src/index.js";
@@ -16,6 +19,19 @@ export const STITCHED_Y = 128;
 const HALF = 32;
 
 const isLocDef = (indexId, archiveId) => indexId === IndexType.CONFIGS.id && archiveId === ConfigType.OBJECT.id;
+const isSeqDef = (indexId, archiveId) => indexId === IndexType.CONFIGS.id && archiveId === ConfigType.SEQUENCE.id;
+const SEQ_SOUND_RANGE = 15;
+const withSounds = new WeakSet();
+
+function withSeqSounds(def, id) {
+    const extra = globalThis.RS_LAB_SEQ_SOUNDS?.[id ?? def?.id];
+    if (!def || !extra || withSounds.has(def)) return def;
+    withSounds.add(def);
+    def.frameSounds = Array.isArray(def.frameSounds) ? [...def.frameSounds] : [];
+    for (const { frame, id: sound } of extra)
+        (def.frameSounds[frame] ??= []).push({ id: sound, loops: 1, location: SEQ_SOUND_RANGE, retain: 0, weight: 1 });
+    return def;
+}
 
 function withRecolours(def) {
     if (!def) return def;
@@ -47,11 +63,13 @@ export class RSCache extends BaseCache {
 
     async getDef(indexId, archiveId, fileId = 0, options = {}) {
         const def = await super.getDef(indexId, archiveId, fileId, options);
+        if (isSeqDef(indexId, archiveId)) return withSeqSounds(def, fileId);
         return isLocDef(indexId, archiveId) ? withRecolours(def) : def;
     }
 
     async getAllDefs(indexId, archiveId, options = {}) {
         const defs = await super.getAllDefs(indexId, archiveId, options);
+        if (isSeqDef(indexId, archiveId)) return defs?.map((def) => withSeqSounds(def));
         return isLocDef(indexId, archiveId) ? defs?.map(withRecolours) : defs;
     }
 
