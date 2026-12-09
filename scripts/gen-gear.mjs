@@ -13,6 +13,9 @@ const { RSCache, IndexType, ConfigType } = await import(pathToFileURL(resolve(ro
 const cache = new RSCache(resolve(root, ".cache-render/openrs2/2499/cache"));
 await cache.onload;
 
+/** Kinds of rune a pouch holds (src/core/runes.ts POUCH_CAPACITY). */
+const POUCH_KINDS = { "rune pouch": 3, "divine rune pouch": 4 };
+
 const names = new Map();
 for (const boss of readdirSync(join(root, "src/bosses"))) {
     const file = join(root, "src/bosses", boss, "gear.ts");
@@ -21,6 +24,22 @@ for (const boss of readdirSync(join(root, "src/bosses"))) {
     for (const setup of GEAR) {
         if (setup.inventory.length > 28) throw new Error(`${boss} ${setup.key}: ${setup.inventory.length} inventory slots`);
         for (const item of [...Object.values(setup.worn), ...setup.inventory]) if (item) names.set(item.toLowerCase(), `${boss}/${setup.key}`);
+        if (!setup.pouch) continue;
+        const pouch = setup.inventory.find((item) => item && POUCH_KINDS[item.toLowerCase()]);
+        if (!pouch) throw new Error(`${boss} ${setup.key}: pouch runes without a rune pouch in the inventory`);
+        if (setup.pouch.length > POUCH_KINDS[pouch.toLowerCase()]) throw new Error(`${boss} ${setup.key}: ${setup.pouch.length} kinds of rune in a ${pouch}`);
+        for (const rune of setup.pouch) names.set((Array.isArray(rune) ? rune[0] : rune).toLowerCase(), `${boss}/${setup.key} pouch`);
+    }
+}
+
+// The loadout builder's extra items: resolved like the setups' items, skipped with a warning when unknown.
+const { BUILDER_ITEMS } = await import(pathToFileURL(join(root, "src/site/builderItems.ts")).href);
+const optional = new Set();
+for (const item of BUILDER_ITEMS) {
+    const name = item.toLowerCase();
+    if (!names.has(name)) {
+        names.set(name, "builder");
+        optional.add(name);
     }
 }
 
@@ -49,6 +68,10 @@ const items = {};
 const missing = [];
 for (const [name, where] of [...names].sort()) {
     const def = byName.get(name) ?? byName.get(STAND_INS[name]);
+    if (!def && optional.has(name)) {
+        console.warn(`Loadout builder item not in the cache, skipped: ${name}`);
+        continue;
+    }
     if (!def) {
         const near = [...byName.keys()].filter((k) => k.includes(name.split(/[ (]/)[0])).slice(0, 4);
         missing.push(`${name} (${where})${near.length ? ` - did you mean: ${near.join(", ")}` : ""}`);

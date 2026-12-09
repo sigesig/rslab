@@ -405,13 +405,12 @@ export class ZebakFight {
 
     private melee() {
         this.anim(this.enraged ? "seq.npc_zebak01_attack_melee_enraged" : "seq.npc_zebak01_attack_melee");
+        this.hooks.melee(this.scaling.maxHit(MELEE_MAX), MELEE_HIT_DELAY);
         if (this.fx.random.nextInt(BLEED_CHANCE) === 0) {
             this.bleedUntil = this.ticks + BLEED_TICKS;
             this.fx.message(BLEED_TEXT, "ff3045");
             this.fx.hazard(this.player, this.scaledRoll(BLEED_APPLY));
-            return;
         }
-        this.hooks.melee(this.scaling.maxHit(MELEE_MAX), MELEE_HIT_DELAY);
     }
 
     private split(style: "ranged" | "magic") {

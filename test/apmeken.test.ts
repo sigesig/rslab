@@ -85,11 +85,12 @@ function setup(opts: { seed?: number; team?: number; raid?: number } = {}) {
 
 const killAll = (puzzle: ApmekenPuzzle) => puzzle.live.forEach((b) => (b.npc.hp = 0));
 
-test("brawlers, throwers and mages take max hits from the style that beats theirs", () => {
+test("brawlers, throwers and mages take max hits from the style that beats theirs; specialists from ranged", () => {
     assert.equal(WEAK_TO.brawler, "magic");
     assert.equal(WEAK_TO.thrower, "melee");
     assert.equal(WEAK_TO.mage, "ranged");
-    assert.equal(WEAK_TO.shaman, null);
+    assert.equal(WEAK_TO.shaman, "ranged");
+    assert.equal(WEAK_TO.cursed, "ranged");
     assert.equal(WEAK_TO.thrall, null);
 });
 

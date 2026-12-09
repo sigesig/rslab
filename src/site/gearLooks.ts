@@ -17,6 +17,27 @@ export const GEAR_SEQS = {
     bow: "seq.human_bow",
     staff: "seq.human_castwave_staff",
     wand: "seq.human_cast_surge",
+    // Special attacks (src/site/specials.ts).
+    specPuncture: "seq.puncture",
+    specShatter: "seq.shatter",
+    specSnapshot: "seq.snapshot",
+    specChainhit: "seq.chainhit",
+    specSmash: "seq.dragon_warhammer_sa_player",
+    specWeaken: "seq.dark_spec_player",
+    specPenance: "seq.abyssal_bludgeon_special_attack",
+    specAbyssalPuncture: "seq.abyssal_dagger_special",
+    specBackstab: "seq.dttd_player_stab_bone_dagger",
+    specBallista: "seq.ballista_special_attack_pvn",
+    specWarstrike: "seq.bgs_special_player",
+    specKeris: "seq.toa_keris_partisan_special01",
+    specBearDown: "seq.human_special02_ursine",
+    specSwarm: "seq.human_special01_webweaver",
+    specImmolate: "seq.nightmare_staff_special",
+    specEvoke: "seq.zcb_attack_pvn",
+    specPulverize: "seq.human_elder_maul_spec",
+    specBurningBarrage: "seq.human_weapon_burning_claws_02_spec",
+    specDisrupt: "seq.human_special02_voidwaker",
+    specSoulRend: "seq.human_eye_of_ayak_special",
 } as const satisfies Record<string, Gameval>;
 
 export type GearLook = keyof typeof GEAR_SEQS | "claws";

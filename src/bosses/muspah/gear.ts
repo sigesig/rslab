@@ -1,4 +1,7 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/** The wiki's {{Rune pouch}}. */
+const POUCH: PouchRune[] = ["Blood rune", "Fire rune", "Cosmic rune", "Soul rune"];
 
 /**
  * Phantom Muspah setups from the wiki's Phantom Muspah/Strategies page: ranged worn for its ranged and
@@ -95,5 +98,6 @@ export const GEAR: GearSetup[] = [
             "Book of the Dead",
             "Divine rune pouch",
         ],
+        pouch: POUCH,
     },
 ];

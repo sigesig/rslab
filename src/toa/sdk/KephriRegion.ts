@@ -63,6 +63,7 @@ class KephriController extends MonsterRoomController {
         this.agileShots = fixedMax(new RangedWeapon(), AGILE_MAX);
         this.kephriMob = new MonsterMob(region, toTrainer(fight.kephri.tile), fight.kephri, {
             name: "Kephri",
+            height: 3.5,
             npc: "npc.toa_kephri_boss_shielded",
             seqs: KEPHRI_SEQS,
             size: KEPHRI_SIZE,
@@ -85,6 +86,7 @@ class KephriController extends MonsterRoomController {
             hit: (rolled) => fight.hitKephri(rolled),
         });
         this.add(this.kephriMob);
+        region.setBoss(this.kephriMob);
     }
 
     protected get cleared() {

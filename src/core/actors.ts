@@ -7,6 +7,9 @@ export type CombatStyle = "melee" | "ranged" | "magic";
 export type Stat = "attack" | "strength" | "defence" | "ranged" | "magic" | "prayer";
 
 export class SimPlayer {
+    /** Told of every protection check an attack makes (the site's prayer overlay listens). */
+    static onPrayerCheck: ((player: SimPlayer, protection: Protection, prayed: boolean) => void) | null = null;
+
     tile: Tile;
     hp: number;
     readonly stats: Record<Stat, number>;
@@ -38,8 +41,11 @@ export class SimPlayer {
         return this.hp > 0;
     }
 
+    /** Whether an attack against [p] is prayed; only attacks ask (choosing an attack reads [overhead]). */
     protects(p: Protection): boolean {
-        return this.overhead === p;
+        const prayed = this.overhead === p;
+        SimPlayer.onPrayerCheck?.(this, p, prayed);
+        return prayed;
     }
 
     drain(stat: Stat, amount: number): void {

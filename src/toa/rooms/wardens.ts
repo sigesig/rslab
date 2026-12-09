@@ -144,9 +144,9 @@ const PYRAMID_SPREAD = 2;
 const SHOT_LAUNCH = 3;
 export const SHOT_DAMAGE_TICK = 16;
 const SHOT_FLIGHT = 13;
-const ELIDINIS_SHOT = 12;
+const ELIDINIS_SHOT = 18;
 const ELIDINIS_SHOT_CAP = 45;
-const TUMEKEN_SHOT = 13;
+const TUMEKEN_SHOT = 12;
 const TUMEKEN_SHOT_CAP = 30;
 
 const BLAST_EDGE_X = 34;
@@ -720,7 +720,7 @@ export class WardensFight {
             else this.divine(this.fx.random.pick(["melee", "ranged", "magic"] as const));
             return;
         }
-        const canMelee = god === "tumeken" && besideSide(w.tile, WARDEN_SIZE, this.player.tile);
+        const canMelee = besideSide(w.tile, WARDEN_SIZE, this.player.tile);
         if (canMelee && this.fx.random.nextInt(MELEE_ODDS) === 0) {
             this.fx.anim(w, "seq.npc_wardens_melee01");
             this.hooks.melee(this.maxHit, MELEE_HIT_DELAY);

@@ -1,5 +1,8 @@
 import { ControlPanelController, ImageLoader, Settings, StandardSpellbookControls, Trainer } from "osrs-sdk";
 import type { BaseControls, Player } from "osrs-sdk";
+import { chat } from "../../../app/chat";
+import { CRUMBLE_UNDEAD_RUNES } from "../../../core/runes";
+import { pouchOf } from "../../../site/runePouch";
 import { CrumbleUndead } from "./VorkathItems";
 
 const ON = ImageLoader.createImage("site-sprites/spell-crumble_undead.png");
@@ -8,15 +11,13 @@ const OFF = ImageLoader.createImage("site-sprites/spell-crumble_undead-off.png")
 /** Crumble Undead's slot in the standard spellbook: the 23rd spell, seven to a row. */
 const SLOT = { x: 37, y: 80, size: 24 };
 const CRUMBLE_LEVEL = 39;
-/** The wiki's setups carry dust and chaos runes in a pouch. */
-const POUCHES = ["Rune pouch", "Divine rune pouch"];
 
-const canCast = (player: Player) =>
-    player.stats.magic >= CRUMBLE_LEVEL && player.inventory.some((item) => item !== null && POUCHES.includes(String(item.itemName)));
+/** The wiki's setups carry dust and chaos runes in a rune pouch. */
+const canCast = (player: Player) => player.stats.magic >= CRUMBLE_LEVEL && pouchOf(player)?.has(CRUMBLE_UNDEAD_RUNES) === true;
 
 /**
- * The magic tab for Vorkath: Crumble Undead from the standard spellbook, lit when a rune pouch is
- * carried. Click it, then the spawn. Only that spell is drawn; the rest of the book is not needed here.
+ * The magic tab for Vorkath: Crumble Undead from the standard spellbook, lit while the rune pouch holds
+ * its runes. Click it, then the spawn. Only that spell is drawn; the rest of the book is not needed here.
  */
 export class VorkathSpellbook extends StandardSpellbookControls {
     override get isAvailable() {
@@ -34,7 +35,10 @@ export class VorkathSpellbook extends StandardSpellbookControls {
         const px = x / scale;
         const py = y / scale;
         const inSlot = px >= SLOT.x && px <= SLOT.x + SLOT.size && py >= SLOT.y && py <= SLOT.y + SLOT.size;
-        if (inSlot && canCast(player)) player.manualSpellCastSelection = new CrumbleUndead(false);
+        if (!inSlot) return;
+        if (canCast(player)) player.manualSpellCastSelection = new CrumbleUndead(false);
+        else if (player.stats.magic < CRUMBLE_LEVEL) chat.push(`You need a Magic level of ${CRUMBLE_LEVEL} to cast this spell.`);
+        else chat.push("You do not have enough runes to cast this spell.");
     }
 
     override draw(context: CanvasRenderingContext2D, ctrl: ControlPanelController, x: number, y: number) {

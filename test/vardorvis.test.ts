@@ -275,3 +275,20 @@ test("the fight ends: barrier drops 5 ticks after he dies, no more axes", () => 
     run(30);
     assert.equal(fight.axes.length, 0);
 });
+
+test("out of reach, he launches one crack under the player that strikes 4 ticks later unless they step off", () => {
+    const { fight, run, player } = setup({ seed: 4, at: translate(SPAWN, -3, -3) });
+    fight.hitBoss(5);
+    player.hp = 99;
+    fight.throwSpike();
+    assert.equal(fight.cracks.length, 1);
+    assert.deepEqual(fight.cracks[0].tile, player.tile);
+    run(6);
+    const hit = 99 - player.hp;
+    assert.ok(hit >= 0 && hit <= 25, `spike hit ${hit}`);
+    player.hp = 99;
+    fight.throwSpike();
+    player.tile = translate(player.tile, 1, 0);
+    run(6);
+    assert.equal(player.hp, 99, "stepping off the crack dodges it");
+});

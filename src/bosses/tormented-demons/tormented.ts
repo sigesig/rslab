@@ -246,7 +246,7 @@ export class TormentedFight {
                     const damage = this.fx.roll(BOMB_DAMAGE);
                     this.bombHits++;
                     this.damageTaken += damage;
-                    this.fx.hazard(this.player, damage);
+                    this.fx.hazard(this.player, damage, 0, "Bombs");
                 }
             }
         }

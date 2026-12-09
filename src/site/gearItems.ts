@@ -30,6 +30,7 @@ import {
     RangedWeapon,
     Ring,
     SuperCombatPotion,
+    Settings,
     SuperRestore,
     Weapon,
     loadLoadoutRegistry,
@@ -37,18 +38,24 @@ import {
 import type { AttackBonuses, Player, ProjectileOptions, Unit, UnitBonuses } from "osrs-sdk";
 import { gv } from "../assets";
 import { PLAYER_POISON } from "../cox/sdk/FxBridge";
+import { chat } from "../app/chat";
+import { AMMOLESS_BOWS, DEMONBANE, DRAGONBANE, POWERED, styleOf } from "../core/dps";
 import { anglerfishHeal, fangDamage, fangHitChance } from "../core/gear";
+import { POUCH_CAPACITY } from "../core/runes";
+import { armourPiercing, bloodForfeit } from "../core/specials";
+import { activeStrike } from "./specials";
 import { defaultButton, MeleeCategory, MeleeType, meleeCategory, MELEE_STYLES, StyleButton, StyleKind, styleLevels } from "../core/weaponStyles";
 import { GEAR_ITEMS, GearItem } from "../generated/gear-items";
 import { iconOf } from "./gearCatalog";
 import { GEAR_SEQS, GearLook, LOOKS } from "./gearLooks";
+import { Pouch, pouchRunesFor, pouchView } from "./runePouch";
 
 /**
  * Engine items for every gear-setup item the engine has no class of its own for, built from the cache
  * stats `npm run gen` resolved (src/generated/gear-items.ts). Armour carries its bonuses; weapons swing,
  * shoot or cast by kind (melee by their best bonus, crossbows with bolt effects, powered staves with their
  * own max hit formula, other staves and wands autocast Fire Surge); potions and food act like the engine's
- * nearest item. Special attacks and most passives are not modelled. A class a boss registers for the
+ * nearest item. Special attacks come from src/site/specials.ts; most passives are not modelled. A class a boss registers for the
  * same id (the engine's own, RaidItems, a boss's items) wins over these.
  */
 
@@ -99,28 +106,11 @@ function cached<T extends Ctor<Item>>(Base: T, item: GearItem, icon: (self: Item
 /** Targets that count as draconic for dragonbane weapons: a mob says so with `isDragon`. */
 export const isDragon = (unit: Unit) => (unit as Unit & { isDragon?: boolean }).isDragon === true;
 
-/** Dragonbane weapons (wiki): accuracy and damage against draconic targets. */
-const DRAGONBANE: Record<string, { accuracy: number; damage: number }> = {
-    "dragon hunter lance": { accuracy: 1.2, damage: 1.2 },
-    "dragon hunter crossbow": { accuracy: 1.3, damage: 1.25 },
-    "dragon hunter wand": { accuracy: 1.75, damage: 1.4 },
-};
-
 /** Targets that count as demons for demonbane weapons: a mob says so with `isDemon`. */
 export const isDemon = (unit: Unit) => (unit as Unit & { isDemon?: boolean }).isDemon === true;
 
 /** How much of a demonbane boost a demon takes: 1 unless it says otherwise (Duke Sucellus: 0.7, wiki). */
 export const demonbaneShare = (unit: Unit) => (unit as Unit & { demonbaneShare?: number }).demonbaneShare ?? 1;
-
-/** Demonbane weapons (wiki, Demonbane weapons): accuracy and damage against demons. */
-const DEMONBANE: Record<string, { accuracy: number; damage: number }> = {
-    silverlight: { accuracy: 1, damage: 1.6 },
-    darklight: { accuracy: 1, damage: 1.6 },
-    arclight: { accuracy: 1.7, damage: 1.7 },
-    emberlight: { accuracy: 1.7, damage: 1.7 },
-    "burning claws": { accuracy: 1.05, damage: 1.05 },
-    "scorching bow": { accuracy: 1.3, damage: 1.3 },
-};
 
 interface Bane {
     accuracy: number;
@@ -155,16 +145,6 @@ export const PICKAXE_LEVELS: Record<string, number> = {
     "crystal pickaxe": 71,
 };
 
-/** Powered staves' built-in spell max hit by Magic level (wiki). */
-const POWERED: Record<string, (magic: number) => number> = {
-    "trident of the seas": (m) => Math.floor(m / 3) - 5,
-    "trident of the swamp": (m) => Math.floor(m / 3) - 2,
-    "sanguinesti staff": (m) => Math.floor(m / 3) - 1,
-    "accursed sceptre": (m) => Math.floor(m / 3) - 6,
-    "thammaron's sceptre": (m) => Math.floor(m / 3) - 8,
-    "warped sceptre": (m) => Math.floor((8 * m + 96) / 37),
-};
-
 /** What other staves and wands autocast: Fire Surge, the strongest standard spell. */
 const FIRE_SURGE_MAX = 24;
 
@@ -179,9 +159,6 @@ const ammoNames = (pattern: RegExp, engine: ItemName[]) => [
 ];
 const BOLTS = ammoNames(/bolts/, [ItemName.RUBY_BOLTS_E, ItemName.DIAMOND_BOLTS_E]);
 const ARROWS = ammoNames(/arrow/, [ItemName.DRAGON_ARROWS]);
-
-/** Blood Forfeit's cap for ruby bolts (e) and ruby dragon bolts (e) alike (wiki; 110 is only the Zaryte crossbow special). */
-const RUBY_BOLT_CAP = 100;
 
 /** The engine's category for each melee category; it keys the style the player last picked. */
 const ENGINE_CATEGORY: Record<MeleeCategory, AttackStyleTypes> = {
@@ -354,8 +331,9 @@ function meleeClass(item: GearItem) {
 
 function rangedClass(item: GearItem) {
     const crossbow = /crossbow/.test(nameOf(item));
-    const bow = !crossbow && /bow/.test(nameOf(item));
+    const bow = !crossbow && /bow/.test(nameOf(item)) && !AMMOLESS_BOWS.includes(nameOf(item));
     const bane = baneOf(item);
+    const zaryte = nameOf(item) === "zaryte crossbow";
     return class GearRangedWeapon extends cached(RangedWeapon, item) {
         constructor() {
             super();
@@ -398,6 +376,11 @@ function rangedClass(item: GearItem) {
             return super.attack(from, to, { ...bonuses, isAccurate: bonuses.isAccurate ?? this.attackStyle() === AttackStyle.ACCURATE }, options);
         }
 
+        /** The engine caps a hit at 100; a Zaryte crossbow's ruby bolts reach 110. */
+        override getMaxDamageCap(bonuses: AttackBonuses) {
+            return zaryte ? 110 : super.getMaxDamageCap(bonuses);
+        }
+
         override _accuracyMultiplier(from: Unit, to: Unit) {
             return baneMultiplier(bane, to, "accuracy");
         }
@@ -406,7 +389,11 @@ function rangedClass(item: GearItem) {
             return baneMultiplier(bane, to, "damage");
         }
 
-        /** Enchanted ruby and diamond bolts (wiki): Blood Forfeit and Armour Piercing. */
+        /**
+         * Enchanted ruby and diamond bolts (wiki): Blood Forfeit and Armour Piercing, stronger from a Zaryte
+         * crossbow. A Zaryte special (Evoke) makes the effect certain once its accuracy roll lands; a dragon
+         * crossbow special (Annihilate) never lets it fire.
+         */
         override rollDamage(from: Unit, to: Unit, bonuses: AttackBonuses) {
             const ammo = from.equipment.ammo;
             if ((crossbow || bow) && (!ammo || !this.compatibleAmmo().includes(ammo.itemName))) {
@@ -414,14 +401,25 @@ function rangedClass(item: GearItem) {
                 return;
             }
             const bolt = crossbow ? String(ammo?.itemName ?? "").toLowerCase() : "";
+            const ruby = bolt.startsWith("ruby") && bolt.endsWith("(e)");
+            const diamond = bolt.startsWith("diamond") && bolt.endsWith("(e)");
+            const bolts = activeStrike(this)?.bolts;
+            const procs = (chance: number) => (bolts === "always" ? Random.get() <= this._hitChance(from, to, bonuses) : bolts !== "never" && Random.get() < chance);
             const ownHit = Math.floor(from.currentStats.hitpoint * 0.1);
-            if (bolt.startsWith("ruby") && bolt.endsWith("(e)") && Random.get() < 0.066 && from.currentStats.hitpoint - ownHit > 0) {
-                this.damage = Math.min(RUBY_BOLT_CAP, Math.floor(to.currentStats.hitpoint * 0.2));
+            const rubyReady = ruby && from.currentStats.hitpoint - ownHit > 0;
+            if (rubyReady && procs(0.066)) {
+                this.lastHitHit = true;
+                this.damage = bloodForfeit(to.currentStats.hitpoint, zaryte);
                 from.addProjectile(new Projectile(this, ownHit, from, from, "rubyboltspec", { reduceDelay: 15 }));
-            } else if (bolt.startsWith("diamond") && bolt.endsWith("(e)") && Random.get() < 0.11) {
-                const boosted = { ...bonuses, overallMultiplier: (bonuses.overallMultiplier ?? 1) * 1.15 };
+            } else if (diamond && procs(0.11)) {
+                this.lastHitHit = true;
+                const boosted = { ...bonuses, overallMultiplier: (bonuses.overallMultiplier ?? 1) * armourPiercing(zaryte) };
                 this.damageRoll = this._calculateHitDamage(from, to, boosted);
                 this.damage = Math.min(this.damageRoll, to.currentStats.hitpoint);
+            } else if (bolts === "always" && (rubyReady || diamond)) {
+                this.lastHitHit = false;
+                this.damageRoll = 0;
+                this.damage = 0;
             } else {
                 super.rollDamage(from, to, bonuses);
             }
@@ -512,12 +510,10 @@ function spellClass(item: GearItem) {
 }
 
 function weaponClass(item: GearItem): Ctor<Item> {
-    const [stab, slash, crush, magic, range] = item.attack;
     const powered = POWERED[nameOf(item)];
     if (powered) return poweredClass(item, powered);
-    if (magic > Math.max(stab, slash, crush, range)) return spellClass(item);
-    if (range > Math.max(stab, slash, crush)) return rangedClass(item);
-    return meleeClass(item);
+    const style = styleOf(item);
+    return style === "magic" ? spellClass(item) : style === "ranged" ? rangedClass(item) : meleeClass(item);
 }
 
 function ammoClass(item: GearItem): Ctor<Item> {
@@ -629,10 +625,42 @@ function foodClass(item: GearItem): Ctor<Item> {
     };
 }
 
-/** Rune pouches, lockpicks and other things that only sit in the inventory. */
+/** Lockpicks, loose runes and other things that only sit in the inventory. */
 const inertClass = (item: GearItem): Ctor<Item> => class GearItemOnly extends cached(Item, item) {};
 
+/** In-game examine texts (wiki). */
+const POUCH_EXAMINE: Record<string, string> = {
+    "rune pouch": "You can store runes in here.",
+    "divine rune pouch": "A vessel used to store runes that's been imbued with the powers of Elidinis.",
+};
+
+/**
+ * A rune pouch: left-click Open shows its runes over the game (src/site/RunePouchPanel.tsx). It starts
+ * with the runes the chosen setup's pouch holds; spells that need runes pay from it (pouchOf).
+ */
+function pouchClass(item: GearItem): Ctor<Item> {
+    return class GearRunePouch extends cached(Item, item) {
+        readonly pouch = new Pouch(item.name, POUCH_CAPACITY[nameOf(item)], pouchRunesFor(Settings.loadout));
+        override defaultAction = "Open";
+
+        override get hasInventoryLeftClick() {
+            return true;
+        }
+
+        override inventoryLeftClick() {
+            pouchView.open(this.pouch);
+        }
+
+        override contextActions(player: Player) {
+            return super.contextActions(player).map((option) =>
+                option.text[0]?.text.startsWith("Examine") ? { ...option, action: () => chat.push(POUCH_EXAMINE[nameOf(item)]) } : option,
+            );
+        }
+    };
+}
+
 function classOf(item: GearItem): Ctor<Item> {
+    if (POUCH_CAPACITY[nameOf(item)]) return pouchClass(item);
     if (item.slot === 3) return weaponClass(item);
     if (item.slot === 13) return ammoClass(item);
     if (item.slot !== null && SLOT_CLASSES[item.slot]) return gearClass(item);

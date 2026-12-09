@@ -5,6 +5,7 @@ import { Fx } from "../src/core/fx.js";
 import { Rng } from "../src/core/rng.js";
 import { Tile, chebyshev, tile, tileKey } from "../src/core/tile.js";
 import {
+    BOMB_FLIGHT,
     ACID_PHASE_TICKS,
     ACID_POOLS,
     BACK_ROW,
@@ -141,7 +142,7 @@ test("acid pools land on the player's tile, never elsewhere on the back row, and
         untilSpecial(s);
         s.run(2, () => tile(27, BACK_ROW));
         const pools = [...s.fight.acid!.pools.values()];
-        assert.equal(pools.length, ACID_POOLS + 1);
+        assert.equal(pools.length, ACID_POOLS);
         assert.ok(s.fight.acid!.pools.has(tileKey(tile(26, BACK_ROW))));
         for (const t of pools) {
             assert.ok(!s.fight.underVorkath(t));
@@ -260,7 +261,7 @@ test("firebomb: full damage on its tile, half one tile away, nothing two away", 
         s.fight.standard("bomb");
         s.run(1, () => tile(32 + away, 24));
         const before = s.player.hp;
-        s.run(3, () => tile(32 + away, 24));
+        s.run(BOMB_FLIGHT, () => tile(32 + away, 24));
         const taken = before - s.player.hp;
         assert.ok(taken >= expect[0] && taken <= expect[1], `away ${away}: ${taken}`);
     }

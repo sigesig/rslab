@@ -184,6 +184,13 @@ const spellOff = spriteClass("Magicoff");
 save("spell-crumble_undead", await sprite(spellOn.CRUMBLE_UNDEAD));
 save("spell-crumble_undead-off", await sprite(spellOff.CRUMBLE_UNDEAD));
 
+// The loadout builder: the side panel's stone backing, prayer icons and skill icons.
+save("side-background", await sprite(backing("SIDE_BACKGROUND")));
+const prayers = spriteClass("Prayeron");
+for (const name of ["PIETY", "RIGOUR", "AUGURY", "CHIVALRY", "EAGLE_EYE", "MYSTIC_MIGHT"]) save(`prayer-${name.toLowerCase()}`, await sprite(prayers[name]));
+const stats = spriteClass("Staticons");
+for (const name of ["ATTACK", "STRENGTH", "DEFENCE", "RANGED", "PRAYER", "MAGIC", "HITPOINTS"]) save(`stat-${name.toLowerCase()}`, await sprite(stats[name]));
+
 writeFileSync(join(OUT, "sprites.json"), JSON.stringify(manifest, null, 1));
 console.log(`Wrote ${manifest.bosses.length} boss icons and the interface sprites to ${OUT}`);
 process.exit(0);

@@ -4,7 +4,11 @@ import { cardOf } from "./catalog";
 import type { BossCard } from "./card";
 import type { SimModule } from "./bossSim";
 import { gearItemsReady } from "./gearItems";
+import "./specials";
 import { installTabKeys } from "./tabKeys";
+import { installOverlayFeed } from "./overlays/feed";
+import { installOverlaySettings } from "./overlays/settings";
+import { ErrorCard, LoadingSplash } from "./ui";
 
 const sims = import.meta.webpackContext("../bosses", { recursive: true, regExp: /^\.\/[^/]+\/sim\.tsx$/, mode: "lazy" });
 
@@ -34,6 +38,7 @@ async function main() {
     const params = new URLSearchParams(window.location.search);
     const key = requestedKey(params);
     const card = cardOf(key);
+    document.body.dataset.sim = key;
     const path = `./${key}/sim.tsx`;
     if (!card || card.status !== "ready" || !sims.keys().includes(path)) {
         createRoot(root).render(<NotHere card={card} wanted={key} />);
@@ -41,8 +46,19 @@ async function main() {
     }
     document.title = `${card.name} · RS Lab boss practice`;
     installTabKeys();
-    const [sim] = await Promise.all([sims<Promise<{ default: SimModule }>>(path).then((module) => module.default), gearItemsReady]);
-    createRoot(root).render(<sim.App card={card} />);
+    installOverlaySettings(key, params);
+    installOverlayFeed();
+    const view = createRoot(root);
+    view.render(<LoadingSplash title={card.name} />);
+    try {
+        const [sim, items] = await Promise.all([sims<Promise<{ default: SimModule }>>(path).then((module) => module.default), gearItemsReady]);
+        const debug = window as unknown as { simDebug?: Record<string, unknown> };
+        debug.simDebug = { ...debug.simDebug, items };
+        view.render(<sim.App card={card} />);
+    } catch (error) {
+        console.error(error);
+        view.render(<ErrorCard title={card.name} detail={error instanceof Error ? error.message : String(error)} />);
+    }
 }
 
 void main();

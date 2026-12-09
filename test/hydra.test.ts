@@ -248,3 +248,19 @@ test("death stops its specials and clears the floor", () => {
     run(10, false);
     assert.equal(fight.fires.size, 0);
 });
+
+test("practice skipTo starts a later phase on the hitpoints the one before ends at, without a head falling", () => {
+    const { fight } = setup({ style: "ranged" });
+    fight.skipTo(3);
+    assert.equal(fight.phase, 3);
+    assert.equal(fight.boss.hp, PHASES[2].endsAt);
+    assert.equal(fight.falling, false);
+    assert.equal(fight.weakened, false);
+    fight.skipTo(4);
+    assert.equal(fight.phase, 4);
+    assert.equal(fight.boss.hp, PHASES[3].endsAt);
+    assert.equal(fight.weakened, true, "the last phase has no damage reduction");
+    assert.equal(fight.max, 55);
+    fight.skipTo(2);
+    assert.equal(fight.phase, 4, "never goes back");
+});

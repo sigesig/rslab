@@ -6,7 +6,6 @@ import {
     LoadoutManager,
     RuneScapeButton,
     TrainerApp,
-    TrainerLoadingSplash,
 } from "osrs-sdk-react";
 import { OlmRegion } from "../cox/sdk/OlmRegion";
 import { TektonRegion } from "../cox/sdk/TektonRegion";
@@ -50,7 +49,15 @@ import type { Loadout } from "osrs-sdk";
 import type { BossCard } from "../site/card";
 import { Chatbox, Disclaimer, GearPicker, SimModule, SiteHeader, startTrainer, withGear } from "../site/bossSim";
 import { DeathScreen } from "../site/DeathScreen";
+import { fightLog } from "../site/replay/fightLog";
+import { KillCard, ReplaysButton } from "../site/replay/ReplayPanels";
 import { KeysButton } from "../site/KeysPanel";
+import { OverlayHud } from "../site/overlays/OverlayHud";
+import { OverlaysButton } from "../site/overlays/OverlaysPanel";
+import { PracticeBanner, PracticeToggles, ShareLink } from "../site/practice/PracticePanel";
+import { practice, rememberSeed } from "../site/practice/state";
+import { RunePouchPanel } from "../site/RunePouchPanel";
+import { AppliedToast, ChoiceButton, LoadingSplash } from "../site/ui";
 import { SoundPanel } from "../site/SoundPanel";
 import { GEAR_ITEMS } from "../generated/gear-items";
 import { gv } from "../assets";
@@ -236,7 +243,11 @@ function createTrainer() {
     pageLoadouts = withGear(site.raid, RAID ? [runLoadout(RAID)] : [...ROOMS[room].loadouts], (loadout) => withTools(loadout, tools));
     const region = ROOMS[room].create(pageLoadouts);
     if (RAID) chain(RAID, region);
-    (window as unknown as { simDebug: unknown }).simDebug = { raidEvents, raid: RAID, suppliesOf };
+    let cleared = 0;
+    raidEvents.onCleared(() => cleared++);
+    fightLog.follow(`${site.raid}-${room}`, ROOMS[room].title, region, () => cleared, {}, () => practice.active);
+    const debug = window as unknown as { simDebug?: Record<string, unknown> };
+    debug.simDebug = { ...debug.simDebug, raidEvents, raid: RAID, suppliesOf };
     return startTrainer(region);
 }
 
@@ -296,37 +307,51 @@ function RaidPanel({ run }: { run: RaidRun }) {
     );
 }
 
-function Sidebar({ card, region, onLoadoutToggle }: { card: BossCard; region: SeededRegion; onLoadoutToggle: () => void }) {
+function Sidebar({ card, region, loadoutOpen, onLoadoutToggle }: { card: BossCard; region: SeededRegion; loadoutOpen: boolean; onLoadoutToggle: () => void }) {
     const room = currentRoom();
     return (
         <div>
             <SiteHeader card={card} />
             <p style={{ color: "#ffffff" }}>{ROOMS[room].title} (solo)</p>
             <p style={{ color: "#9f9f9f", fontSize: 13 }}>Seed {RAID ? RAID.seed : region.seed}</p>
-            <RuneScapeButton type="button" onClick={() => Trainer.reset()}>{RAID ? "Retry room" : "Restart"}</RuneScapeButton>
-            {RAID ? (
-                <RuneScapeButton type="button" onClick={() => newRaid(RAID.kind, RAID.large)}>New raid</RuneScapeButton>
-            ) : (
-                <RuneScapeButton
-                    type="button"
-                    onClick={() => {
-                        region.seed = (Math.random() * 2 ** 32) >>> 0;
-                        Trainer.reset();
-                    }}
-                >
-                    New seed
-                </RuneScapeButton>
-            )}
+            <div className="sidebar-row">
+                <RuneScapeButton type="button" onClick={() => Trainer.reset()}>{RAID ? "Retry room" : "Restart"}</RuneScapeButton>
+                {RAID ? (
+                    <RuneScapeButton type="button" onClick={() => newRaid(RAID.kind, RAID.large)}>New raid</RuneScapeButton>
+                ) : (
+                    <RuneScapeButton
+                        type="button"
+                        onClick={() => {
+                            region.seed = (Math.random() * 2 ** 32) >>> 0;
+                            rememberSeed(region.seed);
+                            Trainer.reset();
+                        }}
+                    >
+                        New seed
+                    </RuneScapeButton>
+                )}
+            </div>
             <hr />
-            <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>
-                Settings
-            </RuneScapeButton>
-            <KeysButton />
+            <div className="practice">
+                <PracticeToggles />
+                <ShareLink region={region} seeded={!RAID} />
+            </div>
+            <hr />
+            <div className="sidebar-row">
+                <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>
+                    Settings
+                </RuneScapeButton>
+                <KeysButton />
+            </div>
+            <OverlaysButton />
+            <ReplaysButton />
             <SoundPanel />
             {RAID && RAID.step > 0 ? null : (
                 <>
                     <GearPicker boss={site.raid} />
-                    <RuneScapeButton type="button" onClick={onLoadoutToggle}>Loadout</RuneScapeButton>
+                    <ChoiceButton on={loadoutOpen} onClick={onLoadoutToggle}>
+                        Loadout
+                    </ChoiceButton>
                 </>
             )}
             <hr />
@@ -339,9 +364,9 @@ function Sidebar({ card, region, onLoadoutToggle }: { card: BossCard; region: Se
             <p style={{ color: "#ff981f" }}>{site.raid === "cox" ? "Chambers of Xeric" : "Tombs of Amascut"}</p>
             <RuneScapeButton type="button" onClick={() => newRaid(site.raid)}>Solo raid</RuneScapeButton>
             {(Object.keys(ROOMS) as RoomKey[]).filter((key) => TOA_ROOMS.includes(key) === (site.raid === "toa")).map((key) => (
-                <RuneScapeButton key={key} type="button" disabled={!RAID && key === room} onClick={() => openRoom(key)}>
+                <ChoiceButton key={key} on={!RAID && key === room} onClick={() => openRoom(key)}>
                     {ROOMS[key].title}
-                </RuneScapeButton>
+                </ChoiceButton>
             ))}
         </div>
     );
@@ -365,17 +390,22 @@ function CoxApp({ card }: { card: BossCard }) {
         <TrainerApp trainer={trainer} onLoadingStateChange={setLoading}>
             <GameOverlay>
                 <Disclaimer />
-                <TrainerLoadingSplash state={loading} />
+                <LoadingSplash state={loading} title={card.name} />
+                <AppliedToast ready={loading?.status === "ready"} />
                 <Chatbox />
+                <OverlayHud />
+                <PracticeBanner />
                 <SupplyBagPanel />
                 {RAID?.kind === "toa" && RAID.toa[RAID.step]?.supplies ? (
                     <SpiritOffer bundles={rollBundles(new Rng(RAID.seed + RAID.step), (k) => toaSettings().invocations.has(k))} />
                 ) : null}
                 <DeathScreen region={trainer.region} retry={RAID ? "Retry room" : "Try again"} />
+                <KillCard />
+                <RunePouchPanel />
                 <LoadoutManager loadouts={pageLoadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
             </GameOverlay>
             <DefaultSidebar>
-                <Sidebar card={card} region={trainer.region as SeededRegion} onLoadoutToggle={() => setLoadoutOpen((o) => !o)} />
+                <Sidebar card={card} region={trainer.region as SeededRegion} loadoutOpen={loadoutOpen} onLoadoutToggle={() => setLoadoutOpen((o) => !o)} />
             </DefaultSidebar>
         </TrainerApp>
     );

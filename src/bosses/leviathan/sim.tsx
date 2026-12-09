@@ -1,9 +1,9 @@
 import React from "react";
-import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
-import { setParam, usePoll } from "../../boss-kit/hooks";
+import { usePoll } from "../../boss-kit/hooks";
+import { DT2_MODE, startChoice } from "../../site/practice/choices";
 import { LEVIATHAN_LOADOUTS, LeviathanRegion } from "./LeviathanRegion";
-import { DamageSource, LeviathanMode, MODES, VOLLEYS } from "./leviathan";
+import { DamageSource, ENRAGE_FRACTION, LeviathanMode, MODES, VOLLEYS } from "./leviathan";
 
 const modeOf = (params: URLSearchParams): LeviathanMode => (params.get("mode") === "awakened" ? "awakened" : "normal");
 
@@ -46,10 +46,7 @@ function Panel({ region }: { region: LeviathanRegion }) {
     const taken = fight ? SOURCES.filter((s) => fight.taken[s.key] > 0) : [];
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>Mode</p>
-            <RuneScapeButton type="button" disabled={mode === "normal"} onClick={() => setParam("mode", null)}>Post-quest</RuneScapeButton>
-            <RuneScapeButton type="button" disabled={mode === "awakened"} onClick={() => setParam("mode", "awakened")}>Awakened</RuneScapeButton>
-            <p style={{ color: "#ffffff", margin: "6px 0 2px" }}>
+            <p style={{ color: "#ffffff", margin: "2px 0" }}>
                 {hp} / {rules.hitpoints} hp
             </p>
             <p style={{ color: fight?.stunned || fight?.phase === "enraged" ? "#ffff00" : "#ffffff", margin: "2px 0" }}>{state}</p>
@@ -86,4 +83,20 @@ export default bossSim({
     create: (loadouts, params) => new LeviathanRegion(loadouts ?? [LEVIATHAN_LOADOUTS[0]], modeOf(params)),
     loadouts: LEVIATHAN_LOADOUTS,
     Panel,
+    sourceNames: Object.fromEntries(SOURCES.map((s) => [s.key, s.label])),
+    kills: (region) => region.controller?.fight.dead ? 1 : 0,
+    setup: [
+        DT2_MODE,
+        startChoice([
+            { value: "start", label: "Full hitpoints" },
+            { value: "enrage", label: "Near enrage" },
+        ]),
+    ],
+    /** Near enrage: once it has risen, one hitpoint above a fifth, so the next hit enrages it. */
+    applyStart: (region) => {
+        const fight = region.controller?.fight;
+        if (!fight || fight.phase !== "fight") return false;
+        fight.boss.hp = Math.floor(fight.boss.maxHp * ENRAGE_FRACTION) + 1;
+        return true;
+    },
 });

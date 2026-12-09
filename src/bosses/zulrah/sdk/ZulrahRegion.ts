@@ -1,3 +1,4 @@
+import type { ProjectileOptions } from "osrs-sdk";
 import { ItemName, LineOfSight, MagicWeapon, MeleeWeapon, Player, Projectile, RangedWeapon, Region, TileMarker } from "osrs-sdk";
 import type { Loadout, Location, UnitBonuses } from "osrs-sdk";
 import { gv } from "../../../assets";
@@ -118,13 +119,13 @@ class ZulrahController extends MonsterRoomController {
                 attack: (style, delay) => this.spit(style, delay),
                 canSee: () => LineOfSight.mobHasLineOfSightOfPlayer(region, player, this.zulrahMob.location.x, this.zulrahMob.location.y, ZULRAH_SIZE, ZULRAH_REACH, true),
                 whip: (damage, stunTicks) => {
-                    player.addProjectile(new Projectile(null, damage, player, player, "typeless", { setDelay: 0 }));
+                    player.addProjectile(new Projectile(null, damage, player, player, "typeless", { setDelay: 0, source: "Tail whip" } as ProjectileOptions));
                     player.interruptCombat();
                     player.stunned = Math.max(player.stunned, stunTicks);
                     player.freeze(stunTicks);
                     player.addSpotAnim({ id: gv("spotanim.stunned_thieving"), channel: "room" });
                 },
-                cloud: (damage) => player.addProjectile(new Projectile(null, damage, player, player, "venom", { setDelay: 0 })),
+                cloud: (damage) => player.addProjectile(new Projectile(null, damage, player, player, "venom", { setDelay: 0, source: "Venom clouds" } as ProjectileOptions)),
                 envenom: () => this.bridge.poison.envenom(),
             },
             forced,

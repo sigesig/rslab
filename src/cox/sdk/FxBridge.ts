@@ -10,6 +10,7 @@ import {
     Unit,
     Weapon,
 } from "osrs-sdk";
+import type { ProjectileOptions } from "osrs-sdk";
 import { Protection, SimNpc, SimPlayer, Stat } from "../../core/actors";
 import { FxEvent, ProjectileHeights } from "../../core/fx";
 import { Poison } from "../../core/poison";
@@ -107,7 +108,7 @@ export class FxBridge {
         weapon.rollDamage(from, this.player, bonuses);
         let damage = Math.max(0, weapon.damage);
         damage -= justiciarBlock(this.player, style, damage);
-        if (this.sim.protects(protection)) damage = Math.floor(damage * protectedFactor);
+        if (protectedFactor !== 1 && this.sim.protects(protection)) damage = Math.floor(damage * protectedFactor);
         this.player.addProjectile(new Projectile(weapon, damage, from, this.player, style, { setDelay: delay, visuals: { hidden: true } }));
         return damage;
     }
@@ -118,7 +119,7 @@ export class FxBridge {
         for (const e of events) {
             switch (e.kind) {
                 case "hit":
-                    this.player.addProjectile(new Projectile(null, e.damage, this.player, this.player, "typeless", { setDelay: 0 }));
+                    this.player.addProjectile(new Projectile(null, e.damage, this.player, this.player, "typeless", { setDelay: 0, source: e.source } as ProjectileOptions));
                     break;
                 case "teleport":
                     this.player.setLocation(toTrainer(e.to));

@@ -14,7 +14,14 @@ export interface GearSetup {
     worn: Partial<Record<GearSlot, string>>;
     /** Inventory slots in order, at most 28; null leaves a slot empty. */
     inventory: (string | null)[];
+    /**
+     * What the setup's rune pouch holds, as the wiki's {{Rune pouch}} lists it: a rune's name, or its name
+     * and count where the wiki gives one (else 1,000). Three kinds fit a rune pouch, four a divine one.
+     */
+    pouch?: PouchRune[];
 }
+
+export type PouchRune = string | [rune: string, count: number];
 
 export type GearTier = "budget" | "mid" | "max";
 

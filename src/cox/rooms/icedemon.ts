@@ -142,8 +142,8 @@ export class IceDemonFight {
 
     /** Snowballs against Protect from Missiles, Ice Burst against Protect from Magic (wiki), else either. */
     chooseAttack(player: SimPlayer): DemonAttack {
-        if (player.protects("missiles")) return "snowball";
-        if (player.protects("magic")) return "burst";
+        if (player.overhead === "missiles") return "snowball";
+        if (player.overhead === "magic") return "burst";
         return this.fx.random.nextInt(2) === 0 ? "snowball" : "burst";
     }
 
