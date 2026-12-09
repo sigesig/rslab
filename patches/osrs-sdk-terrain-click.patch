@@ -1,7 +1,16 @@
 diff --git a/src/sdk/Viewport3d.ts b/src/sdk/Viewport3d.ts
-index 72f4b13..0ad7544 100644
+index 72f4b13..46e5455 100644
 --- a/src/sdk/Viewport3d.ts
 +++ b/src/sdk/Viewport3d.ts
+@@ -555,7 +555,7 @@ export class Viewport3d implements ViewportDelegate {
+     // highlight selected tile
+     if (this.selectedTile) {
+       this.selectedTileMesh.position.x = this.selectedTile.x - 0.5;
+-      this.selectedTileMesh.position.y = GROUND_OVERLAY_Y;
++      this.selectedTileMesh.position.y = GROUND_OVERLAY_Y + region.groundHeight(this.selectedTile.x, this.selectedTile.y - 1);
+       this.selectedTileMesh.position.z = this.selectedTile.y - 0.5;
+       const hoveredTileColor = Settings.hoveredTileColor;
+       (this.selectedTileMesh.material as THREE.MeshBasicMaterial).color.set(hoveredTileColor);
 @@ -784,6 +784,38 @@ export class Viewport3d implements ViewportDelegate {
        y: Math.floor(height / 2) + Math.trunc(-projected.y * height / 2) };
    }
@@ -49,3 +58,31 @@ index 72f4b13..0ad7544 100644
  
      this.selectedTile = {
        x: Math.floor(floor.x) + 0.5,
+diff --git a/src/sdk/rendering/CacheRenderModel.ts b/src/sdk/rendering/CacheRenderModel.ts
+index 65f9d39..a54578a 100644
+--- a/src/sdk/rendering/CacheRenderModel.ts
++++ b/src/sdk/rendering/CacheRenderModel.ts
+@@ -529,7 +529,9 @@ export class CacheRenderModel implements Model, RenderableListener {
+       if (this.trueTile.parent !== scene) scene.add(this.trueTile);
+       const trueLocation = this.renderable.getTrueLocation();
+       drawLineOnTop(this.trueTile, this.renderable.trueTileRenderOrder ?? GroundOverlayRenderOrder.TRUE_TILE);
+-      this.trueTile.position.set(trueLocation.x, GROUND_OVERLAY_Y, trueLocation.y);
++      const trueSize = this.renderable.size ?? 1;
++      const trueGround = (this.renderable as unknown as { region?: { groundHeight(x: number, y: number): number } }).region?.groundHeight(trueLocation.x + trueSize / 2, trueLocation.y - trueSize / 2) ?? 0;
++      this.trueTile.position.set(trueLocation.x, GROUND_OVERLAY_Y + trueGround, trueLocation.y);
+       const trueTileColor = Settings.trueTileColor;
+       (this.trueTile.material as THREE.LineBasicMaterial).color.set(trueTileColor);
+       const indicatorCoversTrueTile = this.outline?.visible
+diff --git a/src/sdk/rendering/TileMarkerModel.ts b/src/sdk/rendering/TileMarkerModel.ts
+index 23742cd..6637563 100644
+--- a/src/sdk/rendering/TileMarkerModel.ts
++++ b/src/sdk/rendering/TileMarkerModel.ts
+@@ -34,7 +34,7 @@ export class TileMarkerModel implements Model {
+     const { x, y } = location;
+     this.outline.visible = this.renderable.visible(tickPercent) && visible;
+     this.outline.position.x = x;
+-    this.outline.position.y = GROUND_OVERLAY_Y;
++    this.outline.position.y = GROUND_OVERLAY_Y + (location.z ?? 0);
+     this.outline.position.z = y;
+     this.material.color.setHex(this.renderable.colorHex);
+   }
