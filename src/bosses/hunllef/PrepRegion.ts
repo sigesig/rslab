@@ -41,7 +41,7 @@ import {
     turnWalls,
 } from "./maze";
 import { BARRIER_MODEL, FURNITURE, Furniture, LIGHTS, NODE_LOCS } from "./mazeLocs";
-import { GATHER, GATHER_CYCLE, PREP_TICKS, PrepItem, PrepLoot, STACKABLE, STARTING_KIT, TOOLS, cook, fillVials } from "./prep";
+import { GATHER, GATHER_CYCLE, PREP_TICKS, PrepItem, PrepLoot, STACKABLE, STARTING_KIT, TOOLS, cook, fillVials, timerWarning } from "./prep";
 import { PrepThing, Sceptre, bagOf, holds, makePrepItem, prepItemOf, prepUse } from "./PrepItems";
 import { templateRoom } from "./rooms";
 import { MazeRoomScene } from "./MazeScene";
@@ -135,16 +135,24 @@ const RESOURCE_NAMES: Record<ResourceKind, string> = {
     linum: "Linum Tirinum",
 };
 
+/** The stations' names (wiki scenery infoboxes). */
 const FURNITURE_NAMES: Record<Furniture, string> = {
     bowl: "Singing Bowl",
     tools: "Tool Storage",
-    recipes: "Recipe Book",
-    egniol: "Egniol Recipe",
+    recipes: "Crystal Singing Recipes",
+    egniol: "Egniol Potions",
     range: "Range",
     pump: "Water Pump",
-    exit: "Exit",
+    exit: "Teleport Platform",
     barrier: "Barrier",
 };
+
+/**
+ * Where a demi-boss's projectile leaves it and lands, in cache units above the floor (cache projanim
+ * crystal_dragon_magic and crystal_dark_beast_ranged): the dragon breathes from low down, not from
+ * three quarters of its height as the engine would place it.
+ */
+const PROJECTILE_HEIGHTS = { magic: { start: 58, end: 104 }, range: { start: 76, end: 94 } } as const;
 
 const MELEE: readonly Style[] = ["stab", "slash", "crush"];
 
@@ -208,6 +216,8 @@ class PrepController extends MonsterRoomController {
     private readonly kinds = new Map<MonsterMob, MonsterKind>();
     private readonly weapons = new Map<MonsterKind, MeleeWeapon | MagicWeapon | RangedWeapon>();
     private selectedAt: Location | null = null;
+    /** A yes/no question the overlay shows (the barrier's and the platform's warnings). */
+    confirm: { title: string; yes: string; run: () => void; at: Location } | null = null;
 
     constructor(
         readonly prep: PrepRegion,
@@ -226,6 +236,7 @@ class PrepController extends MonsterRoomController {
         prepUse.mode = mode;
         prepUse.clear();
         prepUse.teleport = () => this.teleport();
+        prepUse.escape = () => this.leave();
         for (const kind of Object.keys(MONSTER_STATS[mode]) as MonsterKind[]) {
             const s = MONSTER_STATS[mode][kind];
             this.weapons.set(kind, fixedMax(s.style === "magic" ? new MagicWeapon() : s.style === "range" ? new RangedWeapon() : new MeleeWeapon(), s.max));
@@ -272,9 +283,12 @@ class PrepController extends MonsterRoomController {
         } else this.selectedAt = null;
         this.errands.tick();
         if (this.singing && (!this.bowlAt || !this.besideAt(this.bowlAt, 1, 1))) this.singing = false;
+        const asked = this.confirm?.at;
+        if (asked && (asked.x !== this.player.location.x || asked.y !== this.player.location.y)) this.confirm = null;
         this.dropLoot();
         this.ticksLeft--;
-        if (this.ticksLeft === 100) chat.push("You have one minute left before the Hunllef.", "ff0000");
+        const warning = timerWarning(this.ticksLeft);
+        if (warning) chat.push(warning, "ef1020");
         if (this.ticksLeft <= 0) {
             chat.push("Your time is up. You are pulled into the Hunllef's chamber.", "ff981f");
             this.enterBoss();
@@ -386,7 +400,7 @@ class PrepController extends MonsterRoomController {
                     },
                 ];
             case "tools":
-                return [{ option: "Take-tools", use: go(() => this.takeTools()) }];
+                return [{ option: "Take", use: go(() => this.takeTools()) }];
             case "recipes":
                 return [{ option: "Read", use: go(() => this.readRecipes()) }];
             case "egniol":
@@ -407,20 +421,35 @@ class PrepController extends MonsterRoomController {
                 return [
                     {
                         option: "Exit",
-                        use: go(() => {
-                            chat.push("You leave the Gauntlet. A new run starts.", "ff981f");
-                            this.prep.seed = (Math.random() * 2 ** 32) >>> 0;
-                            Trainer.reset();
-                            return 0;
-                        }),
+                        use: go(() => this.ask("Leave the Gauntlet and forfeit this run?", "Leave.", () => this.leave())),
                     },
+                    { option: "Quick-exit", use: go(() => (this.leave(), 0)) },
                 ];
             case "barrier":
                 return [
-                    { option: "Pass", use: go(() => this.passBarrier()) },
+                    {
+                        option: "Pass",
+                        use: go(() => this.ask("Enter the Hunllef's chamber? There is no turning back once you pass.", "Pass.", () => this.passBarrier())),
+                    },
                     { option: "Quick-pass", use: go(() => this.passBarrier()) },
                 ];
         }
+    }
+
+    private ask(title: string, yes: string, run: () => void): number {
+        this.confirm = { title, yes, run, at: { ...this.player.location } };
+        return 0;
+    }
+
+    /** Forfeits the run (the platform or an escape crystal): a fresh maze. */
+    private leave(): boolean {
+        if (this.leaving) return false;
+        this.leaving = true;
+        this.confirm = null;
+        chat.push("You leave the Gauntlet. A new run starts.", "ff981f");
+        this.prep.seed = (Math.random() * 2 ** 32) >>> 0;
+        Trainer.reset();
+        return true;
     }
 
     private useOn(furniture: Furniture, pending: PrepThing): number {
@@ -449,8 +478,8 @@ class PrepController extends MonsterRoomController {
     }
 
     private readRecipes(): number {
-        chat.push("Armour: shards with ore, bark and linum, one tier at a time. Weapons: a weapon frame from a monster, 50 shards to attune, a demi-boss's spike, orb or bowstring to perfect.", "ff981f");
-        chat.push("Teleport crystal 50 shards, vial 10, escape crystal 200. The singing bowl lists the rest.");
+        chat.push("Armour: 50 shards and one each of ore, bark and linum; attuned 50 (a body 100 and two of each); perfected 100 and two of each.", "ff981f");
+        chat.push("Weapons: a weapon frame; attuned 50 shards; perfected a demi-boss's spike, orb or bowstring. Vial 10 shards, crystal paddlefish 10, teleport crystal 50, escape crystal 200.");
         return 0;
     }
 
@@ -476,6 +505,7 @@ class PrepController extends MonsterRoomController {
     }
 
     private passBarrier(): number {
+        this.confirm = null;
         chat.push("You pass through the barrier.", "ff981f");
         this.enterBoss();
         return 0;
@@ -678,14 +708,15 @@ class PrepController extends MonsterRoomController {
         }
         const distance = this.distanceTo(mob);
         mob.play(seq);
+        const centre = toSimTile({ x: mob.location.x + (mob.size - 1) / 2, y: mob.location.y - (mob.size - 1) / 2 });
         if (s.style === "magic") {
             const delay = magicDelay(distance);
-            this.fx.projectile(mob.npc, this.bridge.sim, `spotanim.crystal_dragon_magic_travel${this.suffix}` as Gameval, delay);
+            this.fx.projectile(centre, this.bridge.sim, `spotanim.crystal_dragon_magic_travel${this.suffix}` as Gameval, delay, PROJECTILE_HEIGHTS.magic);
             this.fx.later(delay, () => this.fx.spot(`spotanim.crystal_dragon_magic_impact${this.suffix}` as Gameval, this.bridge.sim));
             this.bridge.npcHit(mob, weapon, "magic", "magic", 0, delay);
         } else {
             const delay = thrownDelay(distance);
-            this.fx.projectile(mob.npc, this.bridge.sim, `spotanim.crystal_dark_beast_range_travel${this.suffix}` as Gameval, delay);
+            this.fx.projectile(centre, this.bridge.sim, `spotanim.crystal_dark_beast_range_travel${this.suffix}` as Gameval, delay, PROJECTILE_HEIGHTS.range);
             this.bridge.npcHit(mob, weapon, "range", "missiles", 0, delay);
         }
         this.bridge.apply(this.fx.drain());
@@ -695,6 +726,11 @@ class PrepController extends MonsterRoomController {
     /** The teleport crystal: back to the start room (wiki). */
     private teleport(): boolean {
         if (this.leaving) return false;
+        const at = toMaze(this.player.location);
+        if (roomAt(this.layout, at.x, at.z) === this.startRoom) {
+            chat.push("You don't need to use that in this room.");
+            return false;
+        }
         this.errands.cancel();
         this.player.interruptCombat();
         const to = this.enter;
