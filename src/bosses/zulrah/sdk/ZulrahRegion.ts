@@ -13,6 +13,8 @@ import { SNAKELING_SEQS, ZULRAH_SEQS } from "../assets";
 import { SNAKELING_NPCS, Snakeling, ZULRAH_NPCS, ZulrahFight } from "../logic/fight";
 import { Form, PLAYER_START, Phase, SPOTS, STAND, WIKI_MARKERS, ZULRAH_SIZE } from "../logic/rotations";
 import { maxLoadout } from "./loadouts";
+import { RingOfRecoil } from "./ZulrahItems";
+import { recoilOf } from "../logic/recoil";
 
 const START_DELAY = 3;
 const ZULRAH_MAX = 41;
@@ -159,11 +161,23 @@ class ZulrahController extends MonsterRoomController {
         return { hit: weapon.lastHitHit, damage };
     }
 
-    /** Ring of suffering recoil (10% + 1 back at the attacker), which npcHit skips; it is what kills snakelings. */
+    /**
+     * Recoil from the worn ring (floor(damage / 10) + 1 back at the attacker), which npcHit skips; it is what kills
+     * snakelings. Suffering (i) never runs out, a ring of recoil shatters after 40.
+     */
     private recoil(mob: MonsterMob, damage: number, delay: number) {
-        if (damage <= 0 || this.player.equipment.ring?.itemName !== ItemName.RING_OF_SUFFERING_I) return;
-        const recoil = Math.floor(damage * 0.1) + 1;
-        mob.addProjectile(new Projectile(null, recoil, this.player, mob, "recoil", { setDelay: delay, visuals: { hidden: true } }));
+        const ring = this.player.equipment.ring;
+        let recoil = 0;
+        if (ring?.itemName === ItemName.RING_OF_SUFFERING_I) recoil = recoilOf(damage, Infinity);
+        else if (ring instanceof RingOfRecoil) {
+            recoil = recoilOf(damage, ring.charges);
+            ring.charges -= recoil;
+            if (recoil > 0 && ring.charges <= 0) {
+                this.player.equipment.ring = undefined;
+                this.fx.message("Your Ring of Recoil has shattered.", "ef1020");
+            }
+        }
+        if (recoil > 0) mob.addProjectile(new Projectile(null, recoil, this.player, mob, "recoil", { setDelay: delay, visuals: { hidden: true } }));
     }
 
     /** A kill ends with the fight's own summary, not a room-cleared line. */

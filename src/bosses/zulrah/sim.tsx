@@ -3,7 +3,7 @@ import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
 import { ROTATIONS, type Form, type Phase, type Spot } from "./logic/rotations";
 import type { ZulrahFight } from "./logic/fight";
-import { ZULRAH_LOADOUTS } from "./sdk/loadouts";
+import { ZULRAH_GEAR, ZULRAH_LOADOUTS } from "./sdk/loadouts";
 import { ZulrahRegion } from "./sdk/ZulrahRegion";
 
 const FORMS: Record<Form, { name: string; colour: string; pray: string }> = {
@@ -17,6 +17,11 @@ const SPOTS: Record<Spot, string> = { middle: "middle", south: "south", east: "e
 const rotationOf = (params: URLSearchParams) => {
     const n = Number(params.get("rotation"));
     return n === 1 || n === 2 || n === 3 || n === 4 ? n : undefined;
+};
+
+const gearOf = (params: URLSearchParams) => {
+    const key = params.get("gear");
+    return key && key in ZULRAH_GEAR ? [ZULRAH_GEAR[key as keyof typeof ZULRAH_GEAR]] : undefined;
 };
 
 const describe = (phase: Phase) =>
@@ -97,7 +102,7 @@ function ZulrahPanel({ region }: { region: ZulrahRegion }) {
 }
 
 export default bossSim<ZulrahRegion>({
-    create: (loadouts, params) => new ZulrahRegion(loadouts, rotationOf(params)),
+    create: (loadouts, params) => new ZulrahRegion(loadouts ?? gearOf(params), rotationOf(params)),
     loadouts: ZULRAH_LOADOUTS,
     Panel: ZulrahPanel,
 });

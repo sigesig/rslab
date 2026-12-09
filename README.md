@@ -123,15 +123,29 @@ at your tile and whips it 5 ticks later (20-30, a 5-tick stun) unless you've ste
 is in the way. Attacks are rolled when they're launched, against the prayer up then; an accurate
 spit envenoms even through prayer (6, then 2 more a hit up to 20; anti-venom+ cures it). Hits over 50
 become 45-50. Orbs thrown as it dives hatch when it surfaces again. Snakelings (melee or magic, 1
-hitpoint) live 40 seconds, die with Zulrah and die to a ring of suffering's recoil, as the wiki advises. Its defences change with its form (`src/bosses/zulrah/sdk/ZulrahRegion.ts`).
+hitpoint) live 40 seconds, die with Zulrah and die to recoil from a ring of suffering or recoil, as the wiki advises. Its defences change with its form (`src/bosses/zulrah/sdk/ZulrahRegion.ts`).
 
 Hints (on by default, sidebar toggle) mark the wiki's five tile markers in yellow and, in cyan, where
 to stand for this phase, or for the next while Zulrah is under: the old RuneLite Zulrah plugin's stand
 spots, moved to the nearest tile with line of sight to Zulrah in phases where it spits (some of those
 spots are pillar safespots, from which neither side can attack). The panel names the rotation once
 the phases seen so far leave one, the next phase, the prayer to use, and counts prayed attacks,
-dodged whips and cloud damage. Kits: max hybrid (twisted bow and Masori, Tumeken's shadow and
-Ancestral), blowpipe and Kodai, and Bow of Faerdhinen only. Its weakness to fire spells isn't modelled.
+dodged whips and cloud damage. Its weakness to fire spells isn't modelled.
+
+Gear setups follow the wiki's Zulrah/Strategies tables, from their cheap columns to their best
+(`src/bosses/zulrah/sdk/loadouts.ts`):
+
+- Budget: toxic blowpipe, blessed coif, black d'hide, glory, Ava's accumulator, ring of recoil (and a
+  spare); Trident of the swamp, mystic robes, imbued god cape and mage's book for green and red.
+- Mid: Bow of Faerdhinen and crystal, anguish, suffering (i); Trident of the swamp, Ahrim's, occult and
+  imbued god cape as the switch.
+- Max: twisted bow, Masori (f), rupture, quiver; Tumeken's shadow, Ancestral, occult, confliction.
+- Ranged only: the wiki's ranged setup, Bow of Faerdhinen and crystal for every form.
+
+The engine lacks some items these setups use, so `sdk/ZulrahItems.ts` adds them with wiki bonuses:
+Trident of the swamp (floor(magic / 3) - 2, 4 ticks, 7 tiles; its venom does nothing to Zulrah), ring
+of recoil (floor(damage / 10) + 1 back, 40 damage in all, then it shatters), amulet of glory, mystic
+robes and the imbued god cape. The wiki's void hybrid isn't offered: the engine has no void set effect yet.
 
 ## Guessed numbers
 

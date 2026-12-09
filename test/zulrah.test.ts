@@ -15,6 +15,7 @@ import {
     covers,
     crossesTile,
 } from "../src/bosses/zulrah/logic/fight.js";
+import { RECOIL_CHARGES, recoilOf } from "../src/bosses/zulrah/logic/recoil.js";
 import {
     OPENING_CLOUDS,
     Phase,
@@ -311,4 +312,24 @@ test("forced practice keeps the same rotation; otherwise later rotations are dra
     const picked = new Set<number>();
     for (let seed = 1; seed <= 20; seed++) picked.add(setup({ seed }).fight.rotation.number);
     assert.equal(picked.size, 4);
+});
+
+test("a ring of recoil returns a tenth plus one and shatters after 40 damage", () => {
+    assert.equal(recoilOf(0, RECOIL_CHARGES), 0);
+    assert.equal(recoilOf(9, RECOIL_CHARGES), 1);
+    assert.equal(recoilOf(41, RECOIL_CHARGES), 5);
+    assert.equal(recoilOf(41, 3), 3);
+    assert.equal(recoilOf(41, Infinity), 5);
+    let charges = RECOIL_CHARGES;
+    let returned = 0;
+    let hits = 0;
+    while (charges > 0) {
+        const r = recoilOf(41, charges);
+        charges -= r;
+        returned += r;
+        hits++;
+    }
+    assert.equal(returned, RECOIL_CHARGES);
+    assert.equal(hits, 8);
+    assert.equal(recoilOf(41, charges), 0);
 });
