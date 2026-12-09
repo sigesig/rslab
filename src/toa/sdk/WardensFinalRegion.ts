@@ -1,4 +1,4 @@
-import { MagicWeapon, Player, RangedWeapon } from "osrs-sdk";
+import { CardinalDirection, MagicWeapon, Player, RangedWeapon } from "osrs-sdk";
 import type { Loadout, UnitBonuses } from "osrs-sdk";
 import { AMASCUT_SEQS, PHANTOM_SEQS, SIPHON_SEQS, WARDEN_SEQS, gv } from "../../assets";
 import { Tile } from "../../core/tile";
@@ -214,6 +214,10 @@ export class WardensFinalRegion extends RoomRegion {
         private readonly settings = toaSettings(),
     ) {
         super(loadouts, "wardensFinal", "Tombs of Amascut: The Wardens (phase 3)");
+    }
+
+    override get initialFacing() {
+        return CardinalDirection.SOUTH;
     }
 
     protected get start(): Tile {

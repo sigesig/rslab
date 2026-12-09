@@ -37,7 +37,7 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
 cd sim
 npm run setup     # fetches + builds the pinned engine and cache reader (once)
 npm run assets    # downloads the OSRS cache from OpenRS2 and extracts models/scenes, item icons and site sprites (once)
-npm run gen       # gameval ids + room collision (after changing names or rooms)
+npm run gen       # gameval ids, room collision, gear-setup items (after changing names, rooms or gear.ts)
 npm run build && npm run art   # optional: banner shots of every ready sim for the homescreen (needs Playwright)
 npm start         # http://127.0.0.1:8000 (homescreen), play.html?sim=<key> for one sim
 ```
@@ -52,6 +52,7 @@ src/bosses/<key>/
   sim.tsx     export default bossSim({...})  the fight page, loaded only when played
   rooms.ts    export const ROOMS = {...}      optional: arena scene(s), plain data like src/cox/data/rooms.ts
   assets.ts   export const ASSETS = {...}     optional: npcs, locs, spotAnims, rooms, ... for npm run assets
+  gear.ts     export const GEAR: GearSetup[]  optional: setups by budget, shown on the homescreen and picked in the sim
 ```
 
 - `card.ts` (`src/site/card.ts` documents every field): name, kind (`boss`/`raid`), area, a one-line blurb,
@@ -66,6 +67,12 @@ src/bosses/<key>/
 - `assets.ts`: same shape as `COX_ASSETS` in `src/assets.ts`, merged by `osrs-assets.config.ts`. Use gameval names
   through `gv()` from `src/assets.ts`; `npm run gen` resolves any new `"npc.x"` names it finds under `src/`.
 
+- `gear.ts` (`src/site/gear.ts` documents the shape; `src/bosses/cox/gear.ts` is an example): setups with a `tier`
+  (`budget`, `mid` or `max`), the worn items by slot and up to 28 inventory slots, every item by its in-game name
+  as the OSRS wiki's {{Equipment}}/{{Inventory}} templates write it, and `source` naming the wiki section it comes
+  from. `npm run gen` resolves each name against the cache (`scripts/gen-gear.mjs` -> `src/generated/gear-items.ts`)
+  and stops on a name it can't find; then `npm run assets` bundles the worn models and item icons.
+
 Address parameters after `sim=<key>` belong to the sim (`play.html?sim=cox&room=tekton`). The card's `query`
 is what the homescreen's Fight button adds, and `art` tells `npm run art` which page to photograph for the banner
 (and, if the player's camera doesn't face the boss, a fixed yaw/pitch/distance).
@@ -79,6 +86,30 @@ as a diagram and, for raids, a link to every room. Everything visual comes from 
 (`scripts/gen-site-sprites.mjs`: boss icons, overhead prayers, tier swords, steel border, stone button,
 interface backing) or from the sims themselves (`scripts/shoot-site-art.mjs`); nothing from Jagex is committed.
 Bosses another thread is building show from `src/site/upcoming.ts` until their own card exists.
+
+## Gear setups
+
+The homescreen shows a boss's `gear.ts` setups as Budget / Mid / Max tabs with the game's equipment and
+inventory layout and the worn bonuses; Fight adds `&gear=<key>`, and the sim's sidebar has the same choice
+("Sim kit" is the boss's own loadout). Setups are lists of item names; `src/site/gearItems.ts` turns every item
+the engine has no class for into one from its cache stats:
+
+- armour, jewellery, capes and ammo carry their cache bonuses (blessings count without a ranged weapon);
+- melee weapons hit with their best bonus (sword styles tab), crossbows and bows need matching ammo, enchanted
+  ruby and diamond bolts proc as on the wiki, powered staves use their own max hit formula, and other staves
+  and wands autocast Fire Surge (max 24);
+- dragonbane weapons (lance, crossbow, wand) get their wiki bonus against a mob with `isDragon` (the Great Olm
+  has it); Osmumten's fang re-rolls missed stabs and keeps its damage between 15% of max and max less 15%;
+- potions act as the engine's nearest one (sanfew serum as super restore plus a poison cure, divine potions as
+  the plain ones), ranging/magic/super/prayer potions boost as on the wiki, anglerfish overheal;
+- rune pouches, lockpicks and the like just sit in the inventory.
+
+Not modelled: special attacks, set effects other than the engine's own, salve/slayer bonuses, keris and
+inquisitor passives, the swamp trident's venom. Items newer than the rev 236 cache play as the nearest older
+one (`STAND_INS` in `scripts/gen-gear.mjs`: necklace of rupture as anguish, seeking dragon arrows as dragon
+arrows, dragon shortsword as dragon sword). A boss that registers its own class for an item id (as the
+engine's items, `RaidItems` and a boss's items do) wins over the generic one. In CoX, a gear setup gets the
+tools a room needs (pickaxe, axe, tinderbox) in free slots, or over its last slots when full.
 
 ## Raid pages
 
@@ -132,20 +163,23 @@ spots are pillar safespots, from which neither side can attack). The panel names
 the phases seen so far leave one, the next phase, the prayer to use, and counts prayed attacks,
 dodged whips and cloud damage. Its weakness to fire spells isn't modelled.
 
-Gear setups follow the wiki's Zulrah/Strategies tables, from their cheap columns to their best
-(`src/bosses/zulrah/sdk/loadouts.ts`):
+The sidebar's Gear picker (and the homescreen's Budget/Mid/Max panel) offers the wiki's Zulrah/Strategies
+setups (`src/bosses/zulrah/gear.ts`); the sim's own kit is the max hybrid:
 
 - Budget: toxic blowpipe, blessed coif, black d'hide, glory, Ava's accumulator, ring of recoil (and a
   spare); Trident of the swamp, mystic robes, imbued god cape and mage's book for green and red.
 - Mid: Bow of Faerdhinen and crystal, anguish, suffering (i); Trident of the swamp, Ahrim's, occult and
-  imbued god cape as the switch.
+  imbued god cape as the switch. Ranged only: the same bow and crystal for every form.
 - Max: twisted bow, Masori (f), rupture, quiver; Tumeken's shadow, Ancestral, occult, confliction.
-- Ranged only: the wiki's ranged setup, Bow of Faerdhinen and crystal for every form.
 
-The engine lacks some items these setups use, so `sdk/ZulrahItems.ts` adds them with wiki bonuses:
+Hybrid setups leave a slot free, since a staff and book going back to a two-handed bow need one. A
+scripted player (prays, switches by form, eats) killed rotation 1 in 2:28 with budget, 2:33 with mid,
+1:36 with max and 4:03 with ranged only.
+
+Two items have their own classes in `sdk/ZulrahItems.ts` (wiki numbers) over the generic gear items:
 Trident of the swamp (floor(magic / 3) - 2, 4 ticks, 7 tiles; its venom does nothing to Zulrah), ring
-of recoil (floor(damage / 10) + 1 back, 40 damage in all, then it shatters), amulet of glory, mystic
-robes and the imbued god cape. The wiki's void hybrid isn't offered: the engine has no void set effect yet.
+of recoil (floor(damage / 10) + 1 back, 40 damage in all, then it shatters).
+The wiki's void hybrid isn't offered: the engine has no void set effect yet.
 
 ## Guessed numbers
 

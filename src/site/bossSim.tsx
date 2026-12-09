@@ -4,6 +4,8 @@ import type { Loadout, Region } from "osrs-sdk";
 import { DefaultSidebar, GameOverlay, LoadoutManager, RuneScapeButton, TrainerApp, TrainerLoadingSplash } from "osrs-sdk-react";
 import { chat } from "../app/chat";
 import type { BossCard } from "./card";
+import { GEAR_TIERS } from "./gear";
+import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
 
 /** What a src/bosses/<key>/sim.tsx exports as default: the page that plays it. */
 export interface SimModule {
@@ -11,9 +13,12 @@ export interface SimModule {
 }
 
 export interface BossSimOptions<R extends Region> {
-    /** Builds the fight. [loadouts] is undefined for the default kit; [params] is the page address. */
+    /**
+     * Builds the fight with [loadouts] (the boss's own kits, then its gear.ts setups; the engine starts with
+     * the one Settings.loadout names, else the first); [params] is the page address.
+     */
     create(loadouts: Loadout[] | undefined, params: URLSearchParams): R;
-    /** Kits the Loadout button offers; the first is the default. */
+    /** The boss's own kits; the first is the default. */
     loadouts: Loadout[];
     /** Extra sidebar content under the buttons (phase, timers, toggles). */
     Panel?: React.ComponentType<{ region: R }>;
@@ -31,13 +36,58 @@ export function startTrainer(region: Region) {
     return trainer;
 }
 
-/** A page for one boss fight: the shared sidebar (back to the site, restart, seed, settings, loadout) around [options]. */
+/**
+ * [own] kits followed by [boss]'s gear setups (each through [adapt], e.g. to add raid tools). The address's
+ * &gear=<key> makes that setup the one the engine starts with; without it, a setup picked on an earlier
+ * page gives way to [own]'s first kit.
+ */
+export function withGear(boss: string, own: Loadout[], adapt: (loadout: Loadout) => Loadout = (loadout) => loadout): Loadout[] {
+    Settings.readFromStorage();
+    const gear = gearOf(boss).map((setup) => adapt(loadoutOf(setup)));
+    const chosen = chosenSetup(boss, new URLSearchParams(window.location.search));
+    if (chosen) Settings.set({ loadout: setupTitle(chosen), customLoadout: null });
+    else if (gear.some((loadout) => loadout.name === Settings.loadout)) Settings.set({ loadout: own[0]?.name ?? "", customLoadout: null });
+    return [...own, ...gear];
+}
+
+/** The sidebar's gear choice: the sim's own kit or one of [boss]'s setups by tier; picking reloads with &gear=. */
+export function GearPicker({ boss }: { boss: string }) {
+    const setups = gearOf(boss);
+    if (setups.length === 0) return null;
+    const current = new URLSearchParams(window.location.search).get("gear") ?? "";
+    const pick = (key: string) => {
+        const url = new URL(window.location.href);
+        if (key) url.searchParams.set("gear", key);
+        else url.searchParams.delete("gear");
+        window.location.href = url.href;
+    };
+    return (
+        <label className="gear-picker">
+            <span>Gear</span>
+            <select value={current} onChange={(event) => pick(event.currentTarget.value)}>
+                <option value="">Sim kit</option>
+                {GEAR_TIERS.map(({ tier, label }) => {
+                    const ofTier = setups.filter((setup) => setup.tier === tier);
+                    return ofTier.length > 0 ? (
+                        <optgroup key={tier} label={label}>
+                            {ofTier.map((setup) => (
+                                <option key={setup.key} value={setup.key}>
+                                    {setup.name}
+                                </option>
+                            ))}
+                        </optgroup>
+                    ) : null;
+                })}
+            </select>
+        </label>
+    );
+}
+
+/** A page for one boss fight: the shared sidebar (back to the site, restart, seed, settings, gear, loadout) around [options]. */
 export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule {
     function App({ card }: { card: BossCard }) {
-        const [trainer] = useState(() => {
-            Settings.readFromStorage();
-            return startTrainer(options.create(undefined, new URLSearchParams(window.location.search)));
-        });
+        const [loadouts] = useState(() => withGear(card.key, options.loadouts));
+        const [trainer] = useState(() => startTrainer(options.create(loadouts, new URLSearchParams(window.location.search))));
         const [loading, setLoading] = useState<TrainerLoadingState>();
         const [loadoutOpen, setLoadoutOpen] = useState(false);
         const region = trainer.region as R;
@@ -49,7 +99,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <TrainerLoadingSplash state={loading} />
                     <Chatbox />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
-                    <LoadoutManager loadouts={options.loadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
+                    <LoadoutManager loadouts={loadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
                 </GameOverlay>
                 <DefaultSidebar>
                     <SiteHeader card={card} />
@@ -67,6 +117,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     ) : null}
                     <hr />
                     <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>Settings</RuneScapeButton>
+                    <GearPicker boss={card.key} />
                     <RuneScapeButton type="button" onClick={() => setLoadoutOpen((open) => !open)}>Loadout</RuneScapeButton>
                     {options.Panel ? (
                         <>

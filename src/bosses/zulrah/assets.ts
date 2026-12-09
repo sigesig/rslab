@@ -39,19 +39,6 @@ export const ZULRAH_SPOTANIMS = [
     "spotanim.toxic_tots_impact",
 ] as const satisfies readonly Gameval[];
 
-/** Worn items the engine has no model for (sdk/ZulrahItems.ts); the asset build draws them from the cache. */
-export const ZULRAH_ITEMS = [
-    "obj.toxic_tots_charged",
-    "obj.ring_of_recoil",
-    "obj.amulet_of_glory_4",
-    "obj.ma2_saradomin_cape",
-    "obj.mystic_robe_top",
-    "obj.mystic_robe_bottom",
-] as const satisfies readonly Gameval[];
-
-/** The trident's cast. */
-export const ZULRAH_PLAYER_SEQS = ["seq.human_castwave_staff"] as const satisfies readonly Gameval[];
-
 const animationsOf = (seqs: readonly Gameval[]) => Object.fromEntries(seqs.map((name, i) => [`s${i}`, gv(name)]));
 
 export const ASSETS = {
@@ -66,7 +53,5 @@ export const ASSETS = {
     locs: {
         zulrahCloud: { id: gv("loc.snakeboss_poisoncloud") },
     },
-    items: Object.fromEntries(ZULRAH_ITEMS.map((name) => [name.slice("obj.".length), { id: gv(name) }])),
-    playerAnimations: Object.fromEntries(ZULRAH_PLAYER_SEQS.map((name) => [name.slice("seq.".length), { id: gv(name) }])),
     spotAnims: Object.fromEntries(ZULRAH_SPOTANIMS.map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
 } as const satisfies CacheAssets;

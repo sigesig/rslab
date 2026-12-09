@@ -38,6 +38,7 @@ import { Rng } from "../core/rng";
 import { planRaid, playable, RaidRoom } from "../cox/raid";
 import { planToa, ToaStep } from "../toa/raid";
 import { toaSettings } from "../toa/sdk/ToaSettings";
+import { MAX_PATH_LEVEL } from "../toa/scaling";
 import { Carry, restore, snapshot } from "../cox/sdk/RaidCarry";
 import { raidLoadout } from "../cox/sdk/CoxLoadout";
 import { toaRaidLoadout } from "../toa/sdk/ToaLoadout";
@@ -47,7 +48,11 @@ import { SpiritOffer, SupplyBagPanel } from "./SupplyPanels";
 import { Entity } from "osrs-sdk";
 import type { Loadout } from "osrs-sdk";
 import type { BossCard } from "../site/card";
-import { Chatbox, Disclaimer, SimModule, SiteHeader, startTrainer } from "../site/bossSim";
+import { Chatbox, Disclaimer, GearPicker, SimModule, SiteHeader, startTrainer, withGear } from "../site/bossSim";
+import { GEAR_ITEMS } from "../generated/gear-items";
+import { gv } from "../assets";
+import type { Gameval } from "../generated/gamevals";
+import { addTools } from "../core/gear";
 
 type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion | IceDemonRegion | TightropeRegion | CrabsRegion | ThievingRegion | AkkhaRegion | HetRegion | ScabarasRegion | KephriRegion | ApmekenRegion | BabaRegion | CrondisRegion | ZebakRegion | WardensRegion | WardensFinalRegion;
 
@@ -199,8 +204,30 @@ function formatTicks(ticks: number): string {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+/** Tools a CoX room needs that gear setups don't pack: the Guardians' pickaxe, the axe and tinderbox for trees and braziers. */
+const ROOM_TOOLS: Partial<Record<RoomKey, Gameval[]>> = {
+    guardians: ["obj.dragon_pickaxe"],
+    muttadiles: ["obj.dragon_axe"],
+    iceDemon: ["obj.dragon_axe", "obj.tinderbox"],
+};
+const RAID_TOOLS: Gameval[] = ["obj.dragon_pickaxe", "obj.dragon_axe", "obj.tinderbox"];
+const PICKAXES = new Set([gv("obj.dragon_pickaxe"), ...Object.values(GEAR_ITEMS).filter((item) => /pickaxe/i.test(item.name)).map((item) => item.id)]);
+
+/** [loadout] with [tools] added (any pickaxe it holds counts as the pickaxe). */
+function withTools(loadout: Loadout, tools: Gameval[]): Loadout {
+    const held = [...loadout.inventory, ...Object.values(loadout.equipment)];
+    const has = (tool: number) => (PICKAXES.has(tool) ? held.some((id) => id !== null && PICKAXES.has(id)) : held.includes(tool));
+    return { ...loadout, inventory: addTools(loadout.inventory, tools.map(gv), has) };
+}
+
+/** The kits this page offers: the room's (or the raid's) own, then the raid's gear setups with the tools added. */
+let pageLoadouts: Loadout[] = [];
+
 function createTrainer() {
-    const region = ROOMS[currentRoom()].create(RAID ? [runLoadout(RAID)] : undefined);
+    const room = currentRoom();
+    const tools = site.raid === "toa" ? [] : RAID ? RAID_TOOLS : (ROOM_TOOLS[room] ?? []);
+    pageLoadouts = withGear(site.raid, RAID ? [runLoadout(RAID)] : [...ROOMS[room].loadouts], (loadout) => withTools(loadout, tools));
+    const region = ROOMS[room].create(pageLoadouts);
     if (RAID) chain(RAID, region);
     (window as unknown as { simDebug: unknown }).simDebug = { raidEvents, raid: RAID, suppliesOf };
     return startTrainer(region);
@@ -209,7 +236,9 @@ function createTrainer() {
 function openRoom(room: RoomKey) {
     const url = new URL(window.location.href);
     url.searchParams.delete("raid");
+    url.searchParams.delete("toa");
     url.searchParams.delete("step");
+    if (RAID?.kind === "toa") url.searchParams.delete("path");
     url.searchParams.set("room", room);
     window.location.href = url.href;
 }
@@ -232,7 +261,7 @@ function RaidPanel({ run }: { run: RaidRun }) {
                     {run.toa.map((step, at) => (
                         <p key={at} style={{ color: colourAt(at), margin: "2px 0" }}>
                             {ROOMS[step.room].title}
-                            {step.path && at % 2 === 1 ? ` (path level ${step.level})` : ""}
+                            {step.path && at % 2 === 1 ? ` (path level ${Math.min(MAX_PATH_LEVEL, step.level)})` : ""}
                         </p>
                     ))}
                 </div>
@@ -284,7 +313,12 @@ function Sidebar({ card, region, onLoadoutToggle }: { card: BossCard; region: Se
             <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>
                 Settings
             </RuneScapeButton>
-            {RAID && RAID.step > 0 ? null : <RuneScapeButton type="button" onClick={onLoadoutToggle}>Loadout</RuneScapeButton>}
+            {RAID && RAID.step > 0 ? null : (
+                <>
+                    <GearPicker boss={site.raid} />
+                    <RuneScapeButton type="button" onClick={onLoadoutToggle}>Loadout</RuneScapeButton>
+                </>
+            )}
             <hr />
             {RAID ? (
                 <>
@@ -327,7 +361,7 @@ function CoxApp({ card }: { card: BossCard }) {
                 {RAID?.kind === "toa" && RAID.toa[RAID.step]?.supplies ? (
                     <SpiritOffer bundles={rollBundles(new Rng(RAID.seed + RAID.step), (k) => toaSettings().invocations.has(k))} />
                 ) : null}
-                <LoadoutManager loadouts={RAID ? [runLoadout(RAID)] : [...ROOMS[currentRoom()].loadouts]} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
+                <LoadoutManager loadouts={pageLoadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
             </GameOverlay>
             <DefaultSidebar>
                 <Sidebar card={card} region={trainer.region as SeededRegion} onLoadoutToggle={() => setLoadoutOpen((o) => !o)} />

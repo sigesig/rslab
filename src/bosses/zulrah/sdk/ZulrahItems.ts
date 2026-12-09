@@ -1,4 +1,4 @@
-import { Cape, Chest, ImageLoader, Karambwan, Legs, Necklace, PoweredStaff, Ring, Shark, loadLoadoutRegistry } from "osrs-sdk";
+import { ImageLoader, Karambwan, PoweredStaff, Ring, Shark, loadLoadoutRegistry } from "osrs-sdk";
 import type { AttackBonuses, ItemName, ProjectileOptions, Unit } from "osrs-sdk";
 import { gv } from "../../../assets";
 import type { Gameval } from "../../../generated/gamevals";
@@ -121,117 +121,16 @@ export class RingOfRecoil extends Ring {
     }
 }
 
-export class AmuletOfGlory extends Necklace {
-    constructor() {
-        super();
-        this.inventorySprite = ImageLoader.createImage(this.inventoryImage);
-        this.bonuses = bonusesOf(
-            { stab: 10, slash: 10, crush: 10, magic: 10, range: 10 },
-            { stab: 3, slash: 3, crush: 3, magic: 3, range: 3 },
-            { meleeStrength: 6, prayer: 3 },
-        );
-    }
-
-    override get cacheItemId() {
-        return gv("obj.amulet_of_glory_4");
-    }
-
-    override get itemName(): ItemName {
-        return "Amulet of glory(4)" as ItemName;
-    }
-
-    override get inventoryImage() {
-        return iconOf("obj.amulet_of_glory_4");
-    }
-
-    override get weight() {
-        return 0.01;
-    }
-}
-
-export class ImbuedSaradominCape extends Cape {
-    constructor() {
-        super();
-        this.inventorySprite = ImageLoader.createImage(this.inventoryImage);
-        this.bonuses = bonusesOf({ magic: 15 }, { stab: 3, slash: 3, crush: 3, magic: 15 }, { magicDamage: 0.02 });
-    }
-
-    override get cacheItemId() {
-        return gv("obj.ma2_saradomin_cape");
-    }
-
-    override get itemName(): ItemName {
-        return "Imbued saradomin cape" as ItemName;
-    }
-
-    override get inventoryImage() {
-        return iconOf("obj.ma2_saradomin_cape");
-    }
-
-    override get weight() {
-        return 0.453;
-    }
-}
-
-export class MysticRobeTop extends Chest {
-    constructor() {
-        super();
-        this.inventorySprite = ImageLoader.createImage(this.inventoryImage);
-        this.bonuses = bonusesOf({ magic: 20 }, { magic: 20 });
-    }
-
-    override get cacheItemId() {
-        return gv("obj.mystic_robe_top");
-    }
-
-    override get itemName(): ItemName {
-        return "Mystic robe top" as ItemName;
-    }
-
-    override get inventoryImage() {
-        return iconOf("obj.mystic_robe_top");
-    }
-
-    override get weight() {
-        return 2.721;
-    }
-}
-
-export class MysticRobeBottom extends Legs {
-    constructor() {
-        super();
-        this.inventorySprite = ImageLoader.createImage(this.inventoryImage);
-        this.bonuses = bonusesOf({ magic: 15 }, { magic: 15 });
-    }
-
-    override get cacheItemId() {
-        return gv("obj.mystic_robe_bottom");
-    }
-
-    override get itemName(): ItemName {
-        return "Mystic robe bottom" as ItemName;
-    }
-
-    override get inventoryImage() {
-        return iconOf("obj.mystic_robe_bottom");
-    }
-
-    override get weight() {
-        return 1.814;
-    }
-}
-
-/** Every Zulrah loadout builds fresh items from the registry, so a ring's charges never carry between fights. */
+/**
+ * Registered after the generic gear items (src/site/gearItems.ts), so these win for the same ids. Loadouts build
+ * fresh items from the registry, so a ring's charges never carry between fights.
+ */
 void loadLoadoutRegistry().then((registry) => {
     const items = [
         new CachedShark(),
         new CachedKarambwan(),
         new TridentOfTheSwamp(),
         new RingOfRecoil(),
-        new AmuletOfGlory(),
-        new ImbuedSaradominCape(),
-        new MysticRobeTop(),
-        new MysticRobeBottom(),
     ];
     for (const item of items) registry.set(item.cacheItemId, item);
 });
