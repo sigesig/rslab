@@ -7,11 +7,13 @@ export const TARGETS: DpsTarget[] = [
         source: "Araxxor#In combat",
         hitpoints: 1020, defence: 135, magic: 190, magicAttack: 260, size: 7,
         bonuses: { stab: 160, slash: 75, crush: 15, magic: 237, light: 218, standard: 218, heavy: 218 },
+        weakness: { element: "fire", severity: 50 },
     },
     {
         name: "Araxxor (enraged)",
         source: "Araxxor#Enraged",
         hitpoints: 1020, defence: 170, magic: 218, magicAttack: 260, size: 7,
         bonuses: { stab: 160, slash: 75, crush: 15, magic: 237, light: 218, standard: 218, heavy: 218 },
+        weakness: { element: "fire", severity: 50 },
     },
 ];

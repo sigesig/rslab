@@ -7,11 +7,13 @@ export const TARGETS: DpsTarget[] = [
         source: "Vardorvis#Post-quest",
         hitpoints: 700, defence: 215, magic: 215, magicAttack: 0, size: 2,
         bonuses: { stab: 215, slash: 65, crush: 85, magic: 580, light: 580, standard: 580, heavy: 580 },
+        weakness: { element: "fire", severity: 35 },
     },
     {
         name: "Vardorvis (awakened)",
         source: "Vardorvis#Awakened",
         hitpoints: 1400, defence: 268, magic: 215, magicAttack: 0, size: 2,
         bonuses: { stab: 215, slash: 65, crush: 85, magic: 580, light: 580, standard: 580, heavy: 580 },
+        weakness: { element: "fire", severity: 35 },
     },
 ];

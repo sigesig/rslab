@@ -21,6 +21,7 @@ export const TARGETS: DpsTarget[] = [
         source: "Kephri#Shielded",
         hitpoints: 150, defence: 80, magic: 125, magicAttack: 125, size: 5,
         bonuses: { stab: 60, slash: 300, crush: 100, magic: 200, light: 300, standard: 300, heavy: 300 },
+        weakness: { element: "fire", severity: 40 },
         attributes: ["kalphite"],
         raid: "toa",
     },
@@ -36,6 +37,7 @@ export const TARGETS: DpsTarget[] = [
         source: "Tumeken's Warden#Damaged",
         hitpoints: 880, defence: 150, magic: 150, magicAttack: 230, size: 5,
         bonuses: { stab: 40, slash: 40, crush: 20, magic: 20, light: 20, standard: 20, heavy: 20 },
+        weakness: { element: "earth", severity: 50 },
         raid: "toa",
     },
     {
@@ -43,6 +45,7 @@ export const TARGETS: DpsTarget[] = [
         source: "Tumeken's Warden#Active",
         hitpoints: 140, defence: 100, magic: 190, magicAttack: 225, size: 5,
         bonuses: { stab: 70, slash: 70, crush: 70, magic: -30, light: 70, standard: 70, heavy: 70 },
+        weakness: { element: "earth", severity: 50 },
         raid: "toa",
     },
 ];

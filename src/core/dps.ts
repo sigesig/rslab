@@ -35,6 +35,10 @@ export interface DpsTarget {
     raid?: "cox" | "toa";
     /** Share of a demonbane boost the demon takes, when not all of it (Duke Sucellus: 0.7, wiki). */
     demonbaneShare?: number;
+    /** Elemental weakness (wiki infobox): spells of this element gain severity% accuracy and max hit. */
+    weakness?: { element: "fire" | "water" | "earth" | "air"; severity: number };
+    /** Hits above limit become low..high instead (Zulrah: above 50 hits 45-50, wiki). */
+    damageCap?: { limit: number; low: number; high: number };
 }
 
 export type Stance = "accurate" | "aggressive" | "controlled" | "defensive" | "rapid" | "longrange" | "autocast";
@@ -98,13 +102,19 @@ export const DEMONBANE: Record<string, { accuracy: number; damage: number }> = {
 export const POWERED: Record<string, (magic: number) => number> = {
     "trident of the seas": (m) => Math.floor(m / 3) - 5,
     "trident of the swamp": (m) => Math.floor(m / 3) - 2,
-    "sanguinesti staff": (m) => Math.floor(m / 3) - 1,
+    "sanguinesti staff": (m) => Math.floor(m / 3),
     "accursed sceptre": (m) => Math.floor(m / 3) - 6,
     "thammaron's sceptre": (m) => Math.floor(m / 3) - 8,
     "warped sceptre": (m) => Math.floor((8 * m + 96) / 37),
     "tumeken's shadow": (m) => Math.floor(m / 3) + 1,
     "eye of ayak": (m) => Math.floor(m / 3) - 6,
 };
+
+/** Sanguinesti staff: a fifth of its hits that land deal this much more (wiki DPS calculator). */
+const SANG_BONUS = 8;
+
+const capped = (damage: number, target: DpsTarget) =>
+    target.damageCap && damage > target.damageCap.limit ? (target.damageCap.low + target.damageCap.high) / 2 : damage;
 
 /** What the sim's other staves and wands autocast: Fire Surge. */
 export const AUTOCAST = { name: "Fire Surge", maxHit: 24 };
@@ -132,9 +142,16 @@ export function bestMeleeType(weapon?: DpsItem): MeleeType {
     return stab >= slash && stab >= crush ? "stab" : slash >= crush ? "slash" : "crush";
 }
 
+/** Melee weapons whose attack styles leave out some stances (wiki weapon categories). */
+const MELEE_STANCES: [RegExp, Stance[]][] = [
+    [/whip|tentacle/, ["accurate", "controlled", "defensive"]],
+    [/lance|hasta|spear/, ["controlled", "defensive"]],
+    [/bludgeon/, ["aggressive"]],
+];
+
 export function stancesOf(weapon: DpsItem | undefined): Stance[] {
     const style = styleOf(weapon);
-    if (style === "melee") return ["accurate", "aggressive", "controlled", "defensive"];
+    if (style === "melee") return MELEE_STANCES.find(([pattern]) => pattern.test(lower(weapon)))?.[1] ?? ["accurate", "aggressive", "controlled", "defensive"];
     if (style === "ranged") return ["accurate", "rapid", "longrange"];
     return POWERED[lower(weapon)] ? ["accurate", "longrange"] : ["autocast"];
 }
@@ -160,8 +177,21 @@ export function hitChance(attack: number, defence: number): number {
     return attack > defence ? 1 - (defence + 2) / (2 * (attack + 1)) : attack / (2 * (defence + 1));
 }
 
+/** Hit chance when the attack is rolled twice and the higher roll kept (wiki: Osmumten's fang, outside ToA). */
+export function fangHitChance(attack: number, defence: number): number {
+    return attack > defence
+        ? 1 - ((defence + 2) * (2 * defence + 3)) / ((attack + 1) * (attack + 1) * 6)
+        : (attack * (4 * attack + 5)) / (6 * (attack + 1) * (defence + 1));
+}
+
 /** Average damage of an attack that lands with [chance] and rolls 0..[max] (wiki, Damage per second). */
-export const averageHit = (chance: number, max: number) => (max <= 0 ? 0 : chance * (max / 2 + 1 / (max + 1)));
+export function averageHit(chance: number, max: number, cap?: DpsTarget["damageCap"]): number {
+    if (max <= 0) return 0;
+    if (!cap || max <= cap.limit) return chance * (max / 2 + 1 / (max + 1));
+    const over = max - cap.limit;
+    const below = (cap.limit * (cap.limit + 1)) / 2 + 1;
+    return (chance * (below + over * ((cap.low + cap.high) / 2))) / (max + 1);
+}
 
 /** Visible level after a boost (wiki, Temporary skill boost). */
 function boosted(skill: "attack" | "strength" | "ranged" | "magic", boost: Boost): number {
@@ -234,7 +264,7 @@ export function dps(worn: Partial<Record<GearSlot, DpsItem>>, target: DpsTarget,
     const weaponName = lower(weapon);
     const style = styleOf(weapon);
     const stances = stancesOf(weapon);
-    const stance = options.stance && stances.includes(options.stance) ? options.stance : DEFAULT_STANCE[style] ?? stances[0];
+    const stance = options.stance && stances.includes(options.stance) ? options.stance : stances.includes(DEFAULT_STANCE[style]) ? DEFAULT_STANCE[style] : stances[0];
     const stats = totals(worn);
     const attrs = new Set(target.attributes ?? []);
     const notes: string[] = [];
@@ -254,6 +284,7 @@ export function dps(worn: Partial<Record<GearSlot, DpsItem>>, target: DpsTarget,
     let label: string;
     let meleeType: MeleeType | undefined;
     let perAttackOverride: number | undefined;
+    let fangAccuracy: number | undefined;
 
     if (style === "melee") {
         meleeType = options.meleeType ?? bestMeleeType(weapon);
@@ -295,10 +326,11 @@ export function dps(worn: Partial<Record<GearSlot, DpsItem>>, target: DpsTarget,
             maxHits = target.size >= 3 ? [max, Math.floor(max / 2), Math.floor(max / 4)] : [max, Math.floor(max / 2)];
         }
         if (weaponName === "osmumten's fang" && meleeType === "stab") {
-            const chance = 1 - (1 - hitChance(attackRoll, defenceRoll)) ** 2;
+            fangAccuracy = target.raid === "toa" ? 1 - (1 - hitChance(attackRoll, defenceRoll)) ** 2 : fangHitChance(attackRoll, defenceRoll);
             const low = Math.floor(max * 0.15);
-            perAttackOverride = chance * ((low + (max - low)) / 2);
-            notes.push("Fang: rolls a missed stab again, hits land 15-85% of max");
+            maxHits = [max - low];
+            perAttackOverride = fangAccuracy * ((low + (max - low)) / 2);
+            notes.push(`Fang: rolls its attack twice, hits land ${low}-${max - low}`);
         }
     } else if (style === "ranged") {
         label = stance[0].toUpperCase() + stance.slice(1);
@@ -311,6 +343,7 @@ export function dps(worn: Partial<Record<GearSlot, DpsItem>>, target: DpsTarget,
         const effStr = Math.floor((Math.floor(level * prayDmg) + bonus + 8) * voidStr);
         const ammo = lower(worn.ammo);
         let strength = stats.rangedStrength;
+        let rangedAttack = stats.attack[4];
         if (usesAmmo(weaponName) && !firesAmmo(weaponName, ammo)) {
             strength -= worn.ammo?.rangedStrength ?? 0;
             const quiver = has(worn, "cape", "dizana's quiver", "blessed dizana's quiver");
@@ -323,12 +356,15 @@ export function dps(worn: Partial<Record<GearSlot, DpsItem>>, target: DpsTarget,
             }
         } else if (!usesAmmo(weaponName)) {
             strength -= worn.ammo?.rangedStrength ?? 0;
+        } else if (/bow/.test(weaponName) && has(worn, "cape", "dizana's quiver", "blessed dizana's quiver")) {
+            rangedAttack += 10;
+            strength += 1;
         }
         if (weaponName === "toxic blowpipe") {
             strength += DRAGON_DART_STRENGTH;
             notes.push("Blowpipe loaded with dragon darts");
         }
-        attackRoll = effAtt * (stats.attack[4] + 64);
+        attackRoll = effAtt * (rangedAttack + 64);
         let max = Math.floor(0.5 + (effStr * (strength + 64)) / 640);
         if (salve) {
             attackRoll = Math.floor(attackRoll * 1.2);
@@ -367,12 +403,12 @@ export function dps(worn: Partial<Record<GearSlot, DpsItem>>, target: DpsTarget,
         if (/^ruby (dragon )?bolts \(e\)/.test(bolt)) {
             const proc = 0.066;
             const special = Math.min(zaryte ? 110 : 100, Math.floor(target.hitpoints * (zaryte ? 0.22 : 0.2)));
-            perAttackOverride = proc * special + (1 - proc) * averageHit(hitChance(attackRoll, defenceRoll), max);
+            perAttackOverride = proc * capped(special, target) + (1 - proc) * averageHit(hitChance(attackRoll, defenceRoll), max, target.damageCap);
             notes.push(`Ruby bolts: 6.6% for ${special}`);
         } else if (/^diamond (dragon )?bolts \(e\)/.test(bolt)) {
             const proc = 0.11;
             const boostedMax = Math.floor(max * (zaryte ? 1.26 : 1.15));
-            perAttackOverride = proc * averageHit(1, boostedMax) + (1 - proc) * averageHit(hitChance(attackRoll, defenceRoll), max);
+            perAttackOverride = proc * averageHit(1, boostedMax, target.damageCap) + (1 - proc) * averageHit(hitChance(attackRoll, defenceRoll), max, target.damageCap);
             notes.push(`Diamond bolts: 11% to hit up to ${boostedMax}`);
         }
     } else {
@@ -387,8 +423,10 @@ export function dps(worn: Partial<Record<GearSlot, DpsItem>>, target: DpsTarget,
         const shadowMul = shadow ? (target.raid === "toa" ? 4 : 3) : 1;
         const voidMul = voids?.style === "magic" ? 1.45 : 1;
         const effMagic = Math.floor(Math.floor(level * prayAcc) * voidMul) + (powered && stance === "accurate" ? 2 : 0) + 9;
-        const magicAttack = stats.attack[3] + (shadow ? (shadowMul - 1) * (stats.attack[3] - (weapon?.attack[3] ?? 0)) : 0);
+        const magicAttack = stats.attack[3] * shadowMul;
         attackRoll = effMagic * (magicAttack + 64);
+        const weakness = !powered && target.weakness?.element === "fire" ? target.weakness.severity : 0;
+        attackRoll += Math.floor((attackRoll * weakness) / 100);
         let damage = stats.magicDamage + (options.prayer === "best" ? 0.04 : 0) + (voids?.style === "magic" && voids.elite ? 0.05 : 0);
         if (shadow) damage = Math.min(1, damage + (shadowMul - 1) * stats.magicDamage);
         if (salve) damage += 0.2;
@@ -403,12 +441,20 @@ export function dps(worn: Partial<Record<GearSlot, DpsItem>>, target: DpsTarget,
             attackRoll = Math.floor(attackRoll * bane.accuracy);
             max = Math.floor(max * bane.damage);
         }
+        if (weakness) {
+            max += Math.floor((base * weakness) / 100);
+            notes.push(`Weak to fire: +${weakness}% accuracy and damage`);
+        }
         defenceRoll = (target.magic + 9) * (target.bonuses.magic + 64);
         maxHits = [max];
     }
 
-    const accuracy = hitChance(attackRoll, defenceRoll);
-    const perAttack = perAttackOverride ?? maxHits.reduce((total, max) => total + averageHit(accuracy, max), 0);
+    const accuracy = fangAccuracy ?? hitChance(attackRoll, defenceRoll);
+    let perAttack = perAttackOverride ?? maxHits.reduce((total, max) => total + averageHit(accuracy, max, target.damageCap), 0);
+    if (weaponName === "sanguinesti staff") perAttack += accuracy * 0.2 * SANG_BONUS;
+    if (target.damageCap && maxHits.some((max) => max > target.damageCap!.limit)) {
+        notes.push(`Hits over ${target.damageCap.limit} land ${target.damageCap.low}-${target.damageCap.high}`);
+    }
     const result = perAttack / (speedTicks * TICK);
     return {
         style,
