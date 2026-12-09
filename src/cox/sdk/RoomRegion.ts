@@ -30,6 +30,15 @@ export abstract class RoomRegion extends Region {
 
     protected abstract setup(player: Player): void;
 
+    /** Runs after the engine has put the picked loadout on the player, which replaces anything [setup] gave them. */
+    protected afterLoadout(player: Player): void {}
+
+    override reset(startWorld = true) {
+        const reset = super.reset(startWorld);
+        this.afterLoadout(reset.player);
+        return reset;
+    }
+
     /** Tiles (trainer coordinates) whose scenery the room's content lets projectiles pass over. */
     protected seeThrough(x: number, y: number): boolean {
         return false;

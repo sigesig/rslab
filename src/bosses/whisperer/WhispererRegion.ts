@@ -463,13 +463,16 @@ export class WhispererRegion extends RoomRegion {
         if (realScene) (realScene as RegionScene).visible = () => !controller.fight.inShadow;
         this.addEntity(new RealmScene(this, "room:whispererShadow", () => controller.fight.inShadow));
         this.addEntity(controller);
-        controller.fragment = this.giveFragment(player);
         if (this.awake) controller.fight.disturb();
         const rules = MODES[this.mode];
         controller.fx.message(
             `${this.mode === "awakened" ? "Awakened Whisperer" : "The Whisperer"}: ${rules.hitpoints} hitpoints. Disturb the Odd Figure to start. Activate the blackstone fragment when it pulses to see her specials in the Shadow Realm.`,
             "ff981f",
         );
+    }
+
+    protected override afterLoadout(player: Player) {
+        if (this.controller) this.controller.fragment = this.giveFragment(player);
     }
 
     /** The fragment in the first slot, whatever the kit carried. */
