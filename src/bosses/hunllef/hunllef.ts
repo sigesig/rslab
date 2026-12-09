@@ -307,6 +307,7 @@ export class HunllefFight {
         const prayed = this.player.protects(style === "ranged" ? "missiles" : "magic");
         const damage = this.roll(style, maxHit(this.mode, this.tiers(), prayed));
         this.fx.anim(this.boss, "seq.hunllef_attack_ranged");
+        this.fx.sound(style === "ranged" ? "synth.sote_hunleff_ranged" : "synth.sote_hunleff_magic", this.boss);
         this.fx.projectile(this.centre, this.player, spot + this.rules.suffix, PROJECTILE_TICKS, PROJECTILE_HEIGHTS);
         this.fx.hazard(this.player, damage, PROJECTILE_TICKS);
         if (impact) this.fx.later(PROJECTILE_TICKS, () => this.fx.spot(impact + this.rules.suffix, this.player, 124));

@@ -218,6 +218,13 @@ export const SEQ = {
     death: "seq.npc_leviathan_01_death",
 } as const;
 
+/** The server's launch sound per orb style (LeviathanFight.kt). */
+const ORB_SOUNDS = {
+    melee: "synth.dt2_levboss_melee_launch_sound_01",
+    ranged: "synth.dt2_levboss_range_launch_sound_01",
+    magic: "synth.dt2_levboss_magic_launch_sound_01",
+} as const;
+
 const RISE_DELAY = 3;
 const FIRST_VOLLEY_DELAY = 4;
 const RECOVERY = 5;
@@ -545,6 +552,7 @@ export class LeviathanFight {
         const look = ORBS[style];
         this.fx.anim(this.boss, follow ? SEQ.orbLoop : SEQ.orbStart);
         this.hooks.bossSpot(follow ? look.follow : look.launch);
+        this.fx.sound(ORB_SOUNDS[style], this.boss);
         const ticks = orbTicks(travel);
         this.fx.projectile(step(CENTRE, bearing(CENTRE, this.player.tile), 2.5), this.player, look.projectile, ticks, { start: 548, end: 100 });
         this.fx.later(ticks, () => this.orbLands(style, penetrates));
@@ -563,6 +571,7 @@ export class LeviathanFight {
         if (!prayed) {
             this.orbsLanded++;
             this.fx.spot(ORBS[style].impact, this.player, 100);
+            this.fx.sound(style === "ranged" ? "synth.dt2_levboss_ranged_impact_sound_01" : style === "magic" ? "synth.dt2_levboss_magic_impact_sound_01" : "synth.dt2_levboss_melee_impact_sound_01");
         }
         this.hurt(damage, "orb");
     }
@@ -576,6 +585,7 @@ export class LeviathanFight {
     /** The roar after a volley (or on its own when enraged): rocks fall, one lands for good on the player. */
     private rockfall(animated: boolean, hints: boolean) {
         if (animated) this.fx.anim(this.boss, SEQ.roar);
+        this.fx.sound("synth.rumbling");
         if (hints && this.nextSpecial === null) {
             const first: Special = this.fx.random.bool() ? "lightning" : "smoke";
             this.nextSpecial = first;
@@ -807,6 +817,7 @@ export class LeviathanFight {
             this.fx.spot("spotanim.gargboss_debris_shadow_90", at, 0, LIGHTNING_ORB_CYCLES - SHADOW_LEAD);
             this.fx.spot("spotanim.vfx_leviathan_360_lightning", at, 0, LIGHTNING_ORB_CYCLES);
             this.fx.later(LIGHTNING_ORB_CYCLES / 30, () => {
+                this.fx.sound("synth.dt2_levboss_lightning_attack_01", at);
                 if (!this.dead && sameTile(this.player.tile, at)) this.hurt(this.fx.roll(LIGHTNING_DAMAGE), "lightning", 1);
             });
         }
