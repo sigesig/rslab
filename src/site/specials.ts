@@ -50,8 +50,10 @@ export interface Strike {
     hit?: "always" | "never" | ((chance: number) => number);
     /** Damage once the hit lands, from the max hit. */
     roll?: (max: number) => number;
-    /** Style the attack and the defence roll use. */
+    /** Style the attack uses (and its hitsplat); otherwise the weapon's selected style. */
     style?: string;
+    /** Defence the target rolls (the wiki's "Defence roll"); the attack roll keeps the selected style. */
+    defence?: string;
     /** Rolls against the target's magic defence (Eclipse). */
     magicDefence?: boolean;
     /** Leaves offensive prayers and void out of the max hit (Snapshot, Chainhit). */
@@ -102,7 +104,9 @@ function bendRolls(weapon: Weapon) {
         return how?.accuracy ? Math.floor(roll * how.accuracy) : roll;
     };
     own._defenceRoll = function (from, to, bonuses) {
-        if (ACTIVE.get(this)?.magicDefence) return (9 + to.currentStats.magic) * (to.bonuses.defence.magic + 64);
+        const how = ACTIVE.get(this);
+        if (how?.magicDefence) return (9 + to.currentStats.magic) * (to.bonuses.defence.magic + 64);
+        if (how?.defence) return base._defenceRoll.call(this, from, to, { ...bonuses, attackStyle: how.defence });
         return base._defenceRoll.call(this, from, to, bonuses);
     };
     own._hitChance = function (from, to, bonuses) {
@@ -173,7 +177,7 @@ function smash(share: number, accuracy?: number) {
     const tektonFirst = new WeakSet<Unit>();
     return ({ weapon, player, target }: SpecContext) => {
         const sure = isTekton(target) && !tektonFirst.has(target);
-        const hit = strike(weapon, player, target, { accuracy, damage: share === 0.3 ? (max) => Math.floor(max * 1.5) : undefined, style: "crush", hit: sure ? "always" : undefined });
+        const hit = strike(weapon, player, target, { accuracy, damage: share === 0.3 ? (max) => Math.floor(max * 1.5) : undefined, defence: "crush", hit: sure ? "always" : undefined });
         if (!hit.done) return false;
         if (hit.damage > 0) {
             if (isTekton(target)) tektonFirst.add(target);
@@ -230,13 +234,13 @@ export const SPECIALS: Record<string, Special> = {
         seq: "specPenance",
         run: ({ weapon, player, target }) => {
             const multiplier = penanceMultiplier(player.stats.prayer ?? 99, player.currentStats.prayer ?? 99);
-            return strike(weapon, player, target, { damage: (max) => Math.floor(max * multiplier), style: "crush" }).done;
+            return strike(weapon, player, target, { damage: (max) => Math.floor(max * multiplier), defence: "crush" }).done;
         },
     },
     "abyssal dagger": {
         seq: "specAbyssalPuncture",
         run: ({ weapon, player, target }) => {
-            const how: Strike = { accuracy: 1.25, damage: (max) => Math.floor(max * 0.85), style: "slash" };
+            const how: Strike = { accuracy: 1.25, damage: (max) => Math.floor(max * 0.85), defence: "slash" };
             const first = strike(weapon, player, target, how);
             if (!first.done) return false;
             strike(weapon, player, target, { ...how, hit: first.landed ? "always" : "never" });
@@ -245,18 +249,18 @@ export const SPECIALS: Record<string, Special> = {
     },
     "abyssal tentacle": {
         run: ({ weapon, player, target }) => {
-            const hit = strike(weapon, player, target, { accuracy: 1.25, style: "slash" });
+            const hit = strike(weapon, player, target, { accuracy: 1.25, defence: "slash" });
             if (hit.landed) bind(target, 8);
             return hit.done;
         },
     },
-    "abyssal whip": { run: ({ weapon, player, target }) => strike(weapon, player, target, { accuracy: 1.25, style: "slash" }).done },
+    "abyssal whip": { run: ({ weapon, player, target }) => strike(weapon, player, target, { accuracy: 1.25, defence: "slash" }).done },
     arclight: { seq: "specWeaken", run: weaken(2) },
     emberlight: { seq: "specWeaken", run: weaken(3) },
     "bandos godsword": {
         seq: "specWarstrike",
         run: ({ weapon, player, target }) => {
-            const hit = strike(weapon, player, target, { accuracy: 2, damage: (max) => godswordMax(max, 1.1), style: "slash" });
+            const hit = strike(weapon, player, target, { accuracy: 2, damage: (max) => godswordMax(max, 1.1), defence: "slash" });
             if (!hit.done) return false;
             drain(target, isTekton(target) ? Math.max(hit.damage, TEKTON_WARSTRIKE_MIN) : hit.damage);
             return true;
@@ -266,7 +270,7 @@ export const SPECIALS: Record<string, Special> = {
         seq: "specBackstab",
         run: ({ weapon, player, target }) => {
             const unsuspecting = LAST_ATTACKER.get(target) !== player;
-            const hit = strike(weapon, player, target, { hit: unsuspecting ? "always" : undefined, style: "stab" });
+            const hit = strike(weapon, player, target, { hit: unsuspecting ? "always" : undefined, defence: "stab" });
             if (hit.done) drain(target, hit.damage, ["defence"]);
             return hit.done;
         },
@@ -294,8 +298,8 @@ export const SPECIALS: Record<string, Special> = {
     },
     "dragon 2h sword": {
         run: ({ weapon, player, target }) => {
-            const hit = strike(weapon, player, target, { style: "slash" });
-            if (hit.done) for (const mob of nearby(target, player, 1).slice(0, 13)) strike(weapon, player, mob, { style: "slash" });
+            const hit = strike(weapon, player, target, { defence: "slash" });
+            if (hit.done) for (const mob of nearby(target, player, 1).slice(0, 13)) strike(weapon, player, mob, { defence: "slash" });
             return hit.done;
         },
     },
@@ -309,7 +313,7 @@ export const SPECIALS: Record<string, Special> = {
     "dragon dagger": {
         seq: "specPuncture",
         run: ({ weapon, player, target }) => {
-            const how: Strike = { accuracy: 1.15, damage: (max) => Math.floor(max * 1.15), style: "slash" };
+            const how: Strike = { accuracy: 1.15, damage: (max) => Math.floor(max * 1.15), defence: "slash" };
             if (!strike(weapon, player, target, how).done) return false;
             strike(weapon, player, target, how);
             return true;
@@ -317,7 +321,7 @@ export const SPECIALS: Record<string, Special> = {
     },
     "dragon mace": {
         seq: "specShatter",
-        run: ({ weapon, player, target }) => strike(weapon, player, target, { accuracy: 1.25, damage: (max) => Math.floor(max * 1.5), style: "crush" }).done,
+        run: ({ weapon, player, target }) => strike(weapon, player, target, { accuracy: 1.25, damage: (max) => Math.floor(max * 1.5), defence: "crush" }).done,
     },
     "dragon warhammer": { seq: "specSmash", run: smash(0.3) },
     "elder maul": { seq: "specPulverize", run: smash(0.35, 1.25) },
@@ -383,7 +387,7 @@ export const SPECIALS: Record<string, Special> = {
         },
     },
     "osmumten's fang": {
-        run: ({ weapon, player, target }) => strike(weapon, player, target, { accuracy: 1.5, style: "stab", roll: (max) => eviscerateDamage(max, Random.get()) }).done,
+        run: ({ weapon, player, target }) => strike(weapon, player, target, { accuracy: 1.5, defence: "stab", roll: (max) => eviscerateDamage(max, Random.get()) }).done,
     },
     "purging staff": {
         run: ({ weapon, player, target }) => {
@@ -437,7 +441,7 @@ export const SPECIALS: Record<string, Special> = {
     "ursine chainmace": {
         seq: "specBearDown",
         run: ({ weapon, player, target }) => {
-            const hit = strike(weapon, player, target, { accuracy: 2, style: "slash" });
+            const hit = strike(weapon, player, target, { accuracy: 2, defence: "slash" });
             if (hit.landed) scheduleHits(player, target, BLEED_HITS, BLEED_DAMAGE, BLEED_EVERY, BLEED_EVERY);
             return hit.done;
         },
@@ -473,7 +477,7 @@ for (const poisoned of ["(p)", "(p+)", "(p++)"]) {
 
 function weaken(strength: number) {
     return ({ weapon, player, target }: SpecContext) => {
-        const hit = strike(weapon, player, target, { style: "stab" });
+        const hit = strike(weapon, player, target, { defence: "stab" });
         if (hit.damage > 0) {
             const times = isDemon(target) ? strength : 1;
             for (const stat of ["attack", "strength"] as const) target.currentStats[stat] = Math.max(0, target.currentStats[stat] - weakened(target.stats[stat], times));
