@@ -43,6 +43,7 @@ import { AMMOLESS_BOWS, DEMONBANE, DRAGONBANE, POWERED, styleOf } from "../core/
 import { anglerfishHeal, fangDamage, fangHitChance } from "../core/gear";
 import { POUCH_CAPACITY } from "../core/runes";
 import { armourPiercing, bloodForfeit } from "../core/specials";
+import { Element, FIRE_SURGE, Surge, Weakness, autocastSurge, elementalAttackRoll, elementalMaxHit, surgeMaxHit, weaknessOf } from "../core/weakness";
 import { activeStrike } from "./specials";
 import { defaultButton, MeleeCategory, MeleeType, meleeCategory, MELEE_STYLES, StyleButton, StyleKind, styleLevels } from "../core/weaponStyles";
 import { GEAR_ITEMS, GearItem } from "../generated/gear-items";
@@ -54,7 +55,7 @@ import { Pouch, pouchRunesFor, pouchView } from "./runePouch";
  * Engine items for every gear-setup item the engine has no class of its own for, built from the cache
  * stats `npm run gen` resolved (src/generated/gear-items.ts). Armour carries its bonuses; weapons swing,
  * shoot or cast by kind (melee by their best bonus, crossbows with bolt effects, powered staves with their
- * own max hit formula, other staves and wands autocast Fire Surge); potions and food act like the engine's
+ * own max hit formula, other staves and wands autocast Fire Surge, or the Surge of the target's elemental weakness); potions and food act like the engine's
  * nearest item. Special attacks come from src/site/specials.ts; most passives are not modelled. A class a boss registers for the
  * same id (the engine's own, RaidItems, a boss's items) wins over these.
  */
@@ -145,8 +146,19 @@ export const PICKAXE_LEVELS: Record<string, number> = {
     "crystal pickaxe": 71,
 };
 
-/** What other staves and wands autocast: Fire Surge, the strongest standard spell. */
-const FIRE_SURGE_MAX = 24;
+/** Projectile colour of each Surge. */
+const SURGE_COLORS: Record<Element, string> = { air: "#e8e8e8", water: "#3f7fff", earth: "#6fbf3f", fire: "#ff7a1f" };
+
+const weaknessCache = new Map<string, Weakness | undefined>();
+/** The wiki's elemental weakness of [unit], by its in-game name; none for players. */
+function weaknessOfUnit(unit: Unit): Weakness | undefined {
+    const name = typeof unit.mobName === "function" ? unit.mobName() : "";
+    if (!name) return undefined;
+    if (!weaknessCache.has(name)) weaknessCache.set(name, weaknessOf(name));
+    return weaknessCache.get(name);
+}
+
+const inToa = () => document.body?.dataset.sim === "toa";
 
 const lookOf = (item: GearItem, fallback: GearLook): GearLook => LOOKS.find(([pattern]) => pattern.test(nameOf(item)))?.[1] ?? fallback;
 const animationOf = (look: GearLook) => (look === "claws" ? PlayerAnimationIndices.DragonClawsAttack : gv(GEAR_SEQS[look]));
@@ -314,10 +326,10 @@ function meleeClass(item: GearItem) {
             return bane?.applies(to) ? Math.floor(max * baneMultiplier(bane, to, "damage")) : max;
         }
 
-        /** The fang re-rolls a missed stab once (wiki). */
+        /** The fang's stabs roll their attack twice (wiki), kept higher outside ToA, re-rolled on a miss inside it. */
         override _hitChance(from: Unit, to: Unit, bonuses: AttackBonuses) {
-            const chance = super._hitChance(from, to, bonuses);
-            return fang && bonuses.attackStyle === "stab" ? fangHitChance(chance) : chance;
+            if (!fang || bonuses.attackStyle !== "stab") return super._hitChance(from, to, bonuses);
+            return fangHitChance(this._attackRoll(from, to, bonuses), this._defenceRoll(from, to, bonuses), inToa());
         }
 
         /** The fang's stabs land between 15% of its max hit and its max hit less 15% (wiki). */
@@ -493,18 +505,27 @@ function spellClass(item: GearItem) {
             return animationOf(look === "wand" ? "wand" : "staff");
         }
 
+        /** The Surge being cast: Fire Surge, or the one of the target's weakness, as a player sets autocast. */
+        private surge: Surge = FIRE_SURGE;
+
         override attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}) {
-            return super.attack(from, to, { ...bonuses, attackStyle: "magic", magicBaseSpellDamage: FIRE_SURGE_MAX }, options);
+            this.surge = autocastSurge(weaknessOfUnit(to));
+            const cast = { ...options, visuals: { ...options.visuals, color: SURGE_COLORS[this.surge.element] } };
+            const max = surgeMaxHit(from.stats.magic);
+            return super.attack(from, to, { ...bonuses, attackStyle: "magic", magicBaseSpellDamage: max }, cast);
         }
 
         override _attackRoll(from: Unit, to: Unit, bonuses: AttackBonuses) {
-            const roll = super._attackRoll(from, to, bonuses);
-            return bane?.applies(to) ? Math.floor(roll * baneMultiplier(bane, to, "accuracy")) : roll;
+            let roll = super._attackRoll(from, to, bonuses);
+            if (bane?.applies(to)) roll = Math.floor(roll * baneMultiplier(bane, to, "accuracy"));
+            const base = this._magicLevel(from, to, bonuses) * (this._equipmentBonus(from, to, bonuses) + 64);
+            return elementalAttackRoll(roll, base, weaknessOfUnit(to), this.surge.element);
         }
 
         override _maxHit(from: Unit, to: Unit, bonuses: AttackBonuses) {
-            const max = super._maxHit(from, to, bonuses);
-            return bane?.applies(to) ? Math.floor(max * baneMultiplier(bane, to, "damage")) : max;
+            let max = super._maxHit(from, to, bonuses);
+            if (bane?.applies(to)) max = Math.floor(max * baneMultiplier(bane, to, "damage"));
+            return elementalMaxHit(max, bonuses.magicBaseSpellDamage ?? 0, weaknessOfUnit(to), this.surge.element);
         }
     };
 }

@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { TARGETS } from "../src/bosses/barrows/targets.js";
+import { TARGETS as VORKATH } from "../src/bosses/vorkath/targets.js";
+import { GEAR_ITEMS } from "../src/generated/gear-items.js";
 import { DpsItem, DpsOptions, DpsTarget, averageHit, dps, fangHitChance, hitChance, stancesOf, styleOf, twistedBow } from "../src/core/dps.js";
 
 const item = (name: string, attack: number[], extra: Partial<DpsItem> = {}): DpsItem => ({
@@ -136,7 +139,7 @@ test("a quiver adds 10 ranged attack and 1 strength to bows firing arrows", () =
     assert.equal(withQuiver.attackRoll, Math.floor(effective * (70 + 18 + 10 + 64) * twistedBow(DUMMY)[0]));
 });
 
-test("fire surge gains the target's fire weakness (wiki calculator: Ahrim's staff on Vorkath hits 37)", () => {
+test("fire surge gains the target's fire weakness", () => {
     const staff = item("Ahrim's staff", [12, -1, 65, 15, 0], { speed: 5 });
     const weak = { ...DUMMY, weakness: { element: "fire" as const, severity: 40 } };
     const plain = dps({ weapon: staff }, DUMMY, { ...BEST, prayer: "none" });
@@ -145,6 +148,32 @@ test("fire surge gains the target's fire weakness (wiki calculator: Ahrim's staf
     assert.deepEqual(result.maxHits, [24 + 9]);
     assert.equal(result.attackRoll, plain.attackRoll + Math.floor((plain.attackRoll * 40) / 100));
     assert.equal(dps({ weapon: SANG }, weak, BEST).maxHits[0], dps({ weapon: SANG }, DUMMY, BEST).maxHits[0]);
+});
+
+test("staves autocast the Surge of the target's weakness (wiki calculator: air battlestaff kit on Dharok hits 36, 98.7%)", () => {
+    const worn = {
+        head: GEAR_ITEMS["helm of neitiznot"], cape: GEAR_ITEMS["guthix cloak"], neck: GEAR_ITEMS["amulet of glory"],
+        weapon: GEAR_ITEMS["air battlestaff"], body: GEAR_ITEMS["mystic robe top"], legs: GEAR_ITEMS["mystic robe bottom"], feet: GEAR_ITEMS["climbing boots"],
+    };
+    const dharok = TARGETS.find((target) => target.name === "Dharok the Wretched")!;
+    const result = dps(worn, dharok, { ...BEST, prayer: "none", boost: "none" });
+    assert.equal(result.label, "Wind Surge");
+    assert.deepEqual(result.maxHits, [36]);
+    assert.equal(result.attackRoll, 19764);
+    assert.ok(Math.abs(result.accuracy - 0.9865418669365039) < 1e-12);
+});
+
+test("twisted bow on Vorkath matches the wiki calculator now that Pegasian boots give 1 ranged strength", () => {
+    const names = ["masori mask (f)", "masori body (f)", "masori chaps (f)", "necklace of anguish", "zaryte vambraces", "pegasian boots", "ava's assembler", "venator ring", "twisted bow", "dragon arrow"];
+    const [head, body, legs, neck, hands, feet, cape, ring, weapon, ammo] = names.map((name) => GEAR_ITEMS[name]);
+    const vorkath = VORKATH.find((target) => target.name === "Vorkath")!;
+    assert.equal(GEAR_ITEMS["pegasian boots"].rangedStrength, 1);
+    const plain = dps({ head, body, legs, neck, hands, feet, cape, ring, weapon, ammo }, vorkath, { ...BEST, prayer: "none", boost: "none" });
+    assert.deepEqual(plain.maxHits, [44]);
+    assert.equal(plain.attackRoll, 34032);
+    const rigour = dps({ head, body, legs, neck, hands, feet, cape, ring, weapon, ammo }, vorkath, { ...BEST, boost: "none" });
+    assert.deepEqual(rigour.maxHits, [54]);
+    assert.equal(rigour.attackRoll, 40075);
 });
 
 test("a damage cap turns hits above the limit into the capped range (Zulrah)", () => {
