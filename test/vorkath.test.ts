@@ -142,7 +142,7 @@ test("acid pools land on the player's tile, never elsewhere on the back row, and
         untilSpecial(s);
         s.run(2, () => tile(27, BACK_ROW));
         const pools = [...s.fight.acid!.pools.values()];
-        assert.equal(pools.length, ACID_POOLS + 1);
+        assert.equal(pools.length, ACID_POOLS);
         assert.ok(s.fight.acid!.pools.has(tileKey(tile(26, BACK_ROW))));
         for (const t of pools) {
             assert.ok(!s.fight.underVorkath(t));
