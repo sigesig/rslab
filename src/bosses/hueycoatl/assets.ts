@@ -65,15 +65,31 @@ export const HUEY_SPOTANIMS = [
 const animationsOf = (seqs: readonly Gameval[]) => Object.fromEntries(seqs.map((name, i) => [`s${i}`, gv(name)]));
 const keyOf = (name: string) => name.slice(name.indexOf(".") + 1);
 
+/**
+ * A head npc's poses: every HEAD_SEQS slot, but the ones that npc never plays repeat its first seq, which the
+ * bundle stores once. Baking all thirteen into each of the three heads made each file ~32 MiB.
+ */
+const headAnimations = (plays: readonly Gameval[]) => animationsOf(HEAD_SEQS.map((name) => (plays.includes(name) ? name : plays[0])));
+export const HEAD_PLAYS = ["seq.huey_idle", "seq.huey_attack_melee", "seq.huey_attack_range", "seq.huey_attack_magic", "seq.huey_screech", "seq.huey_knockout", "seq.huey_awaken"] as const satisfies readonly Gameval[];
+export const SHIELDED_HEAD_PLAYS = [
+    "seq.huey_shield_idle",
+    "seq.huey_shield_attack_melee",
+    "seq.huey_shield_attack_range",
+    "seq.huey_shield_attack_magic",
+    "seq.huey_shield_activation",
+    "seq.huey_screech",
+] as const satisfies readonly Gameval[];
+export const DEFEATED_HEAD_PLAYS = ["seq.huey_knockout_idle", "seq.huey_knockout"] as const satisfies readonly Gameval[];
+
 /** Map locs the sim draws itself so they can animate: the five body caves and the barrier. */
 export const DRAWN_LOCS = ["loc.df_cave_snow01_entrance03_huey", "loc.df_cave_snow01_entrance03_diag_huey", "loc.huey_p2_barrier"] as const satisfies readonly Gameval[];
 
 export const ASSETS = {
     rooms: { hueycoatl: { ...ROOMS.hueycoatl, swaps: Object.fromEntries(DRAWN_LOCS.map((name) => [gv(name), -1])) } },
     npcs: {
-        hueyHead: { id: gv("npc.huey_head"), animations: animationsOf(HEAD_SEQS) },
-        hueyHeadShielded: { id: gv("npc.huey_head_invulnerable"), animations: animationsOf(HEAD_SEQS) },
-        hueyHeadDefeated: { id: gv("npc.huey_head_defeated"), animations: animationsOf(HEAD_SEQS) },
+        hueyHead: { id: gv("npc.huey_head"), animations: headAnimations(HEAD_PLAYS) },
+        hueyHeadShielded: { id: gv("npc.huey_head_invulnerable"), animations: headAnimations(SHIELDED_HEAD_PLAYS) },
+        hueyHeadDefeated: { id: gv("npc.huey_head_defeated"), animations: headAnimations(DEFEATED_HEAD_PLAYS) },
         hueyTail: { id: gv("npc.huey_tail"), animations: animationsOf(TAIL_SEQS) },
         hueyTailBroken: { id: gv("npc.huey_tail_broken"), animations: animationsOf(TAIL_SEQS) },
         hueyBody: { id: gv("npc.huey_body_part") },
