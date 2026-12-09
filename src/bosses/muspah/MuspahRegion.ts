@@ -10,7 +10,7 @@ import { PropMob } from "../../boss-kit/PropMob";
 import { FOOD } from "../../boss-kit/food";
 import type { Gameval } from "../../generated/gamevals";
 import { CLOUD_SEQS, MUSPAH_SEQS } from "./assets";
-import { ARENA, AttackStyle, CENTRE, Cloud, FORMS, MAX_HP, MuspahFight, PLAYER_START, SHIELD_POINTS, SIZE, SpikeStage } from "./muspah";
+import { ARENA, AttackStyle, Form, CENTRE, Cloud, DEFENCE, DEFENCE_FLOOR, FORMS, MAX_HP, MuspahFight, PLAYER_START, SHIELD_POINTS, SIZE, SpikeStage } from "./muspah";
 
 const items = CACHE_ASSETS.items;
 
@@ -89,8 +89,10 @@ function bonusesFor(fight: MuspahFight) {
 function levelsFor(fight: MuspahFight) {
     const shield = fight.form === "shield";
     const final = fight.form === "final";
-    return { attack: 280, strength: 280, defence: 200, range: shield ? 336 : final ? 335 : 280, magic: shield ? 180 : final ? 179 : 150 };
+    return { attack: 280, strength: 280, defence: DEFENCE, range: shield ? 336 : final ? 335 : 280, magic: shield ? 180 : final ? 179 : 150 };
 }
+
+const SAPPHIRE_BOLTS = ["sapphire bolts (e)", "sapphire dragon bolts (e)"];
 
 /** All its forms resist freezes by a third (wiki). */
 const FREEZE_KEPT = 0.66;
@@ -149,6 +151,7 @@ class MuspahController extends MonsterRoomController {
     private lastAt = "";
     private startedAt = 0;
     private shockwaveShown = -1;
+    private lastForm: Form | null = null;
 
     constructor(region: RoomRegion, player: Player, seed: number, spawn?: "ranged" | "melee") {
         super(region, player, seed, "Phantom Muspah");
@@ -172,13 +175,13 @@ class MuspahController extends MonsterRoomController {
             death: "seq.npc_muspah_death_01",
             regenTicks: 1_000_000,
             stationary: () => fight.busy || fight.dead,
-            targetable: () => fight.form !== "teleport",
+            targetable: true,
             model: () => FORMS[fight.form].npc as Gameval,
             meter: () => (fight.form === "shield" ? { now: fight.shield, max: SHIELD_POINTS } : { now: fight.boss.hp, max: MAX_HP }),
             attack: (mob) => this.attack(mob),
-            hit: (rolled) => {
+            hit: (rolled, style) => {
                 const smite = this.player.prayerController.findPrayerByName("Smite")?.isActive ?? false;
-                const dealt = fight.hitBoss(rolled, smite);
+                const dealt = fight.hitBoss(rolled, smite, style === "ranged" && this.sapphireLoaded());
                 if (this.startedAt === 0) this.startedAt = this.ticks;
                 return dealt;
             },
@@ -209,12 +212,21 @@ class MuspahController extends MonsterRoomController {
         return Math.max(0, weapon.damage);
     }
 
+    /** A crossbow loaded with enchanted sapphire bolts, whose Clear Mind drains the shield. */
+    private sapphireLoaded(): boolean {
+        const { weapon, ammo } = this.player.equipment;
+        return !!weapon && /crossbow/i.test(String(weapon.itemName)) && SAPPHIRE_BOLTS.includes(String(ammo?.itemName ?? "").toLowerCase());
+    }
+
     protected step() {
         this.fight.tick();
         const levels = levelsFor(this.fight);
         Object.assign(this.boss.stats, levels);
         this.boss.currentStats.range = levels.range;
         this.boss.currentStats.magic = levels.magic;
+        if (this.fight.form === "shield" && this.lastForm !== "shield") this.boss.currentStats.defence = DEFENCE;
+        else if (this.boss.currentStats.defence < DEFENCE_FLOOR) this.boss.currentStats.defence = DEFENCE_FLOOR;
+        this.lastForm = this.fight.form;
         const at = `${this.boss.location.x},${this.boss.location.y}`;
         this.still = at === this.lastAt ? this.still + 1 : 0;
         this.lastAt = at;

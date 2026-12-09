@@ -231,7 +231,7 @@ legs by tier, paddlefish, crystal paddlefish as combo food, egniol potions. Logi
 `&prep=1` starts in the maze instead: the server's layout (7x7 rooms of 16x16 cache templates,
 `scripts/gen-gauntlet.mjs` reads them and their locs), lit room by room from the start, with
 resource nodes (ore, bark, fibre, herbs, fishing spots), the tools table, the range, the water pump,
-the recipe book and the singing bowl. Skill monsters and the two demi-bosses attack and drop
+the recipe book and the singing bowl. Skill monsters and the three demi-bosses attack and drop
 shards, frames and weapon parts; the bowl makes armour, weapons up to perfected, vials, combo food and the
 teleport and escape crystals at the wiki's shard costs. When the 10 minutes (7:30 in Corrupted) run out, or
 you pass the boss barrier, what you made goes to the Hunllef (`?from=prep`). Logic:
@@ -501,12 +501,15 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   under it), move orthogonally and stop at idle spikes; players walk through spikes (Mod Arcane), spikes
   under the Muspah block the shockwave; the shockwave lands 3 ticks after it arrives home and the shield
   2 later (server: 11 ticks); the shield skip. From the server where the wiki gives no number: its 5 to 1
-  ranged to magic mix, 2-4 extra spikes a swap, cloud hops and their 3-6 tick drift (the real cloud
-  pattern isn't documented, so there's no fixed safe tile), cloud hits up to 20. Guesses: a magic orb
+  ranged to magic mix, 2-4 extra spikes a swap, cloud hops and their 3-6 tick drift (the pattern is a
+  guess; clouds never cross the wiki's optimal tile, 28,29), cloud hits up to 20, projectile launch points
+  (the spit a tile up at the front of its body, the orb 400 units over its middle). Guesses: a magic orb
   you pray against after the 3rd tick does half damage; the shockwave corrupts twice as hard as the
   orb (6, 12, 18); in the shield phase a spike comes under you every 4th attack; after the shield 3-5
   spikes grow next to existing ones every 4 attacks, and 6-8 when the shield breaks. Freeze resistance
-  33% (wiki) is modelled.
+  33% (wiki) is modelled. Wiki: the teleporting form can be attacked; defence drains stop at 125 and
+  the shield resets it to 200; enchanted sapphire bolts take 33 from the shield 1 time in 4 (any hit above
+  0 stands in for the accuracy roll).
 - Corrupted Hunllef: from the server where the wiki gives no number: the floor patterns and their
   warning/burn ticks by stage, the first pattern at tick 7, tornadoes 8-11 attacks apart and 3 ticks
   after the summon, lasting 20 ticks, the magic to prayer-disable mix (3 to 1) and its 20-tick
@@ -514,10 +517,14 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   armour (Corrupted) do 15-25 (server 14-25) and hit every tick you share their tile (server: every
   other). Guesses: its first attack 5 ticks in; protection counts when it attacks rather than when the
   hit lands; a tornado stands still the tick it appears; a trample does its unprayed max at most and
-  ignores accuracy; the staff ignores Augury's damage boost (wiki: 40 with it).
+  ignores accuracy; the staff ignores Augury's damage boost (wiki: 40 with it); it always starts on
+  Protect from Melee (the wiki's speedrun notes hint it may vary); projectiles land 2 ticks after the
+  attack (server: 19 cycles plus distance); tornadoes move a tile a tick.
 - Gauntlet prep: monster stats are the wiki's (the rev-236 cache has none for the skill monsters);
   gathering succeeds every 3 ticks whatever your level and food never burns; monsters only aggro
-  in your room; the boss barrier lets you pass from any side; cooking takes 4 ticks a fish.
+  in your room; the boss barrier lets you pass from any side; cooking takes 4 ticks a fish. Gathering every
+  3 ticks and the pump filling a vial every 2 are the server's; crystalline spiders are size 1 (cache) where
+  the wiki says 2; the barrier and platform yes/no question text is the sim's own.
 - Vorkath (not on the lab server, so wiki numbers where they exist and the sim's own choices where
   they don't): standard attack odds (ranged 4, magic 3, one each for dragonfire, venom, prayer
   breath and firebomb; beside him half his ranged attacks become melee); his first special is a coin flip; firebomb
@@ -544,7 +551,12 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   step off before the bombs burst); the server port's 20-25 bomb damage isn't used. A single fire
   bomb (no bind) lands 3 ticks after the throw (read off the wiki's triple-demon clip). Two demons share one
   bind per cycle (the wiki: "the demon(s) will briefly bind the player"); the other's 10-attack count starts over.
-- Araxxor (not on the server; wiki only): an acid pool hurts 4, then 1 more a tick you stay on it.
+  Projectile heights are the server port's (magic 344, ranged 400, bomb 344). The wiki contradicts itself on 4-tick
+  weapons against two or three demons (text: faster, table: stays 4); the sim follows the text. The first attack's
+  reduced damage through prayer, healing when combat breaks off and the 30% water weakness aren't modelled.
+- Araxxor (the server has a port, so projectile heights, offsets and timings come from its capture; the rest is
+  the wiki): an acid pool hurts 4, then 1 more a tick you stay on it; pools grow 1 a tick and venom procs
+  1 in 3 (guesses; the server rolls 4-5). Max melee uses the Scythe because the Obligator isn't in the item data.
   Ruptura bursts scale with the araxyte's remaining hitpoints. The enraged cleave reaches 2 tiles
   (wiki; the server's capture says 5). The acid splatter covers 7x7. Eggs use the hatched araxytes'
   defences. A hatched araxyte engages 5 ticks after hatching. Start tile at the tunnel mouth.
@@ -556,7 +568,9 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   rise) and its shockwave is a square ring that grows a tile a tick from the tail, up to 16; the
   broken tail keeps slamming where it broke. The chain into the arena isn't in the map, so you start
   at the north end of the body pocket. The seer's pillars (damage buff for teams of three or more)
-  aren't modelled: solo can't light them.
+  aren't modelled: solo can't light them. A tail miss chips 1 only when crush is your best attack bonus (the wiki's
+  sentence is ambiguous). Defence drains stop at 120. The launch graphic plays on her centre tile at 500 units.
+  Her 60% earth weakness isn't modelled.
 - Alchemical Hydra (not on the server; wiki, OpenOSRS hydra helper, wiki footage): the vents spray
   together every 8 ticks (player guides), the hydra has to cover the vent tile then; each wrong vent
   adds half the gap to the empowered max, two at most. It attacks from up to 10 tiles while it walks
