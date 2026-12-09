@@ -233,6 +233,24 @@ teleport and escape crystals at the wiki's shard costs. When the 10 minutes (7:3
 you pass the boss barrier, what you made goes to the Hunllef (`?from=prep`). Logic:
 `src/bosses/hunllef/maze.ts` and `prep.ts` (engine-neutral, `test/gauntlet.test.ts`).
 
+### Alchemical Hydra
+
+`play.html?sim=hydra` (`&style=ranged` or `&style=magic` for its first attack, random otherwise): the
+Karuulm chamber from the cache (region 5536). It isn't on the lab server, so the fight follows the wiki
+and the OpenOSRS hydra helper's bookkeeping. Four phases, one per 275 hitpoints, each its own npc
+model: it attacks every 6 ticks (4 in the last), switches style after every 3 attacks, and uses its
+phase's special after the 3rd attack, then every 9. Until it stands on the right chemical vent when
+the vents spray (red, green, blue for the first three phases) it takes a quarter of each hit; a wrong
+vent raises its max hit (17x2 to 26x2, 35 to 52). Specials: five poison blobs (3x3 splash, 0-7 and
+poison, pools that hurt while you stand on them), lightning from the four corners that closes in a
+tile a tick (0-22 and a 5-tick bind), and in the flame phase it walks back to the middle, stuns you,
+breathes two 5-deep fire walls in an L round you and sends a tracking fire after you (fire 0-25 a
+tick, then a burn of 5 every 4 ticks). The last phase alternates styles every attack, starting with
+the other one, and throws poison as its special. It walks until it stands next to you, so you lure it
+onto a vent by standing on the far side. Logic: `src/bosses/hydra/hydra.ts` (engine-neutral,
+`test/hydra.test.ts`). The Gear picker adds the wiki's ranged setups (`gear.ts`): toxic blowpipe in
+blessed d'hide, Bow of Faerdhinen in crystal, twisted bow in Masori.
+
 ## Zulrah
 
 `play.html?sim=zulrah` is Zulrah's shrine (the cache's own island, pillars and swamp) with the fight
@@ -367,3 +385,30 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - Gauntlet prep: monster stats are the wiki's (the rev-236 cache has none for the skill monsters);
   gathering succeeds every 3 ticks whatever your level and food never burns; monsters only aggro
   in your room; the boss barrier lets you pass from any side; cooking takes 4 ticks a fish.
+- Tormented Demons: wiki numbers where it has them (fire bomb 40-45, bound 2 ticks then 2 more to
+  step off before the bombs burst); the server port's 20-25 bomb damage isn't used. A single fire
+  bomb (no bind) lands 4 ticks after the throw, like the bound pair.
+- Araxxor (not on the server; wiki only): an acid pool hurts 4, then 1 more a tick you stay on it.
+  Ruptura bursts scale with the araxyte's remaining hitpoints. The enraged cleave reaches 2 tiles
+  (wiki; the server's capture says 5). The acid splatter covers 7x7. Eggs use the hatched araxytes'
+  defences. A hatched araxyte engages 5 ticks after hatching. Start tile at the tunnel mouth.
+- The Hueycoatl (not on the server; wiki, cache and the wiki's clips): she attacks every 8 ticks
+  (5 in the final phase), alternating glowing symbols and rain fire, symbols first, 12 ticks after
+  you land. Rain fire takes 5 ticks to land and reads your prayer as it lands. Symbols cover every
+  other tile within 2 of you. Body parts stand on the open tile at each cave mouth; the tail lies
+  over its cave mouth (5x5), slams 5 ticks into rising, swaps sides every 33 ticks (2 to sink, 7 to
+  rise) and its shockwave is a square ring that grows a tile a tick from the tail, up to 16; the
+  broken tail keeps slamming where it broke. The chain into the arena isn't in the map, so you start
+  at the north end of the body pocket. The seer's pillars (damage buff for teams of three or more)
+  aren't modelled: solo can't light them.
+- Alchemical Hydra (not on the server; wiki, OpenOSRS hydra helper, wiki footage): the vents spray
+  together every 8 ticks (player guides), the hydra has to cover the vent tile then; each wrong vent
+  adds half the gap to the empowered max, two at most. It attacks from up to 10 tiles while it walks
+  up to you (the wiki's lure tiles show it ends next to you). Its first attack comes 4 ticks in and a
+  phase change takes 4 ticks. Poison blobs fly 3 ticks and land within 3 tiles of you, pools hurt 1-12
+  a tick for 16 ticks (as long as their splat). Lightning leaves the corners 4 ticks after the cast and
+  lasts 20 ticks. Flame walls sweep out 4 tiles a tick, the first wall 1 tick after the stun, the second
+  3 later; the tracking fire leaves 6 ticks in, moves a tile a tick (two when you run or are far) for 12
+  ticks and stops at vents; fire lasts 43 ticks (its spotanim) and hits every tick you stand in it.
+  The phase 2 empowered max (52) copies phase 3; the infobox reads "26x2". The on-task slayer helmet
+  bonus isn't modelled.

@@ -112,4 +112,5 @@ export const FOOD = {
     anglerfish: gv("obj.anglerfish"),
     karambwan: gv("obj.tbwt_cooked_karambwan"),
     shark: gv("obj.shark"),
+    antelope: gv("obj.antelopemoon_cooked"),
 };
