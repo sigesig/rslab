@@ -1,6 +1,6 @@
 import React from "react";
-import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
+import { ChoiceGroup } from "../../site/ui";
 import { setParam, usePoll } from "../../boss-kit/hooks";
 import { AraxxorRegion, formatSeconds } from "./AraxxorRegion";
 import { EGG_CYCLE, SPECIAL_OF, Special } from "./araxxor";
@@ -27,17 +27,12 @@ function Panel({ region }: { region: AraxxorRegion }) {
     const brood = fight?.brood.filter((b) => b.hatched && b.alive).length ?? 0;
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>Special</p>
-            <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                <RuneScapeButton type="button" disabled={!chosen} onClick={() => setParam("special", null)}>
-                    Random
-                </RuneScapeButton>
-                {SPECIALS.map(({ special, label }) => (
-                    <RuneScapeButton key={special} type="button" disabled={chosen === special} onClick={() => setParam("special", special)}>
-                        {label}
-                    </RuneScapeButton>
-                ))}
-            </div>
+            <ChoiceGroup
+                label="Special"
+                value={chosen ?? "random"}
+                options={[{ value: "random", label: "Random" }, ...SPECIALS.map(({ special, label }) => ({ value: special as string, label }))]}
+                onPick={(special) => setParam("special", special === "random" ? null : special)}
+            />
             {fight && controller ? (
                 <>
                     <p style={{ color: "#ffffff", margin: "6px 0 2px" }}>
