@@ -43,9 +43,14 @@ test("anglerfish heals by the wiki table", () => {
 });
 
 test("the fang's re-roll and damage window", () => {
-    assert.equal(fangHitChance(0.5), 0.75);
-    assert.equal(fangHitChance(0), 0);
-    assert.equal(fangHitChance(1), 1);
+    // Same rolls as the wiki calculator check in dps.test.ts (22.6% outside ToA).
+    assert.ok(Math.abs(fangHitChance(35164, 103675, false) - 0.22611629816537843) < 1e-12);
+    const inToa = fangHitChance(35164, 103675, true);
+    const once = 35164 / (2 * (103675 + 1));
+    assert.ok(Math.abs(inToa - (1 - (1 - once) ** 2)) < 1e-12);
+    assert.ok(inToa > fangHitChance(35164, 103675, false), "a re-roll on a miss beats keeping the higher of two rolls");
+    assert.equal(fangHitChance(0, 1000, false), 0);
+    assert.ok(Math.abs(fangHitChance(1000, 0, true) - (1 - (2 / 2002) ** 2)) < 1e-12);
     assert.equal(fangDamage(40, 0), 6);
     assert.equal(fangDamage(40, 0.999999), 34);
     for (let roll = 0; roll < 1; roll += 0.01) {

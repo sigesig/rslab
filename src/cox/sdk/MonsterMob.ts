@@ -63,6 +63,8 @@ export interface MonsterSpec {
     regenTicks: number;
     /** Runs one attack on the mob's target; false holds it. */
     attack: (mob: MonsterMob) => boolean;
+    /** Still swings at a target standing under it, where the engine would hold the attack (Akkha). */
+    hitsUnder?: boolean;
     /** Never walks: it fights from where it stands (the tightrope guardians on their ledges). */
     stationary?: boolean | (() => boolean);
     /** False for npcs with no Attack option (shaman spawn, a frozen demon). */
@@ -186,7 +188,19 @@ export class MonsterMob extends Mob {
             this.setHasLOS();
             return;
         }
+        if (this.spec?.hitsUnder && this.aggro && this.canAttack() !== false && this.attackDelay <= 0 && this.covers(this.aggro)) {
+            this.setHasLOS();
+            this.attack() && this.didAttack();
+            return;
+        }
         super.attackIfPossible();
+    }
+
+    /** Whether [target] stands on one of this mob's tiles. */
+    covers(target: Unit): boolean {
+        const t = target.location;
+        const { x, y } = this.location;
+        return t.x >= x && t.x < x + this.size && t.y <= y && t.y > y - this.size;
     }
 
     override attack() {

@@ -1,3 +1,5 @@
+import { fangHitChance as wikiFangHitChance, hitChance } from "./dps.js";
+
 /**
  * [inventory] with each of [tools] added unless [held] says the player already has it: into the first free
  * slot, else over the last slots not already given a tool. Nothing else moves.
@@ -20,8 +22,15 @@ export function anglerfishHeal(level: number): number {
     return Math.floor(level / 10) + bonus;
 }
 
-/** Osmumten's fang rolls a missed stab again (wiki): the chance either roll hits. */
-export const fangHitChance = (chance: number) => 1 - (1 - chance) * (1 - chance);
+/**
+ * Osmumten's fang's stab hit chance (wiki): in the Tombs of Amascut a missed roll is rolled again; anywhere
+ * else the attack is rolled twice against one defence roll and the higher attack roll kept.
+ */
+export function fangHitChance(attackRoll: number, defenceRoll: number, toa: boolean): number {
+    if (!toa) return wikiFangHitChance(attackRoll, defenceRoll);
+    const chance = hitChance(attackRoll, defenceRoll);
+    return 1 - (1 - chance) * (1 - chance);
+}
 
 /** A landed fang stab: between 15% of [max] and [max] less 15%, from [roll] in [0, 1) (wiki). */
 export function fangDamage(max: number, roll: number): number {

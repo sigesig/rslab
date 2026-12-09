@@ -344,3 +344,12 @@ test("Corrupted Seeds: the wiki's four routes, light seeds mirrored both ways ro
     }
     assert.deepEqual(SEED_ROUTES.map((r) => r.safe.length), [12, 16, 14, 14]);
 });
+
+test("standing under her draws the same double melee as standing beside her (wiki)", () => {
+    const { fight, player, run, start } = setup();
+    start();
+    player.tile = translate(fight.boss.tile, 1, 1);
+    assert.ok(fight.inMelee(), "under her centre counts as melee range");
+    run(6);
+    assert.ok(fight.taken.melee > 0, "she melees a player hiding under her");
+});

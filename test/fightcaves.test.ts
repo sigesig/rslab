@@ -146,3 +146,16 @@ test("Jad only bites when you stand next to him", () => {
     const close = new Set(Array.from({ length: 200 }, () => jadStyle(rng, true)));
     assert.deepEqual([...close].sort(), ["magic", "melee", "ranged"]);
 });
+
+test("Jad's ranged/magic pick is a fair coin, from the first attack on, across seeds", () => {
+    const fights = 20000;
+    const magicAt = Array.from({ length: 6 }, () => 0);
+    for (let seed = 0; seed < fights; seed++) {
+        const rng = new Rng(Date.UTC(2026, 11, 9) + seed * 7919);
+        for (let attack = 0; attack < magicAt.length; attack++) if (jadStyle(rng, false) === "magic") magicAt[attack]++;
+    }
+    for (const [attack, n] of magicAt.entries()) {
+        const share = n / fights;
+        assert.ok(share > 0.48 && share < 0.52, `attack ${attack + 1}: magic ${share}`);
+    }
+});

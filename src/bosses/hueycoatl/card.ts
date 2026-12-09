@@ -10,7 +10,6 @@ export const card: BossCard = {
     tier: 6,
     icon: "THE_HUEYCOATL",
     status: "ready",
-    query: "seed={seed}",
     art: { query: "seed=1&phase=head", wait: 25, yaw: 0, pitch: -0.6, distance: 14 },
     loop: [
         { label: "Break 5 body parts", kind: "phase" },

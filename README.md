@@ -35,6 +35,8 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   `patches/osrs-sdk-terrain-click.patch` places a click where the mouse ray meets the room's floor heights, not a
   flat plane at ground level, so a raised stair, bridge or corridor (Duke Sucellus' asylum) can be clicked; the hovered
   tile, true tiles and tile markers are drawn on that floor too.
+  `patches/osrs-sdk-camera.patch` lets a region start the camera at its own pitch and zoom (`initialCamera`), never
+  closer than the player had it, so a boss taller than the screen (TzKal-Zuk) starts in view.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
@@ -103,7 +105,9 @@ default and stays out of the address), game speed (`&speed=0.75|0.5|0.25`, sets 
 reload), invincibility (`&invincible=1`: a hit that would kill puts you back on full hitpoints and is
 counted) and Copy link, which copies the page address with the fight's live `&seed=` (and without
 `&from=`). `&seed=N` works on every seeded sim and also seeds the engine's `Random`, so a link replays
-the same fight. A yellow PRACTICE banner shows over the game view while any of these is on, and
+the same fight. Every fight is random by default: a fresh seed on load, Restart, Try again and Retry room
+(raids keep their layout seed, but each room's rolls are fresh). A link's `&seed=` plays once and leaves
+the address, so a reload or a changed option is random again; **Same seed** replays the current fight. A yellow PRACTICE banner shows over the game view while any of these is on, and
 `practice.active` (state.ts) says so to code that saves personal bests. Late starts that need the
 fight to exist first go in `applyStart`, which runs after each tick until it returns true, and again
 after every reset. Starts: Duke (brew, fight, near enrage; old `&awake=1` still works), Whisperer
@@ -160,7 +164,7 @@ src/bosses/<key>/
   the works) and `loop`: the fight at a glance as 3-6 short steps (`{ label: "Acid walk", kind: "special" }`),
   which the homescreen draws as a cycle.
 - `sim.tsx`: `bossSim({ create: (loadouts, params) => new MyRegion(loadouts ?? [myLoadout]), loadouts: [myLoadout], Panel?, Overlay?, deathNotes? })`
-  gives the shared page (back to the site, restart, new seed if the region has a `seed`, settings, loadout) and the
+  gives the shared page (back to the site, restart with a new seed, Same seed if the region has a `seed`, settings, loadout) and the
   death screen (`src/site/DeathScreen.tsx`: "Oh dear, you are dead!", the lines `deathNotes(region)` returns, and
   Try again, also on Enter or Space). Export `{ App }` instead for full control, as the raids do (`raidSim` in
   `src/app/CoxApp.tsx`, which mounts the same death screen with "Retry room").
@@ -201,12 +205,19 @@ inventory layout and the worn bonuses; Fight adds `&gear=<key>`, and the sim's s
 ("Sim kit" is the boss's own loadout). Setups are lists of item names; `src/site/gearItems.ts` turns every item
 the engine has no class for into one from its cache stats:
 
-- armour, jewellery, capes and ammo carry their cache bonuses (blessings count without a ranged weapon);
+- armour, jewellery, capes and ammo carry their cache bonuses (blessings count without a ranged weapon); where
+  the wiki's DPS calculator gives an item other bonuses than the rev 236 cache (later rebalances, Pegasian
+  boots' +1 ranged strength, the stand-ins' own stats), `WIKI_STATS` in `scripts/gen-gear.mjs` wins.
+  `node scripts/check-gear-stats.mjs` lists any item that still differs;
 - melee weapons hit with their best bonus (sword styles tab), crossbows and bows need matching ammo, enchanted
   ruby and diamond bolts proc as on the wiki, powered staves use their own max hit formula, and other staves
-  and wands autocast Fire Surge (max 24);
+  and wands autocast Fire Surge, or the Surge of the target's elemental weakness (Wind Surge on the Barrows
+  brothers). Every Surge hits 24 at 95+ Magic (wiki); a weakness adds its severity in % of the base attack
+  roll and of the 24 (`src/core/weakness.ts`, weaknesses by in-game monster name in
+  `src/generated/weaknesses.ts`, from `node scripts/gen-weaknesses.mjs`);
 - dragonbane weapons (lance, crossbow, wand) get their wiki bonus against a mob with `isDragon` (the Great Olm
-  has it); Osmumten's fang re-rolls missed stabs and keeps its damage between 15% of max and max less 15%;
+  has it); Osmumten's fang rolls its stab attack twice and keeps the higher roll (in ToA: re-rolls a miss), and
+  keeps its damage between 15% of max and max less 15%;
 - potions act as the engine's nearest one (sanfew serum as super restore plus a poison cure, divine potions as
   the plain ones), ranging/magic/super/prayer potions boost as on the wiki, anglerfish overheal;
 - rune pouches hold the runes the setup's `pouch` lists (the wiki's {{Rune pouch}} beside its inventory; 1,000
@@ -499,7 +510,7 @@ to stand for this phase, or for the next while Zulrah is under: the old RuneLite
 spots, moved to the nearest tile with line of sight to Zulrah in phases where it spits (some of those
 spots are pillar safespots, from which neither side can attack). The panel names the rotation once
 the phases seen so far leave one, the next phase, the prayer to use, and counts prayed attacks,
-dodged whips and cloud damage. Its weakness to fire spells isn't modelled.
+dodged whips and cloud damage. Its weakness to fire spells counts for staves autocasting Fire Surge.
 
 The sidebar's Gear picker (and the homescreen's Budget/Mid/Max panel) offers the wiki's Zulrah/Strategies
 setups (`src/bosses/zulrah/gear.ts`); the sim's own kit is the max hybrid:
@@ -518,6 +529,41 @@ Two items have their own classes in `sdk/ZulrahItems.ts` (wiki numbers) over the
 Trident of the swamp (floor(magic / 3) - 2, 4 ticks, 7 tiles; its venom does nothing to Zulrah), ring
 of recoil (floor(damage / 10) + 1 back, 40 damage in all, then it shatters).
 The wiki's void hybrid isn't offered: the engine has no void set effect yet.
+
+### Fortis Colosseum and the Inferno
+
+`play.html?sim=colosseum` and `play.html?sim=inferno` are full copies of the two open-source trainers the
+OSRS community uses: Supalosa's Colosseum trainer and the OldSchoolSDK infernotrainer (both GPL-3, like this
+directory; their code is in `src/bosses/colosseum/` and `src/bosses/inferno/` with the page wiring replaced by
+the site's panel). Both already ran on this engine; the ports swap their hosted GLB models and .ogg files for
+the cache (npc models and sequences, spotanim projectiles, the arenas as cache regions 7216 and 9043, cache
+sound ids where the upstream file name gives one).
+
+Colosseum: all twelve waves in a row with Minimus's offer before each (three modifiers, wave 1 always
+Relentless/Blasphemy/Frailty, Red Flag and Dynamic Duo from wave 7, upgrades weighted up), the wave timer,
+reinforcements at 0:40, Doom stacks, splits, then Sol Heredit. Added over upstream: the javelin colossus's
+sky javelin (every fifth attack, 6 ticks to land, two Doom stacks), the minotaur's heal, and every modifier:
+Bees, Blasphemy, Doom, Dynamic Duo, Frailty, Mantimayhem I-III, Myopia, Reentry, Red Flag, Relentless, Solarflare,
+Quartet, Totemic and Volatility, with the cache's own modifier icons. `&wave=` and `&mods=bees2.doom1` (the
+panel's "Copy link") restart a run anywhere.
+
+Inferno: waves 1-66 from the wiki's breakdown on three pillars (toggle any off), the nine spawn tiles in a
+random order (`&spawns=` repeats one, "Copy link" in the panel), JalTok-Jad with five healers, three Jads
+three ticks apart, then TzKal-Zuk with the moving glyph (`&shield=west|east`), the 3:30 set timer, Jad at 480
+and the four healers at 240. Each wave comes 9 ticks after the last monster dies. Pillars are the cache's
+Rocky support in its four 25% damage stages; a collapsing pillar takes half the current hitpoints of anyone
+within one tile, and any left standing collapse when wave 66 is cleared (wiki). Nibblers go for the player
+once every pillar is down.
+
+## Standing under a boss
+
+The engine holds a monster's attack while its target stands on one of its tiles and walks it off (OSRS:
+an npc can't attack from on top of you). The wiki names the bosses that hit you there anyway, and the
+sims do the same: Hunllef tramples (up to 68 typeless), Ba-Ba stomps after 2 ticks, Vasa and Tekton
+stomp every tick, Vespula stomps when enraged, Akkha melees anyone under him, the Whisperer melees under
+her as beside her, Araxxor's cleave shrinks to 1x1. Jad, Zuk, Vorkath, Zulrah, Hydra, Muspah, the DT2
+bosses, the Hueycoatl and Tormented Demons have no trample on the wiki, so they get none here (Jad,
+like every Fight Cave monster, just holds his attack until he has walked off you).
 
 ## Guessed numbers
 
@@ -568,8 +614,7 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   first special and 4-5 after, dung 5 ticks after the warning, eggs land in 4 and burst after 15,
   stuns of 54 and 51 ticks, soldier heals 5-7% every 5 ticks, arcane swarm 27 ticks after charging,
   max 65). The spitting scarab reaches 8 tiles (wiki strategy page; the server says 10). The dung
-  strike's 2-second stun is a 3-tick freeze. Her 35% fire weakness isn't modelled (the engine has
-  no elemental weakness). The rev 236 cache lacks the 30-cycle fireball shadow, so path 6 shows the
+  strike's 2-second stun is a 3-tick freeze. Her 40% fire weakness counts for staves autocasting Fire Surge. The rev 236 cache lacks the 30-cycle fireball shadow, so path 6 shows the
   60-cycle one.
 - Path of Apmeken: wave order and pacing (first wave 16 ticks in, next when 2 or fewer non-thralls
   are left, 3 before the last), Sight timing (first issue 30 ticks in, 20 to fix it, then every 26-30),
@@ -676,7 +721,7 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   The cave walls are teal until the loc recolour fix in the cache reader (Zulrah PR) is in.
 - Barrows: the tunnel monsters use the cache's default npc ranges (wander 5, hunt 5, max range 7) and the
   server's wander odds (1 in 8 a tick), walk straight at a tile rather than pathing, and come back only while
-  you are in the tunnels; the brothers' 50% air weakness isn't modelled (no loadout casts air spells).
+  you are in the tunnels; the brothers' 50% air weakness counts: staves autocast Wind Surge at them.
 - Barrows: Ahrim casts from 10 tiles and Karil shoots from 8 (a staff's and a crossbow's range); a curse
   drains 5% of the base level; Verac's Defiler hits through Protect from Melee at two thirds (server);
   doors move you across without the door swing; no hint arrow over the brother; clue scrolls are left out
@@ -690,7 +735,7 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   bind per cycle (the wiki: "the demon(s) will briefly bind the player"); the other's 10-attack count starts over.
   Projectile heights are the server port's (magic 344, ranged 400, bomb 344). The wiki contradicts itself on 4-tick
   weapons against two or three demons (text: faster, table: stays 4); the sim follows the text. The first attack's
-  reduced damage through prayer, healing when combat breaks off and the 30% water weakness aren't modelled.
+  reduced damage through prayer, healing when combat breaks off aren't modelled; the 30% water weakness counts for staves (Water Surge).
 - Araxxor (the server has a port, so projectile heights, offsets and timings come from its capture; the rest is
   the wiki): an acid pool hurts 4, then 1 more a tick you stay on it; pools grow 1 a tick and venom procs
   1 in 3 (guesses; the server rolls 4-5). Max melee uses the Scythe because the Obligator isn't in the item data.
@@ -707,7 +752,7 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   at the north end of the body pocket. The seer's pillars (damage buff for teams of three or more)
   aren't modelled: solo can't light them. A tail miss chips 1 only when crush is your best attack bonus (the wiki's
   sentence is ambiguous). Defence drains stop at 120. The launch graphic plays on her centre tile at 500 units.
-  Her 60% earth weakness isn't modelled.
+  Her 60% earth weakness counts for staves (Earth Surge).
 - Alchemical Hydra (not on the server; wiki, OpenOSRS hydra helper, wiki footage): the vents spray
   together every 8 ticks (player guides), the hydra has to cover the vent tile then; each wrong vent
   adds half the gap to the empowered max, two at most. It attacks from up to 10 tiles while it walks
@@ -719,3 +764,11 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   ticks and stops at vents; fire lasts 43 ticks (its spotanim) and hits every tick you stand in it.
   The phase 2 empowered max (52) copies phase 3; the infobox reads "26x2". The on-task slayer helmet
   bonus isn't modelled.
+- Fortis Colosseum (wiki, upstream trainer): Volatility explosions hit up to 15 (no wiki number). An offer
+  prefers upgrades of modifiers you hold twice over new ones. Totems heal every 5 ticks after the first.
+  Sol Heredit's numbers are upstream's.
+- Inferno: the 9 ticks between waves and the blob's 3-tick scan then 3-tick attack (6 a cycle, as the wiki)
+  are upstream's. Nibbler, bat, blob and ImKot attack sounds and the ranger/mager/melee hit sounds stay silent:
+  upstream recorded them as .ogg files with no cache id, and Jagex's sound list has no name for them.
+  Zuk's healers' sparks use the Tekton meteor spotanims, as upstream does. The wiki gives the pillar collapse
+  as half the player's hitpoints; monsters next to it take the same half (the wiki only says they are hit).

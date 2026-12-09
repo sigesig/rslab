@@ -33,7 +33,7 @@ import { WardensFinalRegion, wardensFinalLoadout } from "../toa/sdk/WardensFinal
 import { olmLoadout, tektonLoadout, vanguardsLoadout, vasaLoadout, vespulaLoadout, muttadilesLoadout, guardiansLoadout, mysticsLoadout, shamansLoadout, iceDemonLoadout, tightropeLoadout, crabsLoadout, thievingLoadout } from "../cox/sdk/CoxLoadout";
 import { chat } from "./chat";
 import { raidEvents } from "./raidEvents";
-import { Rng } from "../core/rng";
+import { Rng, randomSeed } from "../core/rng";
 import { planRaid, playable, RaidRoom } from "../cox/raid";
 import { planToa, ToaStep } from "../toa/raid";
 import { toaSettings } from "../toa/sdk/ToaSettings";
@@ -55,7 +55,7 @@ import { KeysButton } from "../site/KeysPanel";
 import { OverlayHud } from "../site/overlays/OverlayHud";
 import { OverlaysButton } from "../site/overlays/OverlaysPanel";
 import { PracticeBanner, PracticeToggles, ShareLink } from "../site/practice/PracticePanel";
-import { practice, rememberSeed } from "../site/practice/state";
+import { practice, rollSeed } from "../site/practice/state";
 import { RunePouchPanel } from "../site/RunePouchPanel";
 import { AppliedToast, ChoiceButton, LoadingSplash } from "../site/ui";
 import { SoundPanel } from "../site/SoundPanel";
@@ -177,13 +177,13 @@ function openStep(run: Pick<RaidRun, "kind" | "seed" | "large" | "toa">, step: n
 }
 
 function newRaid(kind: RaidRun["kind"], large = false) {
-    const seed = (Math.random() * 2 ** 32) >>> 0;
+    const seed = randomSeed();
     openStep({ kind, seed, large, toa: kind === "toa" ? planToa(new Rng(seed), toaSettings().invocations) : [] }, 0);
 }
 
 /** Wires a raid room: the raid loadout or what the raider carried in, the clock, and moving on once it's cleared. */
 function chain(run: RaidRun, region: SeededRegion) {
-    region.seed = (run.seed + run.step * 7919) >>> 0;
+    region.seed = randomSeed();
     const carry = entryCarry(run);
     const reset = region.reset.bind(region);
     region.reset = (startWorld?: boolean) => {
@@ -315,19 +315,20 @@ function Sidebar({ card, region, loadoutOpen, onLoadoutToggle }: { card: BossCar
             <p style={{ color: "#ffffff" }}>{ROOMS[room].title} (solo)</p>
             <p style={{ color: "#9f9f9f", fontSize: 13 }}>Seed {RAID ? RAID.seed : region.seed}</p>
             <div className="sidebar-row">
-                <RuneScapeButton type="button" onClick={() => Trainer.reset()}>{RAID ? "Retry room" : "Restart"}</RuneScapeButton>
+                <RuneScapeButton
+                    type="button"
+                    onClick={() => {
+                        rollSeed(region);
+                        Trainer.reset();
+                    }}
+                >
+                    {RAID ? "Retry room" : "Restart"}
+                </RuneScapeButton>
                 {RAID ? (
                     <RuneScapeButton type="button" onClick={() => newRaid(RAID.kind, RAID.large)}>New raid</RuneScapeButton>
                 ) : (
-                    <RuneScapeButton
-                        type="button"
-                        onClick={() => {
-                            region.seed = (Math.random() * 2 ** 32) >>> 0;
-                            rememberSeed(region.seed);
-                            Trainer.reset();
-                        }}
-                    >
-                        New seed
+                    <RuneScapeButton type="button" title="Replay this exact fight again" onClick={() => Trainer.reset()}>
+                        Same seed
                     </RuneScapeButton>
                 )}
             </div>
@@ -399,7 +400,7 @@ function CoxApp({ card }: { card: BossCard }) {
                 {RAID?.kind === "toa" && RAID.toa[RAID.step]?.supplies ? (
                     <SpiritOffer bundles={rollBundles(new Rng(RAID.seed + RAID.step), (k) => toaSettings().invocations.has(k))} />
                 ) : null}
-                <DeathScreen region={trainer.region} retry={RAID ? "Retry room" : "Try again"} />
+                <DeathScreen region={trainer.region} beforeRetry={() => rollSeed(trainer.region)} retry={RAID ? "Retry room" : "Try again"} />
                 <KillCard />
                 <RunePouchPanel />
                 <LoadoutManager loadouts={pageLoadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
