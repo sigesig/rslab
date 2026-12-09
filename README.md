@@ -16,6 +16,8 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   be attacked (feeding a grub, picking a blossom).
   `patches/osrs-sdk-hitsplats.patch` adds the poison and venom hitsplats (applied after the cox patch;
   keep its hunks out of the cox patch when regenerating that one from `git diff`).
+  `patches/osrs-sdk-ticks.patch` keeps the 600 ms tick after a stall: the engine used to run every missed tick
+  one frame apart once the page caught up (a slow first acid phase, a busy machine), so fights jumped ahead.
   `patches/osrs-sdk-perf.patch` keeps the frame cheap: a textured model draws one call per run of faces
   sharing a texture (not one per triangle), and an actor builds a spotanim's mesh only once one is attached
   to it (not a hidden mesh for every spotanim in the bundle).
@@ -73,9 +75,11 @@ src/bosses/<key>/
   attack styles, Combat Achievements tier, the boss's hiscores icon name, `status` (`building` shows it as in
   the works) and `loop`: the fight at a glance as 3-6 short steps (`{ label: "Acid walk", kind: "special" }`),
   which the homescreen draws as a cycle.
-- `sim.tsx`: `bossSim({ create: (loadouts, params) => new MyRegion(loadouts ?? [myLoadout]), loadouts: [myLoadout], Panel?, Overlay? })`
-  gives the shared page (back to the site, restart, new seed if the region has a `seed`, settings, loadout).
-  Export `{ App }` instead for full control, as the raids do (`raidSim` in `src/app/CoxApp.tsx`).
+- `sim.tsx`: `bossSim({ create: (loadouts, params) => new MyRegion(loadouts ?? [myLoadout]), loadouts: [myLoadout], Panel?, Overlay?, deathNotes? })`
+  gives the shared page (back to the site, restart, new seed if the region has a `seed`, settings, loadout) and the
+  death screen (`src/site/DeathScreen.tsx`: "Oh dear, you are dead!", the lines `deathNotes(region)` returns, and
+  Try again, also on Enter or Space). Export `{ App }` instead for full control, as the raids do (`raidSim` in
+  `src/app/CoxApp.tsx`, which mounts the same death screen with "Retry room").
 - `rooms.ts`: a `RoomRegion` subclass can stand in any room listed there (`super(loadouts, "vorkath", "Vorkath")`);
   `npm run gen` builds its collision. Add the same room to `ASSETS.rooms` so `npm run assets` cuts its scene.
 - `assets.ts`: same shape as `COX_ASSETS` in `src/assets.ts`, merged by `osrs-assets.config.ts`. Use gameval names
@@ -158,7 +162,67 @@ right-click to drop), Withdraw-All and Resupply move doses out, and supplies in 
 a "Store" option. Nectar, silk dressing, tears of Elidinis, blessed crystal scarabs, liquid
 adrenaline, smelling salts and ambrosia work as on the wiki (`src/toa/supplies.ts`).
 
-## Zulrah
+## Boss pages
+
+### Vorkath
+
+`play.html?sim=vorkath` (`src/bosses/vorkath`): Ungael's arena and Vorkath from the cache. Poke him
+awake; he attacks every 5 ticks (melee only from beside him, ranged, magic, dragonfire, venom and
+prayer-disabling breath, firebombs on the tile you stood on) and after six attacks alternates two
+specials: the acid walk (75 pools spat around and under you, then 25 rapid-fire fireballs at your
+tile; acid hurts 1-10 and heals him, he takes half damage until it ends) and the zombified spawn
+(the ice breath freezes you, the spawn lands ten tiles away and walks at you; Crumble Undead kills it
+outright, otherwise it explodes for up to 60 scaled by its hitpoints left, and he takes no damage
+while it lives). Dragonfire follows the wiki's shield/potion/prayer table, venom ramps 6, 8, ... 20.
+The page's own kit is the dragon hunter crossbow with Masori (f), a dragonfire ward, ruby then diamond
+dragon bolts (e) and a slayer's staff set to Crumble Undead. The sidebar's Gear picker adds six setups
+by budget (`src/bosses/vorkath/gear.ts`, `&gear=<key>`): the wiki's three written inventory setups and
+three kits built from rows of its recommended equipment tables.
+
+| Tier | Setup (`&gear=`) | From the wiki | Weapon, armour, shield |
+|---|---|---|---|
+| Budget | Blowpipe (`blowpipe`) | inventory setup | toxic blowpipe, ancient d'hide, no shield |
+| Budget | Rune crossbow (`rune-crossbow`) | table rows 4-5 | rune crossbow, ruby then diamond bolts (e), Saradomin d'hide, anti-dragon shield |
+| Mid | Bow of Faerdhinen (`bowfa`) | table row 3 | Bowfa, crystal armour, no shield |
+| Mid | Lance + Justiciar (`justiciar`) | melee table row 3 | dragon hunter lance, Justiciar, dragon defender |
+| Max | Crossbow (elite void) (`void`) | inventory setup | dragon hunter crossbow, elite void, dragonfire ward |
+| Max | Lance + Torva (`melee`) | inventory setup | dragon hunter lance, Torva, avernic defender |
+
+Ascension crossbows (the top ranged table row) are newer than the rev 236 cache, and so is the heavy
+bonesack (a bonesack stands in). The wiki's ranged setups cast Crumble Undead from the spellbook with a
+rune pouch: the magic tab shows Crumble Undead in its standard-spellbook slot, lit when a rune pouch is
+carried (click it, then the spawn); the rest of the book isn't drawn. Without a shield, pray Protect
+from Magic (the sidebar says so). Items the sim adds for these: rune crossbow (wiki stats, enchanted
+bolt effects), Bowfa and blowpipe (salve bonus, cache arrow and dart), elite void's ranged effect on
+crossbows (+10% accuracy, +12.5% damage), anti-dragon shield, fire cape, dragon boots, ranging potion,
+extended anti-venom+, Guthix rest, every dose of the antifire and anti-venom potions. Justiciar's set
+effect also cuts scripted npc hits (FxBridge.npcHit). Specials of switch weapons (Zaryte crossbow,
+Bandos godsword, Voidwaker) are not modelled. The sidebar counts each kill: hits landed in clean
+acid phases (12 is The Walk), acid tiles stepped on, fireballs and firebombs dodged, spawn kill
+times and damage taken by source. `&seed=` fixes the attack rolls, `&poke=1` starts him awake.
+
+### Classic bosses (Fight Cave, Barrows)
+
+`?sim=fightcaves` is the TzHaar Fight Cave: 63 waves made the wiki's skew-binary way (tiers 1, 3, 7, 15,
+31, 63), spawned in one of the wiki's 15 rotations, with Tz-Kih prayer drain, Tz-Kek splitting and recoil,
+Tok-Xil and Ket-Zek at range, Yt-MejKot healing, then TzTok-Jad: magic or ranged wind-ups to pray against,
+a bite in melee range, and four Yt-HurKot below 150 hitpoints that heal him until tagged. `&wave=N` starts
+at a wave (63 is Jad alone), `&rotation=1..15` picks the rotation, `&seed=N` fixes the rolls.
+
+`?sim=barrows` is the Barrows: the hills, the six crypts and the tunnels as cache scenes swapped in place.
+Dig (spade in the inventory) on a mound to break into a crypt, search the sarcophagus to wake its brother
+(Ahrim casts Fire Wave and curses, Karil shoots, Dharok, Guthan, Torag and Verac melee, each with his set
+effect), and in the hidden brother's crypt the search offers the tunnel instead. Doors in the tunnels
+teleport you across and can bring out a skeleton, bloodworm, rat or the brother whose crypt you skipped;
+only one doorway out of each corner and one into the middle open per run, and the last door into the
+chest room asks the sequence puzzle (a wrong answer moves the ladder and reshuffles the doors). Opening
+the chest wakes the hidden brother; searching it rolls the loot (one roll plus one per brother, the
+wiki's piece odds). Prayer drains every 30 ticks in the crypts, and once looted rocks fall instead. The
+overlay shows the brothers killed and the rewards potential; the panel can show whose crypt hides the
+tunnel. `&at=dharok` (any brother) starts in his crypt with him up, `&at=tunnels` in the tunnels with the other
+five already slain.
+
+### Zulrah
 
 `play.html?sim=zulrah` is Zulrah's shrine (the cache's own island, pillars and swamp) with the fight
 from the wiki: the opening's four cloud barrages, then one of the four rotations at random (`&rotation=1`
@@ -262,6 +326,29 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - Akkha: special attack after six autos (wiki: "every 7 attacks"; the server waits seven), five with
   Stay Vigilant; his shadows' 70 hitpoints scale with raid level like every ToA npc (the server
   leaves them at 70).
+- Vorkath (not on the lab server, so wiki numbers where they exist and the sim's own choices where
+  they don't): standard attack odds (ranged 4, magic 3, one each for dragonfire, venom, prayer
+  breath and firebomb; beside him half his ranged attacks become melee); his first special is a coin flip; firebomb
+  flight 3 ticks, half damage one tile off; acid: pools land 2 ticks after the spit, rapid fire
+  starts 5 ticks in, one shot a tick landing the next tick, phase over after 30 ticks, attacks
+  resume 5 ticks later; spawn: thrown 2 ticks after the ice breath, 3-tick flight, hatches a tick
+  later, walks a tile a tick (diagonals first), explodes once beside you for floor(60 x hp / 38),
+  and he attacks 2 ticks after it is gone. Waking and dying take 7 ticks. Enchanted bolts proc
+  with the Kandarin hard diary done (ruby 6.6%, diamond 11%). Explorer's ring, the wiki's bottom
+  ring, has no combat stats, so the budget ranged kits leave the ring slot empty.
+- Fight Cave: Tz-Kih drain 1 prayer a hit (wiki); the next wave comes 8 ticks after the last kill and
+  the first 5 ticks in (the Inferno's gaps); Jad's prayer is read 3 ticks after the wind-up and the hit
+  lands on the 4th (the Inferno trainers' timing); next to the player Jad bites a third of the time;
+  Yt-MejKot heals 1-10; healers go back to Jad once the player is 15 tiles away ("too far" on the wiki).
+  The cave walls are teal until the loc recolour fix in the cache reader (Zulrah PR) is in.
+- Barrows: Ahrim casts from 10 tiles and Karil shoots from 8 (a staff's and a crossbow's range); a curse
+  drains 5% of the base level; Verac's Defiler hits through Protect from Melee at two thirds (server);
+  doors move you across without the door swing; no hint arrow over the brother; clue scrolls are left out
+  of the chest; the budget gear setup has an amulet of glory where the wiki has an amulet of air (not in
+  the rev 236 cache). The brothers' melee attack bonuses come from the cache npc params (Dharok slash
+  +103, Guthan +75, Torag and Verac crush +82); the wiki infoboxes list 0. Rockfall 0-6, crypt drain
+  timing, door spawn odds, leash and the 11-enemy cap are the server's.
+
 - Tormented Demons: wiki numbers where it has them (fire bomb 40-45, bound 2 ticks then 2 more to
   step off before the bombs burst); the server port's 20-25 bomb damage isn't used. A single fire
   bomb (no bind) lands 3 ticks after the throw (read off the wiki's triple-demon clip). Two demons share one

@@ -1,0 +1,13 @@
+diff --git a/src/sdk/World.ts b/src/sdk/World.ts
+index 234a131..7b65d8a 100644
+--- a/src/sdk/World.ts
++++ b/src/sdk/World.ts
+@@ -97,6 +97,8 @@ export class World {
+     
+     if (now > this.nextTickTimer) {
+       this.nextTickTimer += Settings.tickMs;
++      // After a stalled frame, carry on from now instead of replaying every missed tick a frame apart.
++      if (this.nextTickTimer <= now) this.nextTickTimer = now + Settings.tickMs;
+       this.tickTimer = now;
+       this.tickPercent = 0;
+       if (this.getReadyTimer > 0) {

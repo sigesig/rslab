@@ -1,0 +1,61 @@
+import React, { useEffect, useState } from "react";
+import { Trainer } from "osrs-sdk";
+import type { Region } from "osrs-sdk";
+import { Modal, RuneScapeButton, RuneScapePanel } from "osrs-sdk-react";
+
+/**
+ * True once [region]'s player has died and their death animation has played. The engine's own game over
+ * stops the world and draws a small canvas button that is easy to miss, so the view just looks frozen;
+ * this takes that over and clears again once the fight is reset (from here or the sidebar).
+ */
+export function useGameOver(region: Region): [boolean, () => void] {
+    const [over, setOver] = useState(false);
+    useEffect(() => {
+        region.onGameOver = () => {
+            region.world.stopTicking();
+            setOver(true);
+        };
+        const timer = setInterval(() => {
+            if (region.players.length > 0) setOver(false);
+        }, 250);
+        return () => clearInterval(timer);
+    }, [region]);
+    return [over, () => setOver(false)];
+}
+
+/** Over the stopped game view after a death: what happened, then "Try again" (Enter or Space too). */
+export function DeathScreen({ region, notes, retry = "Try again" }: { region: Region; notes?: (region: Region) => string[]; retry?: string }) {
+    const [over, clear] = useGameOver(region);
+    // Enter on the focused button fires both the key and the click: only the first one resets.
+    const retryFight = () => {
+        if (region.players.length === 0) Trainer.reset();
+        clear();
+    };
+    useEffect(() => {
+        if (!over) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            retryFight();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [over]);
+    const lines = over ? (notes?.(region) ?? []) : [];
+    return (
+        <Modal open={over} style={{ backgroundColor: "rgba(60, 0, 0, 0.55)" }}>
+            <RuneScapePanel style={{ maxWidth: 380, textAlign: "center" }}>
+                <p className="death-title">Oh dear, you are dead!</p>
+                {lines.map((text) => (
+                    <p key={text} className="death-line">
+                        {text}
+                    </p>
+                ))}
+                <RuneScapeButton type="button" autoFocus onClick={retryFight}>
+                    {retry}
+                </RuneScapeButton>
+                <p className="death-hint">Enter or Space also starts again. Gear and settings stay as they are.</p>
+            </RuneScapePanel>
+        </Modal>
+    );
+}
