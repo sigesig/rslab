@@ -60,7 +60,7 @@ cd sim
 npm run setup     # fetches + builds the pinned engine and cache reader (once)
 npm run assets    # downloads the OSRS cache from OpenRS2 and extracts models/scenes, item icons and site sprites (once)
 npm run gen       # gameval ids, room collision, gear-setup items (after changing names, rooms or gear.ts)
-npm run build && npm run art   # optional: banner shots of every ready sim for the homescreen (needs Playwright)
+npm run build && npm run art   # optional: banner shots of every ready sim for the homescreen (needs Playwright; ~2.5 min, ART_JOBS=3 at a time)
 npm start         # http://127.0.0.1:8000 (homescreen), play.html?sim=<key> for one sim
 ```
 
