@@ -9,6 +9,7 @@ import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
 import { UseMob } from "../../cox/sdk/UseMob";
 import { PropMob } from "../../boss-kit/PropMob";
+import "../../boss-kit/food";
 import { gearOf, loadoutOf } from "../../site/gearCatalog";
 import { HET_ORB_SEQS, gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";

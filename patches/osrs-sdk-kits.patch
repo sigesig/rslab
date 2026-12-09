@@ -1,0 +1,122 @@
+diff --git a/src/assets/AssetManifest.ts b/src/assets/AssetManifest.ts
+--- a/src/assets/AssetManifest.ts
++++ b/src/assets/AssetManifest.ts
+@@ -24,7 +24,8 @@
+   | "objects"
+   | "sounds"
+   | "locs"
+-  | "rooms";
++  | "rooms"
++  | "kits";
+ export type CacheAssets = {
+   npcs?: Readonly<Record<string, NpcCacheAsset>>;
+   regions?: Readonly<Record<string, CacheAsset>>;
+@@ -37,6 +38,8 @@
+   /** Animated locations; rendered through CacheRenderReferences.asset(`loc-<id>`). */
+   locs?: Readonly<Record<string, AnimatedCacheAsset>>;
+   /** One plane and tile rectangle of a region as its own scene; swaps maps loc ids to the ones shown instead (-1: none). */
++  /** Identity kits (bare body parts), drawn as player items keyed `kit:<id>` where no worn item covers that part. */
++  kits?: Readonly<Record<string, CacheAsset>>;
+   rooms?: Readonly<Record<string, CacheAsset & { plane: number; x: number; y: number; width: number; height: number; planes?: readonly number[]; swaps?: Readonly<Record<number, number>> }>>;
+ };
+ 
+diff --git a/packages/osrs-sdk-assets/src/manifest.mts b/packages/osrs-sdk-assets/src/manifest.mts
+--- a/packages/osrs-sdk-assets/src/manifest.mts
++++ b/packages/osrs-sdk-assets/src/manifest.mts
+@@ -1,6 +1,6 @@
+ import { isDeepStrictEqual } from "node:util";
+ 
+-export const categories = ["npcs", "regions", "models", "spotAnims", "playerAnimations", "items", "objects", "sounds", "locs", "rooms"];
++export const categories = ["npcs", "regions", "models", "spotAnims", "playerAnimations", "items", "objects", "sounds", "locs", "rooms", "kits"];
+ const record = (value) => value && typeof value === "object" && !Array.isArray(value);
+ const id = (value) => Number.isSafeInteger(value) && value >= 0;
+ 
+diff --git a/packages/osrs-sdk-assets/src/adapter.mts b/packages/osrs-sdk-assets/src/adapter.mts
+--- a/packages/osrs-sdk-assets/src/adapter.mts
++++ b/packages/osrs-sdk-assets/src/adapter.mts
+@@ -788,6 +788,16 @@
+     return ids;
+   }
+ 
++  async function kitModels(cache, kit, models) {
++    const ids = [];
++    for (const id of kit.models ?? []) {
++      if (id < 0) continue;
++      await modelAsset(cache, id, models);
++      ids.push(id);
++    }
++    return ids;
++  }
++
+   async function spotAnimAsset(cache, id, models) {
+     const definition = await cache.getDef(IndexType.CONFIGS.id, ConfigType.SPOTANIM.id, id);
+     if (!definition || definition.modelId == null) throw new Error(`Missing spotanim definition ${id}`);
+@@ -924,10 +934,17 @@
+       );
+       const playerItemAssets = {};
+       let sharedPlayerAnimations;
+-      for (const [itemName, itemDefinition] of uniqueEntries(CACHE_ASSETS.items)) {
+-        const item = findItem(itemName, itemDefinition.id);
+-        const itemIds = await itemModels(cache, item, models);
+-        const assetId = `player-item-${itemName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
++      const wornParts = [
++        ...uniqueEntries(CACHE_ASSETS.items).map(([itemName, itemDefinition]) => ({ itemName, itemDefinition, kit: false })),
++        ...uniqueEntries(CACHE_ASSETS.kits ?? {}).map(([itemName, itemDefinition]) => ({ itemName, itemDefinition, kit: true })),
++      ];
++      for (const { itemName, itemDefinition, kit } of wornParts) {
++        const item = kit
++          ? await cache.getDef(IndexType.CONFIGS.id, ConfigType.IDENTKIT.id, itemDefinition.id)
++          : findItem(itemName, itemDefinition.id);
++        if (!item) throw new Error(`Missing identity kit ${itemName} (${itemDefinition.id})`);
++        const itemIds = kit ? await kitModels(cache, item, models) : await itemModels(cache, item, models);
++        const assetId = kit ? `player-kit-${itemDefinition.id}` : `player-item-${itemName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+         let playerPayload;
+         if (!itemIds.length) {
+           // Rings and some ammo have no character mesh but still participate in the
+@@ -980,6 +997,10 @@
+         assets.push({ id: assetId, payload: playerPayload });
+         // Item IDs are the stable contract used by SDK equipment definitions.
+         // The normalized name lets gameplay use the manifest's readable key.
++        if (kit) {
++          playerItemAssets[`kit:${itemDefinition.id}`] = assetId;
++          continue;
++        }
+         playerItemAssets[`item:${item.id}`] = assetId;
+         playerItemAssets[itemKey(itemName)] = assetId;
+       }
+diff --git a/src/sdk/Player.ts b/src/sdk/Player.ts
+--- a/src/sdk/Player.ts
++++ b/src/sdk/Player.ts
+@@ -1009,11 +1009,18 @@
+     context.restore();
+   }
+ 
++  /** Bare body parts drawn under the worn items (player item keys such as `kit:18`); none by default. */
++  protected bodyParts(): string[] {
++    return [];
++  }
++
+   create3dModel(): Model {
+     return CacheRenderModel.forRenderable(
+       this,
+       CacheRenderReferences.player(
+         [
++          ...this.bodyParts(),
++          ...[
+           this.equipment.helmet,
+           this.equipment.necklace,
+           this.equipment.cape,
+@@ -1025,9 +1032,10 @@
+           this.equipment.ammo,
+           this.equipment.weapon,
+           this.equipment.offhand,
+-        ]
+-          .filter((e) => !!e)
+-          .map((e) => e.cacheItemId ?? e.itemName),
++          ]
++            .filter((e) => !!e)
++            .map((e) => e.cacheItemId ?? e.itemName),
++        ],
+         {
+           idle: this.getIdlePoseId(),
+           walk: this.getWalkPoseId(),

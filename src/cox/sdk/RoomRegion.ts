@@ -1,5 +1,5 @@
 import { CardinalDirection, Player, Region, Settings } from "osrs-sdk";
-import type { Loadout } from "osrs-sdk";
+import type { Loadout, Location } from "osrs-sdk";
 import { Tile } from "../../core/tile";
 import { SCENES } from "../../site/scenes";
 import { chat } from "../../app/chat";
@@ -95,9 +95,14 @@ export abstract class RoomRegion extends Region {
         return !Settings.use3dView;
     }
 
+    /** The player for this room; a room may draw a body under the gear (boss-kit KitPlayer). */
+    protected makePlayer(location: Location): Player {
+        return new Player(this, location);
+    }
+
     initialiseRegion() {
         chat.clear();
-        const player = new Player(this, toTrainer(this.start));
+        const player = this.makePlayer(toTrainer(this.start));
         this.addPlayer(player);
         this.swim = applyRoomCollision(this, this.room, (x, y) => this.seeThrough(x, y));
         if (Settings.use3dView) this.addEntity(new RegionScene(this, `room:${this.room}`));

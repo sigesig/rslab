@@ -49,6 +49,7 @@ import { Entity } from "osrs-sdk";
 import type { Loadout } from "osrs-sdk";
 import type { BossCard } from "../site/card";
 import { Chatbox, Disclaimer, GearPicker, SimModule, SiteHeader, startTrainer, withGear } from "../site/bossSim";
+import { DeathScreen } from "../site/DeathScreen";
 import { KeysButton } from "../site/KeysPanel";
 import { GEAR_ITEMS } from "../generated/gear-items";
 import { gv } from "../assets";
@@ -368,6 +369,7 @@ function CoxApp({ card }: { card: BossCard }) {
                 {RAID?.kind === "toa" && RAID.toa[RAID.step]?.supplies ? (
                     <SpiritOffer bundles={rollBundles(new Rng(RAID.seed + RAID.step), (k) => toaSettings().invocations.has(k))} />
                 ) : null}
+                <DeathScreen region={trainer.region} retry={RAID ? "Retry room" : "Try again"} />
                 <LoadoutManager loadouts={pageLoadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
             </GameOverlay>
             <DefaultSidebar>

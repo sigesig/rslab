@@ -6,7 +6,6 @@ import {
     BastionPotion,
     Cape,
     Chest,
-    DelayedAction,
     Equipment,
     EquipmentTypes,
     Feet,
@@ -517,14 +516,8 @@ const FOOD: Record<string, number> = {
     "sea turtle": 21,
     "cooked karambwan": 18,
     marlin: 24,
-    "cooked moonlight antelope": 14,
     anglerfish: 0,
 };
-
-/** Hunter meat heals the rest 7 ticks later; another piece eaten first replaces the pending heal (wiki). */
-const DELAYED_HEAL: Record<string, number> = { "cooked moonlight antelope": 12 };
-const DELAYED_HEAL_TICKS = 7;
-const pendingHeal = new WeakMap<Player, number>();
 
 function foodClass(item: GearItem): Ctor<Item> {
     const name = nameOf(item);
@@ -533,16 +526,6 @@ function foodClass(item: GearItem): Ctor<Item> {
         override healAmount = FOOD[name];
 
         override eat(player: Player) {
-            const later = DELAYED_HEAL[name];
-            if (later) {
-                super.eat(player);
-                const heal = new DelayedAction(() => {
-                    if (pendingHeal.get(player) !== heal.identifier) return;
-                    player.currentStats.hitpoint = Math.min(player.stats.hitpoint, player.currentStats.hitpoint + later);
-                }, DELAYED_HEAL_TICKS);
-                pendingHeal.set(player, DelayedAction.registerDelayedAction(heal));
-                return;
-            }
             if (!angler) return super.eat(player);
             const level = player.stats.hitpoint;
             const heal = anglerfishHeal(level);

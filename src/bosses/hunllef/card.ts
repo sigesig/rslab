@@ -5,7 +5,7 @@ export const card: BossCard = {
     name: "Corrupted Hunllef",
     kind: "boss",
     area: "The Gauntlet",
-    blurb: "Pray against its 4-and-4 attacks, switch weapons on its prayer, dodge the floor and tornadoes.",
+    blurb: "Prep in the maze or take a preset kit, then pray against its 4-and-4 attacks, switch weapons on its prayer, dodge the floor and tornadoes.",
     styles: ["ranged", "magic"],
     tier: 6,
     icon: "THE_CORRUPTED_GAUNTLET",

@@ -118,6 +118,18 @@ test("bleed: 3 every 3 ticks standing still, every tick while running", () => {
     assert.equal(99 - running.player.hp, 45, "a hit every tick spent running");
 });
 
+test("a haemostatic dressing stops the bleed and reports it", () => {
+    const { fight, run, player } = setup({ seed: 5 });
+    (fight as unknown as { bleed: unknown }).bleed = { amount: 3, ticks: 15, clock: 0 };
+    player.hp = 99;
+    run(3);
+    assert.equal(fight.stopBleed(), true);
+    const after = player.hp;
+    run(12);
+    assert.equal(player.hp, after, "no bleed hits after the dressing");
+    assert.equal(fight.stopBleed(), false, "nothing to stop the second time");
+});
+
 test("his hits heal him half the damage", () => {
     const { fight, run } = setup();
     fight.hitBoss(100);

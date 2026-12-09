@@ -16,12 +16,16 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   be attacked (feeding a grub, picking a blossom).
   `patches/osrs-sdk-hitsplats.patch` adds the poison and venom hitsplats (applied after the cox patch;
   keep its hunks out of the cox patch when regenerating that one from `git diff`).
+  `patches/osrs-sdk-ticks.patch` keeps the 600 ms tick after a stall: the engine used to run every missed tick
+  one frame apart once the page caught up (a slow first acid phase, a busy machine), so fights jumped ahead.
   `patches/osrs-sdk-perf.patch` keeps the frame cheap: a textured model draws one call per run of faces
   sharing a texture (not one per triangle), and an actor builds a spotanim's mesh only once one is attached
   to it (not a hidden mesh for every spotanim in the bundle).
   This directory is GPL-3 for that reason (`LICENSE`).
   `patches/osrs-sdk-lighting.patch` lights locs with negative contrast (the Gauntlet's glass
-  floor tiles) the way the client does.
+  floor tiles) the way the client does. `patches/osrs-sdk-kits.patch` draws the player's bare body
+  parts from the cache identity kits (`kits` assets, `src/boss-kit/kits.ts`), hidden the way worn
+  gear hides them, so a player in only a few pieces (the Gauntlet) isn't half invisible.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
@@ -78,9 +82,11 @@ src/bosses/<key>/
   attack styles, Combat Achievements tier, the boss's hiscores icon name, `status` (`building` shows it as in
   the works) and `loop`: the fight at a glance as 3-6 short steps (`{ label: "Acid walk", kind: "special" }`),
   which the homescreen draws as a cycle.
-- `sim.tsx`: `bossSim({ create: (loadouts, params) => new MyRegion(loadouts ?? [myLoadout]), loadouts: [myLoadout], Panel?, Overlay? })`
-  gives the shared page (back to the site, restart, new seed if the region has a `seed`, settings, loadout).
-  Export `{ App }` instead for full control, as the raids do (`raidSim` in `src/app/CoxApp.tsx`).
+- `sim.tsx`: `bossSim({ create: (loadouts, params) => new MyRegion(loadouts ?? [myLoadout]), loadouts: [myLoadout], Panel?, Overlay?, deathNotes? })`
+  gives the shared page (back to the site, restart, new seed if the region has a `seed`, settings, loadout) and the
+  death screen (`src/site/DeathScreen.tsx`: "Oh dear, you are dead!", the lines `deathNotes(region)` returns, and
+  Try again, also on Enter or Space). Export `{ App }` instead for full control, as the raids do (`raidSim` in
+  `src/app/CoxApp.tsx`, which mounts the same death screen with "Retry room").
 - `rooms.ts`: a `RoomRegion` subclass can stand in any room listed there (`super(loadouts, "vorkath", "Vorkath")`);
   `npm run gen` builds its collision. Add the same room to `ASSETS.rooms` so `npm run assets` cuts its scene.
 - `assets.ts`: same shape as `COX_ASSETS` in `src/assets.ts`, merged by `osrs-assets.config.ts`. Use gameval names
@@ -182,6 +188,9 @@ and protection for 3 ticks (awakened sends two, one of each). He then also stran
 inside the window (5 ticks, 3 awakened) or take 25 (40). At a third of his hitpoints he enrages. The
 strangle screen is the game's own `vardorvis_qte` interface, drawn from its cache models and animations.
 Logic: `src/bosses/vardorvis/vardorvis.ts` (engine-neutral, `test/vardorvis.test.ts`).
+The Gear picker adds the wiki's setups (`gear.ts`): whip and Barrows, Blade of Saeldor and Bandos,
+soulreaper axe and Oathplate, each with the page's inventory. Cooked moonlight antelope heals 14, then 12
+seven ticks later (`src/boss-kit/food.ts`); a haemostatic dressing stops the bleed and heals 5.
 
 ### Phantom Muspah
 
@@ -199,6 +208,8 @@ only spikes stop, then raises a 75-point Soul Split shield: hits do nothing, Smi
 each hit, its own attacks drain 2 and Soul Split heals it half of what it deals. If its hitpoints reach
 0 before the shield and you don't hit it again, it skips the shield. Afterwards it grows spikes every 4
 attacks. Logic: `src/bosses/muspah/muspah.ts` (engine-neutral, `test/muspah.test.ts`).
+The Gear picker adds the wiki's setups (`gear.ts`): a ranged-only rune crossbow kit, Bow of Faerdhinen
+with a Sanguinesti staff switch, and twisted bow with a Tumeken's shadow switch.
 
 ### Corrupted Hunllef
 
@@ -216,6 +227,70 @@ wiki's 8 safe tiles never burn. Kits are Gauntlet gear:
 crystal (corrupted) halberd, bow and staff with the wiki bonuses (staff max 23/31/39), helm, body and
 legs by tier, paddlefish, crystal paddlefish as combo food, egniol potions. Logic:
 `src/bosses/hunllef/hunllef.ts` (engine-neutral, `test/hunllef.test.ts`).
+
+`&prep=1` starts in the maze instead: the server's layout (7x7 rooms of 16x16 cache templates,
+`scripts/gen-gauntlet.mjs` reads them and their locs), lit room by room from the start, with
+resource nodes (ore, bark, fibre, herbs, fishing spots), the tools table, the range, the water pump,
+the recipe book and the singing bowl. Skill monsters and the two demi-bosses attack and drop
+shards, frames and weapon parts; the bowl makes armour, weapons up to perfected, vials, combo food and the
+teleport and escape crystals at the wiki's shard costs. When the 10 minutes (7:30 in Corrupted) run out, or
+you pass the boss barrier, what you made goes to the Hunllef (`?from=prep`). Logic:
+`src/bosses/hunllef/maze.ts` and `prep.ts` (engine-neutral, `test/gauntlet.test.ts`).
+
+### Alchemical Hydra
+
+`play.html?sim=hydra` (`&style=ranged` or `&style=magic` for its first attack, random otherwise): the
+Karuulm chamber from the cache (region 5536). It isn't on the lab server, so the fight follows the wiki
+and the OpenOSRS hydra helper's bookkeeping. Four phases, one per 275 hitpoints, each its own npc
+model: it attacks every 6 ticks (4 in the last), switches style after every 3 attacks, and uses its
+phase's special after the 3rd attack, then every 9. Until it stands on the right chemical vent when
+the vents spray (red, green, blue for the first three phases) it takes a quarter of each hit; a wrong
+vent raises its max hit (17x2 to 26x2, 35 to 52). Specials: five poison blobs (3x3 splash, 0-7 and
+poison, pools that hurt while you stand on them), lightning from the four corners that closes in a
+tile a tick (0-22 and a 5-tick bind), and in the flame phase it walks back to the middle, stuns you,
+breathes two 5-deep fire walls in an L round you and sends a tracking fire after you (fire 0-25 a
+tick, then a burn of 5 every 4 ticks). The last phase alternates styles every attack, starting with
+the other one, and throws poison as its special. It walks until it stands next to you, so you lure it
+onto a vent by standing on the far side. Logic: `src/bosses/hydra/hydra.ts` (engine-neutral,
+`test/hydra.test.ts`). The Gear picker adds the wiki's ranged setups (`gear.ts`): toxic blowpipe in
+blessed d'hide, Bow of Faerdhinen in crystal, twisted bow in Masori.
+
+### Vorkath
+
+`play.html?sim=vorkath` (`src/bosses/vorkath`): Ungael's arena and Vorkath from the cache. Poke him
+awake; he attacks every 5 ticks (melee only from beside him, ranged, magic, dragonfire, venom and
+prayer-disabling breath, firebombs on the tile you stood on) and after six attacks alternates two
+specials: the acid walk (75 pools spat around and under you, then 25 rapid-fire fireballs at your
+tile; acid hurts 1-10 and heals him, he takes half damage until it ends) and the zombified spawn
+(the ice breath freezes you, the spawn lands ten tiles away and walks at you; Crumble Undead kills it
+outright, otherwise it explodes for up to 60 scaled by its hitpoints left, and he takes no damage
+while it lives). Dragonfire follows the wiki's shield/potion/prayer table, venom ramps 6, 8, ... 20.
+The page's own kit is the dragon hunter crossbow with Masori (f), a dragonfire ward, ruby then diamond
+dragon bolts (e) and a slayer's staff set to Crumble Undead. The sidebar's Gear picker adds six setups
+by budget (`src/bosses/vorkath/gear.ts`, `&gear=<key>`): the wiki's three written inventory setups and
+three kits built from rows of its recommended equipment tables.
+
+| Tier | Setup (`&gear=`) | From the wiki | Weapon, armour, shield |
+|---|---|---|---|
+| Budget | Blowpipe (`blowpipe`) | inventory setup | toxic blowpipe, ancient d'hide, no shield |
+| Budget | Rune crossbow (`rune-crossbow`) | table rows 4-5 | rune crossbow, ruby then diamond bolts (e), Saradomin d'hide, anti-dragon shield |
+| Mid | Bow of Faerdhinen (`bowfa`) | table row 3 | Bowfa, crystal armour, no shield |
+| Mid | Lance + Justiciar (`justiciar`) | melee table row 3 | dragon hunter lance, Justiciar, dragon defender |
+| Max | Crossbow (elite void) (`void`) | inventory setup | dragon hunter crossbow, elite void, dragonfire ward |
+| Max | Lance + Torva (`melee`) | inventory setup | dragon hunter lance, Torva, avernic defender |
+
+Ascension crossbows (the top ranged table row) are newer than the rev 236 cache, and so is the heavy
+bonesack (a bonesack stands in). The wiki's ranged setups cast Crumble Undead from the spellbook with a
+rune pouch: the magic tab shows Crumble Undead in its standard-spellbook slot, lit when a rune pouch is
+carried (click it, then the spawn); the rest of the book isn't drawn. Without a shield, pray Protect
+from Magic (the sidebar says so). Items the sim adds for these: rune crossbow (wiki stats, enchanted
+bolt effects), Bowfa and blowpipe (salve bonus, cache arrow and dart), elite void's ranged effect on
+crossbows (+10% accuracy, +12.5% damage), anti-dragon shield, fire cape, dragon boots, ranging potion,
+extended anti-venom+, Guthix rest, every dose of the antifire and anti-venom potions. Justiciar's set
+effect also cuts scripted npc hits (FxBridge.npcHit). Specials of switch weapons (Zaryte crossbow,
+Bandos godsword, Voidwaker) are not modelled. The sidebar counts each kill: hits landed in clean
+acid phases (12 is The Walk), acid tiles stepped on, fireballs and firebombs dodged, spawn kill
+times and damage taken by source. `&seed=` fixes the attack rolls, `&poke=1` starts him awake.
 
 ### The Leviathan
 
@@ -269,7 +344,7 @@ Kits: the wiki's melee setups by budget (`gear.ts`), with its 28-slot inventory:
 first, as the wiki says, to make room for the ingredients. Logic: `src/bosses/duke/duke.ts`
 (engine-neutral, `test/duke.test.ts`).
 
-## Classic bosses
+### Classic bosses (Fight Cave, Barrows)
 
 `?sim=fightcaves` is the TzHaar Fight Cave: 63 waves made the wiki's skew-binary way (tiers 1, 3, 7, 15,
 31, 63), spawned in one of the wiki's 15 rotations, with Tz-Kih prayer drain, Tz-Kek splitting and recoil,
@@ -290,7 +365,7 @@ overlay shows the brothers killed and the rewards potential; the panel can show 
 tunnel. `&at=dharok` (any brother) starts in his crypt with him up, `&at=tunnels` in the tunnels with the other
 five already slain.
 
-## Zulrah
+### Zulrah
 
 `play.html?sim=zulrah` is Zulrah's shrine (the cache's own island, pillars and swamp) with the fight
 from the wiki: the opening's four cloud barrages, then one of the four rotations at random (`&rotation=1`
@@ -440,6 +515,19 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   other). Guesses: its first attack 5 ticks in; protection counts when it attacks rather than when the
   hit lands; a tornado stands still the tick it appears; a trample does its unprayed max at most and
   ignores accuracy; the staff ignores Augury's damage boost (wiki: 40 with it).
+- Gauntlet prep: monster stats are the wiki's (the rev-236 cache has none for the skill monsters);
+  gathering succeeds every 3 ticks whatever your level and food never burns; monsters only aggro
+  in your room; the boss barrier lets you pass from any side; cooking takes 4 ticks a fish.
+- Vorkath (not on the lab server, so wiki numbers where they exist and the sim's own choices where
+  they don't): standard attack odds (ranged 4, magic 3, one each for dragonfire, venom, prayer
+  breath and firebomb; beside him half his ranged attacks become melee); his first special is a coin flip; firebomb
+  flight 3 ticks, half damage one tile off; acid: pools land 2 ticks after the spit, rapid fire
+  starts 5 ticks in, one shot a tick landing the next tick, phase over after 30 ticks, attacks
+  resume 5 ticks later; spawn: thrown 2 ticks after the ice breath, 3-tick flight, hatches a tick
+  later, walks a tile a tick (diagonals first), explodes once beside you for floor(60 x hp / 38),
+  and he attacks 2 ticks after it is gone. Waking and dying take 7 ticks. Enchanted bolts proc
+  with the Kandarin hard diary done (ruby 6.6%, diamond 11%). Explorer's ring, the wiki's bottom
+  ring, has no combat stats, so the budget ranged kits leave the ring slot empty.
 - Fight Cave: Tz-Kih drain 1 prayer a hit (wiki); the next wave comes 8 ticks after the last kill and
   the first 5 ticks in (the Inferno's gaps); Jad's prayer is read 3 ticks after the wind-up and the hit
   lands on the 4th (the Inferno trainers' timing); next to the player Jad bites a third of the time;
@@ -468,3 +556,14 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   broken tail keeps slamming where it broke. The chain into the arena isn't in the map, so you start
   at the north end of the body pocket. The seer's pillars (damage buff for teams of three or more)
   aren't modelled: solo can't light them.
+- Alchemical Hydra (not on the server; wiki, OpenOSRS hydra helper, wiki footage): the vents spray
+  together every 8 ticks (player guides), the hydra has to cover the vent tile then; each wrong vent
+  adds half the gap to the empowered max, two at most. It attacks from up to 10 tiles while it walks
+  up to you (the wiki's lure tiles show it ends next to you). Its first attack comes 4 ticks in and a
+  phase change takes 4 ticks. Poison blobs fly 3 ticks and land within 3 tiles of you, pools hurt 1-12
+  a tick for 16 ticks (as long as their splat). Lightning leaves the corners 4 ticks after the cast and
+  lasts 20 ticks. Flame walls sweep out 4 tiles a tick, the first wall 1 tick after the stun, the second
+  3 later; the tracking fire leaves 6 ticks in, moves a tile a tick (two when you run or are far) for 12
+  ticks and stops at vents; fire lasts 43 ticks (its spotanim) and hits every tick you stand in it.
+  The phase 2 empowered max (52) copies phase 3; the infobox reads "26x2". The on-task slayer helmet
+  bonus isn't modelled.

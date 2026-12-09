@@ -179,6 +179,11 @@ for (const slot of ["HEAD", "CAPE", "NECK", "WEAPON", "RING", "TORSO", "SHIELD",
 const divider = spriteClass("SteelborderDivider");
 for (const [i, id] of Object.values(divider).entries()) save(`divider-${i}`, await sprite(id));
 
+const spellOn = spriteClass("Magicon");
+const spellOff = spriteClass("Magicoff");
+save("spell-crumble_undead", await sprite(spellOn.CRUMBLE_UNDEAD));
+save("spell-crumble_undead-off", await sprite(spellOff.CRUMBLE_UNDEAD));
+
 writeFileSync(join(OUT, "sprites.json"), JSON.stringify(manifest, null, 1));
 console.log(`Wrote ${manifest.bosses.length} boss icons and the interface sprites to ${OUT}`);
 process.exit(0);
