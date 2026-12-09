@@ -73,6 +73,15 @@ F6 spellbook, F10 settings and Esc inventory. **Keys** in the sidebar picks a ke
 number row) or the **Number keys** preset (1-7 in tab-bar order); the choice is saved in the browser for every
 boss (`src/site/tabKeys.ts`). The engine's own key setting in its in-game Settings tab stays in step.
 
+## Loadout builder
+
+`builder.html?boss=<key>` builds any setup from the items the sim can play (every gear-setup item plus
+`src/site/builderItems.ts`): OSRS-style worn equipment and inventory, item search by slot, and live DPS against the
+boss (`src/core/dps.ts`, the wiki's formulas with 99s; monster stats from the wiki in `src/bosses/<key>/targets.ts`,
+including awakened versions). Setups start from the wiki presets, save in the browser and play as
+`play.html?sim=<key>&kit=<name>~<worn ids>~<inventory ids>` (`src/core/kit.ts`); the sim sidebar's Gear list shows
+saved setups and links back to the builder.
+
 ## Practice modes and share links
 
 Every sim's sidebar has a Practice block (src/site/practice/): the boss's own options declared as
@@ -129,6 +138,7 @@ src/bosses/<key>/
   assets.ts   export const ASSETS = {...}     optional: npcs, locs, spotAnims, rooms, ... for npm run assets
   sprites.json [{ name, model, ... }]        optional: cache models drawn as interface pictures (below)
   gear.ts     export const GEAR: GearSetup[]  optional: setups by budget, shown on the homescreen and picked in the sim
+  targets.ts  export const TARGETS: DpsTarget[] optional: wiki combat stats the loadout builder's DPS uses
   sounds.ts   export const SOUNDS: SimSounds  optional: sounds for animations the cache leaves silent (see Sounds)
 ```
 

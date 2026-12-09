@@ -8,6 +8,8 @@ import { GEAR_TIERS } from "./gear";
 import { DeathScreen } from "./DeathScreen";
 import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
 import { KeysButton } from "./KeysPanel";
+import { encodeKit } from "../core/kit";
+import { kitFromAddress, kitLoadout, kitTitle, savedKits } from "./kits";
 import { fightLog } from "./replay/fightLog";
 import { KillCard, ReplaysButton } from "./replay/ReplayPanels";
 import { RunePouchPanel } from "./RunePouchPanel";
@@ -67,64 +69,102 @@ export function startTrainer(region: Region) {
 }
 
 /**
- * [own] kits followed by [boss]'s gear setups (each through [adapt], e.g. to add raid tools). The address's
- * &gear=<key> makes that setup the one the engine starts with; without it, a setup picked on an earlier
+ * [own] kits followed by [boss]'s gear setups (each through [adapt], e.g. to add raid tools), and a kit from
+ * the loadout builder when the address carries one (&kit=). The engine starts with that kit, else the
+ * address's &gear=<key> setup, else the own kit named by &loadout=; without any, a setup picked on an earlier
  * page (or another boss's kit) gives way to [own]'s first kit, so Settings.loadout names what is worn.
  */
 export function withGear(boss: string, own: Loadout[], adapt: (loadout: Loadout) => Loadout = (loadout) => loadout): Loadout[] {
     Settings.readFromStorage();
-    const gear = gearOf(boss).map((setup) => adapt(loadoutOf(setup)));
     const params = new URLSearchParams(window.location.search);
+    const gear = gearOf(boss).map((setup) => adapt(loadoutOf(setup)));
+    const built = kitFromAddress(params);
     const chosen = chosenSetup(boss, params);
     const picked = own.find((loadout) => loadout.name === params.get(LOADOUT_PARAM));
-    if (chosen) Settings.set({ loadout: setupTitle(chosen), customLoadout: null });
+    if (built) Settings.set({ loadout: kitTitle(built), customLoadout: null });
+    else if (chosen) Settings.set({ loadout: setupTitle(chosen), customLoadout: null });
     else if (picked) Settings.set({ loadout: picked.name, customLoadout: null });
     else if (!own.some((loadout) => loadout.name === Settings.loadout)) Settings.set({ loadout: (own[0] ?? gear[0])?.name ?? "", customLoadout: null });
-    return [...own, ...gear];
+    return [...own, ...gear, ...(built ? [adapt(kitLoadout(built))] : [])];
 }
 
 /** Address key naming one of the sim's own kits (by name), so a shared link starts in the same kit. */
 const LOADOUT_PARAM = "loadout";
 
-/** Puts the kit picked in the loadout manager into the address (when no gear setup is), so a copied link carries it. */
+/** Puts the kit picked in the loadout manager into the address (when no gear setup or built kit is), so a copied link carries it. */
 function rememberLoadout(own: Loadout[]) {
     const url = new URL(window.location.href);
     const name = Settings.loadout;
-    if (url.searchParams.has("gear") || !own.some((loadout) => loadout.name === name) || name === own[0]?.name) url.searchParams.delete(LOADOUT_PARAM);
+    const fixed = url.searchParams.has("gear") || url.searchParams.has("kit");
+    if (fixed || !own.some((loadout) => loadout.name === name) || name === own[0]?.name) url.searchParams.delete(LOADOUT_PARAM);
     else url.searchParams.set(LOADOUT_PARAM, name);
     window.history.replaceState(window.history.state, "", url.href);
 }
 
-/** The sidebar's gear choice: the sim's own kit or one of [boss]'s setups by tier; picking reloads with &gear=. */
+/** The loadout builder for [boss], starting from what this page plays (its built kit or &gear= setup). */
+export function builderUrl(boss: string): string {
+    const params = new URLSearchParams(window.location.search);
+    const next = new URLSearchParams({ boss });
+    for (const key of ["kit", "gear"]) {
+        const value = params.get(key);
+        if (value) next.set(key, value);
+    }
+    return `builder.html?${next}`;
+}
+
+/**
+ * The sidebar's gear choice: the sim's own kit, one of [boss]'s setups by tier, or a setup saved in the
+ * loadout builder; picking reloads with &gear= or &kit=. "Build" opens the builder on what is worn now.
+ */
 export function GearPicker({ boss }: { boss: string }) {
     const setups = gearOf(boss);
-    if (setups.length === 0) return null;
-    const current = new URLSearchParams(window.location.search).get("gear") ?? "";
-    const pick = (key: string) => {
+    const params = new URLSearchParams(window.location.search);
+    const built = kitFromAddress(params);
+    const saved = savedKits();
+    const current = built ? `kit:${built.name}` : params.get("gear") ?? "";
+    const pick = (value: string) => {
         const url = new URL(window.location.href);
-        if (key) url.searchParams.set("gear", key);
-        else url.searchParams.delete("gear");
+        url.searchParams.delete("gear");
+        url.searchParams.delete("kit");
+        const kit = value.startsWith("kit:") ? [built, ...saved].find((k) => k && `kit:${k.name}` === value) : undefined;
+        if (kit) url.searchParams.set("kit", encodeKit(kit));
+        else if (value) url.searchParams.set("gear", value);
         window.location.href = url.href;
     };
     return (
-        <label className="gear-picker">
-            <span>Gear</span>
-            <select value={current} onChange={(event) => pick(event.currentTarget.value)}>
-                <option value="">Sim kit</option>
-                {GEAR_TIERS.map(({ tier, label }) => {
-                    const ofTier = setups.filter((setup) => setup.tier === tier);
-                    return ofTier.length > 0 ? (
-                        <optgroup key={tier} label={label}>
-                            {ofTier.map((setup) => (
-                                <option key={setup.key} value={setup.key}>
-                                    {setup.name}
+        <div className="gear-picker">
+            <label>
+                <span>Gear</span>
+                <select value={current} onChange={(event) => pick(event.currentTarget.value)}>
+                    <option value="">Sim kit</option>
+                    {GEAR_TIERS.map(({ tier, label }) => {
+                        const ofTier = setups.filter((setup) => setup.tier === tier);
+                        return ofTier.length > 0 ? (
+                            <optgroup key={tier} label={label}>
+                                {ofTier.map((setup) => (
+                                    <option key={setup.key} value={setup.key}>
+                                        {setup.name}
+                                    </option>
+                                ))}
+                            </optgroup>
+                        ) : null;
+                    })}
+                    {built || saved.length ? (
+                        <optgroup label="My setups">
+                            {built && !saved.some((kit) => kit.name === built.name) ? <option value={`kit:${built.name}`}>{built.name}</option> : null}
+                            {saved.map((kit) => (
+                                <option key={kit.name} value={`kit:${kit.name}`}>
+                                    {kit.name}
                                 </option>
                             ))}
                         </optgroup>
-                    ) : null;
-                })}
-            </select>
-        </label>
+                    ) : null}
+                </select>
+            </label>
+            <a className="gear-build" href={builderUrl(boss)}>
+                Build your own ▸
+            </a>
+        </div>
     );
 }
 

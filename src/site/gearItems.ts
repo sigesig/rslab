@@ -39,6 +39,7 @@ import type { AttackBonuses, Player, ProjectileOptions, Unit, UnitBonuses } from
 import { gv } from "../assets";
 import { PLAYER_POISON } from "../cox/sdk/FxBridge";
 import { chat } from "../app/chat";
+import { AMMOLESS_BOWS, DEMONBANE, DRAGONBANE, POWERED, styleOf } from "../core/dps";
 import { anglerfishHeal, fangDamage, fangHitChance } from "../core/gear";
 import { POUCH_CAPACITY } from "../core/runes";
 import { armourPiercing, bloodForfeit } from "../core/specials";
@@ -105,28 +106,11 @@ function cached<T extends Ctor<Item>>(Base: T, item: GearItem, icon: (self: Item
 /** Targets that count as draconic for dragonbane weapons: a mob says so with `isDragon`. */
 export const isDragon = (unit: Unit) => (unit as Unit & { isDragon?: boolean }).isDragon === true;
 
-/** Dragonbane weapons (wiki): accuracy and damage against draconic targets. */
-const DRAGONBANE: Record<string, { accuracy: number; damage: number }> = {
-    "dragon hunter lance": { accuracy: 1.2, damage: 1.2 },
-    "dragon hunter crossbow": { accuracy: 1.3, damage: 1.25 },
-    "dragon hunter wand": { accuracy: 1.75, damage: 1.4 },
-};
-
 /** Targets that count as demons for demonbane weapons: a mob says so with `isDemon`. */
 export const isDemon = (unit: Unit) => (unit as Unit & { isDemon?: boolean }).isDemon === true;
 
 /** How much of a demonbane boost a demon takes: 1 unless it says otherwise (Duke Sucellus: 0.7, wiki). */
 export const demonbaneShare = (unit: Unit) => (unit as Unit & { demonbaneShare?: number }).demonbaneShare ?? 1;
-
-/** Demonbane weapons (wiki, Demonbane weapons): accuracy and damage against demons. */
-const DEMONBANE: Record<string, { accuracy: number; damage: number }> = {
-    silverlight: { accuracy: 1, damage: 1.6 },
-    darklight: { accuracy: 1, damage: 1.6 },
-    arclight: { accuracy: 1.7, damage: 1.7 },
-    emberlight: { accuracy: 1.7, damage: 1.7 },
-    "burning claws": { accuracy: 1.05, damage: 1.05 },
-    "scorching bow": { accuracy: 1.3, damage: 1.3 },
-};
 
 interface Bane {
     accuracy: number;
@@ -159,16 +143,6 @@ export const PICKAXE_LEVELS: Record<string, number> = {
     "infernal pickaxe": 61,
     "3rd age pickaxe": 61,
     "crystal pickaxe": 71,
-};
-
-/** Powered staves' built-in spell max hit by Magic level (wiki). */
-const POWERED: Record<string, (magic: number) => number> = {
-    "trident of the seas": (m) => Math.floor(m / 3) - 5,
-    "trident of the swamp": (m) => Math.floor(m / 3) - 2,
-    "sanguinesti staff": (m) => Math.floor(m / 3) - 1,
-    "accursed sceptre": (m) => Math.floor(m / 3) - 6,
-    "thammaron's sceptre": (m) => Math.floor(m / 3) - 8,
-    "warped sceptre": (m) => Math.floor((8 * m + 96) / 37),
 };
 
 /** What other staves and wands autocast: Fire Surge, the strongest standard spell. */
@@ -357,7 +331,7 @@ function meleeClass(item: GearItem) {
 
 function rangedClass(item: GearItem) {
     const crossbow = /crossbow/.test(nameOf(item));
-    const bow = !crossbow && /bow/.test(nameOf(item));
+    const bow = !crossbow && /bow/.test(nameOf(item)) && !AMMOLESS_BOWS.includes(nameOf(item));
     const bane = baneOf(item);
     const zaryte = nameOf(item) === "zaryte crossbow";
     return class GearRangedWeapon extends cached(RangedWeapon, item) {
@@ -536,12 +510,10 @@ function spellClass(item: GearItem) {
 }
 
 function weaponClass(item: GearItem): Ctor<Item> {
-    const [stab, slash, crush, magic, range] = item.attack;
     const powered = POWERED[nameOf(item)];
     if (powered) return poweredClass(item, powered);
-    if (magic > Math.max(stab, slash, crush, range)) return spellClass(item);
-    if (range > Math.max(stab, slash, crush)) return rangedClass(item);
-    return meleeClass(item);
+    const style = styleOf(item);
+    return style === "magic" ? spellClass(item) : style === "ranged" ? rangedClass(item) : meleeClass(item);
 }
 
 function ammoClass(item: GearItem): Ctor<Item> {
