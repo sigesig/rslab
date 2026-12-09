@@ -29,7 +29,7 @@ function label(name: string): string {
 const wikiUrl = (source: string) => `https://oldschool.runescape.wiki/w/${encodeURI(source.replace(/ /g, "_"))}`;
 
 /** A boss's gear setups by budget: tier tabs, the setups of the tier, and the chosen one as the game's equipment and inventory. */
-export function GearPanel({ setups, chosen, onChoose }: { setups: GearSetup[]; chosen: GearSetup; onChoose: (setup: GearSetup) => void }) {
+export function GearPanel({ setups, chosen, onChoose, builder }: { setups: GearSetup[]; chosen: GearSetup; onChoose: (setup: GearSetup) => void; builder?: string }) {
     const ofTier = setups.filter((setup) => setup.tier === chosen.tier);
     return (
         <div className="gear">
@@ -64,6 +64,11 @@ export function GearPanel({ setups, chosen, onChoose }: { setups: GearSetup[]; c
                         ))}
                     </ul>
                     <WornStats setup={chosen} />
+                    {builder ? (
+                        <a className="gear-build" href={builder}>
+                            Change it in the loadout builder ▸
+                        </a>
+                    ) : null}
                     {chosen.source ? (
                         <a className="gear-source" href={wikiUrl(chosen.source)} target="_blank" rel="noreferrer">
                             Setup from the OSRS Wiki

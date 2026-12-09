@@ -186,7 +186,7 @@ function Dossier({ card, gear, onGear }: { card: BossCard; gear?: GearSetup; onG
             ) : (
                 <div className="loop-empty well">The fight loop shows here once the sim is built.</div>
             )}
-            {gear && !soon ? <GearPanel setups={setups} chosen={gear} onChoose={onGear} /> : null}
+            {gear && !soon ? <GearPanel setups={setups} chosen={gear} onChoose={onGear} builder={`builder.html?boss=${card.key}&gear=${gear.key}`} /> : null}
             {card.rooms?.length ? <RoomGrid card={card} gear={gear?.key} /> : null}
             {soon ? (
                 <span className="stone-button stone-button-off">In the works</span>

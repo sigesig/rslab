@@ -14,7 +14,7 @@ function assetsVersion() {
 module.exports = (env, argv) => ({
     // Production unless serving: a development build ships React in its slower development mode.
     mode: argv.mode ?? (process.env.WEBPACK_SERVE ? "development" : "production"),
-    entry: { home: "./src/site/home.tsx", play: "./src/site/play.tsx" },
+    entry: { home: "./src/site/home.tsx", play: "./src/site/play.tsx", builder: "./src/site/builder.tsx" },
     output: { filename: "[name].js", chunkFilename: "chunks/[name].[contenthash:8].js", path: path.resolve(__dirname, "dist"), publicPath: "" },
     devtool: "source-map",
     devServer: { contentBase: path.join(__dirname, "dist"), compress: true, port: 8000, host: "127.0.0.1" },
@@ -36,6 +36,7 @@ module.exports = (env, argv) => ({
                 { from: "public/site-art", to: "site-art", noErrorOnMissing: true },
                 { from: "public/model-sprites", to: "model-sprites", noErrorOnMissing: true },
                 { from: "index.html", to: "", context: "src/site/" },
+                { from: "builder.html", to: "", context: "src/site/" },
                 { from: "play.html", to: "", context: "src/" },
                 { from: "_headers", to: "", context: "src/site/" },
                 { from: "*.woff2", to: "fonts", context: "node_modules/osrs-sdk/src/assets/fonts/" },
