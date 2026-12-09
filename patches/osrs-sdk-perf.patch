@@ -1,0 +1,132 @@
+diff --git a/src/sdk/rendering/CacheRenderModel.ts b/src/sdk/rendering/CacheRenderModel.ts
+index 6e74cd0..65f9d39 100644
+--- a/src/sdk/rendering/CacheRenderModel.ts
++++ b/src/sdk/rendering/CacheRenderModel.ts
+@@ -104,6 +104,9 @@ export class CacheRenderModel implements Model, RenderableListener {
+   private animayaGroups: number[][] = [];
+   private animayaScales: number[][] = [];
+   private spotAnims: SpotAnimRuntime[] = [];
++  // Every spotanim in the bundle, by id. An actor builds an effect mesh only once one is attached to it:
++  // building them all up front gave every actor a hidden mesh per spotanim (17k objects in some rooms).
++  private spotPayloads = new Map<number, CacheRenderPayload>();
+   private activeSpotAnims: CacheRenderSpotAnim[] = [];
+   // Attached spotanims have their own one-shot clock. They follow the actor's
+   // world transform, but must not depend on whether the actor is currently
+@@ -170,6 +173,15 @@ export class CacheRenderModel implements Model, RenderableListener {
+     this.spotAnimStarts = starts;
+     this.spotAnimPlacements = placements;
+     this.animationRevision++;
++    this.addActiveSpotAnims();
++  }
++  private addActiveSpotAnims() {
++    if (this.reference.kind === "spotAnim" || !this.mesh || this.meshGeneration !== this.modelGeneration) return;
++    for (const spotAnim of this.activeSpotAnims) {
++      if (this.spotAnims.some((spot) => spot.mesh.userData.spotAnimId === spotAnim.id)) continue;
++      const payload = this.spotPayloads.get(spotAnim.id);
++      if (payload) this.addSpotAnim(payload);
++    }
+   }
+   private currentSpotAnims(fallback?: CacheRenderSpotAnim[]) {
+     const attached = this.renderable.spotAnims;
+@@ -235,6 +247,7 @@ export class CacheRenderModel implements Model, RenderableListener {
+     this.animayaGroups = [];
+     this.animayaScales = [];
+     this.spotAnims = [];
++    this.spotPayloads = new Map();
+     this.setActiveSpotAnims(this.currentSpotAnims(this.reference.kind === "model" || this.reference.kind === "asset" ? undefined : this.reference.spotAnims));
+     this.spotAnimCompletionNotified = false;
+   }
+@@ -302,7 +315,16 @@ export class CacheRenderModel implements Model, RenderableListener {
+       });
+       if (payload.textureIds?.length) {
+         geometry.clearGroups();
+-        for (let vertex = 0; vertex < payload.textureIds.length; vertex += 3) geometry.addGroup(vertex, 3, textureMaterial.get(payload.textureIds[vertex]) ?? 0);
++        // One group per run of faces sharing a material: a group per face costs a draw call per triangle.
++        let runStart = 0;
++        let runMaterial = textureMaterial.get(payload.textureIds[0]) ?? 0;
++        for (let vertex = 3; vertex <= payload.textureIds.length; vertex += 3) {
++          const material = vertex < payload.textureIds.length ? textureMaterial.get(payload.textureIds[vertex]) ?? 0 : -1;
++          if (material === runMaterial) continue;
++          geometry.addGroup(runStart, vertex - runStart, runMaterial);
++          runStart = vertex;
++          runMaterial = material;
++        }
+       }
+       const mesh = new THREE.Mesh(geometry, materials.length > 1 ? materials : materials[0]);
+       const modelScale = payload.scale ?? 1;
+@@ -374,35 +396,9 @@ export class CacheRenderModel implements Model, RenderableListener {
+       this.clickboxController.configure(mesh, this.sourceVertices,
+         this.clickbox?.userData.cacheGeometryClickbox ? this.clickbox : null);
+       this.meshGeneration = generation;
+-      spotPayloads.forEach((spotPayload) => {
+-        const geometry = new THREE.BufferGeometry();
+-        geometry.setAttribute("position", new THREE.Float32BufferAttribute(spotPayload.positions, 3));
+-        const spotAlphas = spotPayload.alphas?.map(normalizeCacheAlpha)
+-          ?? Array(spotPayload.positions.length / 3).fill(0);
+-        if (spotPayload.colors && spotPayload.colors.length * 3 === spotPayload.positions.length) {
+-          geometry.setAttribute("color", new THREE.Float32BufferAttribute(cacheColorsToRgba(spotPayload.colors, spotAlphas), 4));
+-        }
+-        geometry.setIndex(spotPayload.indices ?? []);
+-        const effect = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: spotPayload.color ?? 0xffffff, vertexColors: Boolean(spotPayload.colors?.length), transparent: true, wireframe: DRAW_CACHE_MODEL_WIREFRAME }));
+-        const metadata = spotPayload.spotAnim ?? {};
+-        const placement = this.activeSpotAnims[0];
+-        effect.userData.spotAnimId = metadata.id;
+-        effect.userData.cacheBaseColors = spotPayload.colors ?? [];
+-        effect.userData.cacheFaceColors = spotPayload.faceColors ?? [];
+-        effect.visible = false;
+-        // Actor roots already carry the NPC definition's model scale. Cache
+-        // spotanim resize values are world-space scales in the client, so
+-        // compensate for the inherited root scale instead of multiplying the
+-        // two definitions together (Sol uses 300 for both).
+-        effect.scale.set(
+-          (metadata.resizeX ?? 128) / 128 / this.root.scale.x,
+-          (metadata.resizeY ?? 128) / 128 / this.root.scale.y,
+-          (metadata.resizeX ?? 128) / 128 / this.root.scale.z,
+-        );
+-        effect.rotation.y = ((placement?.rotation ?? metadata.rotation) ?? 0) * Math.PI / 1024;
+-        this.root.add(effect);
+-        this.spotAnims.push({ interpolatedMayaFrame: [], animayaGroups: spotPayload.animayaGroups ?? [], animayaScales: spotPayload.animayaScales ?? [], posedPositions: new Float32Array(spotPayload.positions.length), posedAlphas: new Float32Array(spotAlphas.length), workspace: new RawFrameWorkspace(), interpolatedFrame: { types: [], maps: [], indexFrameIds: [], x: [], y: [], z: [] }, mesh: effect, basePositions: new Float32Array(spotPayload.positions), vertexGroups: spotPayload.vertexGroups ?? [], sourceVertices: spotPayload.sourceVertices ?? [], baseAlphas: new Float32Array(spotAlphas), alphaGroups: spotPayload.alphaGroups ?? [], animationId: metadata.animationId, animation: metadata.animationId >= 0 ? spotPayload.animations?.[String(metadata.animationId)] : undefined, scaleX: metadata.resizeX ?? 128, scaleY: metadata.resizeY ?? 128, rotation: metadata.rotation ?? 0, height: placement?.height ?? 0, delay: placement?.delay ?? 0 });
+-      });
++      this.spotPayloads = new Map(spotPayloads.map((spotPayload) => [spotPayload.spotAnim?.id ?? -1, spotPayload]));
++      if (this.reference.kind === "spotAnim") spotPayloads.forEach((spotPayload) => this.addSpotAnim(spotPayload));
++      else this.addActiveSpotAnims();
+       // A queued actor animation may have begun while its cache geometry was
+       // loading. Start it once the mesh is ready so short spawn sequences are
+       // not skipped.
+@@ -421,6 +417,36 @@ export class CacheRenderModel implements Model, RenderableListener {
+     return this.ready;
+   }
+ 
++  private addSpotAnim(spotPayload: CacheRenderPayload) {
++    const geometry = new THREE.BufferGeometry();
++    geometry.setAttribute("position", new THREE.Float32BufferAttribute(spotPayload.positions, 3));
++    const spotAlphas = spotPayload.alphas?.map(normalizeCacheAlpha)
++      ?? Array(spotPayload.positions.length / 3).fill(0);
++    if (spotPayload.colors && spotPayload.colors.length * 3 === spotPayload.positions.length) {
++      geometry.setAttribute("color", new THREE.Float32BufferAttribute(cacheColorsToRgba(spotPayload.colors, spotAlphas), 4));
++    }
++    geometry.setIndex(spotPayload.indices ?? []);
++    const effect = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: spotPayload.color ?? 0xffffff, vertexColors: Boolean(spotPayload.colors?.length), transparent: true, wireframe: DRAW_CACHE_MODEL_WIREFRAME }));
++    const metadata = spotPayload.spotAnim ?? {};
++    const placement = this.reference.kind === "spotAnim" ? this.activeSpotAnims[0] : this.activeSpotAnims.find((spotAnim) => spotAnim.id === metadata.id);
++    effect.userData.spotAnimId = metadata.id;
++    effect.userData.cacheBaseColors = spotPayload.colors ?? [];
++    effect.userData.cacheFaceColors = spotPayload.faceColors ?? [];
++    effect.visible = false;
++    // Actor roots already carry the NPC definition's model scale. Cache
++    // spotanim resize values are world-space scales in the client, so
++    // compensate for the inherited root scale instead of multiplying the
++    // two definitions together (Sol uses 300 for both).
++    effect.scale.set(
++      (metadata.resizeX ?? 128) / 128 / this.root.scale.x,
++      (metadata.resizeY ?? 128) / 128 / this.root.scale.y,
++      (metadata.resizeX ?? 128) / 128 / this.root.scale.z,
++    );
++    effect.rotation.y = ((placement?.rotation ?? metadata.rotation) ?? 0) * Math.PI / 1024;
++    this.root.add(effect);
++    this.spotAnims.push({ interpolatedMayaFrame: [], animayaGroups: spotPayload.animayaGroups ?? [], animayaScales: spotPayload.animayaScales ?? [], posedPositions: new Float32Array(spotPayload.positions.length), posedAlphas: new Float32Array(spotAlphas.length), workspace: new RawFrameWorkspace(), interpolatedFrame: { types: [], maps: [], indexFrameIds: [], x: [], y: [], z: [] }, mesh: effect, basePositions: new Float32Array(spotPayload.positions), vertexGroups: spotPayload.vertexGroups ?? [], sourceVertices: spotPayload.sourceVertices ?? [], baseAlphas: new Float32Array(spotAlphas), alphaGroups: spotPayload.alphaGroups ?? [], animationId: metadata.animationId, animation: metadata.animationId >= 0 ? spotPayload.animations?.[String(metadata.animationId)] : undefined, scaleX: metadata.resizeX ?? 128, scaleY: metadata.resizeY ?? 128, rotation: metadata.rotation ?? 0, height: placement?.height ?? 0, delay: placement?.delay ?? 0 });
++  }
++
+   draw(scene: THREE.Scene, _clockDelta: number, _tickPercent: number, location: Location3, rotation: number, pitch: number, visible: boolean, modelOffsets: Location3[], clientTickFraction = 0) {
+     this.clickboxController.invalidate();
+     this.startLoading();

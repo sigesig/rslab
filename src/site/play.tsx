@@ -5,6 +5,7 @@ import type { BossCard } from "./card";
 import type { SimModule } from "./bossSim";
 import { gearItemsReady } from "./gearItems";
 import "./specials";
+import { installTabKeys } from "./tabKeys";
 
 const sims = import.meta.webpackContext("../bosses", { recursive: true, regExp: /^\.\/[^/]+\/sim\.tsx$/, mode: "lazy" });
 
@@ -41,6 +42,7 @@ async function main() {
         return;
     }
     document.title = `${card.name} · RS Lab boss practice`;
+    installTabKeys();
     const [sim, items] = await Promise.all([sims<Promise<{ default: SimModule }>>(path).then((module) => module.default), gearItemsReady]);
     const debug = window as unknown as { simDebug?: Record<string, unknown> };
     debug.simDebug = { ...debug.simDebug, items };
