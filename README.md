@@ -190,3 +190,19 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - Akkha: special attack after six autos (wiki: "every 7 attacks"; the server waits seven), five with
   Stay Vigilant; his shadows' 70 hitpoints scale with raid level like every ToA npc (the server
   leaves them at 70).
+- Tormented Demons: wiki numbers where it has them (fire bomb 40-45, bound 2 ticks then 2 more to
+  step off before the bombs burst); the server port's 20-25 bomb damage isn't used. A single fire
+  bomb (no bind) lands 4 ticks after the throw, like the bound pair.
+- Araxxor (not on the server; wiki only): an acid pool hurts 4, then 1 more a tick you stay on it.
+  Ruptura bursts scale with the araxyte's remaining hitpoints. The enraged cleave reaches 2 tiles
+  (wiki; the server's capture says 5). The acid splatter covers 7x7. Eggs use the hatched araxytes'
+  defences. A hatched araxyte engages 5 ticks after hatching. Start tile at the tunnel mouth.
+- The Hueycoatl (not on the server; wiki, cache and the wiki's clips): she attacks every 8 ticks
+  (5 in the final phase), alternating glowing symbols and rain fire, symbols first, 12 ticks after
+  you land. Rain fire takes 5 ticks to land and reads your prayer as it lands. Symbols cover every
+  other tile within 2 of you. Body parts stand on the open tile at each cave mouth; the tail lies
+  over its cave mouth (5x5), slams 5 ticks into rising, swaps sides every 33 ticks (2 to sink, 7 to
+  rise) and its shockwave is a square ring that grows a tile a tick from the tail, up to 16; the
+  broken tail keeps slamming where it broke. The chain into the arena isn't in the map, so you start
+  at the north end of the body pocket. The seer's pillars (damage buff for teams of three or more)
+  aren't modelled: solo can't light them.
