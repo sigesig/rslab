@@ -68,3 +68,57 @@ export function parseKeys(saved: string | null): KeyMap {
     }
     return map;
 }
+
+/** Prayers a key can flip (quick-prayers flips the saved set), as RuneLite's prayer hotkey plugins offer. */
+export const PRAYER_ACTIONS = ["protectMagic", "protectMissiles", "protectMelee", "quickPrayers"] as const;
+export type PrayerAction = (typeof PRAYER_ACTIONS)[number];
+export type PrayerKeyMap = Record<PrayerAction, string | null>;
+
+export const NO_PRAYER_KEYS: PrayerKeyMap = { protectMagic: null, protectMissiles: null, protectMelee: null, quickPrayers: null };
+
+/** Prayer keys may also be letters away from the camera's WASD. */
+export const PRAYER_KEY_CHOICES: string[] = [...KEY_CHOICES, ..."qertfgzxcv".split("")];
+
+const sameKey = (a: string | null, b: string) => !!a && (a.length === 1 ? a.toLowerCase() === b.toLowerCase() : a === b);
+
+/** [key] on prayer [action]; every tab and other prayer holding it loses it, so one key does one thing. */
+export function bindPrayerKey(tabs: KeyMap, prayers: PrayerKeyMap, action: PrayerAction, key: string | null): { tabs: KeyMap; prayers: PrayerKeyMap } {
+    const nextTabs = { ...tabs };
+    const nextPrayers = { ...prayers };
+    if (key) {
+        for (const tab of TABS) if (sameKey(nextTabs[tab], key)) nextTabs[tab] = null;
+        for (const other of PRAYER_ACTIONS) if (sameKey(nextPrayers[other], key)) nextPrayers[other] = null;
+    }
+    nextPrayers[action] = key;
+    return { tabs: nextTabs, prayers: nextPrayers };
+}
+
+/** [prayers] without any key a tab in [tabs] now holds. */
+export function withoutTabKeys(prayers: PrayerKeyMap, tabs: KeyMap): PrayerKeyMap {
+    const next = { ...prayers };
+    for (const action of PRAYER_ACTIONS) if (TABS.some((tab) => tabs[tab] !== null && sameKey(next[action], tabs[tab] as string))) next[action] = null;
+    return next;
+}
+
+export function prayerFor(prayers: PrayerKeyMap, key: string): PrayerAction | null {
+    return PRAYER_ACTIONS.find((action) => sameKey(prayers[action], key)) ?? null;
+}
+
+/** Saved prayer keys, read leniently; a key a tab already holds is dropped. */
+export function parsePrayerKeys(saved: string | null, tabs: KeyMap): PrayerKeyMap {
+    let raw: unknown;
+    try {
+        raw = saved ? JSON.parse(saved) : null;
+    } catch {
+        raw = null;
+    }
+    let prayers = { ...NO_PRAYER_KEYS };
+    if (raw && typeof raw === "object") {
+        const values = raw as Record<string, unknown>;
+        for (const action of PRAYER_ACTIONS) {
+            const key = values[action];
+            if (typeof key === "string" && key.length > 0) prayers = bindPrayerKey(tabs, prayers, action, key).prayers;
+        }
+    }
+    return withoutTabKeys(prayers, tabs);
+}

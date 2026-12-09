@@ -1,7 +1,8 @@
-import { ControlPanelController, Settings } from "osrs-sdk";
-import { bind, KeyMap, parseKeys, TabId, tabFor } from "../core/keybinds";
+import { ControlPanelController, InputController, MapController, Settings, Trainer } from "osrs-sdk";
+import { bind, bindPrayerKey, KeyMap, parseKeys, parsePrayerKeys, PrayerAction, prayerFor, PrayerKeyMap, TabId, tabFor, withoutTabKeys } from "../core/keybinds";
 
 const STORAGE_KEY = "rs-lab-keys";
+const PRAYER_STORAGE_KEY = "rs-lab-prayer-keys";
 
 const CONTROLS: Record<TabId, keyof (typeof ControlPanelController)["controls"]> = {
     combat: "COMBAT",
@@ -22,36 +23,48 @@ const ENGINE_KEYS: [TabId, "combat_key" | "inventory_key" | "prayer_key" | "equi
     ["spellbook", "spellbook_key"],
 ];
 
-let keys: KeyMap = parseKeys(readStorage());
+let keys: KeyMap = parseKeys(readStorage(STORAGE_KEY));
+let prayerKeys: PrayerKeyMap = parsePrayerKeys(readStorage(PRAYER_STORAGE_KEY), keys);
 const mirrored: Partial<Record<TabId, string>> = {};
 const listeners = new Set<() => void>();
 
-function readStorage(): string | null {
+function readStorage(key: string): string | null {
     try {
-        return window.localStorage.getItem(STORAGE_KEY);
+        return window.localStorage.getItem(key);
     } catch {
         return null;
     }
 }
 
+function writeStorage(key: string, value: unknown) {
+    try {
+        window.localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+        // Private windows may refuse storage; the keys still hold for this page.
+    }
+}
+
 export const tabKeys = {
     get: () => keys,
+    prayers: () => prayerKeys,
     subscribe(listener: () => void) {
         listeners.add(listener);
         return () => listeners.delete(listener);
     },
-    set(next: KeyMap) {
+    set(next: KeyMap, nextPrayers: PrayerKeyMap = withoutTabKeys(prayerKeys, next)) {
         keys = next;
-        try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
-        } catch {
-            // Private windows may refuse storage; the keys still hold for this page.
-        }
+        prayerKeys = nextPrayers;
+        writeStorage(STORAGE_KEY, keys);
+        writeStorage(PRAYER_STORAGE_KEY, prayerKeys);
         mirrorToEngine();
         listeners.forEach((listener) => listener());
     },
     bind(tab: TabId, key: string | null) {
         tabKeys.set(bind(keys, tab, key));
+    },
+    bindPrayer(action: PrayerAction, key: string | null) {
+        const next = bindPrayerKey(keys, prayerKeys, action, key);
+        tabKeys.set(next.tabs, next.prayers);
     },
 };
 
@@ -98,6 +111,13 @@ export function installTabKeys() {
             }
             mirrorToEngine();
             if (event.ctrlKey || event.metaKey || event.altKey || typingIn(event.target)) return;
+            const prayer = prayerFor(prayerKeys, event.key);
+            if (prayer) {
+                if (!event.repeat) flipPrayer(prayer);
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+            }
             const tab = tabFor(keys, event.key);
             if (!tab || ControlPanelController.controller.isUsingExternalUI) return;
             ControlPanelController.controller.setActiveControl(CONTROLS[tab]);
@@ -105,6 +125,28 @@ export function installTabKeys() {
         },
         true,
     );
+}
+
+const PRAYER_NAMES: Record<Exclude<PrayerAction, "quickPrayers">, string> = {
+    protectMagic: "Protect from Magic",
+    protectMissiles: "Protect from Range",
+    protectMelee: "Protect from Melee",
+};
+
+/** Flips a prayer the way a click on its prayer-tab icon (or the quick-prayer orb) does, tick timing included. */
+function flipPrayer(action: PrayerAction) {
+    const player = Trainer.player;
+    if (!player || (player.currentStats.prayer ?? 0) <= 0) return;
+    if (action === "quickPrayers") {
+        MapController.controller.toggleQuickprayers();
+        return;
+    }
+    const prayer = player.prayerController.findPrayerByName(PRAYER_NAMES[action]);
+    if (!prayer) return;
+    InputController.controller.queueClientAction(() => {
+        if ((player.currentStats.prayer ?? 0) <= 0 || !prayer.toggleClient(player)) return;
+        InputController.controller.queueAction(() => prayer.toggleServer(player));
+    });
 }
 
 /** The panel image the engine draws for [tab]'s button, for the keys dialog. */

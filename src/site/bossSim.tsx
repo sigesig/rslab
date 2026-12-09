@@ -8,6 +8,8 @@ import { GEAR_TIERS } from "./gear";
 import { DeathScreen } from "./DeathScreen";
 import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
 import { KeysButton } from "./KeysPanel";
+import { OverlayHud } from "./overlays/OverlayHud";
+import { OverlaysButton } from "./overlays/OverlaysPanel";
 
 /** Hash of the asset manifest this build was made with (webpack.config.cjs). */
 declare const __ASSETS_VERSION__: string;
@@ -90,7 +92,7 @@ export function GearPicker({ boss }: { boss: string }) {
     );
 }
 
-/** A page for one boss fight: the shared sidebar (back to the site, restart, seed, settings, keys, gear, loadout) around [options]. */
+/** A page for one boss fight: the shared sidebar (back to the site, restart, seed, settings, keys, overlays, gear, loadout) around [options]. */
 export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule {
     function App({ card }: { card: BossCard }) {
         const [loadouts] = useState(() => withGear(card.key, options.loadouts));
@@ -105,6 +107,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <Disclaimer />
                     <TrainerLoadingSplash state={loading} />
                     <Chatbox />
+                    <OverlayHud />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
                     <DeathScreen region={region} notes={options.deathNotes as ((region: Region) => string[]) | undefined} />
                     <LoadoutManager loadouts={loadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
@@ -126,6 +129,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <hr />
                     <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>Settings</RuneScapeButton>
                     <KeysButton />
+                    <OverlaysButton />
                     <GearPicker boss={card.key} />
                     <RuneScapeButton type="button" onClick={() => setLoadoutOpen((open) => !open)}>Loadout</RuneScapeButton>
                     {options.Panel ? (

@@ -5,6 +5,8 @@ import type { BossCard } from "./card";
 import type { SimModule } from "./bossSim";
 import { gearItemsReady } from "./gearItems";
 import { installTabKeys } from "./tabKeys";
+import { installOverlayFeed } from "./overlays/feed";
+import { installOverlaySettings } from "./overlays/settings";
 
 const sims = import.meta.webpackContext("../bosses", { recursive: true, regExp: /^\.\/[^/]+\/sim\.tsx$/, mode: "lazy" });
 
@@ -41,6 +43,8 @@ async function main() {
     }
     document.title = `${card.name} · RS Lab boss practice`;
     installTabKeys();
+    installOverlaySettings(key, params);
+    installOverlayFeed();
     const [sim] = await Promise.all([sims<Promise<{ default: SimModule }>>(path).then((module) => module.default), gearItemsReady]);
     createRoot(root).render(<sim.App card={card} />);
 }

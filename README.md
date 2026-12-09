@@ -64,6 +64,21 @@ F6 spellbook, F10 settings and Esc inventory. **Keys** in the sidebar picks a ke
 number row) or the **Number keys** preset (1-7 in tab-bar order); the choice is saved in the browser for every
 boss (`src/site/tabKeys.ts`). The engine's own key setting in its in-game Settings tab stays in step.
 
+## Overlays
+
+**Overlays** in the sidebar turns on training aids, saved in the browser for every boss (`src/site/overlays/`):
+
+- Tick metronome (a 1-8 tick cycle, optional click every tick) and a fight timer that starts when the fight does.
+- Prayer flick strip: the last 20 ticks, the overhead held on each, and every attack checked against it, marked
+  prayed (green), flicked on that tick (yellow) or missed (red), with a bar across the current tick. An attack checked
+  off-prayer also flashes the prayer it needed. The signal is `SimPlayer.protects()`, which encounter logic calls only
+  when an attack checks prayer (`SimPlayer.onPrayerCheck`, `src/core/prayerLog.ts`); read `overhead` instead when a
+  boss only picks an attack from it.
+- RuneLite-style tiles: NPC tiles, true tile, hovered and destination tile, each with a colour. Tile markers
+  (right-click a tile, Mark / Unmark Tile) are kept per boss and room.
+
+**Keys** also binds prayer keys (the three protection prayers and quick-prayers); they act like clicking the prayer.
+
 ## Adding a boss
 
 One folder, nothing else to edit: the site finds it.

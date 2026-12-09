@@ -22,8 +22,8 @@ const SPECIAL_NAMES = { seeds: "Corrupted Seeds", screech: "Screech", siphon: "S
 /** The in-game Sanity overlay (interface 834): ring orb with the DT2 icon, a thin-boxed bar and its percentage. */
 const OVERLAY_WIDTH = 135;
 const OVERLAY_HEIGHT = 50;
-/** Below the engine's frame-rate meter, which holds the very corner the game puts it in. */
-const OVERLAY_TOP = 52;
+/** Below the frame-rate meter and the site's tick and prayer overlays, which hold the corner the game puts it in. */
+const OVERLAY_TOP = 150;
 const BAR_X = 39;
 const BAR_W = OVERLAY_WIDTH - BAR_X - 3;
 const BAR_H = OVERLAY_HEIGHT - 24;

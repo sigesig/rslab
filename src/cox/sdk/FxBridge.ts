@@ -95,7 +95,7 @@ export class FxBridge {
         weapon.rollDamage(from, this.player, bonuses);
         let damage = Math.max(0, weapon.damage);
         damage -= justiciarBlock(this.player, style, damage);
-        if (this.sim.protects(protection)) damage = Math.floor(damage * protectedFactor);
+        if (protectedFactor !== 1 && this.sim.protects(protection)) damage = Math.floor(damage * protectedFactor);
         this.player.addProjectile(new Projectile(weapon, damage, from, this.player, style, { setDelay: delay, visuals: { hidden: true } }));
         return damage;
     }

@@ -62,7 +62,7 @@ class MysticsController extends MonsterRoomController {
     protected step() {}
 
     private attack(mob: MonsterMob): boolean {
-        const attack = this.fight.chooseAttack(beside(mob, this.player), this.bridge.sim.protects("magic"));
+        const attack = this.fight.chooseAttack(beside(mob, this.player), this.bridge.sim.overhead === "magic");
         if (attack === "punch") {
             if (!beside(mob, this.player)) return false;
             mob.play("seq.skeleton_update_attack_sword");

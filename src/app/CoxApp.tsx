@@ -51,6 +51,8 @@ import type { BossCard } from "../site/card";
 import { Chatbox, Disclaimer, GearPicker, SimModule, SiteHeader, startTrainer, withGear } from "../site/bossSim";
 import { DeathScreen } from "../site/DeathScreen";
 import { KeysButton } from "../site/KeysPanel";
+import { OverlayHud } from "../site/overlays/OverlayHud";
+import { OverlaysButton } from "../site/overlays/OverlaysPanel";
 import { GEAR_ITEMS } from "../generated/gear-items";
 import { gv } from "../assets";
 import type { Gameval } from "../generated/gamevals";
@@ -321,6 +323,7 @@ function Sidebar({ card, region, onLoadoutToggle }: { card: BossCard; region: Se
                 Settings
             </RuneScapeButton>
             <KeysButton />
+            <OverlaysButton />
             {RAID && RAID.step > 0 ? null : (
                 <>
                     <GearPicker boss={site.raid} />
@@ -365,6 +368,7 @@ function CoxApp({ card }: { card: BossCard }) {
                 <Disclaimer />
                 <TrainerLoadingSplash state={loading} />
                 <Chatbox />
+                <OverlayHud />
                 <SupplyBagPanel />
                 {RAID?.kind === "toa" && RAID.toa[RAID.step]?.supplies ? (
                     <SpiritOffer bundles={rollBundles(new Rng(RAID.seed + RAID.step), (k) => toaSettings().invocations.has(k))} />
