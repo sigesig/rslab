@@ -62,12 +62,15 @@ export function ChoiceGroup<T extends string | number | undefined | null>({
     options,
     onPick,
     columns,
+    live,
 }: {
     label: string;
     value: T;
     options: ChoiceOption<T>[];
     onPick: (value: T) => void;
     columns?: number;
+    /** The pick applies at once, without a reload: no "Loading..." and no toast. */
+    live?: boolean;
 }) {
     const [pending, setPending] = useState<T | typeof NONE>(NONE);
     const current = options.find((option) => option.value === value);
@@ -75,7 +78,9 @@ export function ChoiceGroup<T extends string | number | undefined | null>({
         pickedStore.set(label, current?.label ?? null);
         return () => pickedStore.set(label, null);
     }, [label, current?.label]);
-    const cols = columns ?? (options.length <= 3 ? options.length : options.length === 4 ? 2 : 3);
+    const longest = Math.max(...options.map((option) => option.label.length));
+    const fit = options.length <= 3 ? options.length : options.length === 4 ? 2 : 3;
+    const cols = columns ?? (longest > LONG_LABEL ? 1 : longest > SHORT_LABEL ? Math.min(fit, 2) : fit);
     return (
         <div className="choice" role="radiogroup" aria-label={label}>
             <div className="choice-label">{label}</div>
@@ -91,8 +96,10 @@ export function ChoiceGroup<T extends string | number | undefined | null>({
                             busy={going}
                             onClick={() => {
                                 if (on || pending !== NONE) return;
-                                setPending(option.value);
-                                announceApplied(`${label}: ${option.label}`);
+                                if (!live) {
+                                    setPending(option.value);
+                                    announceApplied(`${label}: ${option.label}`);
+                                }
                                 onPick(option.value);
                             }}
                         >
@@ -106,6 +113,9 @@ export function ChoiceGroup<T extends string | number | undefined | null>({
 }
 
 const NONE = Symbol("none");
+/** Longest labels (in characters) that fit three and two to a sidebar row. */
+const SHORT_LABEL = 7;
+const LONG_LABEL = 11;
 
 /** A stone button that shows whether it is on: on its own a toggle, inside a ChoiceGroup one of its radios. */
 export function ChoiceButton({ on, busy, radio, onClick, children }: { on: boolean; busy?: boolean; radio?: boolean; onClick: () => void; children: React.ReactNode }) {

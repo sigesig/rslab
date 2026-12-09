@@ -1,8 +1,8 @@
 import React from "react";
 import { Settings } from "osrs-sdk";
-import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
 import { setParam, usePoll } from "../../boss-kit/hooks";
+import { SetupChoice } from "../../site/practice/choices";
 import type { Carry } from "../../cox/sdk/RaidCarry";
 import { HunllefRegion, hunllefLoadouts } from "./HunllefRegion";
 import { ATTACKS_PER_STYLE, MODES, Mode, OFF_PRAYER_SWITCH } from "./hunllef";
@@ -24,6 +24,33 @@ function switchMode(from: Mode, to: Mode) {
     setParam("mode", to);
 }
 
+const MODE: SetupChoice = {
+    param: "mode",
+    label: "Mode",
+    options: [
+        { value: "corrupted", label: "Corrupted" },
+        { value: "normal", label: "Normal" },
+    ],
+    pick: (to) => switchMode(modeOf(new URLSearchParams(window.location.search)), to as Mode),
+};
+
+/** A preset kit straight into the Hunllef, or the maze first (a kit made there carries over with &from=prep). */
+const PREP: SetupChoice = {
+    param: "prep",
+    label: "Start with",
+    options: [
+        { value: "", label: "Preset kit" },
+        { value: "1", label: "Prep (the maze)" },
+    ],
+    pick: (value) => {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("from");
+        if (value) url.searchParams.set("prep", value);
+        else url.searchParams.delete("prep");
+        window.location.href = url.href;
+    },
+};
+
 function Panel({ region }: { region: HunllefRegion | PrepRegion }) {
     if (region instanceof PrepRegion) return <PrepPanel region={region} />;
     return <FightPanel region={region} />;
@@ -41,10 +68,7 @@ function FightPanel({ region }: { region: HunllefRegion }) {
     const style = STYLE_TEXT[fight?.style ?? "ranged"];
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>Mode</p>
-            <RuneScapeButton type="button" disabled={region.mode === "corrupted"} onClick={() => switchMode(region.mode, "corrupted")}>Corrupted</RuneScapeButton>
-            <RuneScapeButton type="button" disabled={region.mode === "normal"} onClick={() => switchMode(region.mode, "normal")}>Normal</RuneScapeButton>
-            <p style={{ color: "#ffffff", margin: "6px 0 2px" }}>
+            <p style={{ color: "#ffffff", margin: "2px 0" }}>
                 {fight?.boss.hp ?? rules.hitpoints} / {rules.hitpoints} hp, stage {fight?.stage ?? 1}
             </p>
             {fight && !fight.dead ? (
@@ -58,9 +82,6 @@ function FightPanel({ region }: { region: HunllefRegion }) {
                     </p>
                 </>
             ) : null}
-            <RuneScapeButton type="button" onClick={() => setParam("prep", "1")}>
-                {region.prepped ? "Prep again" : "Prep first (the maze)"}
-            </RuneScapeButton>
             {region.prepped ? <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Fighting with the kit you made. Restart keeps it.</p> : null}
             {controller && controller.killSeconds > 0 ? (
                 <p style={{ color: "#ffffff", margin: "2px 0" }}>{fight?.dead ? "Kill" : "Time"} {formatSeconds(controller.killSeconds)}</p>
@@ -93,4 +114,6 @@ export default bossSim<HunllefRegion | PrepRegion>({
     loadouts: [...LOADOUTS.corrupted, ...LOADOUTS.normal],
     Panel,
     Overlay,
+    kills: (region) => region instanceof HunllefRegion && region.controller?.fight.dead ? 1 : 0,
+    setup: [MODE, PREP],
 });

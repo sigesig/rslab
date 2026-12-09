@@ -100,6 +100,7 @@ const BONUSES = {
 };
 
 const AXE_STUB_TICKS = 2;
+const UNREACHABLE_TICKS = ATTACK_RATE * 2;
 
 /** Vardorvis runs: two tiles a tick when he has ground to cover. */
 class VardorvisMob extends MonsterMob {
@@ -128,6 +129,8 @@ class VardorvisController extends MonsterRoomController {
     private readonly barrier: { mob: UseMob | null; blocker: InvisibleMovementBlocker }[] = [];
     private barrierShown = false;
     private startedAt = 0;
+    /** Ticks he has stood unable to reach the player. */
+    private stuck = 0;
 
     constructor(region: RoomRegion, player: Player, seed: number, mode: VardorvisMode) {
         super(region, player, seed, "Vardorvis");
@@ -173,6 +176,7 @@ class VardorvisController extends MonsterRoomController {
         const stats = this.boss.currentStats;
         stats.strength = this.boss.stats.strength = this.fight.strength;
         stats.defence = this.boss.stats.defence = this.fight.defence;
+        this.checkReach();
         this.syncBarrier();
         this.syncAxes();
         this.syncHeads();
@@ -292,6 +296,18 @@ class VardorvisController extends MonsterRoomController {
             this.addProp(head.npc, new PropMob(this.region, toTrainer(head.npc.tile), { name: "Vardorvis' Head", npc: "npc.vardorvis_head_tentacle", seqs: [], size: 1 }));
         }
         for (const npc of [...this.props.keys()]) if (npc.type === "npc.vardorvis_head_tentacle" && !live.has(npc)) this.dropProp(npc);
+    }
+
+    /** He launches a crack under a player he hasn't been able to reach for two of his attack cycles (wiki). */
+    private checkReach() {
+        const f = this.fight;
+        if (!f.started || f.dead || f.dashing || f.strangle !== null || beside(this.boss, this.player)) {
+            this.stuck = 0;
+            return;
+        }
+        if (++this.stuck < UNREACHABLE_TICKS) return;
+        this.stuck = 0;
+        f.throwSpike();
     }
 
     private attack(mob: MonsterMob): boolean {

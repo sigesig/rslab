@@ -434,6 +434,12 @@ export class MuspahFight {
         return order[done];
     }
 
+    /** Practice: both specials done and one hitpoint above the shield, so the next hit sends the shockwave. */
+    skipToShield(): void {
+        this.boss.hp = FINAL_HP + 1;
+        for (const special of ["clouds", "homing"] as Special[]) if (!this.specialsDone.includes(special)) this.specialsDone.push(special);
+    }
+
     private resetSwitch(): void {
         this.damageSinceSwitch = 0;
         this.hitsSinceSwitch = 0;
@@ -541,7 +547,7 @@ export class MuspahFight {
     /** A spike or homing spike hits the player on [at]: damage, the Muspah heals 75%, the player is thrown to a clear tile. */
     private impale(at: Tile, damage: { min: number; max: number }): void {
         const dealt = this.fx.roll(damage);
-        this.fx.hazard(this.player, dealt, 1);
+        this.fx.hazard(this.player, dealt, 1, "Spikes");
         const healed = Math.floor(dealt * SPIKE_HEAL);
         if (this.form === "shield") this.shield = Math.min(SHIELD_POINTS, this.shield + healed);
         else if (!this.dead) this.boss.heal(healed);
@@ -604,7 +610,7 @@ export class MuspahFight {
 
     /** One of its attacks lands for [damage] after [delay]; in the shield phase Soul Split heals the shield and each attack drains it. */
     private landed(damage: number, delay: number): void {
-        this.fx.hazard(this.player, damage, delay);
+        this.fx.hazard(this.player, damage, delay, "Phantom Muspah");
         if (this.form !== "shield") return;
         const run = () => {
             if (this.form !== "shield") return;
@@ -729,7 +735,7 @@ export class MuspahFight {
     }
 
     private cloudHits(cloud: Cloud): void {
-        if (sameTile(cloud.tile, this.player.tile)) this.fx.hazard(this.player, this.fx.roll({ min: 0, max: CLOUD_MAX }), 0);
+        if (sameTile(cloud.tile, this.player.tile)) this.fx.hazard(this.player, this.fx.roll({ min: 0, max: CLOUD_MAX }), 0, "Clouds");
     }
 
     private tickClouds(): void {
@@ -780,7 +786,7 @@ export class MuspahFight {
         this.shockwaveAt = this.ticks;
         const mine = reached.get(tileKey(this.player.tile));
         if (mine && !under(HOME, this.player.tile)) {
-            this.fx.hazard(this.player, this.fx.roll({ min: 0, max: SHOCKWAVE_MAX }), 1);
+            this.fx.hazard(this.player, this.fx.roll({ min: 0, max: SHOCKWAVE_MAX }), 1, "Shockwave");
             this.corrupt(SHOCKWAVE_CORRUPTION_BASE);
         }
     }

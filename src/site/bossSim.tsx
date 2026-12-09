@@ -8,8 +8,14 @@ import { GEAR_TIERS } from "./gear";
 import { DeathScreen } from "./DeathScreen";
 import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
 import { KeysButton } from "./KeysPanel";
+import { fightLog } from "./replay/fightLog";
+import { KillCard, ReplaysButton } from "./replay/ReplayPanels";
 import { RunePouchPanel } from "./RunePouchPanel";
 import { AppliedToast, ChoiceButton, LoadingSplash, usePickedOptions } from "./ui";
+import { SetupChoice, choiceValue, startLabel } from "./practice/choices";
+import { PracticeBanner, PracticeToggles, SetupChoices, ShareLink } from "./practice/PracticePanel";
+import { installPractice, practice, rememberSeed } from "./practice/state";
+import { applyEachFight } from "./practice/start";
 import { installSound } from "./sound";
 import { SoundPanel } from "./SoundPanel";
 
@@ -35,16 +41,28 @@ export interface BossSimOptions<R extends Region> {
     Overlay?: React.ComponentType<{ region: R }>;
     /** Lines for the death screen, e.g. how far the fight got. */
     deathNotes?: (region: R) => string[];
+    /** Kills so far on this page (a count that goes up by one per kill), so the stats can tell a kill from a death. */
+    kills?: (region: R) => number;
+    /** Words for the damage sources the sim tags its hits with (Fx.hazard's source), e.g. { acid: "Acid" }. */
+    sourceNames?: Record<string, string>;
+    /** The fight's own options in the sidebar's Practice block: mode, where it starts, forced patterns. */
+    setup?: SetupChoice[];
+    /**
+     * Moves a fight that started at a later phase there once it exists (called after each tick until it
+     * returns true, again after every reset); [start] is the "phase" choice's value.
+     */
+    applyStart?: (region: R, start: string) => boolean;
 }
 
-/** Starts the engine on [region]: cache assets, saved settings, and window.simDebug for headless shots. */
+/** Starts the engine on [region]: cache assets, saved settings, practice options, and window.simDebug for headless shots. */
 export function startTrainer(region: Region) {
     CacheRender.configure(new URL(`osrs-assets/manifest.json?v=${__ASSETS_VERSION__}`, window.location.href).href);
     Settings.readFromStorage();
+    installPractice(region, new URLSearchParams(window.location.search));
     installSound();
     const trainer = new TrainerInstance(region, { readyTimer: 5 });
     const debug = window as unknown as { simDebug?: Record<string, unknown> };
-    debug.simDebug = { ...debug.simDebug, trainer, Trainer, Viewport, ControlPanelController, Settings, SoundCache };
+    debug.simDebug = { ...debug.simDebug, trainer, Trainer, Viewport, ControlPanelController, Settings, SoundCache, practice };
     return trainer;
 }
 
@@ -56,10 +74,25 @@ export function startTrainer(region: Region) {
 export function withGear(boss: string, own: Loadout[], adapt: (loadout: Loadout) => Loadout = (loadout) => loadout): Loadout[] {
     Settings.readFromStorage();
     const gear = gearOf(boss).map((setup) => adapt(loadoutOf(setup)));
-    const chosen = chosenSetup(boss, new URLSearchParams(window.location.search));
+    const params = new URLSearchParams(window.location.search);
+    const chosen = chosenSetup(boss, params);
+    const picked = own.find((loadout) => loadout.name === params.get(LOADOUT_PARAM));
     if (chosen) Settings.set({ loadout: setupTitle(chosen), customLoadout: null });
+    else if (picked) Settings.set({ loadout: picked.name, customLoadout: null });
     else if (!own.some((loadout) => loadout.name === Settings.loadout)) Settings.set({ loadout: (own[0] ?? gear[0])?.name ?? "", customLoadout: null });
     return [...own, ...gear];
+}
+
+/** Address key naming one of the sim's own kits (by name), so a shared link starts in the same kit. */
+const LOADOUT_PARAM = "loadout";
+
+/** Puts the kit picked in the loadout manager into the address (when no gear setup is), so a copied link carries it. */
+function rememberLoadout(own: Loadout[]) {
+    const url = new URL(window.location.href);
+    const name = Settings.loadout;
+    if (url.searchParams.has("gear") || !own.some((loadout) => loadout.name === name) || name === own[0]?.name) url.searchParams.delete(LOADOUT_PARAM);
+    else url.searchParams.set(LOADOUT_PARAM, name);
+    window.history.replaceState(window.history.state, "", url.href);
 }
 
 /** The sidebar's gear choice: the sim's own kit or one of [boss]'s setups by tier; picking reloads with &gear=. */
@@ -99,10 +132,20 @@ export function GearPicker({ boss }: { boss: string }) {
 export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule {
     function App({ card }: { card: BossCard }) {
         const [loadouts] = useState(() => withGear(card.key, options.loadouts));
-        const [trainer] = useState(() => startTrainer(options.create(loadouts, new URLSearchParams(window.location.search))));
+        const [trainer] = useState(() => {
+            const params = new URLSearchParams(window.location.search);
+            const region = options.create(loadouts, params);
+            const choices = options.setup ?? [];
+            practice.start = startLabel(choices, params);
+            const phase = choices.find((choice) => choice.start);
+            const start = phase ? choiceValue(phase, params) : null;
+            if (phase && start !== phase.options[0].value && options.applyStart) applyEachFight(region, () => options.applyStart!(region, start!));
+            return startTrainer(region);
+        });
         const [loading, setLoading] = useState<TrainerLoadingState>();
         const [loadoutOpen, setLoadoutOpen] = useState(false);
         const region = trainer.region as R;
+        useState(() => fightLog.follow(card.key, card.name, region, options.kills as ((region: Region) => number) | undefined, options.sourceNames, () => practice.active));
         const seeded = "seed" in region;
         return (
             <TrainerApp trainer={trainer} onLoadingStateChange={setLoading}>
@@ -111,10 +154,19 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <LoadingSplash state={loading} title={card.name} />
                     <AppliedToast ready={loading?.status === "ready"} />
                     <Chatbox />
+                    <PracticeBanner />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
                     <DeathScreen region={region} notes={options.deathNotes as ((region: Region) => string[]) | undefined} />
+                    <KillCard />
                     <RunePouchPanel />
-                    <LoadoutManager loadouts={loadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
+                    <LoadoutManager
+                        loadouts={loadouts}
+                        open={loadoutOpen}
+                        onClose={() => {
+                            setLoadoutOpen(false);
+                            rememberLoadout(options.loadouts);
+                        }}
+                    />
                 </GameOverlay>
                 <DefaultSidebar>
                     <SiteHeader card={card} />
@@ -124,7 +176,9 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                             <RuneScapeButton
                                 type="button"
                                 onClick={() => {
-                                    (region as unknown as { seed: number }).seed = (Math.random() * 2 ** 32) >>> 0;
+                                    const seed = (Math.random() * 2 ** 32) >>> 0;
+                                    (region as unknown as { seed: number }).seed = seed;
+                                    rememberSeed(seed);
                                     Trainer.reset();
                                 }}
                             >
@@ -133,10 +187,17 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                         ) : null}
                     </div>
                     <hr />
+                    <div className="practice">
+                        <SetupChoices choices={options.setup ?? []} />
+                        <PracticeToggles />
+                        <ShareLink region={region} />
+                    </div>
+                    <hr />
                     <div className="sidebar-row">
                         <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>Settings</RuneScapeButton>
                         <KeysButton />
                     </div>
+                    <ReplaysButton />
                     <SoundPanel />
                     <GearPicker boss={card.key} />
                     <ChoiceButton on={loadoutOpen} onClick={() => setLoadoutOpen((open) => !open)}>

@@ -48,4 +48,5 @@ export default bossSim({
     },
     loadouts: tormentedLoadouts,
     Panel,
+    kills: (region) => region.controller?.kills.length ?? 0,
 });

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
+import { SetupChoice } from "../../site/practice/choices";
 import { ChoiceButton } from "../../site/ui";
 import { ROTATIONS, type Form, type Phase, type Spot } from "./logic/rotations";
 import type { ZulrahFight } from "./logic/fight";
@@ -30,12 +31,11 @@ function candidates(fight: ZulrahFight): number[] {
     return ROTATIONS.filter((r) => shown.every((p, i) => r.phases[i]?.spot === p.spot && r.phases[i]?.form === p.form)).map((r) => r.number);
 }
 
-function setRotation(rotation: number | null) {
-    const url = new URL(window.location.href);
-    if (rotation) url.searchParams.set("rotation", String(rotation));
-    else url.searchParams.delete("rotation");
-    window.location.href = url.href;
-}
+const ROTATION: SetupChoice = {
+    param: "rotation",
+    label: "Rotation",
+    options: [{ value: "", label: "Random" }, ...ROTATIONS.map((r) => ({ value: String(r.number), label: `${r.number} ${r.name}` }))],
+};
 
 function Line({ label, value, colour = "#ffffff" }: { label: string; value: string; colour?: string }) {
     return (
@@ -80,19 +80,6 @@ function ZulrahPanel({ region }: { region: ZulrahRegion }) {
             <ChoiceButton on={region.hints} onClick={() => region.setHints(!region.hints)}>
                 Show hints
             </ChoiceButton>
-            <p style={{ color: "#ff981f", fontSize: 13, margin: "6px 0 2px" }}>Practise rotation</p>
-            <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                {[null, 1, 2, 3, 4].map((n) => (
-                    <button
-                        key={n ?? 0}
-                        type="button"
-                        onClick={() => setRotation(n)}
-                        style={{ padding: "2px 6px", fontSize: 12, color: (region.forced ?? null) === n ? "#ffff00" : "#ffffff", background: "#3e3529", border: "1px solid #6b5b3e" }}
-                    >
-                        {n ?? "Random"}
-                    </button>
-                ))}
-            </div>
         </div>
     );
 }
@@ -101,4 +88,6 @@ export default bossSim<ZulrahRegion>({
     create: (loadouts, params) => new ZulrahRegion(loadouts, rotationOf(params)),
     loadouts: ZULRAH_LOADOUTS,
     Panel: ZulrahPanel,
+    kills: (region) => region.controller?.fight.dead ? 1 : 0,
+    setup: [ROTATION],
 });

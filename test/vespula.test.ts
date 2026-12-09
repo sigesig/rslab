@@ -106,13 +106,22 @@ test("the portal drains prayer every two ticks within seven tiles, then hurts", 
     assert.ok(player.hp < 99);
 });
 
-test("a soldier heals her and the portal, then explodes after 33 ticks", () => {
+test("a soldier heals her and the portal, flies until low, then explodes 33 ticks after it lands", () => {
     const { fight, player } = setup();
     run(fight, player, 20 + 125);
     const grub = fight.grubs.find((g) => g.soldier)!;
+    const soldier = grub.soldier!;
     fight.portal.hp = 100;
     run(fight, player, 4);
     assert.equal(fight.portal.hp, 105);
     run(fight, player, 40);
+    assert.equal(grub.soldier, soldier, "a flying soldier never explodes");
+    assert.equal(fight.hit(soldier, 30, "melee"), 0, "no melee while it flies");
+    fight.hit(soldier, soldier.maxHp, "ranged");
+    assert.equal(soldier.hp, 1, "flying, it can't be killed outright");
+    assert.ok(fight.soldierGrounded(soldier));
+    soldier.hp = 10;
+    assert.equal(fight.hit(soldier, 5, "ranged"), 0, "grounded: immune to ranged");
+    run(fight, player, 34);
     assert.equal(grub.soldier, null);
 });

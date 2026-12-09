@@ -34,7 +34,8 @@ export const RANGED_MAX = 32;
 export const MAGIC_MAX = 30;
 
 export const BOMB_DAMAGE = range(80, 120);
-export const BOMB_FLIGHT = 3;
+/** Wiki footage ("Vorkath - deadly dragonfire"): the bomb lands 5 ticks after the throw, as his next attack starts. */
+export const BOMB_FLIGHT = 5;
 
 /** His mouth: about 3 tiles in front of his middle and under a tile up (measured on the cache model's attack poses). */
 const MOUTH = { start: 100, forward: 3 } as const;
@@ -386,7 +387,7 @@ export class VorkathFight {
         fx.anim(this.vorkath, "seq.ds2_vorkath_ranged");
         fx.sound(kind === "dragonfire" ? "synth.dragonbreath" : "synth.toxicbreath", this.vorkath);
         fx.projectile(this.vorkath, p, travel, delay, BREATH);
-        fx.hazard(p, damage, delay);
+        fx.hazard(p, damage, delay, kind === "dragonfire" ? "Dragonfire" : kind === "venom" ? "Venom dragonfire" : "Corrupted dragonfire");
         this.take("dragonfire", damage);
         fx.later(delay, () => {
             if (exposed) fx.message(burnt ? "You're horribly burnt by the dragon fire!" : "You manage to resist some of the dragon fire!");
@@ -412,7 +413,7 @@ export class VorkathFight {
         const own = this.player.tile;
         pools.set(tileKey(own), own);
         for (const t of fx.random.shuffle(candidates)) {
-            if (pools.size > ACID_POOLS) break;
+            if (pools.size >= ACID_POOLS) break;
             pools.set(tileKey(t), t);
         }
         this.acid = { started: this.ticks, pools: new Map(), shotsFired: 0, hits: 0, hurt: false };
@@ -458,7 +459,7 @@ export class VorkathFight {
         if (!passed.some((t) => this.acid!.pools.has(tileKey(t)))) return;
         const damage = this.fx.roll(ACID_DAMAGE);
         const dealt = Math.min(damage, this.player.hp);
-        this.fx.hazard(this.player, damage);
+        this.fx.hazard(this.player, damage, 0, "acid");
         this.vorkath.heal(dealt);
         this.acid.hurt = true;
         this.current.acidSteps++;
@@ -472,7 +473,7 @@ export class VorkathFight {
             if (!this.player.alive) continue;
             if (sameTile(this.player.tile, shot.at)) {
                 const damage = this.fx.roll(RAPID_FIRE_DAMAGE);
-                this.fx.hazard(this.player, damage);
+                this.fx.hazard(this.player, damage, 0, "rapid");
                 this.take("rapid", Math.min(damage, this.player.hp));
                 this.current.fireballsTaken++;
                 if (this.acid) this.acid.hurt = true;
@@ -492,7 +493,7 @@ export class VorkathFight {
             }
             const roll = this.fx.roll(BOMB_DAMAGE);
             const damage = away === 0 ? roll : Math.floor(roll / 2);
-            this.fx.hazard(this.player, damage);
+            this.fx.hazard(this.player, damage, 0, "bomb");
             this.take("bomb", Math.min(damage, this.player.hp));
             this.current.bombsTaken++;
         }
@@ -567,7 +568,7 @@ export class VorkathFight {
         this.fx.anim(spawn, "seq.ds2_spawn_attack");
         spawn.hp = 0;
         if (damage > 0) {
-            this.fx.hazard(this.player, damage);
+            this.fx.hazard(this.player, damage, 0, "spawn");
             this.take("spawn", Math.min(damage, this.player.hp));
         }
         this.current.spawnExplosions++;

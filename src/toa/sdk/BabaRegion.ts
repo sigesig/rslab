@@ -75,6 +75,7 @@ class BabaController extends MonsterRoomController {
             hit: (rolled, style, by) => fight.hitBaba(rolled, style, toSim(by.location)),
         });
         this.add(this.babaMob);
+        region.setBoss(this.babaMob);
         fight.sarcophagi.forEach((sarc) =>
             region.addMob(
                 new UseMob(region, toTrainer(sarc.tile), {
