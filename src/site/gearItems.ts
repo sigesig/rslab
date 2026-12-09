@@ -38,7 +38,7 @@ import type { AttackBonuses, Player, ProjectileOptions, Unit, UnitBonuses } from
 import { gv } from "../assets";
 import { PLAYER_POISON } from "../cox/sdk/FxBridge";
 import { anglerfishHeal, fangDamage, fangHitChance } from "../core/gear";
-import { defaultButton, MeleeCategory, MeleeType, meleeCategory, MELEE_STYLES, StyleButton, styleLevels } from "../core/weaponStyles";
+import { defaultButton, MeleeCategory, MeleeType, meleeCategory, MELEE_STYLES, StyleButton, StyleKind, styleLevels } from "../core/weaponStyles";
 import { GEAR_ITEMS, GearItem } from "../generated/gear-items";
 import { iconOf } from "./gearCatalog";
 import { GEAR_SEQS, GearLook, LOOKS } from "./gearLooks";
@@ -204,6 +204,14 @@ const ENGINE_CATEGORY: Record<MeleeCategory, AttackStyleTypes> = {
     unarmed: AttackStyleTypes.UNARMED,
 };
 
+/** An engine style that drops [kind]'s xp for any melee weapon. */
+const XP_STYLE: Record<StyleKind, AttackStyle> = {
+    accurate: AttackStyle.ACCURATE,
+    aggressive: AttackStyle.AGGRESSIVESLASH,
+    controlled: AttackStyle.CONTROLLED,
+    defensive: AttackStyle.DEFENSIVE,
+};
+
 const SPARE_STYLES = [
     AttackStyle.ACCURATE,
     AttackStyle.AGGRESSIVESLASH,
@@ -287,6 +295,14 @@ function meleeClass(item: GearItem) {
 
         override styleStrengthBonus() {
             return styleLevels(this.button().kind).strength;
+        }
+
+        /** Xp by the button's style, not the engine style standing in for it (a stab Lunge is aggressive, a bludgeon's Pummel too). */
+        override grantXp(from: Unit, to: Unit) {
+            if (!from.isPlayer || this.damage <= 0) return;
+            AttackStylesController.controller
+                .getWeaponXpDrops(XP_STYLE[this.button().kind], this.damage, to.xpBonusMultiplier, this.attackStyleCategory())
+                .forEach((drop) => from.grantXp(drop));
         }
 
         override get isTwoHander() {
