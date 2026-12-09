@@ -1,5 +1,6 @@
 import React from "react";
 import { GEAR_TIERS, GearSetup, GearSlot } from "./gear";
+import { POUCH_CAPACITY } from "../core/runes";
 import { gearItem, iconOf } from "./gearCatalog";
 
 /** The equipment tab's layout: three columns, empty cells are null. */
@@ -24,6 +25,13 @@ const SILHOUETTES: Record<GearSlot, string> = {
 function label(name: string): string {
     const item = gearItem(name);
     return item.name.toLowerCase() === name.toLowerCase() ? item.name : `${name} (sim: ${item.name})`;
+}
+
+/** An inventory item's hover text; a rune pouch also lists what the setup keeps in it. */
+function packLabel(setup: GearSetup, name: string): string {
+    if (!POUCH_CAPACITY[name.toLowerCase()] || !setup.pouch) return label(name);
+    const runes = setup.pouch.map((rune) => (Array.isArray(rune) ? rune[0] : rune));
+    return `${label(name)}: ${runes.length > 0 ? runes.join(", ") : "empty"}`;
 }
 
 const wikiUrl = (source: string) => `https://oldschool.runescape.wiki/w/${encodeURI(source.replace(/ /g, "_"))}`;
@@ -57,7 +65,7 @@ export function GearPanel({ setups, chosen, onChoose }: { setups: GearSetup[]; c
                     <ul className="gear-setups">
                         {ofTier.map((setup) => (
                             <li key={setup.key}>
-                                <button type="button" className={`gear-setup ${setup === chosen ? "gear-setup-on" : ""}`} onClick={() => onChoose(setup)}>
+                                <button type="button" aria-pressed={setup === chosen} className={`gear-setup ${setup === chosen ? "gear-setup-on" : ""}`} onClick={() => onChoose(setup)}>
                                     {setup.name}
                                 </button>
                             </li>
@@ -76,7 +84,7 @@ export function GearPanel({ setups, chosen, onChoose }: { setups: GearSetup[]; c
                 <div className="gear-pack" aria-label="Inventory">
                     {Array.from({ length: 28 }, (_, i) => chosen.inventory[i] ?? null).map((name, i) => (
                         <span key={i} className="gear-cell">
-                            {name ? <img src={iconOf(gearItem(name).id)} alt={name} title={label(name)} /> : null}
+                            {name ? <img src={iconOf(gearItem(name).id)} alt={name} title={packLabel(chosen, name)} /> : null}
                         </span>
                     ))}
                 </div>

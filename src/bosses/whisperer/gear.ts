@@ -1,4 +1,7 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/** The wiki's {{Rune pouch}}: thralls and Death Charge. */
+const POUCH: PouchRune[] = ["Blood rune", "Fire rune", "Aether rune", "Death rune"];
 
 const EQUIPMENT = "The Whisperer/Strategies#Equipment";
 
@@ -52,6 +55,7 @@ export const GEAR: GearSetup[] = [
             ring: "Magus ring",
         },
         inventory: inventory("Venator bow"),
+        pouch: POUCH,
     },
     {
         key: "mid-sang",
@@ -72,6 +76,7 @@ export const GEAR: GearSetup[] = [
             ring: "Lightbearer",
         },
         inventory: inventory("Venator bow"),
+        pouch: POUCH,
     },
     {
         key: "budget-trident",
@@ -92,5 +97,6 @@ export const GEAR: GearSetup[] = [
             ring: "Seers ring (i)",
         },
         inventory: inventory("Rune thrownaxe"),
+        pouch: POUCH,
     },
 ];

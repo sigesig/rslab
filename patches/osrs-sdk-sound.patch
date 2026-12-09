@@ -1,0 +1,87 @@
+diff --git a/src/sdk/gear/Food.ts b/src/sdk/gear/Food.ts
+index addef01..4535b86 100644
+--- a/src/sdk/gear/Food.ts
++++ b/src/sdk/gear/Food.ts
+@@ -2,6 +2,11 @@ import { Item } from "../Item";
+ import { ImageLoader } from "../utils/ImageLoader";
+ import { Player } from "../Player";
+ import { PlayerAnimationIndices } from "../rendering/GLTFAnimationConstants";
++import { cacheSound } from "../audio/CacheSoundEffects";
++import { Sound, SoundCache } from "../utils/SoundCache";
++
++/** Cache sound "eat" (SoundEffectID.EAT). */
++const EAT_SOUND = 2393;
+ 
+ export class Food extends Item {
+   healAmount = 0;
+@@ -16,6 +21,7 @@ export class Food extends Item {
+   eat(player: Player) {
+     player.interruptCombat();
+     player.playAnimation(PlayerAnimationIndices.Eat, false);
++    SoundCache.play(new Sound(cacheSound(EAT_SOUND), 0.1));
+     if (player.currentStats.hitpoint < player.stats.hitpoint) {
+       player.currentStats.hitpoint += this.healAmount;
+       player.currentStats.hitpoint = Math.min(player.currentStats.hitpoint, player.stats.hitpoint);
+diff --git a/src/sdk/gear/Weapon.ts b/src/sdk/gear/Weapon.ts
+index 911edf6..1d20fb5 100644
+--- a/src/sdk/gear/Weapon.ts
++++ b/src/sdk/gear/Weapon.ts
+@@ -1,3 +1,4 @@
++import { cacheSound } from "../audio/CacheSoundEffects";
+ "use strict";
+ 
+ import { BasePrayer } from "../BasePrayer";
+@@ -312,9 +313,12 @@ export class Weapon extends Equipment {
+     return style === "crush" || style === "slash" || style === "stab";
+   }
+ 
++  /** Page hook: the cache sound a weapon without its own attackSound plays (e.g. its attack_sound param). */
++  static defaultAttackSound: ((weapon: Weapon) => number | null) | null = null;
++
+   get attackSound(): Sound | null {
+-    // Override me
+-    return null;
++    const id = Weapon.defaultAttackSound?.(this);
++    return id ? new Sound(cacheSound(id), 0.1) : null;
+   }
+ 
+   get specialAttackSound(): Sound | null {
+diff --git a/src/sdk/utils/SoundCache.ts b/src/sdk/utils/SoundCache.ts
+index 6c403a5..28b3d71 100644
+--- a/src/sdk/utils/SoundCache.ts
++++ b/src/sdk/utils/SoundCache.ts
+@@ -33,6 +33,14 @@ export class SoundCache {
+   }
+ 
+   static context = window.AudioContext ? new AudioContext() : null;
++  /** Page-level volume (0..1) on top of each sound's own volume: sound effects and area sounds. */
++  static effectGain = 1;
++  static areaGain = 1;
++
++  /** Browsers start an AudioContext suspended until the page gets a click or key press. */
++  static unlock() {
++    if (SoundCache.context?.state === "suspended") SoundCache.context.resume().catch(() => undefined);
++  }
+   static cachedSounds: { [src: string]: AudioBuffer } = {};
+   static loadingSounds: { [src: string]: Promise<AudioBuffer> } = {};
+ 
+@@ -108,7 +116,9 @@ export class SoundCache {
+       }, delayMs);
+       return;
+     }
+-    const effectiveVolume = isAreaSound ? this.areaVolume(sound) : volume;
++    // A suspended context would queue every sound and play them all at once on the first click.
++    if (SoundCache.context.state !== "running") return;
++    const effectiveVolume = (isAreaSound ? this.areaVolume(sound) * SoundCache.areaGain : volume * SoundCache.effectGain);
+     if (effectiveVolume <= 0) return;
+     const source = SoundCache.context.createBufferSource();
+     source.buffer = this.cachedSounds[src];
+@@ -146,3 +156,8 @@ export class SoundCache {
+     return sound.volume * attenuation;
+   }
+ }
++
++if (typeof window !== "undefined" && window.addEventListener) {
++  for (const type of ["pointerdown", "keydown", "touchend"])
++    window.addEventListener(type, () => SoundCache.unlock(), { capture: true, passive: true });
++}

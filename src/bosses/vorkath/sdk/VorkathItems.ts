@@ -3,6 +3,8 @@ import type { AttackBonuses, Item, ItemName, ProjectileOptions } from "osrs-sdk"
 import { gv } from "../../../assets";
 import type { Gameval } from "../../../generated/gamevals";
 import { chat } from "../../../app/chat";
+import { CRUMBLE_UNDEAD_RUNES } from "../../../core/runes";
+import { pouchOf } from "../../../site/runePouch";
 import { PLAYER_POISON } from "../../../cox/sdk/FxBridge";
 import { Venom } from "../fight";
 
@@ -330,7 +332,7 @@ export class DragonHunterLance extends MeleeWeapon {
     }
 
     override attackStyleCategory(): AttackStyleTypes {
-        return AttackStyleTypes.SLASHSWORD;
+        return AttackStyleTypes.SPEAR;
     }
 
     override defaultStyle(): AttackStyle {
@@ -400,8 +402,16 @@ export class CrumbleUndead extends MagicWeapon {
         return { id: gv("spotanim.crumbleundead_casting") };
     }
 
+    /** Casts on [to] if [from]'s rune pouch holds the runes, which it then pays; false when it doesn't. */
     cast(from: Unit, to: Unit) {
-        this.attack(from, to, withSalve(from, to, { magicBaseSpellDamage: 15, attackStyle: "magic" }));
+        const pouch = from instanceof Player ? pouchOf(from) : undefined;
+        if (from instanceof Player && !pouch?.has(CRUMBLE_UNDEAD_RUNES)) {
+            chat.push("You do not have enough runes to cast this spell.");
+            return false;
+        }
+        const cast = this.attack(from, to, withSalve(from, to, { magicBaseSpellDamage: 15, attackStyle: "magic" }));
+        if (cast) pouch?.pay(CRUMBLE_UNDEAD_RUNES);
+        return cast;
     }
 
     override _maxHit(from: Unit, to: Unit, bonuses: AttackBonuses) {
@@ -447,9 +457,10 @@ export class SlayersStaff extends MeleeWeapon {
     }
 
     override attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}) {
-        if (this.attackStyle() === AttackStyle.AUTOCAST && from.isPlayer) {
-            this.autocastSpell.cast(from, to);
-            return true;
+        if (this.attackStyle() === AttackStyle.AUTOCAST && from instanceof Player) {
+            if (this.autocastSpell.cast(from, to)) return true;
+            from.interruptCombat();
+            return false;
         }
         return super.attack(from, to, withSalve(from, to, { ...bonuses, attackStyle: bonuses.attackStyle ?? "crush" }));
     }

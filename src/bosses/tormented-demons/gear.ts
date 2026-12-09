@@ -1,4 +1,8 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/** The wiki's {{Rune pouch}}es (thralls, Death Charge, Demonic Offering, Mark of Darkness, Dark Demonbane); the rest of the runes ride loose, as its inventories have them. */
+const BUDGET_POUCH: PouchRune[] = ["Fire rune", "Blood rune", "Cosmic rune"];
+const MAX_POUCH: PouchRune[] = ["Fire rune", "Blood rune", "Aether rune", "Wrath rune"];
 
 const PRAYER = "Prayer potion(4)";
 const FOOD = "Dark crab";
@@ -32,6 +36,7 @@ export const GEAR: GearSetup[] = [
             "Death rune", PRAYER, "Guthixian temple teleport", "Book of the Dead",
             "Rune pouch", "Wrath rune", "Teleport to house", "Soul rune",
         ],
+        pouch: BUDGET_POUCH,
     },
     {
         key: "budget-range",
@@ -60,6 +65,7 @@ export const GEAR: GearSetup[] = [
             "Wrath rune", "Death rune", "Guthixian temple teleport", "Shark",
             "Rune pouch", "Book of the Dead", "Teleport to house", "Soul rune",
         ],
+        pouch: BUDGET_POUCH,
     },
     {
         key: "max-range",
@@ -88,6 +94,7 @@ export const GEAR: GearSetup[] = [
             PRAYER, PRAYER, "Guthixian temple teleport", "Book of the Dead",
             PRAYER, "Death rune", "Teleport to house", "Divine rune pouch",
         ],
+        pouch: MAX_POUCH,
     },
     {
         key: "max-mage",
@@ -116,5 +123,6 @@ export const GEAR: GearSetup[] = [
             PRAYER, PRAYER, "Guthixian temple teleport", "Book of the Dead",
             PRAYER, "Death rune", "Teleport to house", "Divine rune pouch",
         ],
+        pouch: MAX_POUCH,
     },
 ];

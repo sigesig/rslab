@@ -55,11 +55,14 @@ const LOOKS: Record<Kind, Look> = {
     hurkot: { seqs: MEJKOT_SEQS, idle: "seq.lizard_cleric_ready", walk: "seq.lizard_cleric_walk", death: "seq.lizard_cleric_death" },
 };
 
+/** Jad's mouth, cache units above the floor: the launch flash sits there. */
+const JAD_MOUTH = 400;
+
 const NO_DEFENCE = { stab: 0, slash: 0, crush: 0, magic: 0, range: 0 };
 
 /** Healers' magic and ranged defence +100 (wiki infobox); everything else in the cave has none. */
 const DEFENCE: Partial<Record<Kind, typeof NO_DEFENCE>> = {
-    hurkot: { stab: 0, slash: 0, crush: 0, magic: 100, range: 0 },
+    hurkot: { stab: 0, slash: 0, crush: 0, magic: 100, range: 100 },
 };
 
 /** A cave monster: walks the engine's way (so rocks and other monsters trap it) and stops once it can hit. */
@@ -196,7 +199,7 @@ class CavesController extends MonsterRoomController {
         const npc = mob.npc;
         const dealt = Math.min(npc.hp, rolled);
         npc.hp -= dealt;
-        if (mob.kind === "kek" && style === "melee" && byPlayer) this.fx.hazard(this.bridge.sim, KEK_RECOIL);
+        if (mob.kind === "kek" && style === "melee" && byPlayer) this.fx.hazard(this.bridge.sim, KEK_RECOIL, 0, "Tz-Kek recoil");
         if (mob.kind === "hurkot" && byPlayer) this.tag(mob);
         if (npc.hp <= 0) this.died(mob);
         else if (mob === this.jad) this.callHealers();
@@ -327,7 +330,7 @@ class CavesController extends MonsterRoomController {
                 break;
             }
             case "ketzek":
-                if (close && this.rng.bool()) {
+                if (this.adjacent(mob, this.player as unknown as MonsterMob) && this.rng.bool()) {
                     mob.play("seq.igniferum_attack");
                     this.melee(mob, "stab");
                     break;
@@ -384,6 +387,8 @@ class CavesController extends MonsterRoomController {
         const max = KINDS.jad.maxHit[style] ?? 0;
         if (style === "magic") {
             mob.play("seq.lordmagmus_fire");
+            const corner = mob.npc.tile;
+            this.fx.spot("spotanim.tzhaar_fire_spit_launch", { x: corner.x + 2, z: corner.z + 2 }, JAD_MOUTH);
             this.fx.later(JAD_PRAYER_TICKS - 1, () => {
                 if (!mob.npc.alive) return;
                 for (const spot of ["spotanim.tzhaar_fire_spit_travel", "spotanim.tzhaar_fire_spit_follow_travel", "spotanim.tzhaar_fire_spit_end_travel"] as const)

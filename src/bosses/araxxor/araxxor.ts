@@ -55,8 +55,11 @@ export const SPLATTER_SPREAD = 3;
 export const ACIDIC_DEATH_BLOBS = 13;
 export const SPRAY_BLOBS = 9;
 export const SPRAY_RADIUS = 3;
-/** The acid drip lands 3 ticks after the throw and drips for 7 ticks, pooling the tiles you leave. */
-export const DRIP_LANDS = 3;
+/**
+ * The acid drip lands 4 ticks after the throw (its projectile waits 30 client cycles and flies 90) and drips for
+ * 7 ticks, pooling the 6 tiles you leave ("leaving pools behind as they move for 6 ticks").
+ */
+export const DRIP_LANDS = 4;
 export const DRIP_TICKS = 7;
 /** Acid pools: venom, and damage "increasingly larger ... (starting from 4) the longer the player stays on them". */
 export const POOL_DAMAGE = 4;
@@ -177,10 +180,16 @@ export function ballDirection(centre: Tile, aim: Tile): [number, number] {
     return sx === 0 && sz === 0 ? [0, -1] : [sx, sz];
 }
 
-/** The cleave's 1x3 line lies across the blow: a target east or west of his middle gets a north-south line. */
+/**
+ * The cleave's 1x3 line lies across the blow: a target east or west of his middle gets a north-south line. A target
+ * diagonally off one of his corners gets an L around it instead: its own tile and the two beside it towards him
+ * ("if attacking while facing south-west the pool will appear both north and east of the player").
+ */
 export function cleaveLine(boss: Tile, aim: Tile): Tile[] {
     const dx = aim.x - (boss.x + 3);
     const dz = aim.z - (boss.z + 3);
+    if (dx !== 0 && Math.abs(dx) === Math.abs(dz) && edgeDistance(boss, SIZE, aim) > 0)
+        return [aim, translate(aim, -Math.sign(dx), 0), translate(aim, 0, -Math.sign(dz))];
     const northSouth = Math.abs(dx) > Math.abs(dz);
     return [-1, 0, 1].map((step) => (northSouth ? translate(aim, 0, step) : translate(aim, step, 0)));
 }
@@ -378,7 +387,7 @@ export class AraxxorFight {
             if (tiles.some((t) => edgeDistance(this.boss.tile, SIZE, t) === 0)) this.hurtNpc(this.boss, this.fx.roll(CLEAVE_SELF));
             if (!this.aranea("cleave") && tiles.some((t) => sameTile(t, this.player.tile))) {
                 const rolled = this.fx.roll({ min: 0, max: MELEE_MAX });
-                this.fx.hazard(this.player, this.player.protects("melee") ? Math.floor(rolled * PRAYED_CLEAVE) : rolled);
+                this.fx.hazard(this.player, this.player.protects("melee") ? Math.floor(rolled * PRAYED_CLEAVE) : rolled, 0, "Cleave");
             }
             for (const t of under ? [aim] : tiles) this.pool(t);
         });
@@ -409,7 +418,7 @@ export class AraxxorFight {
             }
             case "drip":
                 this.fx.anim(this.boss, "seq.npc_araxxor_01_attack_acid_leak_01");
-                this.fx.projectile(this.boss, this.player, "spotanim.araxxor_pools_proj", DRIP_LANDS, { start: 170, end: 30 });
+                this.fx.projectile(this.centre(), this.player, "spotanim.araxxor_pools_proj", DRIP_LANDS, { start: 170, end: 30 });
                 this.after(DRIP_LANDS, () => {
                     this.fx.message("Araxxor covers you in venom. It slowly drips off you and covers the floor.", "ff3045");
                     this.drip = { left: DRIP_TICKS, last: null, passed: null };
@@ -456,7 +465,7 @@ export class AraxxorFight {
 
     private acidHit() {
         const damage = POOL_DAMAGE + POOL_STEP * Math.max(0, this.onAcid - 1);
-        this.fx.hazard(this.player, damage);
+        this.fx.hazard(this.player, damage, 0, "Acid pools");
         this.world.envenom();
         this.acidHits++;
         this.acidDamage += damage;
@@ -487,7 +496,7 @@ export class AraxxorFight {
         const maxZ = Math.max(from.z, to.z) + BALL_SIZE - 1;
         if (ball.struck || p.x < minX || p.x > maxX || p.z < minZ || p.z > maxZ) return;
         ball.struck = true;
-        this.fx.hazard(this.player, this.fx.roll(BALL_DAMAGE), 1);
+        this.fx.hazard(this.player, this.fx.roll(BALL_DAMAGE), 1, "Acid ball");
         this.world.envenom();
     }
 
@@ -592,11 +601,13 @@ export class AraxxorFight {
         return t;
     }
 
+    /** A ruptura killed before its fuse runs out doesn't go off ("If they are killed normally they will not explode"). */
     private rupturaBlast(ruptura: Brood) {
+        if (!ruptura.npc.alive) return;
         const health = ruptura.npc.hp / MINION_HITPOINTS;
         this.fx.spot("spotanim.araxyte_explosive_spider_explosion", ruptura.npc.tile);
         const toPlayer = edgeDistance(ruptura.npc.tile, 2, this.player.tile);
-        if (toPlayer < RUPTURA_PLAYER.length) this.fx.hazard(this.player, Math.round(RUPTURA_PLAYER[toPlayer] * health));
+        if (toPlayer < RUPTURA_PLAYER.length) this.fx.hazard(this.player, Math.round(RUPTURA_PLAYER[toPlayer] * health), 0, "Ruptura explosion");
         const targets: [SimNpc, number][] = [[this.boss, SIZE], ...this.brood.filter((b) => b !== ruptura && b.alive).map((b) => [b.npc, 2] as [SimNpc, number])];
         for (const [npc, size] of targets) {
             const d = edgeDistance(ruptura.npc.tile, 2, npc.tile, size);
@@ -618,7 +629,7 @@ export class AraxxorFight {
         if (mirror && redirected > 0) {
             this.hurtNpc(mirror.npc, redirected);
             const recoil = Math.floor(redirected * MIRROR_RECOIL);
-            if (recoil > 0) this.fx.hazard(this.player, recoil, 1);
+            if (recoil > 0) this.fx.hazard(this.player, recoil, 1, "Mirrorback recoil");
         }
         const dealt = Math.min(this.boss.hp, damage - redirected);
         this.boss.hp -= dealt;
@@ -631,7 +642,7 @@ export class AraxxorFight {
         brood.npc.hp -= dealt;
         if (melee && brood.kind === "mirrorback" && brood.hatched && edgeDistance(brood.npc.tile, 2, this.player.tile) <= 1) {
             const recoil = Math.floor(dealt * MIRROR_RECOIL);
-            if (recoil > 0) this.fx.hazard(this.player, recoil, 1);
+            if (recoil > 0) this.fx.hazard(this.player, recoil, 1, "Mirrorback recoil");
         }
         return dealt;
     }

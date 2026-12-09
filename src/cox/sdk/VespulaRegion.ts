@@ -318,16 +318,21 @@ class SoldierMob extends Mob {
 
     override attack() {
         if (!this.aggro || this.aggro.dying >= 0) return false;
+        if (!this.grounded) this.play("seq.vespula_attack_melee_flying");
         this.bite(this);
         return true;
     }
 
+    get grounded(): boolean {
+        return !!this.fight && this.fight.soldierGrounded(this.npc);
+    }
+
     override get idlePoseId() {
-        return soldierPose("seq.vespula_idle");
+        return soldierPose(this.grounded ? "seq.vespula_idle" : "seq.vespula_flying");
     }
 
     override get walkingPoseId() {
-        return soldierPose("seq.vespine_walk");
+        return soldierPose(this.grounded ? "seq.vespine_walk" : "seq.vespula_flying");
     }
 
     override get deathAnimationId() {
@@ -358,8 +363,18 @@ class SoldierMob extends Mob {
         super.addProjectile(projectile);
     }
 
+    private shownGrounded: boolean | null = null;
+
+    /** Drops the flying model for the walking one once the soldier lands. */
+    syncModel() {
+        const grounded = this.grounded;
+        if (this.shownGrounded !== null && grounded !== this.shownGrounded) this.invalidateModel();
+        this.shownGrounded = grounded;
+    }
+
     override create3dModel() {
-        return CacheRenderModel.forRenderable(this, CacheRenderReferences.npc(gv("npc.raids_vespula_vespine_walking")));
+        const npc = this.grounded ? "npc.raids_vespula_vespine_walking" : "npc.raids_vespula_vespine_flying";
+        return CacheRenderModel.forRenderable(this, CacheRenderReferences.npc(gv(npc)));
     }
 }
 
@@ -558,6 +573,7 @@ class VespulaController extends Entity {
         }
         for (const [npc, mob] of this.soldiers) {
             mob.syncHitpoints();
+            mob.syncModel();
             if (!npc.alive && !this.fight.soldiers.includes(npc)) this.soldiers.delete(npc);
         }
     }

@@ -54,10 +54,23 @@ export const SPECIAL_GAP = 6;
 export const FINAL_HP = 127;
 export const SHIELD_POINTS = 75;
 export const SHIELD_DRAIN_PER_ATTACK = 2;
+/** Enchanted sapphire bolts' Clear Mind: 1 time in 4, a tenth of the shielded form's 336 Ranged (wiki: about 33). */
+export const CLEAR_MIND_CHANCE = 4;
+export const CLEAR_MIND_DRAIN = 33;
+/** Defence drains stop at 125 and the shield resets it to 200 (wiki strategies). */
+export const DEFENCE = 200;
+export const DEFENCE_FLOOR = 125;
 export const RANGED_REACH = 10;
 /** Its ranged and magic attacks, 5 to 1 (server weights). */
 export const MAGIC_CHANCE = 6;
 export const RANGED_FLIGHT = 3;
+/**
+ * Projectile launch points from the server's projectile configs (heights x4 into cache units, 128 a
+ * tile): the spit leaves its mouth 1 tile up and 244 units in front of its middle, the orb 400 up over it.
+ */
+export const RANGED_PROJECTILE = { start: 128, end: 100 } as const;
+export const SPIT_FORWARD = 244;
+export const MAGIC_PROJECTILE = { start: 400, end: 96 } as const;
 /** Magic: the orb leaves 2 ticks into the cast and lands 2 later; Protect from Magic counts on tick 3 (wiki shield cycle). */
 export const MAGIC_LAUNCH = 2;
 export const MAGIC_CHECK = 3;
@@ -96,6 +109,8 @@ export const TELEPORT_RETURN: readonly [number, number] = [6, 5];
 export const CLOUDS_PER_HOP = { min: 2, max: 4 } as const;
 export const CLOUD_LIFETIME = { min: 3, max: 6 } as const;
 export const CLOUD_MAX = 20;
+/** The wiki's tile markers: the "optimal" tile no lightning cloud crosses. */
+export const CLOUD_SAFE_TILES: readonly Tile[] = [tile(28, 29)];
 
 /** Shockwave: arrive, wind up, release 3 ticks after arriving, shield 2 later (the wiki's 5-tick window). */
 export const SHOCKWAVE_ARRIVE = 4;
@@ -360,10 +375,11 @@ export class MuspahFight {
      * Smite drains a quarter of the hit from the shield. Below 127 nothing stops the hits until the
      * shield goes up; at 0 it skips the shield unless hit again.
      */
-    hitBoss(rolled: number, smite = false): number {
+    hitBoss(rolled: number, smite = false, sapphire = false): number {
         if (this.dead) return 0;
         if (this.form === "shield") {
             if (smite && rolled > 0) this.drainShield(Math.floor(rolled / 4));
+            if (sapphire && rolled > 0 && this.fx.random.nextInt(CLEAR_MIND_CHANCE) === 0) this.drainShield(CLEAR_MIND_DRAIN);
             return 0;
         }
         const boss = this.boss;
@@ -416,6 +432,12 @@ export class MuspahFight {
         const done = this.specialsDone.length;
         if (done >= 2 || this.boss.hp >= SPECIAL_HP[done]) return null;
         return order[done];
+    }
+
+    /** Practice: both specials done and one hitpoint above the shield, so the next hit sends the shockwave. */
+    skipToShield(): void {
+        this.boss.hp = FINAL_HP + 1;
+        for (const special of ["clouds", "homing"] as Special[]) if (!this.specialsDone.includes(special)) this.specialsDone.push(special);
     }
 
     private resetSwitch(): void {
@@ -525,7 +547,7 @@ export class MuspahFight {
     /** A spike or homing spike hits the player on [at]: damage, the Muspah heals 75%, the player is thrown to a clear tile. */
     private impale(at: Tile, damage: { min: number; max: number }): void {
         const dealt = this.fx.roll(damage);
-        this.fx.hazard(this.player, dealt, 1);
+        this.fx.hazard(this.player, dealt, 1, "Spikes");
         const healed = Math.floor(dealt * SPIKE_HEAL);
         if (this.form === "shield") this.shield = Math.min(SHIELD_POINTS, this.shield + healed);
         else if (!this.dead) this.boss.heal(healed);
@@ -538,7 +560,8 @@ export class MuspahFight {
     private ranged(): void {
         const { boss, player } = this;
         this.fx.anim(boss, "seq.npc_muspah_attack_ranged_01");
-        this.fx.projectile(boss, player, "spotanim.projectile_muspah_attack_ranged_01", RANGED_FLIGHT, { start: 128, end: 100 });
+        const mouth = launchTile(boss.tile, player.tile, SPIT_FORWARD);
+        this.fx.projectile(mouth, player, "spotanim.projectile_muspah_attack_ranged_01", RANGED_FLIGHT, RANGED_PROJECTILE);
         const damage = player.protects("missiles") ? 0 : this.roll("ranged", this.rules.rangedMax);
         this.landed(damage, RANGED_FLIGHT);
     }
@@ -550,7 +573,7 @@ export class MuspahFight {
         this.fx.spot("spotanim.vfx_muspah_attack_magic_01", CENTRE_OF(boss.tile));
         this.fx.later(MAGIC_LAUNCH, () => {
             if (this.dead) return;
-            this.fx.projectile(boss, player, "spotanim.projectile_muspah_attack_magic_01", MAGIC_LAND - MAGIC_LAUNCH, { start: 400, end: 96 });
+            this.fx.projectile(CENTRE_OF(boss.tile), player, "spotanim.projectile_muspah_attack_magic_01", MAGIC_LAND - MAGIC_LAUNCH, MAGIC_PROJECTILE);
         });
         this.fx.later(MAGIC_CHECK, () => {
             if (this.dead) return;
@@ -587,7 +610,7 @@ export class MuspahFight {
 
     /** One of its attacks lands for [damage] after [delay]; in the shield phase Soul Split heals the shield and each attack drains it. */
     private landed(damage: number, delay: number): void {
-        this.fx.hazard(this.player, damage, delay);
+        this.fx.hazard(this.player, damage, delay, "Phantom Muspah");
         if (this.form !== "shield") return;
         const run = () => {
             if (this.form !== "shield") return;
@@ -702,13 +725,17 @@ export class MuspahFight {
     private randomCloudTile(): Tile | null {
         for (let attempt = 0; attempt < 8; attempt++) {
             const t = translate(CENTRE, this.fx.random.nextInt(SPIKE_RADIUS * 2 + 1) - SPIKE_RADIUS, this.fx.random.nextInt(SPIKE_RADIUS * 2 + 1) - SPIKE_RADIUS);
-            if (this.open(t)) return t;
+            if (this.cloudFloor(t)) return t;
         }
         return null;
     }
 
+    private cloudFloor(t: Tile): boolean {
+        return this.open(t) && !CLOUD_SAFE_TILES.some((safe) => sameTile(safe, t));
+    }
+
     private cloudHits(cloud: Cloud): void {
-        if (sameTile(cloud.tile, this.player.tile)) this.fx.hazard(this.player, this.fx.roll({ min: 0, max: CLOUD_MAX }), 0);
+        if (sameTile(cloud.tile, this.player.tile)) this.fx.hazard(this.player, this.fx.roll({ min: 0, max: CLOUD_MAX }), 0, "Clouds");
     }
 
     private tickClouds(): void {
@@ -718,7 +745,7 @@ export class MuspahFight {
                 continue;
             }
             const next = translate(cloud.tile, cloud.dir[0], cloud.dir[1]);
-            if (!this.open(next)) {
+            if (!this.cloudFloor(next)) {
                 this.clouds.splice(this.clouds.indexOf(cloud), 1);
                 continue;
             }
@@ -759,7 +786,7 @@ export class MuspahFight {
         this.shockwaveAt = this.ticks;
         const mine = reached.get(tileKey(this.player.tile));
         if (mine && !under(HOME, this.player.tile)) {
-            this.fx.hazard(this.player, this.fx.roll({ min: 0, max: SHOCKWAVE_MAX }), 1);
+            this.fx.hazard(this.player, this.fx.roll({ min: 0, max: SHOCKWAVE_MAX }), 1, "Shockwave");
             this.corrupt(SHOCKWAVE_CORRUPTION_BASE);
         }
     }
@@ -790,6 +817,20 @@ export class MuspahFight {
         this.fx.message(MESSAGES.shieldBreak, "00ff00");
         this.growSpikes(this.fx.roll(SHIELD_BREAK_GROWTH));
     }
+}
+
+/**
+ * The tile a projectile leaves from: [forward] cache units from the middle of the 5x5 on [sw] towards
+ * [target], so the spit comes out of its front rather than its middle or a corner.
+ */
+export function launchTile(sw: Tile, target: Tile, forward: number): Tile {
+    const centre = CENTRE_OF(sw);
+    const dx = target.x - centre.x;
+    const dz = target.z - centre.z;
+    const length = Math.hypot(dx, dz);
+    if (length === 0) return centre;
+    const reach = Math.min(forward / 128, length, (SIZE - 1) / 2);
+    return translate(centre, Math.round((dx / length) * reach), Math.round((dz / length) * reach));
 }
 
 /** The middle tile of a 5x5 standing on [sw]. */

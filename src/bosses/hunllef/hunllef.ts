@@ -46,6 +46,8 @@ export const OFF_PRAYER_SWITCH = 6;
 export const TRANSITION_DELAY = 2;
 export const FIRST_ATTACK = 5;
 export const PROJECTILE_TICKS = 2;
+/** Its projectiles leave its mouth and land on your chest, in cache units above the floor (server). */
+export const PROJECTILE_HEIGHTS = { start: 214, end: 124 } as const;
 export const STOMP_DELAY = 2;
 /** Magic style: magic 3 to prayer-disable 1, the disable no more than once in 20 ticks (server). */
 export const DISABLE_CHANCE = 4;
@@ -84,10 +86,9 @@ export function tornadoDamage(mode: Mode, tiers: number): { min: number; max: nu
 
 export type Stage = 1 | 2 | 3;
 
-/** Above two thirds stage 1, above a third stage 2, else 3 (wiki: 1000-667, 666-333, 332 and below). */
+/** Wiki (Corrupted Hunllef): 1000-667 stage 1, 666-333 stage 2, 332 and below stage 3. */
 export function stageFor(hp: number, max: number): Stage {
-    const fraction = hp / max;
-    return fraction > 2 / 3 ? 1 : fraction > 1 / 3 ? 2 : 3;
+    return hp > Math.floor((max * 2) / 3) ? 1 : hp >= Math.floor(max / 3) ? 2 : 3;
 }
 
 /** Floor timings: ticks of warning, then ticks the tiles burn (server). */
@@ -228,6 +229,11 @@ export class HunllefFight {
         return stageFor(this.boss.hp, this.boss.maxHp);
     }
 
+    /** The middle tile of its 5x5, where its projectiles leave from. */
+    get centre(): Tile {
+        return translate(this.boss.tile, (SIZE - 1) / 2, (SIZE - 1) / 2);
+    }
+
     /** Attacks it has thrown in its current style (0-3). */
     get attacksInStyle(): number {
         return this.cycle;
@@ -301,8 +307,9 @@ export class HunllefFight {
         const prayed = this.player.protects(style === "ranged" ? "missiles" : "magic");
         const damage = this.roll(style, maxHit(this.mode, this.tiers(), prayed));
         this.fx.anim(this.boss, "seq.hunllef_attack_ranged");
-        this.fx.projectile(this.boss, this.player, spot + this.rules.suffix, PROJECTILE_TICKS, { start: 214, end: 124 });
-        this.fx.hazard(this.player, damage, PROJECTILE_TICKS);
+        this.fx.sound(style === "ranged" ? "synth.sote_hunleff_ranged" : "synth.sote_hunleff_magic", this.boss);
+        this.fx.projectile(this.centre, this.player, spot + this.rules.suffix, PROJECTILE_TICKS, PROJECTILE_HEIGHTS);
+        this.fx.hazard(this.player, damage, PROJECTILE_TICKS, style === "ranged" ? "Ranged attacks" : "Magic attacks");
         if (impact) this.fx.later(PROJECTILE_TICKS, () => this.fx.spot(impact + this.rules.suffix, this.player, 124));
         return damage;
     }
@@ -330,7 +337,7 @@ export class HunllefFight {
     private stomp(): void {
         this.fx.anim(this.boss, "seq.hunllef_attack_melee");
         this.fx.message(MESSAGES.stomp);
-        this.fx.hazard(this.player, this.roll("typeless", maxHit(this.mode, this.tiers(), false)), STOMP_DELAY);
+        this.fx.hazard(this.player, this.roll("typeless", maxHit(this.mode, this.tiers(), false)), STOMP_DELAY, "Stomp");
     }
 
     private summonTornadoes(): void {
@@ -362,7 +369,7 @@ export class HunllefFight {
             }
             if (sameTile(tornado.tile, this.player.tile)) {
                 this.fx.spot(`spotanim.crystal_hunllef_crystals_hit${this.rules.suffix}`, this.player);
-                this.fx.hazard(this.player, this.fx.roll(tornadoDamage(this.mode, this.tiers())), 1);
+                this.fx.hazard(this.player, this.fx.roll(tornadoDamage(this.mode, this.tiers())), 1, "Tornadoes");
                 continue;
             }
             tornado.tile = translate(tornado.tile, Math.sign(this.player.tile.x - tornado.tile.x), Math.sign(this.player.tile.z - tornado.tile.z));
@@ -380,7 +387,7 @@ export class HunllefFight {
         floor.step++;
         if (floor.step === floor.timing.warning) floor.state = "hit";
         if (floor.step >= floor.timing.warning && floor.tiles.includes(toArena(this.player.tile))) {
-            this.fx.hazard(this.player, this.fx.roll(FLOOR_DAMAGE), 1);
+            this.fx.hazard(this.player, this.fx.roll(FLOOR_DAMAGE), 1, "Floor tiles");
         }
         if (floor.step >= floor.timing.warning + floor.timing.hit) this.newPattern();
     }

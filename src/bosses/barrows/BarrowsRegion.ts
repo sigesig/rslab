@@ -66,11 +66,13 @@ const SPAWN_RADIUS = 3;
 const AHRIM_REACH = 10;
 const KARIL_REACH = 8;
 
-const SPELL_LOOKS: Record<AhrimSpell, { anim: Gameval; cast: Gameval; travel: Gameval; impact: Gameval; drains: "attack" | "strength" | "defence" | null }> = {
-    wave: { anim: "seq.human_castwave", cast: "spotanim.firewave_casting", travel: "spotanim.firewave_travel", impact: "spotanim.firewave_impact", drains: null },
-    confuse: { anim: "seq.human_castconfuse", cast: "spotanim.confuse_casting", travel: "spotanim.confuse_travel", impact: "spotanim.confuse_impact", drains: "attack" },
-    weaken: { anim: "seq.human_castweaken", cast: "spotanim.weaken_casting", travel: "spotanim.weaken_travel", impact: "spotanim.weaken_impact", drains: "strength" },
-    curse: { anim: "seq.human_castcurse", cast: "spotanim.curse_casting", travel: "spotanim.curse_travel", impact: "spotanim.curse_impact", drains: "defence" },
+type Synth = Extract<Gameval, `synth.${string}`>;
+
+const SPELL_LOOKS: Record<AhrimSpell, { anim: Gameval; cast: Gameval; travel: Gameval; impact: Gameval; sound: Synth; hitSound: Synth; drains: "attack" | "strength" | "defence" | null }> = {
+    wave: { anim: "seq.human_castwave", cast: "spotanim.firewave_casting", travel: "spotanim.firewave_travel", impact: "spotanim.firewave_impact", sound: "synth.ahrim_attack", hitSound: "synth.fire_wave_all", drains: null },
+    confuse: { anim: "seq.human_castconfuse", cast: "spotanim.confuse_casting", travel: "spotanim.confuse_travel", impact: "spotanim.confuse_impact", sound: "synth.confuse_cast_and_fire", hitSound: "synth.confuse_hit", drains: "attack" },
+    weaken: { anim: "seq.human_castweaken", cast: "spotanim.weaken_casting", travel: "spotanim.weaken_travel", impact: "spotanim.weaken_impact", sound: "synth.weaken_cast_and_fire", hitSound: "synth.weaken_hit", drains: "strength" },
+    curse: { anim: "seq.human_castcurse", cast: "spotanim.curse_casting", travel: "spotanim.curse_travel", impact: "spotanim.curse_impact", sound: "synth.curse_cast_and_fire", hitSound: "synth.curse_hit", drains: "defence" },
 };
 
 const MELEE_ANIM: Record<Exclude<BrotherKey, "ahrim" | "karil">, Gameval> = {
@@ -396,7 +398,7 @@ export class BarrowsController extends MonsterRoomController {
         if (this.run.looted) {
             if (this.area !== "tunnels" || this.reward || this.puzzle || this.prompt) return;
             this.fx.spot("spotanim.rockfall", sim);
-            this.fx.hazard(sim, this.rng.nextInt(ROCKFALL_MAX + 1));
+            this.fx.hazard(sim, this.rng.nextInt(ROCKFALL_MAX + 1), 0, "Rockfall");
         } else {
             sim.drain("prayer", cryptDrain(this.run.slain.size));
             chat.push("Your prayers have been drained!", "ff3045");
@@ -554,10 +556,11 @@ export class BarrowsController extends MonsterRoomController {
             if (key === "verac" && effect) {
                 const rolled = this.rng.nextInt(b.maxHit + 1);
                 this.fx.spot("spotanim.barrows_verac_desolation", sim);
-                this.fx.hazard(sim, sim.protects("melee") ? Math.floor(rolled * VERAC_THROUGH_PRAYER) : rolled, 1);
+                this.fx.hazard(sim, sim.protects("melee") ? Math.floor(rolled * VERAC_THROUGH_PRAYER) : rolled, 1, "Verac the Defiled");
             } else {
                 const max = key === "dharok" ? dharokMax(mob.npc.hp, mob.npc.maxHp, b.maxHit) : b.maxHit;
-                const dealt = this.bridge.npcHit(mob, fixedMax(this.weapons.melee, max), b.melee ?? "crush", "melee", 0, 1);
+                const weapon = fixedMax(this.weapons.melee, max);
+                const dealt = this.bridge.npcHit(mob, weapon, b.melee ?? "crush", "melee", 0, 1);
                 if (effect && key === "guthan" && dealt > 0) {
                     this.fx.spot("spotanim.barrows_guthan_effect", sim);
                     this.fx.later(1, () => {
@@ -567,7 +570,7 @@ export class BarrowsController extends MonsterRoomController {
                         }
                     });
                 }
-                if (effect && key === "torag" && dealt > 0) {
+                if (effect && key === "torag" && rollLanded(weapon)) {
                     this.fx.spot("spotanim.barrows_torag_effect", sim);
                     this.fx.later(1, () => (this.player.currentStats.run -= Math.floor(this.player.currentStats.run / 5)));
                 }
@@ -584,16 +587,19 @@ export class BarrowsController extends MonsterRoomController {
         const sim = this.bridge.sim;
         const delay = magicDelay(this.distanceTo(mob));
         mob.play(look.anim);
+        this.fx.sound(look.sound, mob.npc);
         this.fx.spot(look.cast, mob.npc.tile, 92);
         this.fx.projectile(mob.npc, sim, look.travel, delay);
         const weapon = fixedMax(this.weapons.magic, BROTHERS.ahrim.maxHit);
         this.bridge.npcHit(mob, weapon, "magic", "magic", 0, delay);
-        const landed = (weapon as unknown as { lastHitHit?: boolean }).lastHitHit !== false;
+        const landed = rollLanded(weapon);
         this.fx.later(delay, () => {
             if (!landed) {
                 this.fx.spot("spotanim.failedspell_impact", sim, 124);
+                this.fx.sound("synth.spellfail");
                 return;
             }
+            this.fx.sound(look.hitSound);
             this.fx.spot(blighted ? "spotanim.barrows_ahirm_blighted_aura" : look.impact, sim, blighted ? 92 : 124);
             if (look.drains) sim.drain(look.drains, Math.max(1, Math.floor((this.player.stats[look.drains] * CURSE_PERCENT) / 100)));
             if (blighted) sim.drain("strength", AURA_STRENGTH);
@@ -606,8 +612,8 @@ export class BarrowsController extends MonsterRoomController {
         mob.play("seq.barrows_repeating_crossbow_fire");
         this.fx.projectile(mob.npc, sim, "spotanim.crossbowbolt_travel", delay);
         const weapon = fixedMax(this.weapons.ranged, BROTHERS.karil.maxHit);
-        const dealt = this.bridge.npcHit(mob, weapon, "range", "missiles", 0, delay);
-        if (!tainted || dealt <= 0) return;
+        this.bridge.npcHit(mob, weapon, "range", "missiles", 0, delay);
+        if (!tainted || !rollLanded(weapon)) return;
         this.fx.later(delay, () => {
             this.fx.spot("spotanim.barrows_karil_tainted_shot", sim, 96);
             this.player.currentStats.agility -= Math.floor(this.player.currentStats.agility / 5);
@@ -686,3 +692,6 @@ export class BarrowsRegion extends RoomRegion {
         this.addEntity(this.scene);
     }
 }
+
+/** The accuracy roll of the hit just rolled: Torag's and Karil's effects need only that, so prayer doesn't stop them. */
+const rollLanded = (weapon: object): boolean => (weapon as { lastHitHit?: boolean }).lastHitHit !== false;

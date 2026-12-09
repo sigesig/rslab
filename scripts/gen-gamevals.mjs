@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Resolves every "npc.x" / "loc.x" / "seq.x" / "spotanim.x" / "obj.x" symbol used under src/ to its cache id
+// Resolves every "npc.x" / "loc.x" / "seq.x" / "spotanim.x" / "obj.x" / "synth.x" symbol used under src/ to its cache id
 // and writes src/generated/gamevals.ts. Ids come from RuneLite's generated gameval tables at a pinned
 // commit, which mirror Jagex's own gameval names (the same names the OpenRune server content uses).
 import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
@@ -13,6 +13,7 @@ const TABLES = {
     seq: "AnimationID",
     spotanim: "SpotanimID",
     obj: "ItemID",
+    synth: "SoundEffectID",
 };
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -28,7 +29,7 @@ function walk(dir) {
 }
 
 const used = new Set();
-const pattern = /["'`](npc|loc|seq|spotanim|obj)\.([a-z0-9_]+)["'`]/g;
+const pattern = /["'`](npc|loc|seq|spotanim|obj|synth)\.([a-z0-9_]+)["'`]/g;
 for (const file of walk(src)) {
     for (const match of readFileSync(file, "utf8").matchAll(pattern)) used.add(`${match[1]}.${match[2]}`);
 }

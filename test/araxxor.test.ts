@@ -11,6 +11,7 @@ import {
     Attack,
     BOSS_TILE,
     CLEAVE_LANDS,
+    DRIP_LANDS,
     EGG_HITPOINTS,
     EGG_OFFSETS,
     ENRAGED_SPEED,
@@ -200,7 +201,9 @@ test("the acid drip pools every tile you leave for 7 ticks", () => {
     start();
     run(ATTACK_SPEED * SPECIAL_EVERY);
     const special = attacks.find((a) => a.attack.kind === "special")!;
-    run(special.at + 3 - fight.ticks);
+    run(special.at + DRIP_LANDS - 1 - fight.ticks);
+    assert.equal(fight.drip, null, "still in the air");
+    run(1);
     assert.ok(fight.drip);
     const path: Tile[] = [];
     for (let i = 0; i < 6; i++) {
@@ -230,6 +233,13 @@ test("at 255 hitpoints he enrages: 4-tick attacks and the cleave, a 1x3 line acr
     assert.equal(fight.pools.size, 3, "acid on the three tiles");
     run(ENRAGED_SPEED - CLEAVE_LANDS);
     assert.equal(attacks.at(-1)!.attack.kind, "cleave", "2 tiles away is still cleave range");
+});
+
+test("diagonally off his corner the cleave wraps an L around you, towards him", () => {
+    const sw = translate(BOSS_TILE, -1, -1);
+    assert.deepEqual(cleaveLine(BOSS_TILE, sw), [sw, translate(sw, 1, 0), translate(sw, 0, 1)], "south-west: north and east of you");
+    const ne = translate(BOSS_TILE, 8, 8);
+    assert.deepEqual(cleaveLine(BOSS_TILE, ne), [ne, translate(ne, -1, 0), translate(ne, 0, -1)]);
 });
 
 test("standing under him as he cleaves: he hits himself for 8-12 and leaves one pool", () => {
@@ -275,6 +285,19 @@ test("a ruptura bursts beside you: 70 under it falling 21 a tile, scaled by its 
     assert.equal(hp - player.hp, 49, "beside it at full health");
     assert.equal(bossHp, fight.boss.hp, "Araxxor was out of its reach");
     assert.ok(ruptura.npc.hp === 0);
+});
+
+test("a ruptura killed before its fuse runs out doesn't go off", () => {
+    const { fight, player, start, run } = setup({ pattern: 2, at: tile(40, 30) });
+    start();
+    run(ATTACK_SPEED * FIRST_HATCH + HATCH_DELAY);
+    const ruptura = fight.brood.find((b) => b.hatched)!;
+    ruptura.npc.tile = translate(player.tile, 1, 0);
+    const hp = player.hp;
+    run(1);
+    ruptura.npc.hp = 0;
+    run(2);
+    assert.equal(player.hp, hp);
 });
 
 test("aranea boots dodge one ranged attack every 8 ticks", () => {

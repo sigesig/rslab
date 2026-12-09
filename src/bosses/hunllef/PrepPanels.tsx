@@ -1,11 +1,10 @@
 import React from "react";
 import { Trainer } from "osrs-sdk";
-import { RuneScapeButton } from "osrs-sdk-react";
 import { chat } from "../../app/chat";
 import { gv } from "../../assets";
-import { setParam, usePoll } from "../../boss-kit/hooks";
-import { MODES, Mode } from "./hunllef";
-import { OBJS, PREP_TICKS, PrepItem, canMake, recipes, sing } from "./prep";
+import { usePoll } from "../../boss-kit/hooks";
+import { Mode } from "./hunllef";
+import { OBJS, PREP_TICKS, PrepItem, TIMER_FLASH_SECONDS, canMake, recipes, sing } from "./prep";
 import { bagOf, holds, prepName } from "./PrepItems";
 import type { PrepRegion } from "./PrepRegion";
 
@@ -29,15 +28,10 @@ const clock = (ticks: number) => {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-const SHOWN: readonly PrepItem[] = ["crystal_shard", "ore", "bark", "fibre", "generic_component", "herb", "raw_food", "food"];
+/** The last ten seconds flash red, 200 ms on and 200 ms off (clientscript gauntlet_timer). */
+const flashing = (ticks: number) => ticks * 0.6 <= TIMER_FLASH_SECONDS && Math.floor(Date.now() / 200) % 2 === 0;
 
-/** The fight with a preset kit: no prep, and no kit left over from an earlier prep. */
-function skipPrep() {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("prep");
-    url.searchParams.delete("from");
-    window.location.href = url.href;
-}
+const SHOWN: readonly PrepItem[] = ["crystal_shard", "ore", "bark", "fibre", "generic_component", "herb", "raw_food", "food"];
 
 /** Sidebar during prep: time left, rooms lit, what the pack holds for the bowl. */
 export function PrepPanel({ region }: { region: PrepRegion }) {
@@ -45,12 +39,11 @@ export function PrepPanel({ region }: { region: PrepRegion }) {
     const controller = region.controller;
     if (!controller) return null;
     const mode = region.mode;
-    const other: Mode = mode === "corrupted" ? "normal" : "corrupted";
     return (
         <div style={{ fontSize: 13 }}>
             <p style={{ color: "#ff981f", margin: "2px 0" }}>Preparation</p>
-            <p style={{ color: controller.ticksLeft <= 100 ? "#ff0000" : "#ffffff", margin: "2px 0", fontSize: 18 }}>
-                {clock(controller.ticksLeft)} / {clock(PREP_TICKS[mode])}
+            <p style={{ color: flashing(controller.ticksLeft) ? "#fc0000" : "#fcfce7", margin: "2px 0", fontSize: 18 }}>
+                Time Left: {clock(controller.ticksLeft)} / {clock(PREP_TICKS[mode])}
             </p>
             <p style={{ color: "#ffffff", margin: "2px 0" }}>Rooms lit: {controller.litRooms} of 47</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 40px)", gap: 2, margin: "4px 0" }}>
@@ -62,19 +55,41 @@ export function PrepPanel({ region }: { region: PrepRegion }) {
                 ))}
             </div>
             <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Walk through the barrier by the boss room, or wait for the timer, to fight the Hunllef with what you made.</p>
-            <RuneScapeButton type="button" onClick={() => setParam("mode", other)}>
-                {MODES[other].name}
-            </RuneScapeButton>
-            <RuneScapeButton type="button" onClick={skipPrep}>
-                Skip to the Hunllef
-            </RuneScapeButton>
+        </div>
+    );
+}
+
+/** The prep overlay: a station's yes/no question, or the singing bowl. */
+export function SingingBowl({ region }: { region: PrepRegion }) {
+    usePoll(200);
+    const confirm = region.controller?.confirm;
+    if (confirm) return <Confirm region={region} />;
+    return <Bowl region={region} />;
+}
+
+function Confirm({ region }: { region: PrepRegion }) {
+    const controller = region.controller;
+    const confirm = controller?.confirm;
+    if (!controller || !confirm) return null;
+    const option = (text: string, run: () => void) => (
+        <div style={{ color: "#ffffff", cursor: "pointer", padding: "2px 0" }} onClick={run}>
+            {text}
+        </div>
+    );
+    return (
+        <div style={{ ...panel, left: "50%", bottom: 40, transform: "translateX(-60%)", width: 420, textAlign: "center" }}>
+            <div style={{ color: "#ff0000", marginBottom: 4 }}>{confirm.title}</div>
+            {option(confirm.yes, () => {
+                controller.confirm = null;
+                confirm.run();
+            })}
+            {option("Stay.", () => (controller.confirm = null))}
         </div>
     );
 }
 
 /** The singing bowl: every recipe the run allows right now, greyed out when the pack lacks something. */
-export function SingingBowl({ region }: { region: PrepRegion }) {
-    usePoll(200);
+function Bowl({ region }: { region: PrepRegion }) {
     const controller = region.controller;
     const player = Trainer.player;
     if (!controller?.singing || !player) return null;

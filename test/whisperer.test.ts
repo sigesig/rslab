@@ -4,7 +4,7 @@ import { SimPlayer } from "../src/core/actors.js";
 import { Fx } from "../src/core/fx.js";
 import { Rng } from "../src/core/rng.js";
 import { Tile, sameTile, tile, translate } from "../src/core/tile.js";
-import { ARENA, MESSAGES, MODES, PLAYER_START, SANITY_MAX, SPAWN, WhispererFight, WhispererMode } from "../src/bosses/whisperer/whisperer.js";
+import { ARENA, MESSAGES, MODES, PLAYER_START, SANITY_MAX, SEED_ROUTES, SPAWN, WhispererFight, WhispererMode } from "../src/bosses/whisperer/whisperer.js";
 
 const open = (t: Tile) => t.x >= ARENA.minX && t.x <= ARENA.maxX && t.z >= ARENA.minZ && t.z <= ARENA.maxZ;
 
@@ -328,4 +328,19 @@ test("the killing blow before the enrage leaves her on 1; she heals, pulls the p
     s.fight.hitBoss(MODES.normal.enrageHitpoints);
     assert.equal(s.fight.dead, true);
     assert.equal(s.fight.inShadow, false);
+});
+
+test("Corrupted Seeds: the wiki's four routes, light seeds mirrored both ways round her", () => {
+    assert.equal(SEED_ROUTES.length, 4);
+    const key = (x: number, z: number) => `${x},${z}`;
+    for (const r of SEED_ROUTES) {
+        const light = new Set(r.safe.map((t) => key(t.x, t.z)));
+        for (const t of r.safe) {
+            assert.ok(light.has(key(64 - t.x, t.z)), `east-west mirror of ${key(t.x, t.z)}`);
+            assert.ok(light.has(key(t.x, 66 - t.z)), `north-south mirror of ${key(t.x, t.z)}`);
+        }
+        assert.ok(r.danger.length > 0);
+        assert.ok(!r.danger.some((d) => light.has(key(d.x, d.z))));
+    }
+    assert.deepEqual(SEED_ROUTES.map((r) => r.safe.length), [12, 16, 14, 14]);
 });

@@ -1,6 +1,7 @@
 import { Player, Region, Trainer, World } from "osrs-sdk";
 import { Protection, SimPlayer } from "../../core/actors";
 import { CheckResult, PrayerLog } from "../../core/prayerLog";
+import { fightLog } from "../replay/fightLog";
 
 const OVERHEADS: Record<string, Protection> = {
     "Protect from Magic": "magic",
@@ -105,6 +106,7 @@ export function installOverlayFeed() {
     SimPlayer.onPrayerCheck = (_player, protection, prayed) => {
         engaged = true;
         const result: CheckResult | null = log.check(protection, prayed);
+        if (result) fightLog.onPrayerCheck(result !== "missed");
         if (result === "missed") misses = [...misses, { id: missId++, protection, tick: ticks }].slice(-6);
     };
 }

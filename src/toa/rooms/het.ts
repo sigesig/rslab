@@ -194,7 +194,7 @@ export function sealDamageMin(miningLevel: number, tier: PickaxeTier): number {
 export type PickaxeTier = "low" | "rune" | "dragon";
 /** Ticks to break a worn barrier. */
 export const breakTicks = (tier: PickaxeTier) => (tier === "dragon" ? 2 : tier === "rune" ? 3 : 4);
-export const SWING_TICKS = 3;
+export const SWING_TICKS = 2;
 
 export class Mirror {
     constructor(
@@ -230,7 +230,7 @@ const RISE_TICKS = 2;
 const BEAM_HEIGHT = 255;
 const FIRST_SHOT_DELAY = 10;
 const BEAM_PERIOD = 9;
-const WEAKEN_TICKS = 24;
+const WEAKEN_TICKS = 15;
 const BEAM_DAMAGE = 8;
 const BEAM_SPREAD = 2;
 const ORB_FIRST_WAVE = 11;

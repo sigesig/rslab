@@ -164,7 +164,7 @@ const DEATH_RESET = 19;
 
 const PREP_VENT_INTERVAL = 25;
 const PREP_VENT_ACTIVE = { from: 6, to: 11 } as const;
-const PREP_VENT_DAMAGE = range(5, 11);
+const PREP_VENT_DAMAGE = range(5, 12);
 const FIGHT_VENT_SPAWN = 2;
 const FIGHT_VENT_ACTIVE = { from: 2, to: 12 } as const;
 const VENT_PRAYER_DRAIN = 4;
@@ -897,7 +897,7 @@ export class DukeFight {
     private hurt(damage: number, source: DamageSource, delay = 0) {
         if (damage <= 0 && source !== "magic") return;
         this.taken[source] += Math.max(0, damage);
-        this.fx.hazard(this.player, damage, delay);
+        this.fx.hazard(this.player, damage, delay, source);
     }
 }
 

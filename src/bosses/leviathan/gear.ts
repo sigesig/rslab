@@ -1,4 +1,7 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/** The wiki's {{Rune pouch}} (a divine one) for both modes. */
+const POUCH: PouchRune[] = ["Death rune", "Chaos rune", "Soul rune", "Air rune"];
 
 const EQUIPMENT = "The Leviathan/Strategies#Equipment";
 
@@ -14,7 +17,7 @@ function inventory(first: (string | null)[], boost: string): (string | null)[] {
         "Anglerfish",
         "Anglerfish",
         ...Array.from({ length: 15 }, () => "Shark"),
-        "Rune pouch",
+        "Divine rune pouch",
     ];
     return slots.slice(0, 28);
 }
@@ -44,6 +47,7 @@ export const GEAR: GearSetup[] = [
             ring: "Venator ring",
         },
         inventory: inventory(["Webweaver bow", "Toxic blowpipe"], "Divine ranging potion(4)"),
+        pouch: POUCH,
     },
     {
         key: "max-tbow",
@@ -63,6 +67,7 @@ export const GEAR: GearSetup[] = [
             ring: "Venator ring",
         },
         inventory: inventory(["Webweaver bow", "Toxic blowpipe"], "Divine ranging potion(4)"),
+        pouch: POUCH,
     },
     {
         key: "max-shadow",
@@ -82,6 +87,7 @@ export const GEAR: GearSetup[] = [
             ring: "Magus ring",
         },
         inventory: inventory(["Volatile nightmare staff", null], "Divine magic potion(4)"),
+        pouch: POUCH,
     },
     {
         key: "mid-bowfa",
@@ -101,6 +107,7 @@ export const GEAR: GearSetup[] = [
             ring: "Archers ring (i)",
         },
         inventory: inventory(["Toxic blowpipe", null], "Ranging potion(4)"),
+        pouch: POUCH,
     },
     {
         key: "mid-dcb",
@@ -121,6 +128,7 @@ export const GEAR: GearSetup[] = [
             ring: "Archers ring (i)",
         },
         inventory: inventory(["Toxic blowpipe", null], "Ranging potion(4)"),
+        pouch: POUCH,
     },
     {
         key: "budget",
@@ -141,5 +149,6 @@ export const GEAR: GearSetup[] = [
             ring: "Ring of suffering (i)",
         },
         inventory: inventory([null, null], "Ranging potion(4)"),
+        pouch: POUCH,
     },
 ];

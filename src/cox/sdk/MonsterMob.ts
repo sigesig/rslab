@@ -77,11 +77,15 @@ export interface MonsterSpec {
     overheads?: () => readonly ("Protect from Melee" | "Protect from Range" | "Protect from Magic")[];
     /** Extra right-click options after Attack (a crab's Smash). */
     options?: () => { option: string; use: () => void }[];
+    /** Tiles from the floor to the top of its model: where its health bar sits and its projectiles start. Defaults to its size, at most [MAX_MOB_HEIGHT]. */
+    height?: number;
     /** The style whose every attack lands the attacker's max hit (Apmeken's baboons). */
     weakTo?: CombatStyle;
     /** Applies the room's hit rules; defaults to plain damage. */
     hit?: (rolled: number, style: CombatStyle, by: Unit) => number;
 }
+
+const MAX_MOB_HEIGHT = 4;
 
 /**
  * An ordinary raid monster (mystic, shaman, ice demon): walks at its target the engine's way, attacks
@@ -106,6 +110,11 @@ export class MonsterMob extends Mob {
 
     override mobName() {
         return this.spec?.name ?? "";
+    }
+
+    /** The engine puts a unit's health bar [size] tiles up; a 5x5 boss is far shorter than that. */
+    override get height() {
+        return this.spec?.height ?? Math.min(this.size, MAX_MOB_HEIGHT);
     }
 
     override get combatLevel() {

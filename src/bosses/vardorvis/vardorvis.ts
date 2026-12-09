@@ -261,7 +261,7 @@ export interface Strangle {
     ticksLeft: number;
 }
 
-const ENRAGE_FRACTION = 0.33;
+export const ENRAGE_FRACTION = 0.33;
 const BARRIER_DROP_DELAY = 5;
 
 export type AttackPlan = "melee" | "dash";
@@ -405,8 +405,8 @@ export class VardorvisFight {
         });
     }
 
-    private hurt(damage: number, delay = 0) {
-        this.fx.hazard(this.player, damage, delay);
+    private hurt(damage: number, delay: number, source: string) {
+        this.fx.hazard(this.player, damage, delay, source);
         this.healLater(damage, delay);
     }
 
@@ -477,7 +477,7 @@ export class VardorvisFight {
         axe.struck = true;
         let damage = this.fx.random.nextInt(this.rules.axeMax + 1);
         if (this.player.protects("melee")) damage = Math.floor(damage * SPECIAL_PRAYED);
-        this.hurt(damage, 1);
+        this.hurt(damage, 1, "Swinging axes");
         if (bleed) this.bleed = { amount: this.rules.bleed, ticks: BLEED_HITS * BLEED_INTERVAL, clock: 0 };
     }
 
@@ -488,7 +488,7 @@ export class VardorvisFight {
         const ran = chebyshev(this.player.tile, this.lastPlayerTile) >= 2;
         b.clock++;
         b.ticks--;
-        if (ran || b.clock % BLEED_INTERVAL === 0) this.hurt(b.amount);
+        if (ran || b.clock % BLEED_INTERVAL === 0) this.hurt(b.amount, 0, "Bleed");
         if (b.ticks <= 0 || !this.player.alive) this.bleed = null;
     }
 
@@ -543,7 +543,30 @@ export class VardorvisFight {
             if (!this.player.alive || !tiles.some((t) => sameTile(t.tile, this.player.tile))) return;
             let damage = this.fx.random.nextInt(this.rules.spikeMax + 1);
             if (this.player.protects("melee")) damage = Math.floor(damage * SPECIAL_PRAYED);
-            this.hurt(damage, 1);
+            this.hurt(damage, 1, "Spikes");
+        });
+    }
+
+    /**
+     * He can't reach the player (wiki: he then launches a single crack under them): one spike on their
+     * tile, striking like a dart's. Ticks he has been unable to swing are counted by the renderer.
+     */
+    throwSpike(): void {
+        if (!this.started || this.dead || this.dashing || !this.player.alive) return;
+        const at = this.player.tile;
+        if (!inInterior(at)) return;
+        const strikesAt = this.ticks + SPIKE_STRIKE;
+        this.fx.anim(this.boss, "seq.npc_vardorvis_01_melee_01");
+        this.fx.spot("spotanim.vfx_vardorvis_spike_warning_01", at, 0, CENTRE_CYCLES);
+        this.cracks.push({ tile: at, strikesAt });
+        this.extraDelay = Math.max(this.extraDelay, 1);
+        this.fx.later(SPIKE_STRIKE, () => {
+            if (this.dead) return;
+            this.fx.spot("spotanim.vfx_vardorvis_spike_combined", at, 0, CENTRE_CYCLES);
+            if (!this.player.alive || !sameTile(at, this.player.tile)) return;
+            let damage = this.fx.random.nextInt(this.rules.spikeMax + 1);
+            if (this.player.protects("melee")) damage = Math.floor(damage * SPECIAL_PRAYED);
+            this.hurt(damage, 1, "Spikes");
         });
     }
 
@@ -660,7 +683,7 @@ export class VardorvisFight {
         this.fx.spot("spotanim.vfx_player_vardorvis_spores_despawn", this.player);
         if (s.spores.some((alive) => alive)) {
             this.fx.message(MESSAGES.tighten, "ff3045");
-            this.hurt(this.rules.strangleDamage, 1);
+            this.hurt(this.rules.strangleDamage, 1, "Strangle");
         } else this.fx.message(MESSAGES.escape, "229628");
     }
 }

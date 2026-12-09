@@ -12,6 +12,18 @@ import { DEMI, MonsterKind, ResourceKind, Tier, tierOf } from "./maze.js";
 /** Ticks before the Hunllef pulls the player in: 10 minutes, 7:30 in the Corrupted Gauntlet. */
 export const PREP_TICKS: Record<Mode, number> = { normal: 1000, corrupted: 750 };
 
+/** Seconds left at which the timer warns in the chatbox (clientscript gauntlet_timer). */
+export const TIMER_WARNINGS: readonly number[] = [450, 300, 150, 60, 30, 10];
+/** The timer flashes red from this many seconds left (clientscript gauntlet_timer). */
+export const TIMER_FLASH_SECONDS = 10;
+
+/** The warning due on the tick that leaves [ticksLeft], or null (a tick is 0.6 s; the client counts in seconds). */
+export function timerWarning(ticksLeft: number): string | null {
+    const seconds = TIMER_WARNINGS.find((s) => Math.ceil((s * 5) / 3) === ticksLeft);
+    if (seconds === undefined) return null;
+    return `Time remaining: ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 export const ITEMS = [
     "sceptre",
     "axe",
@@ -62,8 +74,8 @@ export const ITEMS = [
 ] as const;
 export type PrepItem = (typeof ITEMS)[number];
 
-/** One stack per slot, as many as fit in an int (wiki July 2026: ore, bark and linum stack too). */
-export const STACKABLE: ReadonlySet<PrepItem> = new Set(["crystal_shard", "crystal_shard_crushed", "ore", "bark", "fibre"]);
+/** One stack per slot, as many as fit in an int (wiki July 2026: ore, bark and linum stack too; teleport crystals always did). */
+export const STACKABLE: ReadonlySet<PrepItem> = new Set(["crystal_shard", "crystal_shard_crushed", "ore", "bark", "fibre", "teleport_crystal"]);
 export const MAX_STACK = 2 ** 31 - 1;
 
 /** The cache item behind each prep item; Corrupted runs use the _hm items except the shared ones (server gauntletObj). */
@@ -252,9 +264,15 @@ export class SlotBag<T> implements Bag {
 export interface Recipe {
     product: PrepItem;
     materials: [PrepItem, number][];
-    /** Crafting and Smithing experience each (server GauntletSinging). */
+    /** Crafting and Smithing experience each: half the shards sung (wiki Singing Bowl; 25 for a teleport crystal since July 2026). */
     xp: number;
 }
+
+const recipe = (product: PrepItem, materials: [PrepItem, number][]): Recipe => ({
+    product,
+    materials,
+    xp: (materials.find(([item]) => item === "crystal_shard")?.[1] ?? 0) / 2,
+});
 
 const ARMOUR = ["helmet", "chestplate", "platelegs"] as const;
 const WEAPONS = [
@@ -277,7 +295,7 @@ export function recipes(holds: (item: PrepItem) => boolean): Recipe[] {
     const armour = ARMOUR.map((piece): Recipe => {
         const tier = nextTier(piece, holds);
         const heavy = piece === "chestplate";
-        const [shards, mats, xp] = tier === 1 ? [50, 1, 20] : tier === 2 ? [heavy ? 100 : 50, heavy ? 2 : 1, 30] : [100, 2, 40];
+        const [shards, mats] = tier === 1 ? [50, 1] : tier === 2 ? [heavy ? 100 : 50, heavy ? 2 : 1] : [100, 2];
         const materials: [PrepItem, number][] = [
             ["crystal_shard", shards],
             ["ore", mats],
@@ -285,29 +303,25 @@ export function recipes(holds: (item: PrepItem) => boolean): Recipe[] {
             ["fibre", mats],
         ];
         if (tier > 1) materials.push([tierItem(piece, tier - 1), 1]);
-        return { product: tierItem(piece, tier), materials, xp };
+        return recipe(tierItem(piece, tier), materials);
     });
     const weapons = WEAPONS.map(([style, component]): Recipe => {
         const tier = nextTier(style, holds);
         const previous = tierItem(style, tier - 1);
-        if (tier === 1) return { product: tierItem(style, 1), materials: [["generic_component", 1]], xp: 10 };
-        if (tier === 2) return { product: tierItem(style, 2), materials: [["crystal_shard", 50], [previous, 1]], xp: 30 };
-        return { product: tierItem(style, 3), materials: [[previous, 1], [component, 1]], xp: 0 };
+        if (tier === 1) return recipe(tierItem(style, 1), [["generic_component", 1]]);
+        if (tier === 2) return recipe(tierItem(style, 2), [["crystal_shard", 50], [previous, 1]]);
+        return recipe(tierItem(style, 3), [[previous, 1], [component, 1]]);
     });
     return [
-        { product: "teleport_crystal", materials: [["crystal_shard", 50]], xp: 20 },
-        { product: "vial_empty", materials: [["crystal_shard", 10]], xp: 5 },
+        recipe("teleport_crystal", [["crystal_shard", 50]]),
+        recipe("vial_empty", [["crystal_shard", 10]]),
         ...armour,
         ...weapons,
-        {
-            product: "combo_food",
-            materials: [
-                ["crystal_shard", 10],
-                ["food", 1],
-            ],
-            xp: 5,
-        },
-        { product: "escape_crystal", materials: [["crystal_shard", 200]], xp: 100 },
+        recipe("combo_food", [
+            ["crystal_shard", 10],
+            ["food", 1],
+        ]),
+        recipe("escape_crystal", [["crystal_shard", 200]]),
     ];
 }
 

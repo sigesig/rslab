@@ -1,4 +1,7 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/** The wiki's normal-mode {{Rune pouch}}: thralls and Death Charge, full stacks. */
+const POUCH: PouchRune[] = [["Fire rune", 16000], ["Blood rune", 16000], ["Aether rune", 16000], ["Death rune", 16000]];
 
 /** The wiki's normal-mode inventory around a special attack weapon and a combat potion. */
 const INVENTORY = (spec: string, combat: string): string[] => [
@@ -43,6 +46,7 @@ export const GEAR: GearSetup[] = [
             ring: "Berserker ring (i)",
         },
         inventory: INVENTORY("Dragon dagger", "Super combat potion(4)"),
+        pouch: POUCH,
     },
     {
         key: "mid",
@@ -63,6 +67,7 @@ export const GEAR: GearSetup[] = [
             ring: "Berserker ring (i)",
         },
         inventory: INVENTORY("Voidwaker", "Divine super combat potion(4)"),
+        pouch: POUCH,
     },
     {
         key: "max",
@@ -82,5 +87,6 @@ export const GEAR: GearSetup[] = [
             ring: "Bellator ring",
         },
         inventory: INVENTORY("Dragon claws", "Divine super combat potion(4)"),
+        pouch: POUCH,
     },
 ];

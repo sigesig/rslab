@@ -60,6 +60,8 @@ export class OlmFight {
     private clenchTicks = 0;
     private reviveTimer = -1;
     private headHealTimer = -1;
+    private leftHealIn = -1;
+    private leftHealing = 0;
 
     constructor(
         private readonly fx: Fx,
@@ -79,8 +81,14 @@ export class OlmFight {
         return this.phase === this.lastPhase - 1;
     }
 
+    /** The head phase follows the penultimate one in place: no claws, and the head can be killed. */
     get headVulnerable(): boolean {
-        return this.finalPhase && !alive(this.left) && !alive(this.right);
+        return this.finalPhase;
+    }
+
+    /** From the penultimate phase on the head glows: every power is open to it. */
+    private get enraged(): boolean {
+        return this.phase >= this.lastPhase - 1;
     }
 
     get clenched(): boolean {
@@ -144,7 +152,7 @@ export class OlmFight {
         this.head = this.spawnPart(HEAD, "head");
         this.left = this.spawnPart(LEFT, "left");
         this.right = this.spawnPart(RIGHT, "right");
-        this.show("head", PART_LOCS.head.spawning, this.finalPhase ? HEAD_SPAWN_ENRAGED : HEAD_SPAWN);
+        this.show("head", PART_LOCS.head.spawning, this.enraged ? HEAD_SPAWN_ENRAGED : HEAD_SPAWN);
         this.show("left", PART_LOCS.left.spawning, LEFT_SPAWN);
         this.show("right", PART_LOCS.right.spawning, RIGHT_SPAWN);
         this.spawnTicks = RISE_TICKS - 1;
@@ -153,11 +161,11 @@ export class OlmFight {
         this.zone = "front";
         this.clenchTicks = 0;
         this.reviveTimer = -1;
-        const message = this.finalPhase
-            ? "The Great Olm is giving its all. This is its final stand."
-            : this.penultimate
-              ? "The Great Olm's head glows: every power is with it now."
-              : `The Great Olm rises with the power of ${this.power}.`;
+        this.leftHealIn = -1;
+        this.leftHealing = 0;
+        const message = this.penultimate
+            ? "The Great Olm's head glows: every power is with it now."
+            : `The Great Olm rises with the power of ${this.power?.charAt(0).toUpperCase()}${this.power?.slice(1)}!`;
         this.fx.message(message, RED);
     }
 
@@ -194,7 +202,8 @@ export class OlmFight {
         this.tickHeadHeal(head);
         this.tickClaws();
         if (!alive(this.left) && !alive(this.right) && !this.finalPhase) {
-            this.sink();
+            if (this.penultimate) this.finalStand();
+            else this.sink();
             return false;
         }
         if (this.finalPhase && targets.length > 0 && this.fx.random.nextInt(FINAL_CRYSTAL_ODDS) === 0) {
@@ -209,39 +218,49 @@ export class OlmFight {
     private act(head: SimNpc, targets: SimPlayer[]): void {
         const current = ROTATION[this.step % ROTATION.length];
         this.step++;
+        this.tickLeftClawHeal();
+        const catching = this.catchUp;
+        this.catchUp = false;
+        if (current === "standard") {
+            this.standard(head, targets, false);
+            return;
+        }
+        if (catching) this.standard(head, targets, true);
         switch (current) {
-            case "standard":
-                this.standard(head, targets);
-                break;
-            case "empty":
-                if (this.catchUp) this.standard(head, targets);
-                break;
             case "crystal-burst":
-                this.special(() => this.crystalBurst(targets));
+                if (!this.finalPhase) this.special(targets, () => this.crystalBurst(targets));
                 break;
             case "lightning":
-                this.special(() => this.lightning());
+                if (!this.finalPhase) this.special(targets, () => this.lightning());
                 break;
             case "teleport":
-                this.special(() => (this.finalPhase ? this.siphon(head) : this.teleport(targets)));
+                if (this.finalPhase) this.siphon(head);
+                else this.special(targets, () => this.teleport(targets));
                 break;
         }
     }
 
-    private special(action: () => void): void {
-        this.catchUp = false;
+    /** A special needs the left claw up and someone where the head is looking: a well-timed skip stops it. */
+    private special(targets: SimPlayer[], action: () => void): void {
         if (!alive(this.left) || this.clenched) return;
+        if (!targets.some((t) => this.zoneOf(t.tile) === this.zone)) {
+            this.turn(this.busiestZone(targets));
+            return;
+        }
         action();
     }
 
-    private standard(head: SimNpc, targets: SimPlayer[]): void {
-        this.catchUp = false;
+    private busiestZone(targets: SimPlayer[]): Zone {
         const counts = ZONES.map((z) => targets.filter((t) => this.zoneOf(t.tile) === z).length);
-        const busiest = ZONES[counts.indexOf(Math.max(...counts))];
+        return ZONES[counts.indexOf(Math.max(...counts))];
+    }
+
+    /** A skipped standard attack is caught up on the next step, but a skipped catch-up is just lost. */
+    private standard(head: SimNpc, targets: SimPlayer[], catchingUp: boolean): void {
         const inZone = targets.filter((t) => this.zoneOf(t.tile) === this.zone);
         if (inZone.length === 0) {
-            this.turn(busiest);
-            this.catchUp = true;
+            this.turn(this.busiestZone(targets));
+            if (!catchingUp) this.catchUp = true;
             return;
         }
         const phaseOdds = this.finalPhase ? FINAL_PHASE_ATTACK_ODDS : PHASE_ATTACK_ODDS;
@@ -254,9 +273,9 @@ export class OlmFight {
         this.animate("head", this.attackSeq());
         const spot = this.magic ? MAGIC_PROJ : RANGED_PROJ;
         const protection: Protection = this.magic ? "magic" : "missiles";
-        const max = this.scaling.offence(this.finalPhase ? FINAL_MAX_HIT : MAX_HIT);
+        const max = this.scaling.offence(this.finalPhase ? FINAL_MAX_HIT : this.penultimate ? PENULTIMATE_MAX_HIT : MAX_HIT);
         for (const target of inZone) {
-            this.fx.projectile(head, target, spot, HIT_DELAY);
+            this.fx.projectile(head, target, spot, HIT_DELAY, MOUTH);
             let damage = this.fx.roll(range(0, max));
             if (target.protects(protection)) damage = Math.floor((damage * PRAYED_PERCENT) / 100);
             this.fx.hazard(target, damage, HIT_DELAY);
@@ -273,7 +292,7 @@ export class OlmFight {
                 target.drain("prayer", Math.floor(target.stats.prayer / 2));
                 this.fx.message("The Great Olm's sphere strips your prayers away!", RED);
             }
-            this.fx.projectile(head, target, sphere.spot, SPHERE_TICKS);
+            this.fx.projectile(head, target, sphere.spot, SPHERE_TICKS, MOUTH);
             this.fx.message(sphere.message, sphere.colour);
             this.hazards.after(SPHERE_TICKS, () => {
                 if (target.protects(sphere.prayer)) return;
@@ -292,11 +311,11 @@ export class OlmFight {
                 if (coin) {
                     for (let i = 0; i < ACID_SPRAY_POOLS + targets.length; i++) {
                         const t = this.arena.randomTile();
-                        this.fx.projectile(head, t, ACID_SPIT, ACID_TRAVEL);
+                        this.fx.projectile(head, t, ACID_SPIT, ACID_TRAVEL, { start: MOUTH.start, end: 0 });
                         this.hazards.after(ACID_TRAVEL, () => this.hazards.acidPool(t));
                     }
                 } else {
-                    this.fx.projectile(head, target, ACID_SPIT, ACID_TRAVEL);
+                    this.fx.projectile(head, target, ACID_SPIT, ACID_TRAVEL, MOUTH);
                     this.fx.message("The Great Olm has smothered you in acid. It starts to drip off slowly.", RED);
                     this.hazards.acidDrip(target);
                 }
@@ -305,9 +324,8 @@ export class OlmFight {
                 if (coin) {
                     this.hazards.fireWall(head, target);
                 } else {
-                    this.fx.projectile(head, target, BURN_TRAVEL);
-                    this.fx.say(head, "Burn with me!");
-                    this.hazards.deepBurn(target);
+                    this.fx.projectile(head, target, BURN_TRAVEL, HIT_DELAY, MOUTH);
+                    this.hazards.after(HIT_DELAY, () => this.hazards.deepBurn(target));
                 }
                 break;
             case "crystal":
@@ -364,10 +382,11 @@ export class OlmFight {
             if (b) this.fx.message(`The Great Olm has paired you with ${a.name}! Stand together.`, RED);
         }
         this.hazards.portals(pairs);
+        if (this.penultimate) this.leftHealIn = LEFT_HEAL_DELAY;
     }
 
     private siphon(head: SimNpc): void {
-        this.playOnce("left", LEFT_HEAL);
+        this.animate("head", this.attackSeq());
         const shields = Array.from({ length: SIPHON_SHIELDS }, () => this.arena.randomTile());
         this.fx.message("The Great Olm is siphoning life. Stand in a shield!", RED);
         this.hazards.siphon(head, shields);
@@ -381,6 +400,7 @@ export class OlmFight {
         }
         if (npc === this.left) {
             if (this.clenched) return 0;
+            if (this.leftHealing > 0) return 0;
             return style === "melee" ? damage : Math.floor((damage * OFF_STYLE_PERCENT) / 100);
         }
         if (npc === this.right) {
@@ -392,11 +412,40 @@ export class OlmFight {
     /** Applies a player's hit to an Olm part, with the part's hit rules and reactions. */
     hit(npc: SimNpc, rolled: number, style: CombatStyle): number {
         if (!this.isOlm(npc) || !npc.alive || this.sinking || this.spawnTicks >= 0) return 0;
+        if (npc === this.left && this.leftHealing > 0) {
+            npc.heal(Math.floor((rolled * (style === "melee" ? 100 : OFF_STYLE_PERCENT)) / 100));
+            return 0;
+        }
         const damage = Math.min(npc.hp, this.modifyHit(npc, rolled, style));
         npc.hp -= damage;
         if (npc === this.head && !this.finalPhase) this.headHealTimer = HEAD_HEAL_TICKS;
         if (npc === this.left && this.canClench && damage * CLENCH_FRACTION >= npc.maxHp) this.clench();
         return damage;
+    }
+
+    /** Penultimate phase: two attacks after the swap the left claw turns damage into healing for two attacks. */
+    private tickLeftClawHeal(): void {
+        if (this.leftHealing > 0 && --this.leftHealing === 0) this.fx.message("The Great Olm's left claw stops healing.");
+        if (this.leftHealIn < 0 || --this.leftHealIn > 0) return;
+        this.leftHealIn = -1;
+        if (!alive(this.left)) return;
+        this.leftHealing = LEFT_HEAL_ATTACKS + 1;
+        this.playOnce("left", LEFT_HEAL);
+        this.fx.message("The Great Olm's left claw glows: hitting it now heals it!", RED);
+    }
+
+    /** The penultimate phase's claws are down: Olm stays on this wall and fights on with its head alone. */
+    private finalStand(): void {
+        this.phase++;
+        this.settleIn.clear();
+        this.clenchTicks = 0;
+        this.reviveTimer = -1;
+        this.leftHealIn = -1;
+        this.leftHealing = 0;
+        this.headHealTimer = -1;
+        this.cooldown = ATTACK_TICKS;
+        this.step = 0;
+        this.fx.message("The Great Olm is giving its all. This is its final stand.", RED);
     }
 
     private clench(): void {
@@ -482,7 +531,7 @@ export class OlmFight {
     }
 
     private zoneOf(t: Tile): Zone {
-        const dz = t.z - OLM_ARENA.headZ;
+        const dz = t.z - (OLM_ARENA.headZ + HEAD_CENTRE);
         const south = dz < -ZONE_HALF_WIDTH;
         const north = dz > ZONE_HALF_WIDTH;
         if (!south && !north) return "front";
@@ -493,7 +542,7 @@ export class OlmFight {
         if (to === this.zone) return;
         const from = this.zone;
         this.zone = to;
-        this.animate("head", turnSeq(from, to, this.finalPhase));
+        this.animate("head", turnSeq(from, to, this.enraged));
     }
 
     private playOnce(part: OlmPart, seq: string, ticks = ACTION_TICKS): void {
@@ -509,11 +558,11 @@ export class OlmFight {
     private idleSeq(part: OlmPart): string {
         if (part === "left") return this.clenchTicks > 0 ? LEFT_CLENCHED_IDLE : LEFT_IDLE;
         if (part === "right") return RIGHT_IDLE;
-        return (this.finalPhase ? HEAD_IDLE_ENRAGED : HEAD_IDLE)[this.zone];
+        return (this.enraged ? HEAD_IDLE_ENRAGED : HEAD_IDLE)[this.zone];
     }
 
     private attackSeq(): string {
-        return (this.finalPhase ? HEAD_ATTACK_ENRAGED : HEAD_ATTACK)[this.zone];
+        return (this.enraged ? HEAD_ATTACK_ENRAGED : HEAD_ATTACK)[this.zone];
     }
 
     private npcOf(part: OlmPart): SimNpc | null {
@@ -621,6 +670,8 @@ const ZONES: Zone[] = ["left", "front", "right"];
 const PARTS: OlmPart[] = ["head", "left", "right"];
 
 const ZONE_HALF_WIDTH = 2;
+/** Part tiles run five north from their anchor, so the head faces the middle of z 42..46. */
+const HEAD_CENTRE = 2;
 const BASE_PHASES = 4;
 const PLAYERS_PER_EXTRA_PHASE = 8;
 const RISE_TICKS = 6;
@@ -628,8 +679,13 @@ const SINK_TICKS = 16;
 const TRANSITION_CRYSTAL_GAP = 2;
 const ATTACK_TICKS = 4;
 const HIT_DELAY = 3;
-const MAX_HIT = 28;
-const FINAL_MAX_HIT = 39;
+const MAX_HIT = 27;
+const PENULTIMATE_MAX_HIT = 28;
+const FINAL_MAX_HIT = 29;
+const LEFT_HEAL_DELAY = 2;
+const LEFT_HEAL_ATTACKS = 2;
+/** The head's mouth, in cache units above the floor; its tiles' centre is far higher. */
+const MOUTH = { start: 200, end: 80 } as const;
 const PRAYED_PERCENT = 22;
 const STYLE_SWAP_ODDS = 5;
 const PHASE_ATTACK_ODDS = 3;
@@ -711,8 +767,8 @@ const LEFT_EARTHQUAKE = "seq.olm_hand_left_cast_earthquake";
 const LEFT_HEAL = "seq.olm_hand_left_cast_heal";
 const LEFT_CLENCH = "seq.olm_hand_left_stunned";
 const LEFT_UNCLENCH = "seq.olm_hand_left_unstunned";
-const MAGIC_PROJ = "spotanim.olm_weak_mage_proj";
-const RANGED_PROJ = "spotanim.olm_weak_range_proj";
+const MAGIC_PROJ = "spotanim.olm_firebreath_travel";
+const RANGED_PROJ = "spotanim.olm_generic_range_proj";
 const ACID_SPIT = "spotanim.olm_acid_spit";
 const BURN_TRAVEL = "spotanim.olm_burnwithme_travel";
 const SHATTER = "spotanim.raids_olm_shattercrystal";

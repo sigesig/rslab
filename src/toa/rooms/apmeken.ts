@@ -40,15 +40,15 @@ type BaboonKey = keyof typeof BABOONS;
 
 /**
  * The style that always lands the attacker's max hit (wiki: brawlers to magic, throwers to melee,
- * mages to ranged). The specialists only have -50 ranged defence; thralls have nothing.
+ * mages to ranged). Ranged always maxes the specialists too (wiki strategies); thralls have nothing.
  */
 export const WEAK_TO: Record<BaboonKind, CombatStyle | null> = {
     brawler: "magic",
     thrower: "melee",
     mage: "ranged",
-    shaman: null,
-    volatile: null,
-    cursed: null,
+    shaman: "ranged",
+    volatile: "ranged",
+    cursed: "ranged",
     thrall: null,
 };
 
