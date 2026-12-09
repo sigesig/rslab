@@ -46,6 +46,7 @@ src/bosses/<key>/
   sim.tsx     export default bossSim({...})  the fight page, loaded only when played
   rooms.ts    export const ROOMS = {...}      optional: arena scene(s), plain data like src/cox/data/rooms.ts
   assets.ts   export const ASSETS = {...}     optional: npcs, locs, spotAnims, rooms, ... for npm run assets
+  sprites.json [{ name, model, ... }]        optional: cache models drawn as interface pictures (below)
 ```
 
 - `card.ts` (`src/site/card.ts` documents every field): name, kind (`boss`/`raid`), area, a one-line blurb,
@@ -59,6 +60,11 @@ src/bosses/<key>/
   `npm run gen` builds its collision. Add the same room to `ASSETS.rooms` so `npm run assets` cuts its scene.
 - `assets.ts`: same shape as `COX_ASSETS` in `src/assets.ts`, merged by `osrs-assets.config.ts`. Use gameval names
   through `gv()` from `src/assets.ts`; `npm run gen` resolves any new `"npc.x"` names it finds under `src/`.
+- `sprites.json`: interface model components (if3 `type=model`) for overlays such as Vardorvis' strangle.
+  `scripts/gen-model-sprites.mjs` (part of `npm run assets`) draws each from the cache the way the client
+  does (lighting, xan/yan/zan, zoom, `ortho`), as a strip of frames when it names a `seq`, into
+  `public/model-sprites/`; `ModelStrip` in `src/boss-kit/` plays a strip. Shared fight helpers live in
+  `src/boss-kit/` too (anglerfish and other food, `PropMob` for animated props, page hooks).
 
 Address parameters after `sim=<key>` belong to the sim (`play.html?sim=cox&room=tekton`). The card's `query`
 is what the homescreen's Fight button adds, and `art` tells `npm run art` which page to photograph for the banner
@@ -105,6 +111,21 @@ On a Diet). The bundle goes in a supplies bag: Open shows its 28 slots (click to
 right-click to drop), Withdraw-All and Resupply move doses out, and supplies in the inventory have
 a "Store" option. Nectar, silk dressing, tears of Elidinis, blessed crystal scarabs, liquid
 adrenaline, smelling salts and ambrosia work as on the wiki (`src/toa/supplies.ts`).
+
+## Boss pages
+
+### Vardorvis
+
+`play.html?sim=vardorvis` (`&mode=awakened` for the awakened fight): the Stranglewood arena from the
+cache. The first hit raises the tendril barrier. Vardorvis slashes every 5 ticks and heals half of
+what he deals, and his strength rises and defence falls as he loses hitpoints. Swinging axes come every
+13 ticks (8 when he's enraged, and always in awakened), 1 to 4 of them by hitpoints, and leave a bleed
+that ticks faster while you run. He dashes into a free corner and leaves spike lines (in place when you
+stand against the barrier). Below 570 of 700 his heads gaze: pray the right style or lose 10 prayer
+and protection for 3 ticks (awakened sends two, one of each). He then also strangles: click the spores
+inside the window (5 ticks, 3 awakened) or take 25 (40). At a third of his hitpoints he enrages. The
+strangle screen is the game's own `vardorvis_qte` interface, drawn from its cache models and animations.
+Logic: `src/bosses/vardorvis/vardorvis.ts` (engine-neutral, `test/vardorvis.test.ts`).
 
 ## Guessed numbers
 
@@ -159,3 +180,11 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - Akkha: special attack after six autos (wiki: "every 7 attacks"; the server waits seven), five with
   Stay Vigilant; his shadows' 70 hitpoints scale with raid level like every ToA npc (the server
   leaves them at 70).
+- Vardorvis: the wiki over the server where they differ: head gazes do no damage, only drain 10 prayer
+  and stop protection for 3 ticks (server: up to 24); the strangle does a flat 25 (awakened 40) if a
+  spore survives (server: 25 + 8 a spore, at most 40); he keeps attacking during the strangle; a dash
+  puts off his next slash by 5 ticks plus the dash count; standing against the barrier makes him dash in
+  place; the bleed hits every tick you run. From the server where the wiki gives no number: one more axe
+  1 time in 4, axes 15 ticks after the first hit then every 13 (8), the head and strangle gap
+  (7-12 ticks, strangle 25 ticks apart at a 1 in 3 roll). Guesses: enraged heads every 5-8 ticks; the
+  awakened fight scales the 570 head threshold and the dash-count thresholds with his hitpoints.
