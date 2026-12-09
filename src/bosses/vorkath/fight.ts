@@ -34,7 +34,8 @@ export const RANGED_MAX = 32;
 export const MAGIC_MAX = 30;
 
 export const BOMB_DAMAGE = range(80, 120);
-export const BOMB_FLIGHT = 3;
+/** Wiki footage ("Vorkath - deadly dragonfire"): the bomb lands 5 ticks after the throw, as his next attack starts. */
+export const BOMB_FLIGHT = 5;
 
 /** His mouth: about 3 tiles in front of his middle and under a tile up (measured on the cache model's attack poses). */
 const MOUTH = { start: 100, forward: 3 } as const;
@@ -412,7 +413,7 @@ export class VorkathFight {
         const own = this.player.tile;
         pools.set(tileKey(own), own);
         for (const t of fx.random.shuffle(candidates)) {
-            if (pools.size > ACID_POOLS) break;
+            if (pools.size >= ACID_POOLS) break;
             pools.set(tileKey(t), t);
         }
         this.acid = { started: this.ticks, pools: new Map(), shotsFired: 0, hits: 0, hurt: false };
