@@ -37,8 +37,8 @@ npm start         # http://127.0.0.1:8000
 `npm test` runs the encounter logic tests. `?room=tekton`, `vanguards`, `vasa`, `vespula`, `muttadiles`, `guardians`, `mystics`, `shamans`, `iceDemon`, `tightrope`, `crabs`, `thieving` or `olm` picks the room (the
 sidebar lists them).
 
-`?raid=<seed>` (or **Solo raid** in the sidebar) plays a whole solo raid: the seed lays out the floors the
-way the server does (combat rooms in their cycle order, puzzles, a resource room per floor), and the
+`?raid=<seed>` (or **Solo raid** in the sidebar; `&large=1` or **Large raid** for the large map pool)
+plays a whole solo raid: the seed lays out the floors the way the server does (combat rooms in their cycle order, puzzles, a resource room per floor), and the
 rooms follow one another with the raider's hitpoints, stats, doses and items carried over and one
 clock running. Resource and scavenger rooms are listed but skipped: the raid loadout stands in for prep. `?debug` marks the Olm arena corners.
 
@@ -69,11 +69,11 @@ adrenaline, smelling salts and ambrosia work as on the wiki (`src/toa/supplies.t
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
 
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
-- Raid layout (`?raid=`): the wiki gives the rules (small raids hold five rooms a floor, large raids six;
-  a resource and a scavenger room on every floor, the first scavenger room before the first puzzle) but
-  not the odds. Estimated from RuneLite's list of known layouts (which isn't weighted by how often each
-  shows up): 8% of raids are large, half of those have a third puzzle, and a third of small raids trade a
-  combat room or a puzzle for a second scavenger room.
+- Raid layout (`?raid=`): built from the wiki's rules (regular raids hold five rooms a floor, large raids
+  six; a resource and a scavenger room on every floor, the first scavenger room before the first puzzle;
+  large raids hold five combat rooms and three puzzles). Jagex says regular raids are small or medium
+  equally often without defining them; here a medium raid has four combat rooms and two puzzles, and a
+  small one trades a combat room or a puzzle for a second scavenger room.
 - Path of Scabaras: puzzle rules, rock damage and scarab top-ups (one a side every 10 ticks) come from the server port; the stepping stone between the second rooms is not in the rev 236 map, so the sim places it where the server expects it.
 - Path of Het: the four mirror and barrier drafts, beam timing (first shot 10 ticks in, then every 9), orb waves (2 every 7 ticks) and seal damage come from the server port; the wiki only gives the solo seal hitpoints.
 - Kephri: server numbers for timings the wiki doesn't give (autos every 6 ticks, 3 autos before the

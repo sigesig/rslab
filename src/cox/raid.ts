@@ -9,16 +9,15 @@ export type RaidRoom = CombatRoom | PuzzleRoom | PrepRoom | "olm";
 export const COMBAT_CYCLE: readonly CombatRoom[] = ["tekton", "vasa", "guardians", "mystics", "shamans", "muttadiles", "vanguards", "vespula"];
 export const PUZZLES: readonly PuzzleRoom[] = ["iceDemon", "tightrope", "crabs", "thieving"];
 
-/** Rooms between a floor's start and finish: a small raid's floors, and a large raid's. */
-export const SMALL_FLOOR_ROOMS = 5;
+/** Rooms between a floor's start and finish: a regular raid's floors, and a large raid's. */
+export const REGULAR_FLOOR_ROOMS = 5;
 export const LARGE_FLOOR_ROOMS = 6;
-const SMALL_RAID_COMBAT = 4;
+const MEDIUM_RAID_COMBAT = 4;
+const MEDIUM_RAID_PUZZLES = 2;
 const LARGE_RAID_COMBAT = 5;
-const RAID_PUZZLES = 2;
-// Guesses (sim README): how often a raid is large, has a third puzzle or a second scavenger room.
-const LARGE_RAID_CHANCE = 0.08;
-const THIRD_PUZZLE_CHANCE = 0.5;
-const EXTRA_SCAVENGER_CHANCE = 0.33;
+const LARGE_RAID_PUZZLES = 3;
+// Guess (sim README): how many regular raids are small rather than medium.
+const SMALL_RAID_CHANCE = 0.5;
 
 function shuffle<T>(rng: Rng, items: T[]): T[] {
     for (let i = items.length - 1; i > 0; i--) {
@@ -32,20 +31,19 @@ type Slot = "combat" | "puzzle" | "scavengers" | "resources";
 
 /**
  * A solo raid's rooms floor by floor, the way the server's CoxLayout picks them (the wiki's layout
- * rules): a small raid's floors hold five rooms, a large raid's six; every floor has one resource
+ * rules): a regular raid's floors hold five rooms, a large raid's six; every floor has one resource
  * room and one scavenger room, and the rest are combat rooms (in cycle order from a random start,
- * either direction) and puzzles, four combat rooms and two puzzles in a small raid, five and two or
- * three in a large one. A small raid sometimes trades one of them for a second scavenger room, but
- * never its last puzzle. The first scavenger room comes before the first puzzle. The Great Olm follows.
+ * either direction) and puzzles, five combat rooms and three puzzles in a large raid, four and two in
+ * a medium one. A small raid trades one of a medium raid's for a second scavenger room, but never its
+ * last puzzle. The first scavenger room comes before the first puzzle. The Great Olm follows.
  */
-export function planRaid(rng: Rng): RaidRoom[][] {
+export function planRaid(rng: Rng, large = false): RaidRoom[][] {
     const puzzles = shuffle(rng, [...PUZZLES]);
-    const large = rng.next() < LARGE_RAID_CHANCE;
-    const floorRooms = large ? LARGE_FLOOR_ROOMS : SMALL_FLOOR_ROOMS;
+    const floorRooms = large ? LARGE_FLOOR_ROOMS : REGULAR_FLOOR_ROOMS;
 
-    let combatCount = large ? LARGE_RAID_COMBAT : SMALL_RAID_COMBAT;
-    let puzzleCount = large && rng.next() < THIRD_PUZZLE_CHANCE ? RAID_PUZZLES + 1 : RAID_PUZZLES;
-    if (!large && rng.next() < EXTRA_SCAVENGER_CHANCE) {
+    let combatCount = large ? LARGE_RAID_COMBAT : MEDIUM_RAID_COMBAT;
+    let puzzleCount = large ? LARGE_RAID_PUZZLES : MEDIUM_RAID_PUZZLES;
+    if (!large && rng.next() < SMALL_RAID_CHANCE) {
         if (rng.bool()) combatCount--;
         else puzzleCount--;
     }

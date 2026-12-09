@@ -1,20 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Rng } from "../src/core/rng.js";
-import { COMBAT_CYCLE, LARGE_FLOOR_ROOMS, PUZZLES, SMALL_FLOOR_ROOMS, planRaid, playable } from "../src/cox/raid.js";
+import { COMBAT_CYCLE, LARGE_FLOOR_ROOMS, PUZZLES, REGULAR_FLOOR_ROOMS, planRaid, playable } from "../src/cox/raid.js";
 
-const PLANS = Array.from({ length: 2000 }, (_, seed) => planRaid(new Rng(seed)));
+const REGULAR = Array.from({ length: 2000 }, (_, seed) => planRaid(new Rng(seed)));
+const LARGE = Array.from({ length: 500 }, (_, seed) => planRaid(new Rng(seed), true));
+const PLANS = [...REGULAR, ...LARGE];
 const isPuzzle = (room: string) => (PUZZLES as readonly string[]).includes(room);
 const isCombat = (room: string) => (COMBAT_CYCLE as readonly string[]).includes(room);
 
-test("small raids have five rooms a floor and large raids six, then Olm", () => {
-    for (const plan of PLANS) {
-        assert.equal(plan.length, 3);
-        assert.deepEqual(plan[2], ["olm"]);
-        assert.equal(plan[0].length, plan[1].length);
-        assert.ok(plan[0].length === SMALL_FLOOR_ROOMS || plan[0].length === LARGE_FLOOR_ROOMS);
+test("regular raids have five rooms a floor and large raids six, then Olm", () => {
+    for (const [plans, size] of [[REGULAR, REGULAR_FLOOR_ROOMS], [LARGE, LARGE_FLOOR_ROOMS]] as const) {
+        for (const plan of plans) {
+            assert.equal(plan.length, 3);
+            assert.deepEqual(plan[2], ["olm"]);
+            assert.equal(plan[0].length, size);
+            assert.equal(plan[1].length, size);
+        }
     }
-    assert.ok(PLANS.some((plan) => plan[0].length === LARGE_FLOOR_ROOMS));
 });
 
 test("every floor has one resource room and a scavenger room", () => {
@@ -34,16 +37,31 @@ test("every raid has a distinct puzzle or more, after a scavenger room", () => {
         assert.equal(new Set(puzzles).size, puzzles.length);
         assert.ok(rooms.indexOf("scavengers") < rooms.findIndex(isPuzzle), `${rooms}`);
     }
-    const two = PLANS.filter((plan) => plan.flat().filter(isPuzzle).length === 2).length;
-    assert.ok(two > PLANS.length / 2, `most raids have two puzzles: ${two}`);
 });
 
-test("small floors hold up to three combat or puzzle rooms and large floors at least three", () => {
-    for (const plan of PLANS) {
-        for (const floor of plan.slice(0, 2)) {
-            const count = floor.filter((r) => isPuzzle(r) || isCombat(r)).length;
-            if (floor.length === SMALL_FLOOR_ROOMS) assert.ok(count >= 2 && count <= 3, `${floor}`);
-            else assert.ok(count >= 3 && count <= 4, `${floor}`);
+test("large raids hold five combat rooms, three puzzles and one scavenger room a floor", () => {
+    for (const plan of LARGE) {
+        const rooms = plan.flat();
+        assert.equal(rooms.filter(isCombat).length, 5, `${rooms}`);
+        assert.equal(rooms.filter(isPuzzle).length, 3, `${rooms}`);
+        for (const floor of plan.slice(0, 2)) assert.equal(floor.filter((r) => r === "scavengers").length, 1, `${floor}`);
+    }
+});
+
+test("regular raids are medium or small about as often", () => {
+    const mixes = REGULAR.map((plan) => `${plan.flat().filter(isCombat).length}c${plan.flat().filter(isPuzzle).length}p`);
+    assert.deepEqual([...new Set(mixes)].sort(), ["3c2p", "4c1p", "4c2p"]);
+    const medium = mixes.filter((mix) => mix === "4c2p").length;
+    assert.ok(medium >= 900 && medium <= 1100, `medium raids: ${medium} of ${mixes.length}`);
+});
+
+test("regular floors hold two or three combat or puzzle rooms and large floors four", () => {
+    for (const [plans, min, max] of [[REGULAR, 2, 3], [LARGE, 4, 4]] as const) {
+        for (const plan of plans) {
+            for (const floor of plan.slice(0, 2)) {
+                const count = floor.filter((r) => isPuzzle(r) || isCombat(r)).length;
+                assert.ok(count >= min && count <= max, `${floor}`);
+            }
         }
     }
 });
