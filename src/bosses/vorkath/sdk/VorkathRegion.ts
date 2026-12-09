@@ -223,7 +223,7 @@ export class VorkathController extends MonsterRoomController {
         this.tickAntifire();
         const venom = this.venom.tick();
         if (venom > 0) {
-            this.player.addProjectile(new Projectile(null, venom, this.player, this.player, "typeless", { setDelay: 0 }));
+            this.player.addProjectile(new Projectile(null, venom, this.player, this.player, "venom", { setDelay: 0 }));
             fight.venomHit(venom);
         }
         const passed = this.stepped.length > 0 ? this.stepped.map(toSim) : [toSim(this.player.location)];
