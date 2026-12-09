@@ -77,3 +77,30 @@ test("Olm acts once every four ticks after rising", () => {
     }
     for (let i = 1; i < actionTicks.length; i++) assert.equal((actionTicks[i] - actionTicks[0]) % 4, 0);
 });
+
+test("after the penultimate claws die Olm stays on its wall with no claws and a killable head", () => {
+    const { fx, player, olm } = setup(11);
+    olm.rise();
+    let side = olm.side;
+    for (let tick = 0; tick < 5000 && !olm.penultimate; tick++) {
+        fx.tick();
+        olm.tick([player]);
+        player.hp = player.maxHp;
+        const claw = olm.left?.alive ? olm.left : olm.right;
+        if (claw?.alive) olm.hit(claw, 600, claw === olm.left ? "melee" : "magic");
+        side = olm.side;
+        fx.drain();
+    }
+    assert.ok(olm.penultimate);
+    for (let i = 0; i < 8; i++) olm.tick([player]);
+    olm.hit(olm.left!, 600, "melee");
+    olm.hit(olm.right!, 600, "magic");
+    olm.tick([player]);
+    assert.ok(olm.finalPhase);
+    assert.equal(olm.side, side);
+    assert.ok(!olm.sinking);
+    assert.equal(olm.left?.alive ?? false, false);
+    assert.equal(olm.right?.alive ?? false, false);
+    assert.ok(olm.headVulnerable);
+    assert.ok(olm.hit(olm.head!, 30, "ranged") > 0);
+});

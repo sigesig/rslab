@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { bossSim } from "../../site/bossSim";
+import { ChoiceButton } from "../../site/ui";
 import { usePoll } from "../../boss-kit/hooks";
+import { SetupChoice } from "../../site/practice/choices";
 import { ModelStrip, ModelSprite, spriteNamed } from "../../boss-kit/ModelStrip";
 import { gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
@@ -51,10 +53,9 @@ function Panel({ region }: { region: BarrowsRegion }) {
                 Chests: {c.chests}
                 {c.lastRun !== null ? ` · last trip ${(c.lastRun * 0.6).toFixed(0)}s` : ""}
             </p>
-            <label style={{ display: "flex", gap: 6, alignItems: "center", color: "#9f9f9f", marginTop: 6 }}>
-                <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} style={{ width: "auto" }} />
-                Show whose crypt hides the tunnel
-            </label>
+            <ChoiceButton on={reveal} onClick={() => setReveal(!reveal)}>
+                Show tunnel crypt
+            </ChoiceButton>
         </div>
     );
 }
@@ -191,9 +192,22 @@ function Overlay({ region }: { region: BarrowsRegion }) {
     );
 }
 
+/** The hills are the real start; a brother's crypt starts with him up, the tunnels with the other five slain. */
+const START: SetupChoice = {
+    param: "at",
+    label: "Start at",
+    start: true,
+    options: [
+        { value: "", label: "Hills" },
+        ...BROTHER_KEYS.map((key) => ({ value: key, label: key[0].toUpperCase() + key.slice(1) })),
+        { value: "tunnels", label: "Tunnels" },
+    ],
+};
+
 export default bossSim({
     create: (loadouts, params) => new BarrowsRegion(loadouts ?? [barrowsLoadouts[0]], intParam(params, "seed"), params.get("at") ?? undefined),
     loadouts: barrowsLoadouts,
     Panel,
     Overlay,
+    setup: [START],
 });

@@ -434,6 +434,12 @@ export class MuspahFight {
         return order[done];
     }
 
+    /** Practice: both specials done and one hitpoint above the shield, so the next hit sends the shockwave. */
+    skipToShield(): void {
+        this.boss.hp = FINAL_HP + 1;
+        for (const special of ["clouds", "homing"] as Special[]) if (!this.specialsDone.includes(special)) this.specialsDone.push(special);
+    }
+
     private resetSwitch(): void {
         this.damageSinceSwitch = 0;
         this.hitsSinceSwitch = 0;

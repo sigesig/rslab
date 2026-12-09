@@ -559,7 +559,8 @@ export class BarrowsController extends MonsterRoomController {
                 this.fx.hazard(sim, sim.protects("melee") ? Math.floor(rolled * VERAC_THROUGH_PRAYER) : rolled, 1);
             } else {
                 const max = key === "dharok" ? dharokMax(mob.npc.hp, mob.npc.maxHp, b.maxHit) : b.maxHit;
-                const dealt = this.bridge.npcHit(mob, fixedMax(this.weapons.melee, max), b.melee ?? "crush", "melee", 0, 1);
+                const weapon = fixedMax(this.weapons.melee, max);
+                const dealt = this.bridge.npcHit(mob, weapon, b.melee ?? "crush", "melee", 0, 1);
                 if (effect && key === "guthan" && dealt > 0) {
                     this.fx.spot("spotanim.barrows_guthan_effect", sim);
                     this.fx.later(1, () => {
@@ -569,7 +570,7 @@ export class BarrowsController extends MonsterRoomController {
                         }
                     });
                 }
-                if (effect && key === "torag" && dealt > 0) {
+                if (effect && key === "torag" && rollLanded(weapon)) {
                     this.fx.spot("spotanim.barrows_torag_effect", sim);
                     this.fx.later(1, () => (this.player.currentStats.run -= Math.floor(this.player.currentStats.run / 5)));
                 }
@@ -591,7 +592,7 @@ export class BarrowsController extends MonsterRoomController {
         this.fx.projectile(mob.npc, sim, look.travel, delay);
         const weapon = fixedMax(this.weapons.magic, BROTHERS.ahrim.maxHit);
         this.bridge.npcHit(mob, weapon, "magic", "magic", 0, delay);
-        const landed = (weapon as unknown as { lastHitHit?: boolean }).lastHitHit !== false;
+        const landed = rollLanded(weapon);
         this.fx.later(delay, () => {
             if (!landed) {
                 this.fx.spot("spotanim.failedspell_impact", sim, 124);
@@ -611,8 +612,8 @@ export class BarrowsController extends MonsterRoomController {
         mob.play("seq.barrows_repeating_crossbow_fire");
         this.fx.projectile(mob.npc, sim, "spotanim.crossbowbolt_travel", delay);
         const weapon = fixedMax(this.weapons.ranged, BROTHERS.karil.maxHit);
-        const dealt = this.bridge.npcHit(mob, weapon, "range", "missiles", 0, delay);
-        if (!tainted || dealt <= 0) return;
+        this.bridge.npcHit(mob, weapon, "range", "missiles", 0, delay);
+        if (!tainted || !rollLanded(weapon)) return;
         this.fx.later(delay, () => {
             this.fx.spot("spotanim.barrows_karil_tainted_shot", sim, 96);
             this.player.currentStats.agility -= Math.floor(this.player.currentStats.agility / 5);
@@ -691,3 +692,6 @@ export class BarrowsRegion extends RoomRegion {
         this.addEntity(this.scene);
     }
 }
+
+/** The accuracy roll of the hit just rolled: Torag's and Karil's effects need only that, so prayer doesn't stop them. */
+const rollLanded = (weapon: object): boolean => (weapon as { lastHitHit?: boolean }).lastHitHit !== false;

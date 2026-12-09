@@ -1,4 +1,7 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/** The wiki's {{Rune pouch}}: thralls and Death Charge. */
+const POUCH: PouchRune[] = ["Blood rune", "Fire rune", "Aether rune", "Death rune"];
 
 const PRAYER = "Prayer potion(4)";
 const FOOD = "Dark crab";
@@ -39,6 +42,7 @@ export const GEAR: GearSetup[] = [
             ring: "Berserker ring (i)",
         },
         inventory: meleeInventory("Dragon warhammer", "Bandos godsword", "Super combat potion(4)", FOOD),
+        pouch: POUCH,
     },
     {
         key: "mid-melee",
@@ -58,6 +62,7 @@ export const GEAR: GearSetup[] = [
             ring: "Berserker ring (i)",
         },
         inventory: meleeInventory("Dragon warhammer", "Dragon claws", "Super combat potion(4)", "Noxious halberd"),
+        pouch: POUCH,
     },
     {
         key: "max-melee",
@@ -77,6 +82,7 @@ export const GEAR: GearSetup[] = [
             ring: "Ultor ring",
         },
         inventory: meleeInventory("Elder maul", "Dragon claws", "Divine super combat potion(4)", "Noxious halberd"),
+        pouch: POUCH,
     },
     {
         key: "max-ranged",
@@ -104,5 +110,6 @@ export const GEAR: GearSetup[] = [
             FOOD, FOOD, FOOD, FOOD,
             FOOD, "Book of the Dead", "Divine rune pouch", "Teleport to house",
         ],
+        pouch: POUCH,
     },
 ];

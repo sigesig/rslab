@@ -1,10 +1,9 @@
 import React from "react";
 import { Trainer } from "osrs-sdk";
-import { RuneScapeButton } from "osrs-sdk-react";
 import { chat } from "../../app/chat";
 import { gv } from "../../assets";
-import { setParam, usePoll } from "../../boss-kit/hooks";
-import { MODES, Mode } from "./hunllef";
+import { usePoll } from "../../boss-kit/hooks";
+import { Mode } from "./hunllef";
 import { OBJS, PREP_TICKS, PrepItem, TIMER_FLASH_SECONDS, canMake, recipes, sing } from "./prep";
 import { bagOf, holds, prepName } from "./PrepItems";
 import type { PrepRegion } from "./PrepRegion";
@@ -34,21 +33,12 @@ const flashing = (ticks: number) => ticks * 0.6 <= TIMER_FLASH_SECONDS && Math.f
 
 const SHOWN: readonly PrepItem[] = ["crystal_shard", "ore", "bark", "fibre", "generic_component", "herb", "raw_food", "food"];
 
-/** The fight with a preset kit: no prep, and no kit left over from an earlier prep. */
-function skipPrep() {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("prep");
-    url.searchParams.delete("from");
-    window.location.href = url.href;
-}
-
 /** Sidebar during prep: time left, rooms lit, what the pack holds for the bowl. */
 export function PrepPanel({ region }: { region: PrepRegion }) {
     usePoll(300);
     const controller = region.controller;
     if (!controller) return null;
     const mode = region.mode;
-    const other: Mode = mode === "corrupted" ? "normal" : "corrupted";
     return (
         <div style={{ fontSize: 13 }}>
             <p style={{ color: "#ff981f", margin: "2px 0" }}>Preparation</p>
@@ -65,12 +55,6 @@ export function PrepPanel({ region }: { region: PrepRegion }) {
                 ))}
             </div>
             <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Walk through the barrier by the boss room, or wait for the timer, to fight the Hunllef with what you made.</p>
-            <RuneScapeButton type="button" onClick={() => setParam("mode", other)}>
-                {MODES[other].name}
-            </RuneScapeButton>
-            <RuneScapeButton type="button" onClick={skipPrep}>
-                Skip to the Hunllef
-            </RuneScapeButton>
         </div>
     );
 }

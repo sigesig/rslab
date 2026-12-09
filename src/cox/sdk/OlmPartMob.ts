@@ -27,6 +27,13 @@ export const OLM_PART_WIDTH = 5;
  * One Olm part (head or claw) as an attackable, unmoving engine unit. The fight in [OlmFight] owns
  * hitpoints and hit rules; this mob mirrors them and routes every landing hit through the fight.
  */
+/** Wiki infobox defence bonuses: each part is weak only to the style that is meant to kill it. */
+const PART_DEFENCE: Record<OlmPart, { stab: number; slash: number; crush: number; magic: number; range: number }> = {
+    head: { stab: 200, slash: 200, crush: 200, magic: 200, range: 50 },
+    left: { stab: 50, slash: 50, crush: 50, magic: 200, range: 200 },
+    right: { stab: 200, slash: 200, crush: 200, magic: 50, range: 200 },
+};
+
 export class OlmPartMob extends Mob {
     private idleIndex = 0;
 
@@ -50,7 +57,7 @@ export class OlmPartMob extends Mob {
     }
 
     override get combatLevel() {
-        return this.part === "head" ? 1043 : 750;
+        return this.part === "head" ? 1043 : this.part === "left" ? 750 : 549;
     }
 
     override setStats() {
@@ -60,16 +67,13 @@ export class OlmPartMob extends Mob {
             return;
         }
         const defence = this.part === "head" ? 150 : 175;
-        this.stats = { attack: 250, strength: 250, defence, range: 250, magic: this.part === "head" ? 250 : 87, hitpoint: this.npc.maxHp };
+        this.stats = { attack: 250, strength: 250, defence, range: 250, magic: this.part === "head" ? 250 : this.part === "left" ? 175 : 87, hitpoint: this.npc.maxHp };
         this.currentStats = { ...this.stats, hitpoint: this.npc.hp };
     }
 
     override get bonuses(): UnitBonuses {
         if (!this.part) return super.bonuses;
-        const defence =
-            this.part === "head"
-                ? { stab: 200, slash: 200, crush: 200, magic: 200, range: 50 }
-                : { stab: 50, slash: 50, crush: 50, magic: 50, range: 50 };
+        const defence = PART_DEFENCE[this.part];
         return {
             attack: { stab: 0, slash: 0, crush: 0, magic: 0, range: 0 },
             defence,

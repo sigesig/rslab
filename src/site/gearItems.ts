@@ -30,6 +30,7 @@ import {
     RangedWeapon,
     Ring,
     SuperCombatPotion,
+    Settings,
     SuperRestore,
     Weapon,
     loadLoadoutRegistry,
@@ -37,12 +38,15 @@ import {
 import type { AttackBonuses, Player, ProjectileOptions, Unit, UnitBonuses } from "osrs-sdk";
 import { gv } from "../assets";
 import { PLAYER_POISON } from "../cox/sdk/FxBridge";
+import { chat } from "../app/chat";
 import { AMMOLESS_BOWS, DEMONBANE, DRAGONBANE, POWERED, styleOf } from "../core/dps";
 import { anglerfishHeal, fangDamage, fangHitChance } from "../core/gear";
+import { POUCH_CAPACITY } from "../core/runes";
 import { defaultButton, MeleeCategory, MeleeType, meleeCategory, MELEE_STYLES, StyleButton, StyleKind, styleLevels } from "../core/weaponStyles";
 import { GEAR_ITEMS, GearItem } from "../generated/gear-items";
 import { iconOf } from "./gearCatalog";
 import { GEAR_SEQS, GearLook, LOOKS } from "./gearLooks";
+import { Pouch, pouchRunesFor, pouchView } from "./runePouch";
 
 /**
  * Engine items for every gear-setup item the engine has no class of its own for, built from the cache
@@ -601,10 +605,42 @@ function foodClass(item: GearItem): Ctor<Item> {
     };
 }
 
-/** Rune pouches, lockpicks and other things that only sit in the inventory. */
+/** Lockpicks, loose runes and other things that only sit in the inventory. */
 const inertClass = (item: GearItem): Ctor<Item> => class GearItemOnly extends cached(Item, item) {};
 
+/** In-game examine texts (wiki). */
+const POUCH_EXAMINE: Record<string, string> = {
+    "rune pouch": "You can store runes in here.",
+    "divine rune pouch": "A vessel used to store runes that's been imbued with the powers of Elidinis.",
+};
+
+/**
+ * A rune pouch: left-click Open shows its runes over the game (src/site/RunePouchPanel.tsx). It starts
+ * with the runes the chosen setup's pouch holds; spells that need runes pay from it (pouchOf).
+ */
+function pouchClass(item: GearItem): Ctor<Item> {
+    return class GearRunePouch extends cached(Item, item) {
+        readonly pouch = new Pouch(item.name, POUCH_CAPACITY[nameOf(item)], pouchRunesFor(Settings.loadout));
+        override defaultAction = "Open";
+
+        override get hasInventoryLeftClick() {
+            return true;
+        }
+
+        override inventoryLeftClick() {
+            pouchView.open(this.pouch);
+        }
+
+        override contextActions(player: Player) {
+            return super.contextActions(player).map((option) =>
+                option.text[0]?.text.startsWith("Examine") ? { ...option, action: () => chat.push(POUCH_EXAMINE[nameOf(item)]) } : option,
+            );
+        }
+    };
+}
+
 function classOf(item: GearItem): Ctor<Item> {
+    if (POUCH_CAPACITY[nameOf(item)]) return pouchClass(item);
     if (item.slot === 3) return weaponClass(item);
     if (item.slot === 13) return ammoClass(item);
     if (item.slot !== null && SLOT_CLASSES[item.slot]) return gearClass(item);

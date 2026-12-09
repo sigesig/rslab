@@ -21,6 +21,8 @@ const SUBMERGED_ATTACK_TICKS = 8;
 const SUBMERGED_ONE_IN = 3;
 const SUBMERGED_MAX = 23;
 const SUBMERGED_HIT_DELAY = 2;
+/** Prayer only reduces the Muttadiles' ranged and magic (wiki strategies), as in the region's own missiles. */
+const PRAYED_MISSILE_FACTOR = 0.25;
 const CHOP_MIN = 20;
 const CHOP_MAX = 78;
 const MAX_LEVEL = 99;
@@ -104,7 +106,7 @@ export class MuttadileFight {
     }
 
     attackable(npc: SimNpc): boolean {
-        if (!npc.alive || this.eating(npc)) return false;
+        if (!npc.alive) return false;
         return npc !== this.large || this.largeUp;
     }
 
@@ -166,7 +168,8 @@ export class MuttadileFight {
         for (const p of players) {
             if (this.fx.random.nextInt(SUBMERGED_ONE_IN) !== 0 || !this.hooks.canSee(p)) continue;
             this.fx.projectile(this.large, p, SUBMERGED_SPOT, SUBMERGED_HIT_DELAY);
-            const damage = p.protects("magic") ? 0 : this.fx.roll(range(0, SUBMERGED_MAX));
+            const rolled = this.fx.roll(range(0, SUBMERGED_MAX));
+            const damage = p.protects("magic") ? Math.floor(rolled * PRAYED_MISSILE_FACTOR) : rolled;
             this.fx.hazard(p, damage, SUBMERGED_HIT_DELAY);
         }
     }

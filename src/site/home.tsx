@@ -62,10 +62,18 @@ function Home() {
     const [selected, setSelected] = useState(selectedFromHash);
     const [gearFor, chooseGear] = useGearChoice();
     const shown = useMemo(() => CATALOG.filter((card) => tab === "all" || card.kind === tab), [tab]);
+    useEffect(() => {
+        if (shown.length > 0 && !shown.includes(selected)) setSelected(shown[0]);
+    }, [shown]);
 
     useEffect(() => {
         window.history.replaceState(null, "", `#${selected.key}`);
-    }, [selected]);
+        const list = document.querySelector<HTMLElement>(".boss-list");
+        const row = list?.querySelector<HTMLElement>(".boss-row-on");
+        if (!list || !row) return;
+        if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+        else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
+    }, [selected, tab]);
 
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
@@ -104,7 +112,7 @@ function Home() {
                 <div className="window-title">Boss Log</div>
                 <nav className="tabs">
                     {TABS.map((t) => (
-                        <button key={t.key} type="button" className={`tab ${tab === t.key ? "tab-on" : ""}`} onClick={() => setTab(t.key)}>
+                        <button key={t.key} type="button" aria-pressed={tab === t.key} className={`tab ${tab === t.key ? "tab-on" : ""}`} onClick={() => setTab(t.key)}>
                             {t.label}
                         </button>
                     ))}
@@ -157,6 +165,11 @@ function Dossier({ card, gear, onGear }: { card: BossCard; gear?: GearSetup; onG
                     <h1>{card.name}</h1>
                     <p>{card.area}</p>
                 </div>
+                {soon ? null : (
+                    <a className="stone-button art-fight" href={playUrl(card, card.query, gear?.key)}>
+                        {card.kind === "raid" ? "Start a solo raid" : "Fight"}
+                    </a>
+                )}
             </div>
             <div className="facts">
                 <Fact label="Pray against">

@@ -12,6 +12,7 @@ import {
     CLEAR_MIND_DRAIN,
     CLOUD_SAFE_TILES,
     CORRUPTION_INTERVAL,
+    FINAL_HP,
     HOME,
     MAX_HP,
     MESSAGES,
@@ -311,6 +312,19 @@ test("lightning clouds drift one tile a tick and hit for up to 20", () => {
     run(1);
     if (fight.clouds.includes(cloud)) assert.equal(chebyshev(from, cloud.tile), 1);
     assert.ok(chebyshev(CENTRE, from) <= 8);
+});
+
+test("practice skipToShield: the next hit after it sends the shockwave, with no 75% or 50% special first", () => {
+    const { fight, run } = setup({ spawn: "ranged" });
+    run(3);
+    fight.skipToShield();
+    assert.equal(fight.boss.hp, FINAL_HP + 1);
+    fight.hitBoss(5);
+    for (let i = 0; i < 20 && !fight.shockwaveStarted; i++) {
+        fight.attack(false, 0);
+        run(1);
+    }
+    assert.equal(fight.shockwaveStarted, true);
 });
 
 test("its spit leaves from the front of its body a tile up, the orb from high over its middle", () => {

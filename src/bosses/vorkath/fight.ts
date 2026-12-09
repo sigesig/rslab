@@ -36,6 +36,13 @@ export const MAGIC_MAX = 30;
 export const BOMB_DAMAGE = range(80, 120);
 export const BOMB_FLIGHT = 3;
 
+/** His mouth: about 3 tiles in front of his middle and under a tile up (measured on the cache model's attack poses). */
+const MOUTH = { start: 100, forward: 3 } as const;
+/** Breath and bolts leave as his head lunges, half a second (25 client cycles) into the attack. */
+const BREATH = { ...MOUTH, delay: 25 } as const;
+/** Firebombs and the spawn are thrown from his raised head. */
+const LOB = { start: 128, forward: 3, delay: 25 } as const;
+
 export const ACID_POOLS = 75;
 export const ACID_FLIGHT = 2;
 export const ACID_DAMAGE = range(1, 10);
@@ -339,7 +346,7 @@ export class VorkathFight {
                 const delay = rangedDelay(d);
                 fx.anim(v, "seq.ds2_vorkath_ranged");
                 fx.sound("synth.vorkath_attack_2", v);
-                fx.projectile(v, p, "spotanim.vorkath_ranged_travel", delay);
+                fx.projectile(v, p, "spotanim.vorkath_ranged_travel", delay, BREATH);
                 fx.later(delay, () => fx.spot("spotanim.vorkath_ranged_impact", p));
                 this.take("ranged", this.hooks.attack("ranged", RANGED_MAX, delay));
                 return;
@@ -348,7 +355,7 @@ export class VorkathFight {
                 const delay = magicDelay(d);
                 fx.anim(v, "seq.ds2_vorkath_ranged");
                 fx.sound("synth.vorkath_attack_2", v);
-                fx.projectile(v, p, "spotanim.vorkath_magic_travel", delay);
+                fx.projectile(v, p, "spotanim.vorkath_magic_travel", delay, BREATH);
                 fx.later(delay, () => fx.spot("spotanim.vorkath_magic_impact", p));
                 this.take("magic", this.hooks.attack("magic", MAGIC_MAX, delay));
                 return;
@@ -361,7 +368,7 @@ export class VorkathFight {
             case "bomb": {
                 const at = p.tile;
                 fx.anim(v, "seq.ds2_vorkath_ranged_up");
-                fx.projectile(v, at, "spotanim.vorkath_area_travel", BOMB_FLIGHT);
+                fx.projectile(v, at, "spotanim.vorkath_area_travel", BOMB_FLIGHT, LOB);
                 this.bombs.push({ at, lands: this.ticks + BOMB_FLIGHT });
                 return;
             }
@@ -378,7 +385,7 @@ export class VorkathFight {
         const travel = { dragonfire: "spotanim.dragon_ranged_fire_attack", venom: "spotanim.dragon_ranged_venom_attack", corrupt: "spotanim.dragon_ranged_corrupting_attack" }[kind];
         fx.anim(this.vorkath, "seq.ds2_vorkath_ranged");
         fx.sound(kind === "dragonfire" ? "synth.dragonbreath" : "synth.toxicbreath", this.vorkath);
-        fx.projectile(this.vorkath, p, travel, delay);
+        fx.projectile(this.vorkath, p, travel, delay, BREATH);
         fx.hazard(p, damage, delay);
         this.take("dragonfire", damage);
         fx.later(delay, () => {
@@ -410,7 +417,7 @@ export class VorkathFight {
         }
         this.acid = { started: this.ticks, pools: new Map(), shotsFired: 0, hits: 0, hurt: false };
         fx.anim(v, "seq.ds2_vorkath_acid");
-        for (const t of pools.values()) fx.projectile(v, t, "spotanim.vorkath_acid_travel", ACID_FLIGHT);
+        for (const t of pools.values()) fx.projectile(v, t, "spotanim.vorkath_acid_travel", ACID_FLIGHT, MOUTH);
         fx.later(ACID_FLIGHT, () => {
             if (!this.acid) return;
             for (const [key, t] of pools) {
@@ -426,7 +433,7 @@ export class VorkathFight {
         if (elapsed >= RAPID_FIRE_START && acid.shotsFired < RAPID_FIRE_SHOTS) {
             acid.shotsFired++;
             const at = this.player.tile;
-            this.fx.projectile(this.vorkath, at, "spotanim.vorkath_area_small_travel", 1);
+            this.fx.projectile(this.vorkath, at, "spotanim.vorkath_area_small_travel", 1, MOUTH);
             this.shots.push({ at, lands: this.ticks + 1 });
         }
         if (elapsed >= ACID_PHASE_TICKS) this.endAcid();
@@ -500,7 +507,7 @@ export class VorkathFight {
         const breath = magicDelay(this.distance());
         fx.anim(v, "seq.ds2_vorkath_ranged");
         fx.sound("synth.kingicebreath", v);
-        fx.projectile(v, p, "spotanim.dragon_ranged_ice_attack", breath);
+        fx.projectile(v, p, "spotanim.dragon_ranged_ice_attack", breath, BREATH);
         fx.later(breath, () => {
             if (this.spawnPhase !== phase) return;
             this.frozen = true;
@@ -511,7 +518,7 @@ export class VorkathFight {
             if (this.phase !== "fighting") return;
             const at = this.spawnLanding();
             fx.anim(v, "seq.ds2_vorkath_ranged_up");
-            fx.projectile(v, at, "spotanim.vorkath_spawn_travel", SPAWN_FLIGHT);
+            fx.projectile(v, at, "spotanim.vorkath_spawn_travel", SPAWN_FLIGHT, LOB);
             fx.later(SPAWN_FLIGHT, () => {
                 const spawn = new SimNpc("npc.vorkath_spawn", at, SPAWN_HP);
                 this.spawn = spawn;

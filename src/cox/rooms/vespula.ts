@@ -58,6 +58,8 @@ export class Grub {
     stung = false;
     soldier: SimNpc | null = null;
     soldierTicks = 0;
+    /** Ticks since the soldier dropped to the ground; -1 while it still flies. */
+    groundedTicks = -1;
     respawnTicks = -1;
 
     constructor(readonly home: Tile) {
@@ -164,9 +166,35 @@ export class VespulaFight {
             if (this.mode !== "grounded" && low && (npc.hp <= 1 || this.fx.random.nextInt(LAND_CHANCE) === 0)) this.ground();
             return damage;
         }
+        const grub = this.grubs.find((g) => g.soldier === npc);
+        if (grub) return this.hitSoldier(grub, npc, damage, style, halberd);
         damage = Math.min(npc.hp, damage);
         npc.hp -= damage;
         if (npc === this.portal && this.mode !== "grounded" && this.vespula.alive) this.enrage();
+        return damage;
+    }
+
+    /** True once [npc], a vespine soldier, has dropped to the ground. */
+    soldierGrounded(npc: SimNpc): boolean {
+        return (this.grubs.find((g) => g.soldier === npc)?.groundedTicks ?? -1) >= 0;
+    }
+
+    /**
+     * A soldier flies like Vespula (no melee but a halberd) until it is low, then drops: grounded it
+     * takes no ranged and explodes [SOLDIER_LIFE] ticks later unless it dies first (wiki: Vespine soldier).
+     */
+    private hitSoldier(grub: Grub, npc: SimNpc, rolled: number, style: CombatStyle, halberd: boolean): number {
+        let damage = rolled;
+        if (grub.groundedTicks < 0) {
+            if (style === "melee" && !halberd) damage = 0;
+            damage = Math.min(damage, npc.hp - 1);
+        } else if (style === "ranged") damage = 0;
+        damage = Math.max(0, Math.min(npc.hp, damage));
+        npc.hp -= damage;
+        if (grub.groundedTicks < 0 && npc.hp * 100 <= npc.maxHp * GROUND_PERCENT) {
+            grub.groundedTicks = 0;
+            this.fx.anim(npc, VESPULA_SEQ.landing);
+        }
         return damage;
     }
 
@@ -248,7 +276,8 @@ export class VespulaFight {
                 if (this.vespula.alive) this.vespula.heal(SOLDIER_HEAL);
                 this.portal.heal(SOLDIER_HEAL);
             }
-            if (grub.soldierTicks >= SOLDIER_LIFE) {
+            if (grub.groundedTicks >= 0) grub.groundedTicks++;
+            if (grub.groundedTicks >= SOLDIER_LIFE) {
                 this.fx.spot(SOLDIER_EXPLODE, soldier.tile);
                 for (const p of players) if (edgeDistance(soldier.tile, SOLDIER_SIZE, p.tile) <= 1) this.fx.hazard(p, this.fx.roll(EXPLOSION));
                 soldier.hp = 0;
@@ -271,6 +300,7 @@ export class VespulaFight {
         const at = this.hooks.freeNear(grub.home, 2);
         grub.soldier = new SimNpc("npc.raids_vespula_vespine_walking", sameTile(at, grub.home) ? grub.home : at, this.soldierHp);
         grub.soldierTicks = 0;
+        grub.groundedTicks = -1;
         this.fx.anim(grub.soldier, VESPULA_SEQ.hatch);
     }
 }

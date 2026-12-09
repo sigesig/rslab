@@ -24,6 +24,8 @@ const ENRAGED_DEFENCE = 180;
 const AMASCUT_SIZE = 8;
 const PHANTOM_SIZE = 5;
 const facing = (ori: number) => (-ori * Math.PI) / 2;
+/** Engine rotations: 0 faces east, PI/2 north. The warden, its phantoms and Amascut look over the floor to the north. */
+const FACE_NORTH = Math.PI / 2;
 
 const NO_BONUSES: UnitBonuses = {
     attack: { stab: 0, slash: 0, crush: 0, magic: 0, range: 0 },
@@ -77,14 +79,16 @@ class WardensFinalController extends MonsterRoomController {
             noHealthBar: false,
             hit: (rolled) => fight.hitWarden(rolled),
         });
+        this.wardenMob.setRotationImmediate(FACE_NORTH);
         this.add(this.wardenMob);
-        this.add(
-            new MonsterMob(region, toTrainer(AMASCUT_TILE), fight.amascut, {
-                ...this.spec("Phantom", "npc.toa_amascut_p3", AMASCUT_SEQS, AMASCUT_SIZE),
-                model: () => fight.amascutForm as Gameval,
-                idle: "seq.npc_amascut_giant01_idle01",
-            }),
-        );
+        region.setBoss(this.wardenMob);
+        const amascut = new MonsterMob(region, toTrainer(AMASCUT_TILE), fight.amascut, {
+            ...this.spec("Phantom", "npc.toa_amascut_p3", AMASCUT_SEQS, AMASCUT_SIZE),
+            model: () => fight.amascutForm as Gameval,
+            idle: "seq.npc_amascut_giant01_idle01",
+        });
+        amascut.setRotationImmediate(FACE_NORTH);
+        this.add(amascut);
     }
 
     protected get cleared() {
@@ -178,6 +182,7 @@ class WardensFinalController extends MonsterRoomController {
                 death: seqs[0],
             });
             this.phantomMobs.set(phantom, mob);
+            mob.setRotationImmediate(FACE_NORTH);
             this.add(mob);
         }
     }

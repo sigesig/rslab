@@ -1,14 +1,24 @@
 import React from "react";
-import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
-import { setParam, usePoll } from "../../boss-kit/hooks";
+import { usePoll } from "../../boss-kit/hooks";
+import { DT2_MODE, choiceValue, startChoice } from "../../site/practice/choices";
 import { ModelStrip, spriteNamed } from "../../boss-kit/ModelStrip";
 import SPRITES from "./sprites.json";
 import { DUKE_LOADOUTS, DukeRegion } from "./DukeRegion";
 import { DamageSource, DukeMode, MODES } from "./duke";
 
 const modeOf = (params: URLSearchParams): DukeMode => (params.get("mode") === "awakened" ? "awakened" : "normal");
-const skipsPrep = (params: URLSearchParams) => params.get("awake") === "1";
+
+/** Brewing the poison first is the real start; the others wake him at once (old links said ?awake=1). */
+const START = startChoice(
+    [
+        { value: "prep", label: "Brew poison" },
+        { value: "fight", label: "Skip to fight" },
+        { value: "enrage", label: "Near enrage" },
+    ],
+    { read: (params) => (params.get("awake") === "1" ? "fight" : null), keys: ["awake"] },
+);
+const skipsPrep = (params: URLSearchParams) => choiceValue(START, params) !== "prep";
 
 const SOURCES: { key: DamageSource; label: string }[] = [
     { key: "vent", label: "Vents (prep)" },
@@ -83,13 +93,7 @@ function Panel({ region }: { region: DukeRegion }) {
     const taken = fight ? SOURCES.filter((s) => fight.taken[s.key] > 0) : [];
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>Mode</p>
-            <RuneScapeButton type="button" disabled={mode === "normal"} onClick={() => setParam("mode", null)}>Post-quest</RuneScapeButton>
-            <RuneScapeButton type="button" disabled={mode === "awakened"} onClick={() => setParam("mode", "awakened")}>Awakened</RuneScapeButton>
-            <p style={{ color: "#ff981f", margin: "6px 0 2px" }}>Start</p>
-            <RuneScapeButton type="button" disabled={!region.skipPrep} onClick={() => setParam("awake", null)}>Brew poison</RuneScapeButton>
-            <RuneScapeButton type="button" disabled={region.skipPrep} onClick={() => setParam("awake", "1")}>Skip to fight</RuneScapeButton>
-            <p style={{ color: "#ffffff", margin: "6px 0 2px" }}>
+            <p style={{ color: "#ffffff", margin: "2px 0" }}>
                 {fight && fight.phase !== "asleep" ? `${fight.boss.hp} / ${rules.hitpoints} hp` : `Poison ${fight?.meter ?? 0} / ${rules.meter}`}
             </p>
             <p style={{ color: fight?.gaze || fight?.enraged ? "#ffff00" : "#ffffff", margin: "2px 0" }}>{state}</p>
@@ -144,4 +148,11 @@ export default bossSim({
     loadouts: DUKE_LOADOUTS(),
     Panel,
     Overlay: Gaze,
+    setup: [DT2_MODE, START],
+    applyStart: (region, start) => {
+        const fight = region.controller?.fight;
+        if (start !== "enrage" || !fight || fight.phase !== "fight") return start !== "enrage";
+        fight.boss.hp = fight.rules.enrageAt + 1;
+        return true;
+    },
 });
