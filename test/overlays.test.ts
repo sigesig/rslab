@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SimPlayer } from "../src/core/actors.js";
-import { bindPrayerKey, NO_PRAYER_KEYS, OSRS_KEYS, parsePrayerKeys, prayerFor, withoutTabKeys, bind } from "../src/core/keybinds.js";
 import { metronomeBeat, OVERLAY_DEFAULTS, parseOverlays, tickClock } from "../src/core/overlays.js";
 import { PrayerLog } from "../src/core/prayerLog.js";
 
@@ -88,25 +87,4 @@ test("metronome beats run 1..cycle and timers read like the game's", () => {
     assert.equal(tickClock(1), "0:00.6");
     assert.equal(tickClock(100), "1:00.0");
     assert.equal(tickClock(171), "1:42.6");
-});
-
-test("a prayer key takes its key from tabs and other prayers, letters match either case", () => {
-    const { tabs, prayers } = bindPrayerKey(OSRS_KEYS, NO_PRAYER_KEYS, "protectMagic", "F1");
-    assert.equal(tabs.combat, null);
-    assert.equal(prayers.protectMagic, "F1");
-    const next = bindPrayerKey(tabs, bindPrayerKey(tabs, prayers, "protectMelee", "q").prayers, "protectMissiles", "q");
-    assert.equal(next.prayers.protectMelee, null);
-    assert.equal(next.prayers.protectMissiles, "q");
-    assert.equal(prayerFor(next.prayers, "Q"), "protectMissiles");
-    assert.equal(prayerFor(next.prayers, "F5"), null);
-});
-
-test("a tab taking a prayer's key leaves the prayer without one, and saved keys a tab holds are dropped", () => {
-    const prayers = { ...NO_PRAYER_KEYS, protectMelee: "1" };
-    const tabs = bind(OSRS_KEYS, "combat", "1");
-    assert.equal(withoutTabKeys(prayers, tabs).protectMelee, null);
-    const saved = parsePrayerKeys(JSON.stringify({ protectMagic: "F5", protectMelee: "e", bogus: "x" }), OSRS_KEYS);
-    assert.equal(saved.protectMagic, null);
-    assert.equal(saved.protectMelee, "e");
-    assert.equal(parsePrayerKeys("{", OSRS_KEYS).protectMagic, null);
 });

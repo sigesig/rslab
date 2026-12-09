@@ -77,8 +77,6 @@ boss (`src/site/tabKeys.ts`). The engine's own key setting in its in-game Settin
 - RuneLite-style tiles: NPC tiles, true tile, hovered and destination tile, each with a colour. Tile markers
   (right-click a tile, Mark / Unmark Tile) are kept per boss and room.
 
-**Keys** also binds prayer keys (the three protection prayers and quick-prayers); they act like clicking the prayer.
-
 ## Adding a boss
 
 One folder, nothing else to edit: the site finds it.

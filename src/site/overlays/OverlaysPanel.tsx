@@ -119,7 +119,7 @@ function OverlaysDialog({ onClose }: { onClose: () => void }) {
                         Clear {markers} {markers === 1 ? "marker" : "markers"}
                     </RuneScapeButton>
                 </fieldset>
-                <p className="tab-keys-note">Saved in this browser for every boss. Prayer hotkeys are under Keys.</p>
+                <p className="tab-keys-note">Saved in this browser for every boss.</p>
                 <RuneScapeButton type="button" onClick={onClose}>Close</RuneScapeButton>
             </RuneScapePanel>
         </Modal>
