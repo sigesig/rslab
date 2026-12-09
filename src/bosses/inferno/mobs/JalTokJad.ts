@@ -2,7 +2,7 @@
 
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "../assets";
-import { infernoSound } from "../sounds";
+import { infernoSound } from "../audio";
 import { Assets, UnitOptions, ImageLoader, Location, MultiModelProjectileOffsetInterpolator, Location3, MagicWeapon, Mob, Unit, AttackBonuses, DelayedAction, AttackIndicators, SoundCache, Projectile, ArcProjectileMotionInterpolator, RangedWeapon, FollowTargetInterpolator, Region, MeleeWeapon, Collision, Random, UnitBonuses, Sound, GLTFModel, EntityNames } from "osrs-sdk";
 
 import { YtHurKot } from "./YtHurKot";

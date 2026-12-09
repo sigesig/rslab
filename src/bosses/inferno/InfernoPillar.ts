@@ -1,8 +1,15 @@
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "./assets";
+
+const PILLAR_LOCS = [
+  INFERNO_ASSETS.locs.pillar100.id,
+  INFERNO_ASSETS.locs.pillar75.id,
+  INFERNO_ASSETS.locs.pillar50.id,
+  INFERNO_ASSETS.locs.pillar25.id,
+];
 "use strict";
 import type { UILayerProjector } from "osrs-sdk";
-import { Entity, Projectile, UnitBonuses, Region, Settings, DelayedAction, Model, ImageLoader, Location, EntityNames, UnitStats, BasicModel, Assets } from "osrs-sdk";
+import { Entity, Projectile, Unit, UnitBonuses, Region, Settings, DelayedAction, Model, ImageLoader, Location, EntityNames, UnitStats, BasicModel, Assets } from "osrs-sdk";
 
 import { filter, remove } from "lodash";
 
@@ -78,9 +85,13 @@ export class InfernoPillar extends Entity {
       }
     });
     this.currentStats.hitpoint = Math.max(0, this.currentStats.hitpoint);
+    if (this.stage !== this.shownStage) {
+      this.shownStage = this.stage;
+      this.invalidateModel();
+    }
 
     if (this.currentStats.hitpoint <= 0) {
-      return this.dead();
+      return this.collapse();
     }
   }
 
@@ -190,6 +201,23 @@ export class InfernoPillar extends Entity {
     return "#333333";
   }
 
+  /** Wiki: a collapsing support takes half the current hitpoints of every unit within one tile. */
+  collapse() {
+    if (this.dying > 0) return;
+    const near = (unit: Unit) =>
+      unit.dying === -1 &&
+      unit.location.x + unit.size > this.location.x - 1 &&
+      unit.location.x < this.location.x + this.size + 1 &&
+      unit.location.y - unit.size < this.location.y + 1 &&
+      unit.location.y > this.location.y - this.size - 1;
+    const units: Unit[] = [...this.region.players, ...this.region.mobs];
+    for (const unit of units.filter(near)) {
+      const damage = Math.floor((unit.currentStats.hitpoint ?? 0) / 2);
+      if (damage > 0) unit.addProjectile(new Projectile(null, damage, unit, unit, "typeless", { setDelay: 0 }));
+    }
+    this.dead();
+  }
+
   dead() {
     this.dying = 2;
     DelayedAction.registerDelayedAction(
@@ -197,7 +225,6 @@ export class InfernoPillar extends Entity {
         this.region.removeEntity(this);
       }, 2),
     );
-    // TODO: needs to AOE the nibblers around it
   }
 
   addProjectile(projectile: Projectile) {
@@ -216,7 +243,19 @@ export class InfernoPillar extends Entity {
     }
   }
 
+  private shownStage = 0;
+
+  private get stage() {
+    const left = this.currentStats.hitpoint / this.stats.hitpoint;
+    return left > 0.75 ? 0 : left > 0.5 ? 1 : left > 0.25 ? 2 : 3;
+  }
+
+  override get drawOutline() {
+    return false;
+  }
+
   create3dModel(): Model {
-    return CacheRenderModel.forRenderable(this, CacheRenderReferences.npc(INFERNO_ASSETS.npcs.rockySupport.id));
+    const loc = PILLAR_LOCS[this.shownStage];
+    return CacheRenderModel.forRenderable(this, CacheRenderReferences.asset(`loc-${loc}`));
   }
 }

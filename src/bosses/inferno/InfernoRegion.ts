@@ -67,7 +67,7 @@ export class InfernoRegion extends Region {
   }
 
   get initialFacing() {
-    return this.wave === ZUK_WAVE ? CardinalDirection.NORTH : CardinalDirection.SOUTH;
+    return this.options.wave === ZUK_WAVE ? CardinalDirection.NORTH : CardinalDirection.SOUTH;
   }
 
   getName() {
@@ -119,7 +119,7 @@ export class InfernoRegion extends Region {
 
     this.startWave(player, this.options.spawns);
 
-    if (Settings.use3dView) this.addEntity(new InfernoScene(this, { x: 0, y: 48 }));
+    if (Settings.use3dView) this.addEntity(new InfernoScene(this, { x: 0, y: 0 }));
 
     player.perceivedLocation = player.location;
     player.destinationLocation = player.location;
@@ -157,6 +157,7 @@ export class InfernoRegion extends Region {
       this.splits.push({ wave: this.wave, ticks: this.waveTicks });
       chat.push(`Wave ${this.wave} completed in ${formatTicks(this.waveTicks)}.`, "ff981f");
       this.nextWaveIn = NEXT_WAVE_TICKS;
+      if (this.wave === REGULAR_WAVES) for (const pillar of this.pillars()) pillar.collapse();
     }
     // A blob dying late splits into bloblets: the wave isn't over after all.
     if (this.nextWaveIn > 0 && alive > 0) {
@@ -171,8 +172,12 @@ export class InfernoRegion extends Region {
     this.lastAlive = alive;
   }
 
+  private pillars(): InfernoPillar[] {
+    return this.entities.filter((entity): entity is InfernoPillar => entity instanceof InfernoPillar);
+  }
+
   private randomPillar(): Entity {
-    return shuffle(this.entities.filter((entity) => entity.entityName() === EntityNames.PILLAR))[0];
+    return shuffle(this.pillars())[0];
   }
 
   private startWave(player: Player, spawns?: Location[]) {
@@ -191,13 +196,13 @@ export class InfernoRegion extends Region {
     }
 
     if (this.wave === JAD_WAVE) {
-      player.location = { ...JAD_START };
+      if (this.options.wave === this.wave) player.location = { ...JAD_START };
       this.addMob(new JalTokJad(this, { x: 23, y: 27 }, { aggro: player, attackSpeed: 8, stun: 1, healers: 5, isZukWave: false }));
       return;
     }
 
     if (this.wave === TRIPLE_JAD_WAVE) {
-      player.location = { ...TRIPLE_JAD_START };
+      if (this.options.wave === this.wave) player.location = { ...TRIPLE_JAD_START };
       const stuns = shuffle([1, 4, 7]);
       for (const [i, at] of [{ x: 18, y: 24 }, { x: 28, y: 24 }, { x: 23, y: 35 }].entries()) {
         this.addMob(new JalTokJad(this, at, { aggro: player, attackSpeed: 9, stun: stuns[i], healers: 3, isZukWave: false }));

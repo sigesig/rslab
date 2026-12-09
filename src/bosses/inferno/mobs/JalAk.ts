@@ -1,7 +1,7 @@
 "use strict";
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "../assets";
-import { infernoSound } from "../sounds";
+import { infernoSound } from "../audio";
 import { Assets, Mob, MeleeWeapon, MagicWeapon, Sound, RangedWeapon, UnitBonuses, Random, AttackIndicators, Unit, Viewport, GLTFModel, EntityNames, Trainer } from "osrs-sdk";
 
 import { JalAkRekKet } from "./JalAkRekKet";

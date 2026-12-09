@@ -457,7 +457,9 @@ Inferno: waves 1-66 from the wiki's breakdown on three pillars (toggle any off),
 random order (`&spawns=` repeats one, "Copy link" in the panel), JalTok-Jad with five healers, three Jads
 three ticks apart, then TzKal-Zuk with the moving glyph (`&shield=west|east`), the 3:30 set timer, Jad at 480
 and the four healers at 240. Each wave comes 9 ticks after the last monster dies. Pillars are the cache's
-Rocky support; nibblers go for the player once every pillar is down.
+Rocky support in its four 25% damage stages; a collapsing pillar takes half the current hitpoints of anyone
+within one tile, and any left standing collapse when wave 66 is cleared (wiki). Nibblers go for the player
+once every pillar is down.
 
 ## Guessed numbers
 
@@ -644,4 +646,5 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - Inferno: the 9 ticks between waves and the blob's 3-tick scan then 3-tick attack (6 a cycle, as the wiki)
   are upstream's. Nibbler, bat, blob and ImKot attack sounds and the ranger/mager/melee hit sounds stay silent:
   upstream recorded them as .ogg files with no cache id, and Jagex's sound list has no name for them.
-  Zuk's healers' sparks use the Tekton meteor spotanims, as upstream does.
+  Zuk's healers' sparks use the Tekton meteor spotanims, as upstream does. The wiki gives the pillar collapse
+  as half the player's hitpoints; monsters next to it take the same half (the wiki only says they are hit).

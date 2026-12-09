@@ -2,7 +2,7 @@
 
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "../assets";
-import { infernoSound } from "../sounds";
+import { infernoSound } from "../audio";
 import { Assets, MagicWeapon, Unit, Sound, Projectile, Mob, Region, UnitOptions, ImageLoader, Location, Viewport, UnitTypes, UnitBonuses, Model, GLTFModel, EntityNames, Trainer, Settings } from "osrs-sdk";
 
 import { InfernoSettings } from "../InfernoSettings";

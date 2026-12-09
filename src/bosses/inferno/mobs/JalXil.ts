@@ -2,7 +2,7 @@
 
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "../assets";
-import { infernoSound } from "../sounds";
+import { infernoSound } from "../audio";
 import { Assets, MultiModelProjectileOffsetInterpolator, Location3, Mob, MeleeWeapon, RangedWeapon, Sound, UnitBonuses, Projectile, GLTFModel, EntityNames } from "osrs-sdk";
 
 import { InfernoMobDeathStore } from "../InfernoMobDeathStore";

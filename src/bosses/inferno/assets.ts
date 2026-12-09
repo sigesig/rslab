@@ -77,10 +77,15 @@ export const INFERNO_ASSETS = {
         death: gv("seq.dagannoth_water_creature_death"),
       },
     },
-    rockySupport: { id: gv("npc.inferno_invisible_3x3"), animations: {} },
   },
   regions: {
     inferno: { id: 9043 },
+  },
+  locs: {
+    pillar100: { id: gv("loc.inferno_safespot_100") },
+    pillar75: { id: gv("loc.inferno_safespot_75") },
+    pillar50: { id: gv("loc.inferno_safespot_50") },
+    pillar25: { id: gv("loc.inferno_safespot_25") },
   },
   spotAnims: {
     zukProjectile: { id: gv("spotanim.inferno_zuk_projectile") },
@@ -95,15 +100,6 @@ export const INFERNO_ASSETS = {
     jadRange: { id: gv("spotanim.tzhaar_rock_smash") },
     healerSpark: { id: gv("spotanim.wild_falloff_meteor_flying") },
     healerSplat: { id: gv("spotanim.wild_falloff_meteor_blast") },
-  },
-  /** Cache sound ids named in upstream's .ogg files (see sounds.ts). */
-  sounds: {
-    infernoFireBlast: { id: 155 },
-    infernoFireBreath: { id: 159 },
-    infernoFireWaveCastAndFire: { id: 162 },
-    infernoFireWaveHit: { id: 163 },
-    infernoDragonHit: { id: 410 },
-    infernoMageRanger: { id: 598 },
   },
 } satisfies CacheAssets;
 
