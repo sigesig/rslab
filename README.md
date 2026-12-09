@@ -37,8 +37,9 @@ npm start         # http://127.0.0.1:8000
 `npm test` runs the encounter logic tests. `?room=tekton`, `vanguards`, `vasa`, `vespula`, `muttadiles`, `guardians`, `mystics`, `shamans`, `iceDemon`, `tightrope`, `crabs`, `thieving` or `olm` picks the room (the
 sidebar lists them).
 
-`?raid=<seed>` (or **Solo raid** in the sidebar; `&large=1` or **Large raid** for the large map pool)
-plays a whole solo raid: the seed lays out the floors the way the server does (combat rooms in their cycle order, puzzles, a resource room per floor), and the
+`?raid=<seed>` (or **Solo raid** in the sidebar; add `&large=1` for the large map pool) plays a whole
+solo raid: the seed lays out the floors the way the server does (combat rooms in their cycle order,
+puzzles, a resource room per floor), and the
 rooms follow one another with the raider's hitpoints, stats, doses and items carried over and one
 clock running. Resource and scavenger rooms are listed but skipped: the raid loadout stands in for prep. `?debug` marks the Olm arena corners.
 

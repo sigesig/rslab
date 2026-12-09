@@ -311,7 +311,6 @@ function Sidebar({ region, onLoadoutToggle }: { region: SeededRegion; onLoadoutT
             ) : null}
             <p style={{ color: "#ff981f" }}>Chambers of Xeric</p>
             <RuneScapeButton type="button" onClick={() => newRaid("cox")}>Solo raid</RuneScapeButton>
-            <RuneScapeButton type="button" onClick={() => newRaid("cox", true)}>Large raid</RuneScapeButton>
             {(Object.keys(ROOMS) as RoomKey[]).filter((key) => !TOA_ROOMS.includes(key)).map((key) => (
                 <RuneScapeButton key={key} type="button" disabled={!RAID && key === room} onClick={() => openRoom(key)}>
                     {ROOMS[key].title}
