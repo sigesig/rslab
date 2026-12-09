@@ -6,3 +6,5 @@ public/osrs-assets/
 .osrs-assets-config-*
 dist-test/
 public/item-icons/
+public/site-sprites/
+public/site-art/

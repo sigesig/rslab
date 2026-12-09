@@ -3,8 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, user-scalable=no" />
-    <title>RS Lab raid practice</title>
+    <title>RS Lab boss practice</title>
     <style>
+      @font-face { font-family: 'OSRS'; src: url(fonts/RuneScape-UF.woff2) format("woff2"); }
+      @font-face { font-family: 'Stats_11'; src: url(fonts/RuneScape-Plain-11.woff2) format("woff2"); }
+      @font-face { font-family: 'Stats_12'; src: url(fonts/RuneScape-Plain-12.woff2) format("woff2"); }
       body { margin: 0; overflow-y: hidden; background: black; color: white; font-family: 'OSRS', sans-serif; overscroll-behavior: contain; }
       #world { position: absolute; }
       .hidden { display: none !important; }
@@ -21,6 +24,11 @@
         position: absolute; left: 6px; bottom: 40px; width: 480px; pointer-events: none;
         font-size: 15px; text-shadow: 1px 1px 0 black; line-height: 18px;
       }
+      .site-back { display: block; color: #ffff00; text-decoration: none; font-size: 14px; text-shadow: 1px 1px 0 black; }
+      .site-back:hover { color: #ffffff; }
+      .not-here { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 8px; color: #ffffff; text-shadow: 1px 1px 0 black; }
+      .not-here-title { color: #ff981f; font-size: 28px; margin: 0; }
+      .not-here a { color: #ffff00; }
     </style>
   </head>
   <body>
@@ -38,6 +46,6 @@
         };
       }
     </script>
-    <script src="./main.js"></script>
+    <script src="./play.js"></script>
   </body>
 </html>

@@ -1,0 +1,37 @@
+import type { BossCard } from "../../site/card";
+
+export const card: BossCard = {
+    key: "cox",
+    name: "Chambers of Xeric",
+    kind: "raid",
+    area: "Mount Quidamortem",
+    blurb: "Solo raid: two floors of combat and puzzle rooms, then the Great Olm.",
+    styles: ["melee", "ranged", "magic"],
+    tier: 5,
+    icon: "CHAMBERS_OF_XERIC",
+    status: "ready",
+    order: 1,
+    query: "room=olm",
+    loop: [
+        { label: "Floor 1" },
+        { label: "Floor 2" },
+        { label: "Olm hands", kind: "special" },
+        { label: "Olm head", kind: "magic" },
+    ],
+    rooms: [
+        { name: "Solo raid", query: "raid={seed}" },
+        { name: "Tekton", query: "room=tekton" },
+        { name: "Vanguards", query: "room=vanguards" },
+        { name: "Vasa Nistirio", query: "room=vasa" },
+        { name: "Vespula", query: "room=vespula" },
+        { name: "Muttadiles", query: "room=muttadiles" },
+        { name: "Guardians", query: "room=guardians" },
+        { name: "Skeletal Mystics", query: "room=mystics" },
+        { name: "Lizardman Shamans", query: "room=shamans" },
+        { name: "Ice demon", query: "room=iceDemon" },
+        { name: "Tightrope", query: "room=tightrope" },
+        { name: "Jewelled crabs", query: "room=crabs" },
+        { name: "Thieving", query: "room=thieving" },
+        { name: "Great Olm", query: "room=olm" },
+    ],
+};

@@ -1,7 +1,8 @@
-# RS Lab raid practice sims
+# RS Lab boss practice
 
-Browser practice trainers for solo Chambers of Xeric and solo Tombs of Amascut, in the style of
-the Inferno/Colosseum trainers. Local, educational use only. All game assets are property of
+A training site of browser boss sims (solo Chambers of Xeric, solo Tombs of Amascut and single
+bosses), in the style of the Inferno/Colosseum trainers. `index.html` is the homescreen, `play.html?sim=<key>`
+plays one. Local, educational use only. All game assets are property of
 Jagex and are extracted from an OSRS cache at build time; none are committed.
 
 ## How it is built
@@ -31,8 +32,36 @@ cd sim
 npm run setup     # fetches + builds the pinned engine and cache reader (once)
 npm run assets    # downloads the OSRS cache from OpenRS2 and extracts models/scenes (once)
 npm run gen       # gameval ids + room collision (after changing names or rooms)
-npm start         # http://127.0.0.1:8000
+npm start         # http://127.0.0.1:8000 (homescreen), play.html?sim=<key> for one sim
 ```
+
+## Adding a boss
+
+One folder, nothing else to edit: the site finds it.
+
+```
+src/bosses/<key>/
+  card.ts     export const card: BossCard   homescreen entry (plain data, no engine imports)
+  sim.tsx     export default bossSim({...})  the fight page, loaded only when played
+  rooms.ts    export const ROOMS = {...}      optional: arena scene(s), plain data like src/cox/data/rooms.ts
+  assets.ts   export const ASSETS = {...}     optional: npcs, locs, spotAnims, rooms, ... for npm run assets
+```
+
+- `card.ts` (`src/site/card.ts` documents every field): name, kind (`boss`/`raid`), area, a one-line blurb,
+  attack styles, Combat Achievements tier, the boss's hiscores icon name, `status` (`building` shows it as in
+  the works) and `loop`: the fight at a glance as 3-6 short steps (`{ label: "Acid walk", kind: "special" }`),
+  which the homescreen draws as a cycle.
+- `sim.tsx`: `bossSim({ create: (loadouts, params) => new MyRegion(loadouts ?? [myLoadout]), loadouts: [myLoadout], Panel?, Overlay? })`
+  gives the shared page (back to the site, restart, new seed if the region has a `seed`, settings, loadout).
+  Export `{ App }` instead for full control, as the raids do (`raidSim` in `src/app/CoxApp.tsx`).
+- `rooms.ts`: a `RoomRegion` subclass can stand in any room listed there (`super(loadouts, "vorkath", "Vorkath")`);
+  `npm run gen` builds its collision. Add the same room to `ASSETS.rooms` so `npm run assets` cuts its scene.
+- `assets.ts`: same shape as `COX_ASSETS` in `src/assets.ts`, merged by `osrs-assets.config.ts`. Use gameval names
+  through `gv()` from `src/assets.ts`; `npm run gen` resolves any new `"npc.x"` names it finds under `src/`.
+
+Address parameters after `sim=<key>` belong to the sim (`play.html?sim=cox&room=tekton`).
+
+## Raid pages
 
 `npm test` runs the encounter logic tests. `?room=tekton`, `vanguards`, `vasa`, `vespula`, `muttadiles`, `guardians`, `mystics`, `shamans`, `iceDemon`, `tightrope`, `crabs`, `thieving` or `olm` picks the room (the
 sidebar lists them).

@@ -1,5 +1,5 @@
-import React, { useState, useSyncExternalStore } from "react";
-import { CacheRender, ControlPanelController, Settings, Trainer, TrainerInstance, TrainerLoadingState, Viewport } from "osrs-sdk";
+import React, { useState } from "react";
+import { ControlPanelController, Trainer, TrainerLoadingState } from "osrs-sdk";
 import {
     DefaultSidebar,
     GameOverlay,
@@ -46,6 +46,8 @@ import { rollBundles } from "../toa/supplies";
 import { SpiritOffer, SupplyBagPanel } from "./SupplyPanels";
 import { Entity } from "osrs-sdk";
 import type { Loadout } from "osrs-sdk";
+import type { BossCard } from "../site/card";
+import { Chatbox, Disclaimer, SimModule, SiteHeader, startTrainer } from "../site/bossSim";
 
 type SeededRegion = OlmRegion | TektonRegion | VasaRegion | VanguardsRegion | VespulaRegion | MuttadilesRegion | GuardiansRegion | MysticsRegion | ShamansRegion | IceDemonRegion | TightropeRegion | CrabsRegion | ThievingRegion | AkkhaRegion | HetRegion | ScabarasRegion | KephriRegion | ApmekenRegion | BabaRegion | CrondisRegion | ZebakRegion | WardensRegion | WardensFinalRegion;
 
@@ -116,10 +118,14 @@ function entryCarry(run: RaidRun): Carry | null {
     return saved ? (JSON.parse(saved) as Carry) : null;
 }
 
+/** Which raid this page belongs to: picks the default room and which rooms the sidebar lists. */
+let site: { raid: RaidRun["kind"] } = { raid: "cox" };
+
 function currentRoom(): RoomKey {
     if (RAID) return RAID.rooms[RAID.step];
     const asked = new URLSearchParams(window.location.search).get("room");
-    return asked && asked in ROOMS ? (asked as RoomKey) : "olm";
+    if (asked && asked in ROOMS) return asked as RoomKey;
+    return site.raid === "toa" ? "akkha" : "olm";
 }
 
 /** Counts the ticks the raider spends in this room, for the raid's clock. */
@@ -194,26 +200,10 @@ function formatTicks(ticks: number): string {
 }
 
 function createTrainer() {
-    CacheRender.configure(new URL("osrs-assets/manifest.json", window.location.href).href);
-    Settings.readFromStorage();
     const region = ROOMS[currentRoom()].create(RAID ? [runLoadout(RAID)] : undefined);
     if (RAID) chain(RAID, region);
-    const trainer = new TrainerInstance(region, { readyTimer: 5 });
-    (window as unknown as { simDebug: unknown }).simDebug = { trainer, Trainer, Viewport, raidEvents, raid: RAID, suppliesOf };
-    return trainer;
-}
-
-function Chatbox() {
-    const lines = useSyncExternalStore(chat.subscribe, chat.snapshot, chat.snapshot);
-    return (
-        <div id="chatbox">
-            {lines.map((line) => (
-                <div key={line.id} style={{ color: line.colour ? `#${line.colour}` : "#ffffff" }}>
-                    {line.text}
-                </div>
-            ))}
-        </div>
-    );
+    (window as unknown as { simDebug: unknown }).simDebug = { raidEvents, raid: RAID, suppliesOf };
+    return startTrainer(region);
 }
 
 function openRoom(room: RoomKey) {
@@ -269,11 +259,12 @@ function RaidPanel({ run }: { run: RaidRun }) {
     );
 }
 
-function Sidebar({ region, onLoadoutToggle }: { region: SeededRegion; onLoadoutToggle: () => void }) {
+function Sidebar({ card, region, onLoadoutToggle }: { card: BossCard; region: SeededRegion; onLoadoutToggle: () => void }) {
     const room = currentRoom();
     return (
         <div>
-            <p style={{ color: "#ff981f" }}>{ROOMS[room].title} (solo)</p>
+            <SiteHeader card={card} />
+            <p style={{ color: "#ffffff" }}>{ROOMS[room].title} (solo)</p>
             <p style={{ color: "#9f9f9f", fontSize: 13 }}>Seed {RAID ? RAID.seed : region.seed}</p>
             <RuneScapeButton type="button" onClick={() => Trainer.reset()}>{RAID ? "Retry room" : "Restart"}</RuneScapeButton>
             {RAID ? (
@@ -301,16 +292,9 @@ function Sidebar({ region, onLoadoutToggle }: { region: SeededRegion; onLoadoutT
                     <hr />
                 </>
             ) : null}
-            <p style={{ color: "#ff981f" }}>Chambers of Xeric</p>
-            <RuneScapeButton type="button" onClick={() => newRaid("cox")}>Solo raid</RuneScapeButton>
-            {(Object.keys(ROOMS) as RoomKey[]).filter((key) => !TOA_ROOMS.includes(key)).map((key) => (
-                <RuneScapeButton key={key} type="button" disabled={!RAID && key === room} onClick={() => openRoom(key)}>
-                    {ROOMS[key].title}
-                </RuneScapeButton>
-            ))}
-            <p style={{ color: "#ff981f" }}>Tombs of Amascut</p>
-            <RuneScapeButton type="button" onClick={() => newRaid("toa")}>Solo raid</RuneScapeButton>
-            {TOA_ROOMS.map((key) => (
+            <p style={{ color: "#ff981f" }}>{site.raid === "cox" ? "Chambers of Xeric" : "Tombs of Amascut"}</p>
+            <RuneScapeButton type="button" onClick={() => newRaid(site.raid)}>Solo raid</RuneScapeButton>
+            {(Object.keys(ROOMS) as RoomKey[]).filter((key) => TOA_ROOMS.includes(key) === (site.raid === "toa")).map((key) => (
                 <RuneScapeButton key={key} type="button" disabled={!RAID && key === room} onClick={() => openRoom(key)}>
                     {ROOMS[key].title}
                 </RuneScapeButton>
@@ -319,14 +303,24 @@ function Sidebar({ region, onLoadoutToggle }: { region: SeededRegion; onLoadoutT
     );
 }
 
-export function CoxApp() {
+/** The raid sims' page: [raid] picks the default room and which rooms the sidebar lists. */
+export function raidSim(raid: RaidRun["kind"]): SimModule {
+    return {
+        App: ({ card }) => {
+            site = { raid };
+            return <CoxApp card={card} />;
+        },
+    };
+}
+
+function CoxApp({ card }: { card: BossCard }) {
     const [trainer] = useState(createTrainer);
     const [loading, setLoading] = useState<TrainerLoadingState>();
     const [loadoutOpen, setLoadoutOpen] = useState(false);
     return (
         <TrainerApp trainer={trainer} onLoadingStateChange={setLoading}>
             <GameOverlay>
-                <div id="disclaimer_panel">RS Lab raid practice. Local only.<br />All game assets are property of Jagex.</div>
+                <Disclaimer />
                 <TrainerLoadingSplash state={loading} />
                 <Chatbox />
                 <SupplyBagPanel />
@@ -336,7 +330,7 @@ export function CoxApp() {
                 <LoadoutManager loadouts={RAID ? [runLoadout(RAID)] : [...ROOMS[currentRoom()].loadouts]} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
             </GameOverlay>
             <DefaultSidebar>
-                <Sidebar region={trainer.region as SeededRegion} onLoadoutToggle={() => setLoadoutOpen((o) => !o)} />
+                <Sidebar card={card} region={trainer.region as SeededRegion} onLoadoutToggle={() => setLoadoutOpen((o) => !o)} />
             </DefaultSidebar>
         </TrainerApp>
     );

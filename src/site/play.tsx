@@ -1,0 +1,45 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { cardOf } from "./catalog";
+import type { BossCard } from "./card";
+import type { SimModule } from "./bossSim";
+
+const sims = import.meta.webpackContext("../bosses", { recursive: true, regExp: /^\.\/[^/]+\/sim\.tsx$/, mode: "lazy" });
+
+/** The sim this address asks for; addresses from before the site (?room=, ?raid=, ?toa=) were the raid sims. */
+function requestedKey(params: URLSearchParams): string {
+    const key = params.get("sim");
+    if (key) return key;
+    if (params.has("toa")) return "toa";
+    const room = params.get("room");
+    const toaRoom = cardOf("toa")?.rooms?.some((r) => r.query === `room=${room}`);
+    return toaRoom ? "toa" : "cox";
+}
+
+function NotHere({ card, wanted }: { card?: BossCard; wanted: string }) {
+    return (
+        <div className="not-here">
+            <p className="not-here-title">{card ? card.name : wanted}</p>
+            <p>{card ? "This fight is still being built." : "No sim by that name."}</p>
+            <a href="index.html">◂ All bosses</a>
+        </div>
+    );
+}
+
+async function main() {
+    const root = document.getElementById("root");
+    if (!root) throw new Error("Missing #root element");
+    const params = new URLSearchParams(window.location.search);
+    const key = requestedKey(params);
+    const card = cardOf(key);
+    const path = `./${key}/sim.tsx`;
+    if (!card || card.status !== "ready" || !sims.keys().includes(path)) {
+        createRoot(root).render(<NotHere card={card} wanted={key} />);
+        return;
+    }
+    document.title = `${card.name} · RS Lab boss practice`;
+    const sim = (await sims<Promise<{ default: SimModule }>>(path)).default;
+    createRoot(root).render(<sim.App card={card} />);
+}
+
+void main();
