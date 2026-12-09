@@ -1,6 +1,7 @@
 import type { CacheAssets } from "osrs-sdk/asset-manifest";
 import { GAMEVALS, Gameval } from "./generated/gamevals";
 import { ROOMS } from "./cox/data/rooms";
+import { GEAR_SEQS } from "./site/gearLooks";
 
 export const gv = (name: Gameval): number => GAMEVALS[name];
 
@@ -1034,6 +1035,6 @@ export const COX_ASSETS = {
     items: {
         dragonPickaxe: { id: gv("obj.dragon_pickaxe") },
     },
-    playerAnimations: Object.fromEntries(PLAYER_SEQS.map((name) => [name.slice("seq.".length), { id: gv(name) }])),
+    playerAnimations: Object.fromEntries([...PLAYER_SEQS, ...Object.values(GEAR_SEQS)].map((name) => [name.slice("seq.".length), { id: gv(name) }])),
     spotAnims: Object.fromEntries([...OLM_SPOTANIMS, ...ROOM_SPOTANIMS, ...TOA_SPOTANIMS, ...HET_SPOTANIMS, ...SCABARAS_SPOTANIMS, ...KEPHRI_SPOTANIMS, ...APMEKEN_SPOTANIMS, ...BABA_SPOTANIMS, ...CRONDIS_SPOTANIMS, ...ZEBAK_SPOTANIMS, ...WARDENS_SPOTANIMS].map((name) => [name.slice("spotanim.".length), { id: gv(name) }])),
 } as const satisfies CacheAssets;
