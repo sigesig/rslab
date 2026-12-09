@@ -1,13 +1,17 @@
 import React, { useState, useSyncExternalStore } from "react";
-import { CacheRender, ControlPanelController, Settings, Trainer, TrainerInstance, TrainerLoadingState, Viewport } from "osrs-sdk";
+import { CacheRender, ControlPanelController, Settings, SoundCache, Trainer, TrainerInstance, TrainerLoadingState, Viewport } from "osrs-sdk";
 import type { Loadout, Region } from "osrs-sdk";
-import { DefaultSidebar, GameOverlay, LoadoutManager, RuneScapeButton, TrainerApp, TrainerLoadingSplash } from "osrs-sdk-react";
+import { DefaultSidebar, GameOverlay, LoadoutManager, RuneScapeButton, TrainerApp } from "osrs-sdk-react";
 import { chat } from "../app/chat";
 import type { BossCard } from "./card";
 import { GEAR_TIERS } from "./gear";
 import { DeathScreen } from "./DeathScreen";
 import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
 import { KeysButton } from "./KeysPanel";
+import { RunePouchPanel } from "./RunePouchPanel";
+import { AppliedToast, ChoiceButton, LoadingSplash, usePickedOptions } from "./ui";
+import { installSound } from "./sound";
+import { SoundPanel } from "./SoundPanel";
 
 /** Hash of the asset manifest this build was made with (webpack.config.cjs). */
 declare const __ASSETS_VERSION__: string;
@@ -37,23 +41,24 @@ export interface BossSimOptions<R extends Region> {
 export function startTrainer(region: Region) {
     CacheRender.configure(new URL(`osrs-assets/manifest.json?v=${__ASSETS_VERSION__}`, window.location.href).href);
     Settings.readFromStorage();
+    installSound();
     const trainer = new TrainerInstance(region, { readyTimer: 5 });
     const debug = window as unknown as { simDebug?: Record<string, unknown> };
-    debug.simDebug = { ...debug.simDebug, trainer, Trainer, Viewport, ControlPanelController, Settings };
+    debug.simDebug = { ...debug.simDebug, trainer, Trainer, Viewport, ControlPanelController, Settings, SoundCache };
     return trainer;
 }
 
 /**
  * [own] kits followed by [boss]'s gear setups (each through [adapt], e.g. to add raid tools). The address's
  * &gear=<key> makes that setup the one the engine starts with; without it, a setup picked on an earlier
- * page gives way to [own]'s first kit.
+ * page (or another boss's kit) gives way to [own]'s first kit, so Settings.loadout names what is worn.
  */
 export function withGear(boss: string, own: Loadout[], adapt: (loadout: Loadout) => Loadout = (loadout) => loadout): Loadout[] {
     Settings.readFromStorage();
     const gear = gearOf(boss).map((setup) => adapt(loadoutOf(setup)));
     const chosen = chosenSetup(boss, new URLSearchParams(window.location.search));
     if (chosen) Settings.set({ loadout: setupTitle(chosen), customLoadout: null });
-    else if (gear.some((loadout) => loadout.name === Settings.loadout)) Settings.set({ loadout: own[0]?.name ?? "", customLoadout: null });
+    else if (!own.some((loadout) => loadout.name === Settings.loadout)) Settings.set({ loadout: (own[0] ?? gear[0])?.name ?? "", customLoadout: null });
     return [...own, ...gear];
 }
 
@@ -103,31 +108,40 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
             <TrainerApp trainer={trainer} onLoadingStateChange={setLoading}>
                 <GameOverlay>
                     <Disclaimer />
-                    <TrainerLoadingSplash state={loading} />
+                    <LoadingSplash state={loading} title={card.name} />
+                    <AppliedToast ready={loading?.status === "ready"} />
                     <Chatbox />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
                     <DeathScreen region={region} notes={options.deathNotes as ((region: Region) => string[]) | undefined} />
+                    <RunePouchPanel />
                     <LoadoutManager loadouts={loadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
                 </GameOverlay>
                 <DefaultSidebar>
                     <SiteHeader card={card} />
-                    <RuneScapeButton type="button" onClick={() => Trainer.reset()}>Restart</RuneScapeButton>
-                    {seeded ? (
-                        <RuneScapeButton
-                            type="button"
-                            onClick={() => {
-                                (region as unknown as { seed: number }).seed = (Math.random() * 2 ** 32) >>> 0;
-                                Trainer.reset();
-                            }}
-                        >
-                            New seed
-                        </RuneScapeButton>
-                    ) : null}
+                    <div className={seeded ? "sidebar-row" : undefined}>
+                        <RuneScapeButton type="button" style={{ width: "100%" }} onClick={() => Trainer.reset()}>Restart</RuneScapeButton>
+                        {seeded ? (
+                            <RuneScapeButton
+                                type="button"
+                                onClick={() => {
+                                    (region as unknown as { seed: number }).seed = (Math.random() * 2 ** 32) >>> 0;
+                                    Trainer.reset();
+                                }}
+                            >
+                                New seed
+                            </RuneScapeButton>
+                        ) : null}
+                    </div>
                     <hr />
-                    <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>Settings</RuneScapeButton>
-                    <KeysButton />
+                    <div className="sidebar-row">
+                        <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>Settings</RuneScapeButton>
+                        <KeysButton />
+                    </div>
+                    <SoundPanel />
                     <GearPicker boss={card.key} />
-                    <RuneScapeButton type="button" onClick={() => setLoadoutOpen((open) => !open)}>Loadout</RuneScapeButton>
+                    <ChoiceButton on={loadoutOpen} onClick={() => setLoadoutOpen((open) => !open)}>
+                        Loadout
+                    </ChoiceButton>
                     {options.Panel ? (
                         <>
                             <hr />
@@ -143,11 +157,27 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
 
 /** Top of every sim's sidebar: the way back to the homescreen and the fight's name. */
 export function SiteHeader({ card }: { card: BossCard }) {
+    const picked = usePickedOptions();
+    const gear = chosenSetup(card.key, new URLSearchParams(window.location.search));
     return (
         <div className="site-header">
-            <a href="index.html" className="site-back">◂ All bosses</a>
-            <p style={{ color: "#ff981f", margin: "6px 0 2px" }}>{card.name}</p>
-            <p style={{ color: "#9f9f9f", fontSize: 13, margin: 0 }}>{card.area}</p>
+            <a href={`index.html#${card.key}`} className="site-back">◂ All bosses</a>
+            <p className="site-name">{card.name}</p>
+            <p className="site-area">{card.area}</p>
+            {picked.length > 0 || gear ? (
+                <div className="site-picked" aria-label="Playing with">
+                    {picked.map(([label, value]) => (
+                        <span key={label} className="site-chip">
+                            <span className="site-chip-label">{label}</span> {value}
+                        </span>
+                    ))}
+                    {gear ? (
+                        <span className="site-chip">
+                            <span className="site-chip-label">Gear</span> {gear.name}
+                        </span>
+                    ) : null}
+                </div>
+            ) : null}
         </div>
     );
 }

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Modal, RuneScapeButton, RuneScapePanel } from "osrs-sdk-react";
 import { KEY_CHOICES, keyLabel, NUMBER_KEYS, OSRS_KEYS, TabId, TABS } from "../core/keybinds";
 import { tabIcon, tabKeys } from "./tabKeys";
+import { ChoiceButton } from "./ui";
 
 const TAB_NAMES: Record<TabId, string> = {
     combat: "Combat options",
@@ -60,12 +61,12 @@ function KeysDialog({ onClose }: { onClose: () => void }) {
                     })}
                 </div>
                 <div className="tab-keys-presets">
-                    <RuneScapeButton type="button" disabled={isPreset(OSRS_KEYS)} onClick={() => tabKeys.set({ ...OSRS_KEYS })}>
+                    <ChoiceButton on={isPreset(OSRS_KEYS)} onClick={() => tabKeys.set({ ...OSRS_KEYS })}>
                         Game F-keys
-                    </RuneScapeButton>
-                    <RuneScapeButton type="button" disabled={isPreset(NUMBER_KEYS)} onClick={() => tabKeys.set({ ...NUMBER_KEYS })}>
+                    </ChoiceButton>
+                    <ChoiceButton on={isPreset(NUMBER_KEYS)} onClick={() => tabKeys.set({ ...NUMBER_KEYS })}>
                         Number keys
-                    </RuneScapeButton>
+                    </ChoiceButton>
                 </div>
                 <p className="tab-keys-note">Saved in this browser for every boss. A key already in use moves to the tab you pick.</p>
                 <RuneScapeButton type="button" onClick={onClose}>Close</RuneScapeButton>

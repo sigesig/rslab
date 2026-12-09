@@ -1,6 +1,6 @@
 import React from "react";
-import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
+import { ChoiceGroup } from "../../site/ui";
 import { setParam, usePoll } from "../../boss-kit/hooks";
 import { MuspahRegion, muspahBowfaLoadout, muspahLoadout } from "./MuspahRegion";
 import { Form, MAX_HP, SHIELD_POINTS } from "./muspah";
@@ -26,10 +26,16 @@ function Panel({ region }: { region: MuspahRegion }) {
     const info = FORM_TEXT[form];
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>Starting form</p>
-            <RuneScapeButton type="button" disabled={region.spawn === undefined} onClick={() => setParam("form", null)}>Random</RuneScapeButton>
-            <RuneScapeButton type="button" disabled={region.spawn === "ranged"} onClick={() => setParam("form", "ranged")}>Ranged</RuneScapeButton>
-            <RuneScapeButton type="button" disabled={region.spawn === "melee"} onClick={() => setParam("form", "melee")}>Melee</RuneScapeButton>
+            <ChoiceGroup
+                label="Starting form"
+                value={region.spawn}
+                options={[
+                    { value: undefined, label: "Random" },
+                    { value: "ranged", label: "Ranged" },
+                    { value: "melee", label: "Melee" },
+                ]}
+                onPick={(value) => setParam("form", value ?? null)}
+            />
             <p style={{ color: info.colour, margin: "6px 0 2px" }}>{info.text}</p>
             <p style={{ color: "#ffffff", margin: "2px 0" }}>
                 {fight?.form === "shield" ? `Shield ${fight.shield} / ${SHIELD_POINTS}` : `${fight?.boss.hp ?? MAX_HP} / ${MAX_HP} hp`}

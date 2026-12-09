@@ -1,4 +1,7 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/** The wiki's {{Rune pouch}}: thralls and Death Charge. */
+const POUCH: PouchRune[] = ["Blood rune", "Fire rune", "Aether rune", "Death rune"];
 
 const SOURCE = "The Hueycoatl/Strategies#Equipment";
 const PRAYER = "Prayer potion(4)";
@@ -36,6 +39,7 @@ export const GEAR: GearSetup[] = [
             ring: "Berserker ring (i)",
         },
         inventory: inventory("Super combat potion(4)", ["Torag's hammers"], ["Dragon mace"]),
+        pouch: POUCH,
     },
     {
         key: "mid",
@@ -55,6 +59,7 @@ export const GEAR: GearSetup[] = [
             ring: "Berserker ring (i)",
         },
         inventory: inventory("Super combat potion(4)", ["Glacial temotli"], ["Dragon claws", "Ursine chainmace"]),
+        pouch: POUCH,
     },
     {
         key: "max",
@@ -79,5 +84,6 @@ export const GEAR: GearSetup[] = [
             ["Dual macuahuitl", "Blood moon helm", "Blood moon chestplate", "Blood moon tassets"],
             ["Dragon claws", "Ursine chainmace"],
         ),
+        pouch: POUCH,
     },
 ];

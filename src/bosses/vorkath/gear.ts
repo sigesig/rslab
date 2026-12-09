@@ -3,12 +3,15 @@ import type { GearSetup } from "../../site/gear";
 const SETUPS = "Vorkath/Strategies#Inventory setups";
 const TABLES = "Vorkath/Strategies#Equipment";
 
-/** A table kit's trip: Crumble Undead staff, switches, antifire, anti-venom+, restores, food, two loot slots. */
+/** A table kit's trip: Crumble Undead staff, switches, antifire, anti-venom+, restores, food, two loot slots, the rune pouch. */
 const trip = (...switches: string[]): (string | null)[] => {
     const kit = ["Slayer's staff", ...switches, "Extended super antifire(4)", "Anti-venom+(4)", "Super restore(4)", "Super restore(4)"];
-    const sharks = 28 - 2 - 4 - kit.length;
-    return [...kit, ...Array<string>(sharks).fill("Shark"), ...Array<string>(4).fill("Cooked karambwan"), null, null];
+    const sharks = 28 - 2 - 1 - 4 - kit.length;
+    return [...kit, ...Array<string>(sharks).fill("Shark"), ...Array<string>(4).fill("Cooked karambwan"), null, null, "Rune pouch"];
 };
+
+/** Every setup's pouch on the wiki: Crumble Undead (dust, chaos) and Teleport to House (law). */
+const POUCH = ["Law rune", "Dust rune", "Chaos rune"];
 
 /**
  * Vorkath's setups by budget. Three are the wiki's written inventory setups as they stand ({{Cheap
@@ -42,6 +45,7 @@ export const GEAR: GearSetup[] = [
             "Shark", "Shark", "Shark", "Shark",
             "Super combat potion(4)", "Shark", "Heavy bonesack", "Rune pouch",
         ],
+        pouch: POUCH,
     },
     {
         key: "rune-crossbow",
@@ -61,6 +65,7 @@ export const GEAR: GearSetup[] = [
             feet: "Saradomin d'hide boots",
         },
         inventory: trip("Diamond bolts (e)", "Ranging potion(4)"),
+        pouch: POUCH,
     },
     {
         key: "bowfa",
@@ -79,6 +84,7 @@ export const GEAR: GearSetup[] = [
             ring: "Ring of suffering (i)",
         },
         inventory: trip("Ranging potion(4)"),
+        pouch: POUCH,
     },
     {
         key: "justiciar",
@@ -99,6 +105,7 @@ export const GEAR: GearSetup[] = [
             ring: "Berserker ring (i)",
         },
         inventory: trip("Super combat potion(4)"),
+        pouch: POUCH,
     },
     {
         key: "void",
@@ -127,6 +134,7 @@ export const GEAR: GearSetup[] = [
             "Cooked karambwan", "Cooked karambwan", "Cooked karambwan", "Heavy bonesack",
             "Guthix rest(4)", "Guthix rest(4)", "Guthix rest(4)", "Divine rune pouch",
         ],
+        pouch: POUCH,
     },
     {
         key: "melee",
@@ -155,5 +163,6 @@ export const GEAR: GearSetup[] = [
             "Shark", null, null, null,
             null, null, "Heavy bonesack", "Rune pouch",
         ],
+        pouch: POUCH,
     },
 ];

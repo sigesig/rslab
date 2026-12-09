@@ -1,6 +1,6 @@
 import React from "react";
-import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
+import { ChoiceGroup } from "../../site/ui";
 import { usePoll, setParam } from "../../boss-kit/hooks";
 import { FightCavesRegion } from "./FightCavesRegion";
 import { JAD_WAVE, ROTATIONS, SPAWN_CYCLE, ROTATION_STARTS, WAVES, waveSpawns } from "./caves";
@@ -25,6 +25,23 @@ function Panel({ region }: { region: FightCavesRegion }) {
     const jad = controller?.jad;
     return (
         <div style={{ fontSize: 13 }}>
+            <ChoiceGroup
+                label="Start at wave"
+                value={region.startWave}
+                options={PRACTICE_WAVES.map((w) => ({ value: w, label: w === JAD_WAVE ? "Jad" : String(w) }))}
+                onPick={(w) => setParam("wave", w === 1 ? null : String(w))}
+            />
+            <label className="panel-select">
+                <span>Rotation</span>
+                <select value={new URLSearchParams(window.location.search).get("rotation") ?? ""} onChange={(e) => setParam("rotation", e.target.value || null)}>
+                    <option value="">From the seed</option>
+                    {Array.from({ length: ROTATIONS }, (_, i) => (
+                        <option key={i + 1} value={i + 1}>
+                            Rotation {i + 1}
+                        </option>
+                    ))}
+                </select>
+            </label>
             <p style={{ color: "#ff981f", margin: "2px 0" }}>Wave</p>
             <p style={{ color: "#ffffff", margin: "2px 0" }}>
                 {run?.won ? "Complete" : `${wave} / ${WAVES}`}
@@ -43,27 +60,6 @@ function Panel({ region }: { region: FightCavesRegion }) {
                     Jad {jad.npc.hp} / {jad.npc.maxHp} · healers {controller.healersUp}
                 </p>
             ) : null}
-            <p style={{ color: "#ff981f", margin: "8px 0 2px" }}>Start at wave</p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                {PRACTICE_WAVES.map((w) => (
-                    <RuneScapeButton key={w} type="button" disabled={region.startWave === w} onClick={() => setParam("wave", w === 1 ? null : String(w))}>
-                        {w === JAD_WAVE ? "Jad" : w}
-                    </RuneScapeButton>
-                ))}
-            </div>
-            <p style={{ color: "#ff981f", margin: "8px 0 2px" }}>Rotation</p>
-            <select
-                value={new URLSearchParams(window.location.search).get("rotation") ?? ""}
-                onChange={(e) => setParam("rotation", e.target.value || null)}
-                style={{ width: "100%" }}
-            >
-                <option value="">From the seed</option>
-                {Array.from({ length: ROTATIONS }, (_, i) => (
-                    <option key={i + 1} value={i + 1}>
-                        Rotation {i + 1}
-                    </option>
-                ))}
-            </select>
         </div>
     );
 }

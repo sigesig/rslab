@@ -85,5 +85,7 @@ export const GEAR: GearSetup[] = [
             ring: "Magus ring",
         },
         inventory: HIGH_LEVEL_INVENTORY,
+        /** Empty: the wiki brings it for the mind, chaos, death and blood runes the chests give. */
+        pouch: [],
     },
 ];
