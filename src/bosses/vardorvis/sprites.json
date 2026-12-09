@@ -1,0 +1,5 @@
+[
+    { "name": "vardorvis-spore", "model": 48285, "width": 96, "height": 96, "zoom": 1400, "projection": 768, "seq": 10374, "step": 4, "frames": 15 },
+    { "name": "vardorvis-qte-background", "model": 48284, "width": 448, "height": 448, "obj": 512, "zoom": 220, "ortho": true, "seq": 10371, "step": 12, "frames": 32 },
+    { "name": "vardorvis-qte-tentacles", "model": 48281, "width": 384, "height": 384, "obj": 512, "zoom": 220, "ortho": true, "seq": 10368, "step": 4, "frames": 30 }
+]

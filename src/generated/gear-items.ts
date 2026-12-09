@@ -451,6 +451,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0.03,
   "prayer": 0
  },
+ "ancient bracers": {
+  "id": 12490,
+  "name": "Ancient bracers",
+  "slot": 9,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   -10,
+   11
+  ],
+  "defence": [
+   6,
+   5,
+   7,
+   8,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 1
+ },
  "ancient chaps": {
   "id": 12494,
   "name": "Ancient chaps",
@@ -656,6 +681,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 1
+ },
+ "archers ring (i)": {
+  "id": 11771,
+  "name": "Archers ring (i)",
+  "slot": 12,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   8
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   8
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
  },
  "arclight": {
   "id": 19675,
@@ -965,6 +1015,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    22461
   ]
  },
+ "bellator ring": {
+  "id": 25488,
+  "name": "Bellator ring",
+  "slot": 12,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   12,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 4,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "berserker ring (i)": {
   "id": 11773,
   "name": "Berserker ring (i)",
@@ -1063,6 +1138,57 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    26
   ],
   "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "black mask (i)": {
+  "id": 11784,
+  "name": "Black mask (i)",
+  "slot": 0,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   9,
+   10,
+   8,
+   -1,
+   9
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "blade of saeldor (c)": {
+  "id": 24551,
+  "name": "Blade of saeldor (c)",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 4,
+  "attack": [
+   55,
+   94,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 89,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0
@@ -1521,6 +1647,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "cooked moonlight antelope": {
+  "id": 29143,
+  "name": "Cooked moonlight antelope",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "crystal body": {
   "id": 23975,
   "name": "Crystal body",
@@ -1646,6 +1797,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "desert amulet 4": {
+  "id": 13136,
+  "name": "Desert amulet 4",
+  "slot": 2,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "dharok's greataxe": {
   "id": 4718,
   "name": "Dharok's greataxe",
@@ -1721,6 +1897,68 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "rangedStrength": 122,
   "magicDamage": 0,
   "prayer": 0
+ },
+ "divine bastion potion(4)": {
+  "id": 24635,
+  "name": "Divine bastion potion(4)",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0,
+  "doses": [
+   24644,
+   24641,
+   24638,
+   24635
+  ]
+ },
+ "divine magic potion(4)": {
+  "id": 23745,
+  "name": "Divine magic potion(4)",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0,
+  "doses": [
+   23754,
+   23751,
+   23748,
+   23745
+  ]
  },
  "divine ranging potion(3)": {
   "id": 23736,
@@ -2904,6 +3142,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "guthix chaps": {
+  "id": 10380,
+  "name": "Guthix chaps",
+  "slot": 7,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   -10,
+   17
+  ],
+  "defence": [
+   31,
+   25,
+   33,
+   28,
+   31
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 1
+ },
  "guthix cloak": {
   "id": 10448,
   "name": "Guthix cloak",
@@ -2928,6 +3191,81 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 3
+ },
+ "guthix coif": {
+  "id": 10382,
+  "name": "Guthix coif",
+  "slot": 0,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   -1,
+   7
+  ],
+  "defence": [
+   4,
+   7,
+   10,
+   4,
+   8
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 1
+ },
+ "guthix d'hide body": {
+  "id": 10378,
+  "name": "Guthix d'hide body",
+  "slot": 4,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   -15,
+   30
+  ],
+  "defence": [
+   55,
+   47,
+   60,
+   50,
+   55
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 1
+ },
+ "guthix d'hide boots": {
+  "id": 19927,
+  "name": "Guthix d'hide boots",
+  "slot": 10,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   -10,
+   7
+  ],
+  "defence": [
+   4,
+   4,
+   4,
+   4,
+   4
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 1
  },
  "guthix kiteshield": {
   "id": 2675,
@@ -3009,6 +3347,37 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0
+ },
+ "haemostatic dressing (4)": {
+  "id": 31590,
+  "name": "Haemostatic dressing (4)",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0,
+  "doses": [
+   31599,
+   31596,
+   31593,
+   31590
+  ]
  },
  "heavy ballista": {
   "id": 19481,
@@ -3643,6 +4012,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0.02,
   "prayer": 0
  },
+ "manta ray": {
+  "id": 391,
+  "name": "Manta ray",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "masori body (f)": {
   "id": 27238,
   "name": "Masori body (f)",
@@ -4016,6 +4410,81 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0
   ],
   "meleeStrength": 142,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "oathplate chest": {
+  "id": 30753,
+  "name": "Oathplate chest",
+  "slot": 4,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   16,
+   0,
+   -16,
+   -18
+  ],
+  "defence": [
+   105,
+   128,
+   100,
+   -5,
+   112
+  ],
+  "meleeStrength": 4,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "oathplate helm": {
+  "id": 30750,
+  "name": "Oathplate helm",
+  "slot": 0,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   10,
+   0,
+   -2,
+   -7
+  ],
+  "defence": [
+   50,
+   72,
+   45,
+   0,
+   50
+  ],
+  "meleeStrength": 6,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "oathplate legs": {
+  "id": 30756,
+  "name": "Oathplate legs",
+  "slot": 7,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   12,
+   0,
+   -12,
+   -14
+  ],
+  "defence": [
+   75,
+   100,
+   73,
+   -3,
+   81
+  ],
+  "meleeStrength": 2,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0
@@ -4830,6 +5299,33 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    10925
   ]
  },
+ "sanguinesti staff": {
+  "id": 22323,
+  "name": "Sanguinesti staff",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 4,
+  "range": 7,
+  "attack": [
+   0,
+   0,
+   0,
+   25,
+   -4
+  ],
+  "defence": [
+   2,
+   3,
+   1,
+   15,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "sarachnis cudgel": {
   "id": 23528,
   "name": "Sarachnis cudgel",
@@ -5241,6 +5737,32 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "soulreaper axe": {
+  "id": 25484,
+  "name": "Soulreaper axe",
+  "slot": 3,
+  "twoHanded": true,
+  "stackable": false,
+  "speed": 5,
+  "attack": [
+   28,
+   134,
+   66,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 121,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "spade": {
   "id": 952,
   "name": "Spade",
@@ -5605,6 +6127,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0
   ],
   "meleeStrength": 72,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "torag's platebody": {
+  "id": 4749,
+  "name": "Torag's platebody",
+  "slot": 4,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   -30,
+   -10
+  ],
+  "defence": [
+   122,
+   120,
+   107,
+   -6,
+   132
+  ],
+  "meleeStrength": 0,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0

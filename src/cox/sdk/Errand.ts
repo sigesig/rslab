@@ -4,6 +4,9 @@ export interface ErrandSpec {
     /** South-west tile (trainer coordinates) of the thing to use. */
     at: Location;
     size: number;
+    /** Tiles east-west and north-south when it isn't square (a loc two tiles long); [size] otherwise. */
+    width?: number;
+    length?: number;
     /** Uses it; returns ticks until the next use (chopping goes on), or 0 when done. */
     act: () => number;
 }
@@ -41,16 +44,23 @@ export class Errands {
         this.errand = null;
     }
 
+    private get footprint() {
+        const { size, width, length } = this.errand!;
+        return { w: width ?? size, l: length ?? size };
+    }
+
     private gap(t: Location): number {
-        const { at, size } = this.errand!;
-        return Math.max(at.x - t.x, t.x - (at.x + size - 1), at.y - size + 1 - t.y, t.y - at.y, 0);
+        const { at } = this.errand!;
+        const { w, l } = this.footprint;
+        return Math.max(at.x - t.x, t.x - (at.x + w - 1), at.y - l + 1 - t.y, t.y - at.y, 0);
     }
 
     /** Next to it on one side (not across a corner), where a loc op is done from. */
     private beside(t: Location): boolean {
-        const { at, size } = this.errand!;
-        const outX = t.x < at.x || t.x > at.x + size - 1;
-        const outY = t.y < at.y - size + 1 || t.y > at.y;
+        const { at } = this.errand!;
+        const { w, l } = this.footprint;
+        const outX = t.x < at.x || t.x > at.x + w - 1;
+        const outY = t.y < at.y - l + 1 || t.y > at.y;
         return this.gap(t) === 1 && !(outX && outY);
     }
 
@@ -73,8 +83,9 @@ export class Errands {
         if (this.sent) return;
         let best: Location | null = null;
         const distance = (t: Location) => Math.max(Math.abs(t.x - p.location.x), Math.abs(t.y - p.location.y));
-        for (let x = errand.at.x - 1; x <= errand.at.x + errand.size; x++)
-            for (let y = errand.at.y - errand.size; y <= errand.at.y + 1; y++) {
+        const { w, l } = this.footprint;
+        for (let x = errand.at.x - 1; x <= errand.at.x + w; x++)
+            for (let y = errand.at.y - l; y <= errand.at.y + 1; y++) {
                 const t = { x, y };
                 if (!this.beside(t) || this.region.isMapBlocked(x, y, 1)) continue;
                 if (!best || distance(t) < distance(best)) best = t;
