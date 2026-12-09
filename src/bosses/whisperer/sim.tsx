@@ -1,11 +1,23 @@
 import React from "react";
-import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
-import { setParam, usePoll } from "../../boss-kit/hooks";
+import { usePoll } from "../../boss-kit/hooks";
+import { DT2_MODE, choiceValue, startChoice } from "../../site/practice/choices";
 import { WHISPERER_LOADOUTS, WhispererRegion } from "./WhispererRegion";
 import { DamageSource, MODES, SANITY_MAX, WhispererMode } from "./whisperer";
 
 const modeOf = (params: URLSearchParams): WhispererMode => (params.get("mode") === "awakened" ? "awakened" : "normal");
+
+/** Disturbing the Odd Figure is the real start; old links skipped it with ?awake=1. */
+const START = startChoice(
+    [
+        { value: "dormant", label: "Disturb the figure" },
+        { value: "fight", label: "Skip to fight" },
+        { value: "enrage", label: "Near enrage" },
+    ],
+    { read: (params) => (params.get("awake") === "1" ? "fight" : null), keys: ["awake"] },
+);
+/** Hitpoints "Near enrage" leaves her on: her next real hit takes her to the enrage. */
+const NEAR_ENRAGE_HP = 10;
 
 const SOURCES: { key: DamageSource; label: string }[] = [
     { key: "shot", label: "Volleys" },
@@ -92,10 +104,7 @@ function Panel({ region }: { region: WhispererRegion }) {
     const next = fight && fight.started && !fight.dead ? fight.rotation[fight.specialsDone] : undefined;
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>Mode</p>
-            <RuneScapeButton type="button" disabled={mode === "normal"} onClick={() => setParam("mode", null)}>Post-quest</RuneScapeButton>
-            <RuneScapeButton type="button" disabled={mode === "awakened"} onClick={() => setParam("mode", "awakened")}>Awakened</RuneScapeButton>
-            <p style={{ color: "#ffffff", margin: "6px 0 2px" }}>
+            <p style={{ color: "#ffffff", margin: "2px 0" }}>
                 {hp} / {rules.hitpoints} hp
             </p>
             <p style={{ color: fight?.special || fight?.chasing ? "#ffff00" : "#ffffff", margin: "2px 0" }}>{state}</p>
@@ -128,8 +137,16 @@ function formatSeconds(s: number) {
 }
 
 export default bossSim({
-    create: (loadouts, params) => new WhispererRegion(loadouts ?? WHISPERER_LOADOUTS(), modeOf(params), params.get("awake") === "1"),
+    create: (loadouts, params) => new WhispererRegion(loadouts ?? WHISPERER_LOADOUTS(), modeOf(params), choiceValue(START, params) !== "dormant"),
     loadouts: WHISPERER_LOADOUTS(),
     Panel,
     Overlay: Sanity,
+    setup: [DT2_MODE, START],
+    applyStart: (region, start) => {
+        const fight = region.controller?.fight;
+        if (start !== "enrage") return true;
+        if (!fight || fight.phase !== "fight") return false;
+        fight.boss.hp = NEAR_ENRAGE_HP;
+        return true;
+    },
 });

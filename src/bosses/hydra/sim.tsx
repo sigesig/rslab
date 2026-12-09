@@ -1,7 +1,7 @@
 import React from "react";
 import { bossSim } from "../../site/bossSim";
-import { ChoiceGroup } from "../../site/ui";
-import { setParam, usePoll } from "../../boss-kit/hooks";
+import { usePoll } from "../../boss-kit/hooks";
+import { SetupChoice, startChoice } from "../../site/practice/choices";
 import { HydraRegion, hydraLoadout } from "./HydraRegion";
 import { EMPOWER_STACKS, MAX_HP, Phase, Style, Vent } from "./hydra";
 
@@ -9,6 +9,23 @@ const styleOf = (params: URLSearchParams): Style | undefined => {
     const style = params.get("style");
     return style === "ranged" || style === "magic" ? style : undefined;
 };
+
+const STYLE: SetupChoice = {
+    param: "style",
+    label: "First attack style",
+    options: [
+        { value: "", label: "Random" },
+        { value: "ranged", label: "Ranged" },
+        { value: "magic", label: "Magic" },
+    ],
+};
+
+const START = startChoice([
+    { value: "1", label: "Green" },
+    { value: "2", label: "Blue" },
+    { value: "3", label: "Red" },
+    { value: "4", label: "Enraged" },
+]);
 
 const PHASE_TEXT: Record<Phase, { text: string; colour: string; tip: string }> = {
     1: { text: "Serpentine (green)", colour: "#00ff00", tip: "Poison: step out of the 3x3 splashes, off the pools." },
@@ -28,17 +45,7 @@ function Panel({ region }: { region: HydraRegion }) {
     const vent = fight?.rules.vent ?? "red";
     return (
         <div style={{ fontSize: 13 }}>
-            <ChoiceGroup
-                label="First attack style"
-                value={region.startStyle}
-                options={[
-                    { value: undefined, label: "Random" },
-                    { value: "ranged", label: "Ranged" },
-                    { value: "magic", label: "Magic" },
-                ]}
-                onPick={(value) => setParam("style", value ?? null)}
-            />
-            <p style={{ color: info.colour, margin: "6px 0 2px" }}>
+            <p style={{ color: info.colour, margin: "2px 0" }}>
                 Phase {phase}: {info.text}
             </p>
             <p style={{ color: "#ffffff", margin: "2px 0" }}>
@@ -82,4 +89,11 @@ export default bossSim({
     create: (loadouts, params) => new HydraRegion(loadouts ?? [hydraLoadout], styleOf(params)),
     loadouts: [hydraLoadout],
     Panel,
+    setup: [STYLE, START],
+    applyStart: (region, start) => {
+        const fight = region.controller?.fight;
+        if (!fight) return false;
+        fight.skipTo(Number(start) as Phase);
+        return true;
+    },
 });

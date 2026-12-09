@@ -1,15 +1,25 @@
 import React from "react";
 import { bossSim } from "../../site/bossSim";
-import { ChoiceGroup } from "../../site/ui";
-import { setParam, usePoll } from "../../boss-kit/hooks";
+import { usePoll } from "../../boss-kit/hooks";
+import { SetupChoice, startChoice } from "../../site/practice/choices";
 import { AraxxorRegion, formatSeconds } from "./AraxxorRegion";
-import { EGG_CYCLE, SPECIAL_OF, Special } from "./araxxor";
+import { EGG_CYCLE, ENRAGE_HP, SPECIAL_OF } from "./araxxor";
 
-const SPECIALS: { special: Special; label: string }[] = [
-    { special: "ball", label: "Ball" },
-    { special: "spray", label: "Spray" },
-    { special: "drip", label: "Drip" },
-];
+const SPECIAL: SetupChoice = {
+    param: "special",
+    label: "Special",
+    options: [
+        { value: "", label: "Random" },
+        { value: "ball", label: "Ball" },
+        { value: "spray", label: "Spray" },
+        { value: "drip", label: "Drip" },
+    ],
+};
+
+const START = startChoice([
+    { value: "start", label: "Full hitpoints" },
+    { value: "enrage", label: "Near enrage" },
+]);
 
 /** ?special=ball|spray|drip picks the egg pattern (and so the special); left out, it's random. */
 const patternOf = (params: URLSearchParams) => {
@@ -22,17 +32,10 @@ function Panel({ region }: { region: AraxxorRegion }) {
     usePoll(300);
     const controller = region.controller;
     const fight = controller?.fight;
-    const chosen = new URLSearchParams(window.location.search).get("special");
     const prayed = controller && controller.attacks > 0 ? Math.round((100 * controller.prayed) / controller.attacks) : null;
     const brood = fight?.brood.filter((b) => b.hatched && b.alive).length ?? 0;
     return (
         <div style={{ fontSize: 13 }}>
-            <ChoiceGroup
-                label="Special"
-                value={chosen ?? "random"}
-                options={[{ value: "random", label: "Random" }, ...SPECIALS.map(({ special, label }) => ({ value: special as string, label }))]}
-                onPick={(special) => setParam("special", special === "random" ? null : special)}
-            />
             {fight && controller ? (
                 <>
                     <p style={{ color: "#ffffff", margin: "6px 0 2px" }}>
@@ -63,4 +66,12 @@ export default bossSim({
     },
     loadouts: [],
     Panel,
+    setup: [SPECIAL, START],
+    /** Near enrage: once he's out, one hitpoint above 255, so the next hit enrages him. */
+    applyStart: (region) => {
+        const fight = region.controller?.fight;
+        if (!fight || !fight.spawned) return false;
+        fight.boss.hp = ENRAGE_HP + 1;
+        return true;
+    },
 });

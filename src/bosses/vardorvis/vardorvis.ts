@@ -261,7 +261,7 @@ export interface Strangle {
     ticksLeft: number;
 }
 
-const ENRAGE_FRACTION = 0.33;
+export const ENRAGE_FRACTION = 0.33;
 const BARRIER_DROP_DELAY = 5;
 
 export type AttackPlan = "melee" | "dash";
