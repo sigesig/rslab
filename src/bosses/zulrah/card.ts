@@ -18,5 +18,5 @@ export const card: BossCard = {
         { label: "Clouds + snakelings", kind: "special" },
         { label: "Jad phase", kind: "phase" },
     ],
-    art: { query: "rotation=1", wait: 30 },
+    art: { query: "rotation=1", wait: 18, yaw: 0, pitch: -0.75, distance: 11 },
 };
