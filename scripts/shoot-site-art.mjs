@@ -37,9 +37,9 @@ for (const key of readdirSync(join(root, "src/bosses"))) {
 
 mkdirSync(out, { recursive: true });
 
-// Banners show the fight only: the site's training overlays and the engine's RuneLite-style tiles start
-// switched off, and anything else drawn over the game view (practice banner, loadout toast, off-prayer
-// flash, three.js FPS meter) is hidden in case a saved setting or a practice query turns it on.
+// Banners show the fight only: the site's training overlays, the engine's RuneLite-style tiles and
+// Zulrah's stand-here hint tiles start switched off, and anything else drawn over the game view
+// (practice banner, loadout toast, off-prayer flash, three.js FPS meter) is hidden in case a saved setting or a practice query turns it on.
 const OVERLAYS_OFF = { metronome: false, metronomeSound: false, prayerStrip: false, offPrayerMarkers: false, fightTimer: false };
 // Software GL draws every frame on the CPU; a still banner needs only a few frames a second, and with
 // several sims at once full frame rate starves the page so badly that screenshots time out on fonts.
@@ -57,6 +57,7 @@ async function shoot(card) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.addInitScript(({ overlays, css }) => {
         window.localStorage.setItem("rs-lab-overlays", JSON.stringify(overlays));
+        window.localStorage.setItem("zulrah-hints", "off");
         document.addEventListener("DOMContentLoaded", () => {
             const style = document.createElement("style");
             style.textContent = css;
