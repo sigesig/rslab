@@ -1,5 +1,6 @@
 // The pinned osrscachereader, plus stitched regions for arenas that straddle a map region border
-// (Zulrah's shrine sits across regions 9007 and 9008). A region whose y is STITCHED_Y or more is the
+// (Zulrah's shrine sits across regions 9007 and 9008). A region whose y is STITCHED_Y or more and that the
+// cache doesn't have (real underground regions such as the Barrows crypts live up there too) is the
 // 64x64 window that starts halfway up region (x, y - STITCHED_Y): its south half is the north half of
 // that region and its north half is the south half of the region above. Tiles, floor heights and locs
 // keep their own region's values, so the window renders and collides like one region.
@@ -26,6 +27,24 @@ function withRecolours(def) {
 }
 
 export class RSCache extends BaseCache {
+    #stitched = new Map();
+
+    /** Whether (x, y) is a stitched window: high enough, and no map square of the cache's own. */
+    async #isStitched(x, y) {
+        if (y < STITCHED_Y) return false;
+        const key = `${x},${y}`;
+        if (!this.#stitched.has(key)) {
+            let missing;
+            try {
+                missing = !(await super.getMap(x, y));
+            } catch {
+                missing = true;
+            }
+            this.#stitched.set(key, missing);
+        }
+        return this.#stitched.get(key);
+    }
+
     async getDef(indexId, archiveId, fileId = 0, options = {}) {
         const def = await super.getDef(indexId, archiveId, fileId, options);
         return isLocDef(indexId, archiveId) ? withRecolours(def) : def;
@@ -37,7 +56,7 @@ export class RSCache extends BaseCache {
     }
 
     async getMap(x, y) {
-        if (y < STITCHED_Y) return super.getMap(x, y);
+        if (!(await this.#isStitched(x, y))) return super.getMap(x, y);
         const south = await super.getMap(x, y - STITCHED_Y);
         const north = await super.getMap(x, y - STITCHED_Y + 1);
         const southHeights = south.getHeights();
@@ -53,7 +72,7 @@ export class RSCache extends BaseCache {
     }
 
     async getLoc(x, y) {
-        if (y < STITCHED_Y) return super.getLoc(x, y);
+        if (!(await this.#isStitched(x, y))) return super.getLoc(x, y);
         const south = await super.getLoc(x, y - STITCHED_Y);
         const north = await super.getLoc(x, y - STITCHED_Y + 1);
         const shifted = (locations, dy) =>
