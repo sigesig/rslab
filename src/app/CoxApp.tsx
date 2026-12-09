@@ -50,6 +50,7 @@ import type { Loadout } from "osrs-sdk";
 import type { BossCard } from "../site/card";
 import { Chatbox, Disclaimer, GearPicker, SimModule, SiteHeader, startTrainer, withGear } from "../site/bossSim";
 import { DeathScreen } from "../site/DeathScreen";
+import { KeysButton } from "../site/KeysPanel";
 import { GEAR_ITEMS } from "../generated/gear-items";
 import { gv } from "../assets";
 import type { Gameval } from "../generated/gamevals";
@@ -319,6 +320,7 @@ function Sidebar({ card, region, onLoadoutToggle }: { card: BossCard; region: Se
             <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>
                 Settings
             </RuneScapeButton>
+            <KeysButton />
             {RAID && RAID.step > 0 ? null : (
                 <>
                     <GearPicker boss={site.raid} />

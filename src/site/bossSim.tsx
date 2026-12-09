@@ -7,6 +7,10 @@ import type { BossCard } from "./card";
 import { GEAR_TIERS } from "./gear";
 import { DeathScreen } from "./DeathScreen";
 import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
+import { KeysButton } from "./KeysPanel";
+
+/** Hash of the asset manifest this build was made with (webpack.config.cjs). */
+declare const __ASSETS_VERSION__: string;
 
 /** What a src/bosses/<key>/sim.tsx exports as default: the page that plays it. */
 export interface SimModule {
@@ -31,11 +35,11 @@ export interface BossSimOptions<R extends Region> {
 
 /** Starts the engine on [region]: cache assets, saved settings, and window.simDebug for headless shots. */
 export function startTrainer(region: Region) {
-    CacheRender.configure(new URL("osrs-assets/manifest.json", window.location.href).href);
+    CacheRender.configure(new URL(`osrs-assets/manifest.json?v=${__ASSETS_VERSION__}`, window.location.href).href);
     Settings.readFromStorage();
     const trainer = new TrainerInstance(region, { readyTimer: 5 });
     const debug = window as unknown as { simDebug?: Record<string, unknown> };
-    debug.simDebug = { ...debug.simDebug, trainer, Trainer, Viewport };
+    debug.simDebug = { ...debug.simDebug, trainer, Trainer, Viewport, ControlPanelController, Settings };
     return trainer;
 }
 
@@ -86,7 +90,7 @@ export function GearPicker({ boss }: { boss: string }) {
     );
 }
 
-/** A page for one boss fight: the shared sidebar (back to the site, restart, seed, settings, gear, loadout) around [options]. */
+/** A page for one boss fight: the shared sidebar (back to the site, restart, seed, settings, keys, gear, loadout) around [options]. */
 export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule {
     function App({ card }: { card: BossCard }) {
         const [loadouts] = useState(() => withGear(card.key, options.loadouts));
@@ -121,6 +125,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     ) : null}
                     <hr />
                     <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>Settings</RuneScapeButton>
+                    <KeysButton />
                     <GearPicker boss={card.key} />
                     <RuneScapeButton type="button" onClick={() => setLoadoutOpen((open) => !open)}>Loadout</RuneScapeButton>
                     {options.Panel ? (
