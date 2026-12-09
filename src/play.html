@@ -31,6 +31,22 @@
       .not-here a { color: #ffff00; }
       .gear-picker { display: flex; align-items: center; gap: 6px; margin: 4px 0; color: #ff981f; text-shadow: 1px 1px 0 black; font-size: 14px; }
       .gear-picker select { flex: 1; min-width: 0; font: inherit; color: #ff981f; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; padding: 2px; }
+      .pouch {
+        position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 1500; min-width: 190px;
+        border-style: solid; border-width: 30px 25px; border-image: url(site-sprites/steel-border.png) 30 25 fill / 30px 25px repeat;
+        background: url(site-sprites/backing-dark.png) repeat; padding: 0 4px 2px; text-align: center; text-shadow: 1px 1px 0 black;
+      }
+      .pouch-title { position: absolute; top: -24px; left: 0; right: 0; color: #ff981f; font-size: 16px; }
+      .pouch-close {
+        position: absolute; top: -27px; right: -20px; width: 22px; height: 22px; margin: 0; padding: 0; line-height: 20px;
+        font-size: 14px; color: #ff981f; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c;
+      }
+      .pouch-close:hover { color: #ffff00; }
+      .pouch-slots { display: flex; justify-content: center; gap: 6px; padding: 4px 0; }
+      .pouch-slot { position: relative; width: 36px; height: 36px; display: grid; place-items: center; background: url(site-sprites/slot-tile.png) no-repeat; }
+      .pouch-slot img { image-rendering: pixelated; }
+      .pouch-count { position: absolute; top: 0; left: 1px; font: 16px 'Stats_11', monospace; line-height: 12px; text-shadow: 1px 1px 0 black; }
+      .pouch-note { color: #9f9f9f; font: 16px 'Stats_11', monospace; max-width: 230px; margin: 6px auto 0; }
       .death-title { color: #ff981f; font-size: 26px; margin: 0 0 10px; }
       .death-line { color: #ffffff; font-size: 15px; margin: 2px 0; }
       .death-hint { color: #9f9f9f; font-size: 12px; margin: 8px 0 0; }

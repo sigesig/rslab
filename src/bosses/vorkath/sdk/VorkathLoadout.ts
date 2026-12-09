@@ -1,6 +1,8 @@
 import { CACHE_ASSETS } from "osrs-sdk";
 import type { Loadout } from "osrs-sdk";
 import { gv } from "../../../assets";
+import { GEAR_ITEMS } from "../../../generated/gear-items";
+import { setPouchRunes } from "../../../site/runePouch";
 import "./VorkathItems";
 
 const items = CACHE_ASSETS.items;
@@ -10,15 +12,17 @@ const KARAMBWAN = gv("obj.tbwt_cooked_karambwan");
 const KARAMBWANS = 4;
 const LOOT_SLOTS = 2;
 
+const RUNE_POUCH = GEAR_ITEMS["rune pouch"].id;
+
 /**
  * A Vorkath trip (wiki inventory setups): slayer's staff for Crumble Undead, the kit's switches,
  * extended super antifire, anti-venom+, two super restores, then sharks and karambwans, with
- * room left for the loot.
+ * room left for the loot, and the rune pouch last.
  */
 function trip(...switches: number[]): (number | null)[] {
     const kit = [gv("obj.slayer_staff"), ...switches, gv("obj._4dose4antidragon"), gv("obj.antivenom_4"), items.superRestore.id, items.superRestore.id];
-    const sharks = 28 - LOOT_SLOTS - KARAMBWANS - kit.length;
-    return [...kit, ...Array<number>(sharks).fill(SHARK), ...Array<number>(KARAMBWANS).fill(KARAMBWAN), ...Array<null>(LOOT_SLOTS).fill(null)];
+    const sharks = 28 - LOOT_SLOTS - 1 - KARAMBWANS - kit.length;
+    return [...kit, ...Array<number>(sharks).fill(SHARK), ...Array<number>(KARAMBWANS).fill(KARAMBWAN), ...Array<null>(LOOT_SLOTS).fill(null), RUNE_POUCH];
 }
 
 /*
@@ -44,5 +48,8 @@ export const vorkathLoadout: Loadout = {
     },
     inventory: trip(gv("obj.dragon_bolts_enchanted_diamond"), items.bastionPotion.id),
 };
+
+/** The wiki's pouch for every setup: Crumble Undead (dust, chaos) and Teleport to House (law). */
+setPouchRunes(vorkathLoadout.name, ["Law rune", "Dust rune", "Chaos rune"]);
 
 export const VORKATH_LOADOUTS = [vorkathLoadout];

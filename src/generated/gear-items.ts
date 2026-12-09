@@ -124,6 +124,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "aether rune": {
+  "id": 30843,
+  "name": "Aether rune",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "ahrim's hood": {
   "id": 4708,
   "name": "Ahrim's hood",
@@ -247,6 +272,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0
   ],
   "meleeStrength": 35,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "air rune": {
+  "id": 556,
+  "name": "Air rune",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0
@@ -1343,6 +1393,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "blood rune": {
+  "id": 565,
+  "name": "Blood rune",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "bloodbark body": {
   "id": 25404,
   "name": "Bloodbark body",
@@ -1572,6 +1647,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "chaos rune": {
+  "id": 562,
+  "name": "Chaos rune",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "climbing boots": {
   "id": 3105,
   "name": "Climbing boots",
@@ -1703,6 +1803,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "slot": null,
   "twoHanded": false,
   "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "cosmic rune": {
+  "id": 564,
+  "name": "Cosmic rune",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": true,
   "attack": [
    0,
    0,
@@ -2639,6 +2764,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0
   ],
   "meleeStrength": 81,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "dust rune": {
+  "id": 4696,
+  "name": "Dust rune",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0
@@ -4061,6 +4211,56 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0.15,
   "prayer": 0
  },
+ "lava rune": {
+  "id": 4699,
+  "name": "Lava rune",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "law rune": {
+  "id": 563,
+  "name": "Law rune",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "lightbearer": {
   "id": 25975,
   "name": "Lightbearer",
@@ -4481,6 +4681,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0,
    0,
    20,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "nature rune": {
+  "id": 561,
+  "name": "Nature rune",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
    0
   ],
   "meleeStrength": 0,
@@ -5911,6 +6136,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0
   ],
   "meleeStrength": 35,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "smoke rune": {
+  "id": 4697,
+  "name": "Smoke rune",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0

@@ -8,6 +8,7 @@ import { GEAR_TIERS } from "./gear";
 import { DeathScreen } from "./DeathScreen";
 import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
 import { KeysButton } from "./KeysPanel";
+import { RunePouchPanel } from "./RunePouchPanel";
 
 /** Hash of the asset manifest this build was made with (webpack.config.cjs). */
 declare const __ASSETS_VERSION__: string;
@@ -46,14 +47,14 @@ export function startTrainer(region: Region) {
 /**
  * [own] kits followed by [boss]'s gear setups (each through [adapt], e.g. to add raid tools). The address's
  * &gear=<key> makes that setup the one the engine starts with; without it, a setup picked on an earlier
- * page gives way to [own]'s first kit.
+ * page (or another boss's kit) gives way to [own]'s first kit, so Settings.loadout names what is worn.
  */
 export function withGear(boss: string, own: Loadout[], adapt: (loadout: Loadout) => Loadout = (loadout) => loadout): Loadout[] {
     Settings.readFromStorage();
     const gear = gearOf(boss).map((setup) => adapt(loadoutOf(setup)));
     const chosen = chosenSetup(boss, new URLSearchParams(window.location.search));
     if (chosen) Settings.set({ loadout: setupTitle(chosen), customLoadout: null });
-    else if (gear.some((loadout) => loadout.name === Settings.loadout)) Settings.set({ loadout: own[0]?.name ?? "", customLoadout: null });
+    else if (!own.some((loadout) => loadout.name === Settings.loadout)) Settings.set({ loadout: (own[0] ?? gear[0])?.name ?? "", customLoadout: null });
     return [...own, ...gear];
 }
 
@@ -107,6 +108,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <Chatbox />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
                     <DeathScreen region={region} notes={options.deathNotes as ((region: Region) => string[]) | undefined} />
+                    <RunePouchPanel />
                     <LoadoutManager loadouts={loadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
                 </GameOverlay>
                 <DefaultSidebar>
