@@ -521,7 +521,8 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - Vorkath (not on the lab server, so wiki numbers where they exist and the sim's own choices where
   they don't): standard attack odds (ranged 4, magic 3, one each for dragonfire, venom, prayer
   breath and firebomb; beside him half his ranged attacks become melee); his first special is a coin flip; firebomb
-  flight 3 ticks, half damage one tile off; acid: pools land 2 ticks after the spit, rapid fire
+  flight 5 ticks (wiki clip: it lands as his next attack starts), half damage one tile off; the
+  timings below match the wiki's acid, woox-walk and spawn clips stepped through frame by frame; acid: pools land 2 ticks after the spit, rapid fire
   starts 5 ticks in, one shot a tick landing the next tick, phase over after 30 ticks, attacks
   resume 5 ticks later; spawn: thrown 2 ticks after the ice breath, 3-tick flight, hatches a tick
   later, walks a tile a tick (diagonals first), explodes once beside you for floor(60 x hp / 38),
