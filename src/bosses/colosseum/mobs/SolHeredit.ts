@@ -588,7 +588,13 @@ export class SolHeredit extends Mob {
     }
   }
 
+  /** Dead or dying: attacks he queued before the killing blow don't go off. */
+  private get down() {
+    return this.dying >= 0 || this.currentStats.hitpoint <= 0;
+  }
+
   private doFirstSpear() {
+    if (this.down) return;
     const LINE_LENGTH = 7;
     // slam under boss
     this.fillRect(this.location.x, this.location.y - this.size, this.location.x + this.size, this.location.y);
@@ -645,6 +651,7 @@ export class SolHeredit extends Mob {
   }
 
   private doSecondSpear() {
+    if (this.down) return;
     const LINE_LENGTH = 7;
     // slam under boss
     this.fillRect(
@@ -701,10 +708,12 @@ export class SolHeredit extends Mob {
   }
 
   private doFirstShield() {
+    if (this.down) return;
     this.fillRect(this.location.x - 7, this.location.y - 12, this.location.x + 12, this.location.y + 7, 4);
   }
 
   private doSecondShield() {
+    if (this.down) return;
     this.fillRect(this.location.x - 7, this.location.y - 12, this.location.x + 12, this.location.y + 7, 5);
   }
 
@@ -833,6 +842,7 @@ export class SolHeredit extends Mob {
   }
 
   private doParryAttack = (damage: number) => () => {
+    if (this.down) return;
     this.aggro?.addProjectile(
       new Projectile(
         new MeleeWeapon(),
@@ -851,6 +861,7 @@ export class SolHeredit extends Mob {
     const { x, y } = this.aggro!.location;
     DelayedAction.registerDelayedNpcAction(
       new DelayedAction(() => {
+        if (this.down) return;
         this.tryPlacePool(x, y);
         const numOtherPools = toPhase === 5 ? 4 : 5;
         this.tryPlacePools(x, y, numOtherPools);
@@ -860,7 +871,7 @@ export class SolHeredit extends Mob {
     // Resume at the end of +4, so pursuit is allowed on phase tick +5.
     DelayedAction.registerDelayedAction(
       new DelayedAction(() => {
-        if (lastAggro && !lastAggro.hasDiedAndAwaitingRemoval) {
+        if (lastAggro && !lastAggro.hasDiedAndAwaitingRemoval && !this.down) {
           this.setAggro(lastAggro);
         }
       }, 4),

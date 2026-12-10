@@ -187,6 +187,10 @@ class ZulrahController extends MonsterRoomController {
         return false;
     }
 
+    protected override get won() {
+        return this.fight.dead;
+    }
+
     /** The tile to stand on now: this phase's while Zulrah is up, the next one's while it's down. */
     standTile(): Location | null {
         const f = this.fight;
