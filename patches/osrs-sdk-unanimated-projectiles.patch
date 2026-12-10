@@ -1,0 +1,14 @@
+diff --git a/src/sdk/rendering/CacheRenderModel.ts b/src/sdk/rendering/CacheRenderModel.ts
+--- a/src/sdk/rendering/CacheRenderModel.ts
++++ b/src/sdk/rendering/CacheRenderModel.ts
+@@ -655,8 +655,9 @@
+       const sample = animation ? sampleAnimation(animation, effectTime + (effectTime >= 0 ? renderOffset : 0), looping) : undefined;
+       const total = sample?.total ?? 0;
+       const hasFrames = Boolean(animation?.frames.length || animation?.rawFrames?.length || animation?.mayaFrames?.length);
++      // A projectile spotanim without a sequence (a thrown rock) is a still model the client draws for the whole flight.
+       spot.mesh.visible = activationAnimation && Boolean(placement) && effectTime >= 0
+-        && (looping ? total > 0 : effectTime < total) && hasFrames;
++        && (looping && !animation ? true : (looping ? total > 0 : effectTime < total) && hasFrames);
+       if (soundLocation) {
+         const spotAnimationId = spot.animationId ?? -1;
+         let spotSoundPlayer = this.spotFrameSoundPlayers.get(spotAnimationId);
