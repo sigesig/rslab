@@ -278,6 +278,7 @@
       .invocations-tiles { display: flex; flex-wrap: wrap; gap: 3px; }
       .invocation-tile { position: relative; width: 41px; height: 41px; padding: 2px; margin: 0; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; cursor: pointer; }
       .invocation-tile img { width: 35px; height: 35px; image-rendering: pixelated; display: block; }
+      .invocation-tile:not(.on) img { filter: brightness(0); }
       .invocation-tile.on { background: #5a4d3c; box-shadow: inset 1px 1px 0 #7a6a52, 0 0 0 1px #ff981f; }
       .invocation-tile.focus, .invocation-tile:hover { outline: 1px solid #ffff00; }
       .invocation-tile.blocked { opacity: 0.4; cursor: not-allowed; }

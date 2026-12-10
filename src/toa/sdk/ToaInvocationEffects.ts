@@ -2,7 +2,6 @@ import { Eating, Player, Projectile, UnitTypes } from "osrs-sdk";
 import type { Item } from "osrs-sdk";
 import { chat } from "../../app/chat";
 import { prayerRules } from "../../cox/sdk/FxBridge";
-import { playerTickers } from "../../cox/sdk/PlayerTick";
 import { Invocations, deadlyPrayersDrain, overlyDrainingCost } from "../invocations";
 import { QUIET_PRAYERS_LEAK } from "../scaling";
 
@@ -21,7 +20,7 @@ let installed = false;
 /**
  * Turns on the raid-wide invocations that live outside any one room: Quiet Prayers (prayed npc hits leak
  * 10%), Deadly Prayers (hits drain prayer), On a Diet (no food), Dehydration (no healing potions) and
- * Overly Draining (specials cost the whole bar). Room invocations are read by each room's own logic.
+ * Overly Draining (with armPlayer). Room invocations are read by each room's own logic.
  */
 export function installInvocationEffects(invocations: Invocations) {
     raid.invocations = invocations;
@@ -56,22 +55,28 @@ export function installInvocationEffects(invocations: Invocations) {
         }
         return drinkPotion.call(this, potion);
     };
+}
 
-    const drained = new WeakSet<Player>();
-    playerTickers.add((player) => {
-        if (drained.has(player)) return;
-        drained.add(player);
-        let divisor = player.specialAttackCostDivisor ?? 1;
-        Object.defineProperty(player, "specialAttackCostDivisor", {
-            configurable: true,
-            get() {
-                const drain = player.equipment.weapon?.specialAttackDrain?.() ?? 0;
-                if (!has("overly_draining") || drain <= 0) return divisor;
-                return drain / overlyDrainingCost(divisor);
-            },
-            set(value: number) {
-                divisor = value;
-            },
-        });
+const armed = new WeakSet<Player>();
+
+/**
+ * Overly Draining on [player]: every special attack reads its cost through specialAttackCostDivisor
+ * (the engine, the site's specials, liquid adrenaline setting it to 2), so the divisor turns any
+ * weapon's cost into the whole bar, or half of it on adrenaline.
+ */
+export function armPlayer(player: Player) {
+    if (armed.has(player)) return;
+    armed.add(player);
+    let divisor = player.specialAttackCostDivisor ?? 1;
+    Object.defineProperty(player, "specialAttackCostDivisor", {
+        configurable: true,
+        get() {
+            const drain = player.equipment.weapon?.specialAttackDrain?.() ?? 0;
+            if (!has("overly_draining") || drain <= 0) return divisor;
+            return drain / overlyDrainingCost(divisor);
+        },
+        set(value: number) {
+            divisor = value;
+        },
     });
 }

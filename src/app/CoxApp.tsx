@@ -37,7 +37,7 @@ import { Rng, randomSeed } from "../core/rng";
 import { planRaid, playable, RaidRoom } from "../cox/raid";
 import { planToa, ToaStep } from "../toa/raid";
 import { toaSettings } from "../toa/sdk/ToaSettings";
-import { installInvocationEffects } from "../toa/sdk/ToaInvocationEffects";
+import { armPlayer, installInvocationEffects } from "../toa/sdk/ToaInvocationEffects";
 import { invocationParam } from "../toa/invocations";
 import { InvocationsButton } from "./InvocationsPanel";
 import { MAX_PATH_LEVEL } from "../toa/scaling";
@@ -258,7 +258,7 @@ function applyInvocations(keys: string[]) {
         sessionStorage.removeItem(deathsKey(RAID));
         url.searchParams.set("step", "0");
     }
-    window.location.href = url.href;
+    window.location.href = url.href.replace(/%2C/g, ",");
 }
 
 function runLoadout(run: RaidRun): Loadout {
@@ -296,6 +296,14 @@ function createTrainer() {
     if (TOA_ROOMS.includes(room)) installInvocationEffects(TOA);
     const region = ROOMS[room].create(pageLoadouts);
     if (RAID) chain(RAID, region);
+    if (TOA_ROOMS.includes(room)) {
+        const reset = region.reset.bind(region);
+        region.reset = (startWorld?: boolean) => {
+            const out = reset(startWorld);
+            armPlayer(out.player);
+            return out;
+        };
+    }
     let cleared = 0;
     raidEvents.onCleared(() => cleared++);
     fightLog.follow(`${site.raid}-${room}`, ROOMS[room].title, region, () => cleared, {}, () => practice.active);

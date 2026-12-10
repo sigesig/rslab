@@ -154,7 +154,7 @@ function InvocationsWindow({ start, locked, onApply, onClose }: { start: string[
                                             onClick={() => toggle(i.key)}
                                             onMouseEnter={() => setFocus(i.key)}
                                         >
-                                            <img src={`site-sprites/${on ? "toa-inv" : "toa-inv-off"}-${iconOf(i)}.png`} alt="" />
+                                            <img src={`site-sprites/toa-inv-${iconOf(i)}.png`} alt="" />
                                             <span className="invocation-level">{i.level}</span>
                                         </button>
                                     );

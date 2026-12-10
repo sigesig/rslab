@@ -193,7 +193,7 @@ for (const name of ["PIETY", "RIGOUR", "AUGURY", "CHIVALRY", "EAGLE_EYE", "MYSTI
 const stats = spriteClass("Staticons");
 for (const name of ["ATTACK", "STRENGTH", "DEFENCE", "RANGED", "PRAYER", "MAGIC", "HITPOINTS"]) save(`stat-${name.toLowerCase()}`, await sprite(stats[name]));
 
-// The ToA invocation picker: the lobby's invocation icons (lit and dark), the raid mode icons and the level bar.
+// The ToA invocation picker: the lobby's invocation icons, the raid mode icons and the level bar.
 // The pinned render cache predates these sprite ids, so they come from a newer OpenRS2 cache one group at a time.
 const { default: SpriteLoader } = await import(pathToFileURL(resolve(root, ".deps/osrscachereader/src/cacheReader/loaders/SpriteLoader.js")).href);
 async function newerSprite(id) {
@@ -215,7 +215,7 @@ async function newerSprite(id) {
         }
     return { width, height, pixels };
 }
-for (const [file, cls] of [["toa-inv", "ToaInvocationIcons"], ["toa-inv-off", "ToaInvocationIconsBlack"], ["toa-mode", "ToaDifficultyIcons"], ["toa-bar", "ToaInvocationsProgresBar"]])
+for (const [file, cls] of [["toa-inv", "ToaInvocationIcons"], ["toa-mode", "ToaDifficultyIcons"], ["toa-bar", "ToaInvocationsProgresBar"]])
     for (const [i, id] of Object.values(spriteClass(cls)).entries()) save(`${file}-${i}`, await newerSprite(id).catch(() => null));
 
 writeFileSync(join(OUT, "sprites.json"), JSON.stringify(manifest, null, 1));
