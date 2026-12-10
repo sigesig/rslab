@@ -187,8 +187,8 @@ function Home() {
                 </div>
             </main>
             <footer className="footer">
-                Runs in your browser on <a href="https://github.com/OldSchoolSDK/osrs-sdk">OldSchoolSDK</a> (GPL-3). <a href="https://github.com/sigesig/rslab">Source</a> (GPL-3). Fight logic ported from the lab's
-                OpenRune server and checked against the wiki. Local, educational use. Game assets © Jagex Ltd, from the game cache and, for banners, the <a href="https://oldschool.runescape.wiki/">OSRS Wiki</a>.
+                Runs in your browser on <a href="https://github.com/OldSchoolSDK/osrs-sdk">OldSchoolSDK</a> (GPL-3). Mechanics checked against the OSRS Wiki.{" "}
+                <a href="https://github.com/sigesig/rslab">Source</a> (GPL-3). Fan-made, not affiliated with Jagex. Game assets © Jagex Ltd, from the game cache and, for banners, the <a href="https://oldschool.runescape.wiki/">OSRS Wiki</a>.
             </footer>
         </>
     );
