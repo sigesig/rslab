@@ -4,6 +4,7 @@ import { range } from "../../core/rng.js";
 import { Tile, chebyshev } from "../../core/tile.js";
 import { CoxScaling } from "../scaling.js";
 import { covers, edgeDistance } from "./tekton.js";
+import { VASA_LOB } from "../projectiles.js";
 
 export const VASA_SIZE = 5;
 export const VASA_CRYSTAL_SIZE = 4;
@@ -261,7 +262,7 @@ export class VasaFight {
         const beside = players.filter((p) => edgeDistance(this.vasa.tile, VASA_SIZE, p.tile) <= 1 && !covers(this.vasa.tile, VASA_SIZE, p.tile));
         const share = beside.length ? Math.ceil(pool / beside.length) : 0;
         for (const p of beside) {
-            this.fx.projectile(this.vasa, p, BLAST_TRAVEL, 1);
+            this.fx.projectile(this.vasa, p, BLAST_TRAVEL, 1, VASA_LOB);
             this.fx.spot(BLAST_IMPACT, p);
             if (!this.grabbed.has(p) && p.protects("magic")) continue;
             this.fx.hazard(p, share);
@@ -338,7 +339,7 @@ export class VasaFight {
         this.fx.anim(this.vasa, VASA_SEQ.attack);
         for (const target of targets) {
             const t = target.tile;
-            this.fx.projectile(this.vasa, t, BOULDER_TRAVEL, BOULDER_FLIGHT);
+            this.fx.projectile(this.vasa, t, BOULDER_TRAVEL, BOULDER_FLIGHT, VASA_LOB);
             this.fx.later(BOULDER_FLIGHT, () => {
                 this.fx.spot(BOULDER_IMPACT, t);
                 for (const victim of players) if (victim.alive && chebyshev(victim.tile, t) <= 1) this.hooks.boulderHit(victim);

@@ -2,6 +2,7 @@ import { SimNpc, SimPlayer, Stat } from "../../core/actors.js";
 import { Fx, SimLoc } from "../../core/fx.js";
 import { Range, range } from "../../core/rng.js";
 import { Tile, chebyshev, sameTile, tileKey } from "../../core/tile.js";
+import { OLM_FALLING_CRYSTAL, OLM_FLAME_SPREAD, OLM_FLAME_WALL, OLM_TO_FLOOR } from "../projectiles.js";
 
 export interface OlmArena {
     readonly columns: readonly number[];
@@ -134,7 +135,8 @@ export class OlmHazards {
     }
 
     fallingCrystal(t: Tile, direct: Range, adjacent: Range | null): void {
-        this.fx.spot(FALLING, t);
+        const above = this.fx.random.bool() ? { x: t.x + 1, z: t.z } : { x: t.x, z: t.z + 1 };
+        this.fx.projectile(above, t, FALLING, FALL_TICKS, OLM_FALLING_CRYSTAL);
         this.telegraphs.push({ kind: "falling-crystal", tile: t, ticks: FALL_TICKS });
         this.after(FALL_TICKS, () => {
             this.fx.spot(CRYSTAL_EXPLODE, t);
@@ -147,7 +149,7 @@ export class OlmHazards {
     }
 
     crystalBomb(head: SimNpc, t: Tile): void {
-        this.fx.projectile(head, t, BOMB_TRAVEL, BOMB_THROW_TICKS);
+        this.fx.projectile(head, t, BOMB_TRAVEL, BOMB_THROW_TICKS, OLM_TO_FLOOR);
         const loc = this.fx.addLoc(BOMB_LOC, t);
         this.after(BOMB_TICKS, () => {
             this.fx.delLoc(loc);
@@ -163,11 +165,14 @@ export class OlmHazards {
     fireWall(head: SimNpc, target: SimPlayer): void {
         const row = target.tile.z;
         const npcs: SimNpc[] = [];
+        const near = this.arena.columns.reduce((a, b) => (Math.abs(b - head.tile.x) < Math.abs(a - head.tile.x) ? b : a));
         for (const z of [row - 1, row + 1]) {
+            const end = { x: near, z };
+            this.fx.projectile(head, end, FIREWALL_TRAVEL, FIREWALL_DELAY, OLM_FLAME_WALL);
             for (const x of this.arena.columns) {
                 const t = { x, z };
                 if (!this.arena.contains(t)) continue;
-                this.fx.projectile(head, t, FIREWALL_TRAVEL);
+                this.after(FIREWALL_DELAY - 1, () => this.fx.projectile(end, t, FIREWALL_SPREAD, 1, OLM_FLAME_SPREAD));
                 for (const p of this.arena.players()) {
                     if (sameTile(p.tile, t)) this.fx.hazard(p, this.fx.roll(WALL_LEAP), FIREWALL_DELAY);
                 }
@@ -238,7 +243,7 @@ export class OlmHazards {
 
     siphon(head: SimNpc, shields: Tile[]): void {
         for (const t of shields) {
-            this.fx.projectile(head, t, SIPHON_TRAVEL);
+            this.fx.projectile(head, t, SIPHON_TRAVEL, SIPHON_LAND, OLM_TO_FLOOR);
             this.after(SIPHON_LAND, () => this.fx.spot(SIPHON_SPOT, t));
             this.telegraphs.push({ kind: "shield", tile: t, ticks: SIPHON_TICKS });
         }
@@ -340,6 +345,7 @@ const BOMB_MAX = 60;
 
 export const FIREWALL_NPC = "npc.olm_firewall_npc";
 const FIREWALL_TRAVEL = "spotanim.olm_firewall_travel";
+const FIREWALL_SPREAD = "spotanim.olm_firewall_travel_2";
 const FIREWALL_DELAY = 2;
 const FIREWALL_TICKS = 9;
 const WALL_LEAP = range(8, 10);

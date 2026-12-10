@@ -32,6 +32,7 @@ import { toSim, toTrainer } from "./coords";
 import { FxBridge } from "./FxBridge";
 import { routeStep } from "./RoomMob";
 import { RoomRegion } from "./RoomRegion";
+import { VANGUARD_MAGIC, VANGUARD_RANGED } from "../projectiles";
 
 /** Protection prayers let a quarter of a Vanguard's damage through (guess, docs/quirks.md). */
 const PROTECTED_FACTOR = 0.25;
@@ -357,11 +358,11 @@ class VanguardsController extends Entity {
         }
         const npc = mob.vanguard.npc;
         const target = toSim(this.player.location);
-        this.fx.projectile(npc, this.bridge.sim, kind.spot, TRAVEL_TICKS);
+        this.fx.projectile(npc, this.bridge.sim, kind.spot, TRAVEL_TICKS, kind.style === "magic" ? VANGUARD_MAGIC : VANGUARD_RANGED);
         this.bridge.npcHit(mob, weapon, kind.style, kind.protection, PROTECTED_FACTOR, TRAVEL_TICKS);
         const walkable = (t: Tile) => !this.region.isMapBlocked(t.x, 63 - t.z, 1);
         for (const tile of this.fight.scatter(target, walkable)) {
-            this.fx.projectile(npc, tile, kind.spot, TRAVEL_TICKS);
+            this.fx.projectile(npc, tile, kind.spot, TRAVEL_TICKS, kind.style === "magic" ? VANGUARD_MAGIC : VANGUARD_RANGED);
             this.fx.later(TRAVEL_TICKS, () => {
                 const at = toSim(this.player.location);
                 if (at.x === tile.x && at.z === tile.z)

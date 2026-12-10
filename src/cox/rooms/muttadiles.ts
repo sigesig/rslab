@@ -3,6 +3,7 @@ import { Fx } from "../../core/fx.js";
 import { range } from "../../core/rng.js";
 import { Tile } from "../../core/tile.js";
 import { CoxScaling } from "../scaling.js";
+import { MUTTADILE } from "../projectiles.js";
 
 export const SMALL_SIZE = 3;
 export const LARGE_SIZE = 5;
@@ -167,7 +168,7 @@ export class MuttadileFight {
     private submergedMagic(players: SimPlayer[]) {
         for (const p of players) {
             if (this.fx.random.nextInt(SUBMERGED_ONE_IN) !== 0 || !this.hooks.canSee(p)) continue;
-            this.fx.projectile(this.large, p, SUBMERGED_SPOT, SUBMERGED_HIT_DELAY);
+            this.fx.projectile(this.large, p, SUBMERGED_SPOT, SUBMERGED_HIT_DELAY, MUTTADILE);
             const rolled = this.fx.roll(range(0, SUBMERGED_MAX));
             const damage = p.protects("magic") ? Math.floor(rolled * PRAYED_MISSILE_FACTOR) : rolled;
             this.fx.hazard(p, damage, SUBMERGED_HIT_DELAY);

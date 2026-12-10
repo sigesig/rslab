@@ -37,6 +37,7 @@ import { routeStep } from "./RoomMob";
 import { Axe } from "./RaidItems";
 import { RoomRegion } from "./RoomRegion";
 import { UseMob } from "./UseMob";
+import { MUTTADILE } from "../projectiles";
 
 /** Ranged and magic Muttadile missiles go through protection prayers at a quarter (guess, docs/quirks.md). */
 const MISSILE_FACTOR = 0.25;
@@ -448,7 +449,7 @@ class MuttadilesController extends Entity {
             this.bridge.npcHit(mob, weapon, spec.style, spec.protection, spec.factor);
             return;
         }
-        this.fx.projectile(mob.npc, this.bridge.sim, spec.spot, TRAVEL_TICKS);
+        this.fx.projectile(mob.npc, this.bridge.sim, spec.spot, TRAVEL_TICKS, MUTTADILE);
         this.bridge.npcHit(mob, weapon, spec.style, spec.protection, spec.factor, TRAVEL_TICKS);
         this.bridge.apply(this.fx.drain());
     }

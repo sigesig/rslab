@@ -3,6 +3,7 @@ import { Fx } from "../../core/fx.js";
 import { range } from "../../core/rng.js";
 import { Tile } from "../../core/tile.js";
 import { CoxScaling } from "../scaling.js";
+import { SHAMAN_ACID } from "../projectiles.js";
 
 export const SHAMAN_SIZE = 3;
 export const SHAMAN_BASE_HP = 190;
@@ -100,7 +101,7 @@ export class ShamanFight {
     /** An acid blob onto [at]: the 3x3 round it splashes three ticks later and poisons. */
     blob(shaman: SimNpc, at: Tile, player: SimPlayer) {
         this.fx.anim(shaman, SHAMAN_SEQ.spit);
-        this.fx.projectile(shaman, at, ACID, BLOB_FLIGHT);
+        this.fx.projectile(shaman, at, ACID, BLOB_FLIGHT, SHAMAN_ACID);
         this.fx.later(BLOB_FLIGHT, () => {
             this.fx.spot(ACID_SPLASH, at);
             this.splash(at, player, this.fx.roll(BLOB_DAMAGE), true);

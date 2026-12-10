@@ -20,6 +20,7 @@ import {
 import type { ItemName, Loadout } from "osrs-sdk";
 import { SimNpc } from "../../core/actors";
 import { Fx } from "../../core/fx";
+import { VESPULA_FLYING } from "../projectiles";
 import { Rng } from "../../core/rng";
 import { Tile } from "../../core/tile";
 import { GRUB_SEQS, SOLDIER_SEQS, VESPULA_SEQS, gv } from "../../assets";
@@ -579,7 +580,7 @@ class VespulaController extends Entity {
     }
 
     private spit(mob: VespulaMob) {
-        this.fx.projectile(this.fight.vespula, this.bridge.sim, "spotanim.raids_vespula_poison", SPIT_TRAVEL);
+        this.fx.projectile(this.fight.vespula, this.bridge.sim, "spotanim.raids_vespula_poison", SPIT_TRAVEL, VESPULA_FLYING);
         const damage = this.bridge.npcHit(mob, this.spitWeapon, "range", "missiles", 0, SPIT_TRAVEL);
         if (damage > 0) this.bridge.poison.apply(SPIT_POISON);
         this.bridge.apply(this.fx.drain());

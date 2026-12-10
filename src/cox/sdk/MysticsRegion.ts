@@ -9,6 +9,7 @@ import { toTrainer } from "./coords";
 import { MonsterMob, beside, fixedMax } from "./MonsterMob";
 import { MonsterRoomController, magicDelay } from "./MonsterRoom";
 import { RoomRegion } from "./RoomRegion";
+import { MYSTIC_SPELL } from "../projectiles";
 
 const PUNCH_MAX = 20;
 const SPELL_MAX = 25;
@@ -72,7 +73,7 @@ class MysticsController extends MonsterRoomController {
         const spell = SPELLS[attack];
         const delay = magicDelay(this.distanceTo(mob));
         mob.play("seq.skeleton_update_mage_casting");
-        this.fx.projectile(mob.npc, this.bridge.sim, spell.travel, delay);
+        this.fx.projectile(mob.npc, this.bridge.sim, spell.travel, delay, MYSTIC_SPELL);
         this.fx.later(delay, () => this.fx.spot(spell.impact, this.bridge.sim));
         this.bridge.npcHit(mob, this.spell, "magic", "magic", MAGIC_FACTOR, delay);
         this.bridge.apply(this.fx.drain());
