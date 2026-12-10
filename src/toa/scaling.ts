@@ -7,7 +7,14 @@ export class ToaScaling {
         readonly raidLevel: number,
         readonly pathLevel = 0,
         readonly partySize = 1,
+        /** Share of a prayed hit that still lands (Quiet Prayers: 10%). */
+        readonly prayerLeak = 0,
     ) {}
+
+    /** [damage] after a protection prayer that lets [factor] of it through, plus the raid's prayer leak. */
+    prayed(damage: number, factor = 0): number {
+        return Math.floor(damage * Math.min(1, factor + this.prayerLeak) + 1e-9);
+    }
 
     private get path(): number {
         return Math.min(MAX_PATH_LEVEL, Math.max(0, this.pathLevel));
@@ -66,7 +73,7 @@ export class ToaScaling {
     }
 
     withPath(pathLevel: number): ToaScaling {
-        return new ToaScaling(this.raidLevel, pathLevel, this.partySize);
+        return new ToaScaling(this.raidLevel, pathLevel, this.partySize, this.prayerLeak);
     }
 
     get mode(): "Entry" | "Normal" | "Expert" {
@@ -75,6 +82,7 @@ export class ToaScaling {
 }
 
 const RAID_LEVEL_FACTOR = 0.004;
+export const QUIET_PRAYERS_LEAK = 0.1;
 const RAID_ROLL_DIVISOR = 250;
 const PATH_LEVEL_FIRST = 0.08;
 const PATH_LEVEL_EACH = 0.05;

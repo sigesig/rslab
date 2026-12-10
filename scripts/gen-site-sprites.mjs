@@ -9,9 +9,11 @@ import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { deflateSync } from "node:zlib";
+import { deflateSync, gunzipSync } from "node:zlib";
 
 const RUNELITE_SHA = "53b7a5ec927c2afd2d2ae9c43b369a86a0de23a1";
+/** OpenRS2 cache (rev 243) the ToA invocation sprites are read from. */
+const SPRITE_CACHE = 2796;
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(root, "public", "site-sprites");
 
@@ -190,6 +192,31 @@ const prayers = spriteClass("Prayeron");
 for (const name of ["PIETY", "RIGOUR", "AUGURY", "CHIVALRY", "EAGLE_EYE", "MYSTIC_MIGHT"]) save(`prayer-${name.toLowerCase()}`, await sprite(prayers[name]));
 const stats = spriteClass("Staticons");
 for (const name of ["ATTACK", "STRENGTH", "DEFENCE", "RANGED", "PRAYER", "MAGIC", "HITPOINTS"]) save(`stat-${name.toLowerCase()}`, await sprite(stats[name]));
+
+// The ToA invocation picker: the lobby's invocation icons (lit and dark), the raid mode icons and the level bar.
+// The pinned render cache predates these sprite ids, so they come from a newer OpenRS2 cache one group at a time.
+const { default: SpriteLoader } = await import(pathToFileURL(resolve(root, ".deps/osrscachereader/src/cacheReader/loaders/SpriteLoader.js")).href);
+async function newerSprite(id) {
+    const res = await fetch(`https://archive.openrs2.org/caches/runescape/${SPRITE_CACHE}/archives/8/groups/${id}.dat`);
+    if (!res.ok) return null;
+    const box = Buffer.from(await res.arrayBuffer());
+    const length = box.readInt32BE(1);
+    const bytes = box[0] === 0 ? box.subarray(5, 5 + length) : box[0] === 2 ? gunzipSync(box.subarray(9, 9 + length)) : null;
+    if (!bytes) return null;
+    const s = new SpriteLoader().load(new Uint8Array(bytes), id).sprites[0];
+    const width = s.maxWidth || s.width;
+    const height = s.maxHeight || s.height;
+    const pixels = new Uint32Array(width * height);
+    for (let y = 0; y < s.height; y++)
+        for (let x = 0; x < s.width; x++) {
+            const p = s.pixels[y * s.width + x];
+            const alpha = (p >>> 24) & 255;
+            if (alpha) pixels[(y + s.offsetY) * width + x + s.offsetX] = ((alpha << 24) | (p & 0xffffff)) >>> 0;
+        }
+    return { width, height, pixels };
+}
+for (const [file, cls] of [["toa-inv", "ToaInvocationIcons"], ["toa-inv-off", "ToaInvocationIconsBlack"], ["toa-mode", "ToaDifficultyIcons"], ["toa-bar", "ToaInvocationsProgresBar"]])
+    for (const [i, id] of Object.values(spriteClass(cls)).entries()) save(`${file}-${i}`, await newerSprite(id).catch(() => null));
 
 writeFileSync(join(OUT, "sprites.json"), JSON.stringify(manifest, null, 1));
 console.log(`Wrote ${manifest.bosses.length} boss icons and the interface sprites to ${OUT}`);

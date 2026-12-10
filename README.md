@@ -295,6 +295,19 @@ level from the address: `&inv=keep_back,stay_vigilant,feeling_special&path=2` (k
 level is the sum of the invocations and scales hitpoints (+0.4% a level), max hits and accuracy
 (`src/toa/scaling.ts`, port of the server's `ToaCombatant`).
 
+The "Invocations" button under Tombs of Amascut opens a picker laid out like the lobby's
+invocation tab: every invocation by category with the cache's icons and its raid level, the lobby's
+rules (one per attempts / time limit / helpful spirit / path level group, prerequisites), presets
+(Entry, 150, Expert 300, 500, plus your own saved "Mine"), the raid level bar and mode. Apply writes
+`&inv=` and reloads, so share links and seeds carry the invocations; a raid starts over on the
+same seed, and after its first room the picker is read-only (the lobby locks them too).
+Raid-wide invocations (`src/toa/sdk/ToaInvocationEffects.ts`): attempts (Try Again 10 ... Hardcore
+Run 1; a death uses one, then the raid is over), time limits (the raid clock counts against 40/35/30/25
+minutes; missing it costs 20-50 raid levels), Quiet Prayers (10% of a prayed npc hit lands), Deadly
+Prayers (hits drain a fifth of their damage from prayer), On a Diet (no food), Dehydration (no brews,
+nectar or ambrosia) and Overly Draining (specials cost 100%, 50% on liquid adrenaline). Blowing
+Mud does nothing solo, as on the wiki.
+
 `?toa=<seed>` (or "Solo raid" under Tombs of Amascut) runs a whole solo raid: the four paths in a
 seeded order, each puzzle then its boss, then the Wardens. Every path you finish raises the path
 level of the ones left (`src/toa/raid.ts`, the server's Nexus rule, including Walk the Path), and
@@ -625,6 +638,13 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   max 65). The spitting scarab reaches 8 tiles (wiki strategy page; the server says 10). The dung
   strike's 2-second stun is a 3-tick freeze. Her 40% fire weakness counts for staves autocasting Fire Surge. The rev 236 cache lacks the 30-cycle fireball shadow, so path 6 shows the
   60-cycle one.
+- ToA invocations: the wiki gives no numbers for Arterial Spray's extra healing (the barrage heals 3x
+  its damage instead of 2x) or Penetration's Defence drain (5 levels an obelisk strike). Lively
+  Larvae lays exactly 4 dark eggs a raider (wiki; the server rolls 3-5). Medic! swarms crawl one
+  tile a tick, half a shield swarm's two (wiki "50% slower"). Quiet Prayers adds 10% to whatever
+  a prayer already lets through (server penetration +10). Path Level invocations raise every
+  unfinished path at each Nexus visit, as the lab server does; the wiki words it as "upon entering
+  the raid".
 - Path of Apmeken: wave order and pacing (first wave 16 ticks in, next when 2 or fewer non-thralls
   are left, 3 before the last), Sight timing (first issue 30 ticks in, 20 to fix it, then every 26-30),
   failure and wrong-fix damage 22, explosion 14-16, venom pools 6-8 for 30 ticks and shamans' 4-5

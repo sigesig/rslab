@@ -129,6 +129,7 @@ const BLOOD_CAST_DELAY = 3;
 const BARRAGE_DAMAGE = 8;
 const BARRAGE_SPREAD = 3;
 const BARRAGE_HEAL_FACTOR = 2;
+const ARTERIAL_HEAL_FACTOR = 3;
 export const CLOUD_HP = 25;
 export const SMALL_CLOUD_HP = 30;
 const SMALL_CLOUDS = 3;
@@ -911,13 +912,18 @@ export class ZebakFight {
         });
     }
 
-    /** Hits through defence (wiki); Protect from Magic blocks it, else he heals twice the damage. */
+    /**
+     * Hits through defence (wiki); Protect from Magic blocks it (all but Quiet Prayers' share), else he heals
+     * twice the damage, three times with Arterial Spray.
+     */
     private barrage() {
         this.fx.spot("spotanim.spell_blood_barrage_impact", this.player);
-        if (this.player.protects("magic")) return;
-        const damage = this.fx.roll(this.scaling.hazard(BARRAGE_DAMAGE, BARRAGE_SPREAD));
-        this.fx.hazard(this.player, damage, 1);
-        this.zebak.heal(damage * BARRAGE_HEAL_FACTOR);
+        const prayed = this.player.protects("magic");
+        if (prayed && this.scaling.prayerLeak === 0) return;
+        const rolled = this.fx.roll(this.scaling.hazard(BARRAGE_DAMAGE, BARRAGE_SPREAD));
+        const damage = prayed ? this.scaling.prayed(rolled) : rolled;
+        if (damage > 0) this.fx.hazard(this.player, damage, 1);
+        if (!prayed) this.zebak.heal(damage * (this.invocation("arterial_spray") ? ARTERIAL_HEAL_FACTOR : BARRAGE_HEAL_FACTOR));
     }
 
     private summonClouds() {

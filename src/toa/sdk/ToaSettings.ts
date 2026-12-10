@@ -1,5 +1,5 @@
 import { Invocations } from "../invocations";
-import { ToaScaling } from "../scaling";
+import { QUIET_PRAYERS_LEAK, ToaScaling } from "../scaling";
 
 /**
  * The raid's invocations and the room's path level, from the page address: `inv=` a comma list of
@@ -9,5 +9,5 @@ export function toaSettings(search = typeof location === "undefined" ? "" : loca
     const params = new URLSearchParams(search);
     const invocations = new Invocations((params.get("inv") ?? "").split(",").filter(Boolean));
     const path = Math.max(0, Math.min(6, Number(params.get("path") ?? 0) || 0));
-    return { invocations, scaling: new ToaScaling(invocations.raidLevel, path) };
+    return { invocations, scaling: new ToaScaling(invocations.raidLevel, path, 1, invocations.has("quiet_prayers") ? QUIET_PRAYERS_LEAK : 0) };
 }

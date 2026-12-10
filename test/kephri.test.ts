@@ -259,3 +259,20 @@ test("agile scarabs run from a close player and die on a dung pile", () => {
     run(1);
     assert.equal(fight.agile.length, 0);
 });
+
+test("Lively Larvae: four dark eggs a raider instead of two (wiki)", () => {
+    assert.equal(setup()["fight"]["darkCount"](), 2);
+    assert.equal(setup({ invocations: ["lively_larvae"] })["fight"]["darkCount"](), 4);
+});
+
+test("Medic!: its swarms crawl one tile a tick, half a shield swarm's speed", () => {
+    const { fight, run } = setup({ invocations: ["medic"] });
+    const swarms = () => fight["swarms"] as { npc: { tile: { x: number; z: number } }; medic: boolean; path: unknown[] }[];
+    fight["spawnSwarm"](false, true);
+    const medic = swarms().find((s) => s.medic)!;
+    assert.ok(medic);
+    run(5);
+    const moving = swarms().filter((s) => s.medic && s.path.length > 0);
+    assert.ok(moving.length > 0);
+    for (const s of moving) assert.equal(s.path.length, 1);
+});

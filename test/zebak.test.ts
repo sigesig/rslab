@@ -33,14 +33,14 @@ const flags = (t: Tile) => {
     return c === undefined ? 1 : parseInt(c, 32);
 };
 
-function setup(opts: { path?: number; invocations?: string[]; seed?: number } = {}) {
+function setup(opts: { path?: number; invocations?: string[]; seed?: number; prayerLeak?: number } = {}) {
     const fx = new Fx(new Rng(opts.seed ?? 7));
     const player = new SimPlayer("p", PLAYER_START);
     const active = new Set(opts.invocations ?? []);
     const melee: number[] = [];
     const missiles: { style: string; max: number; tick: number }[] = [];
     const swims: boolean[] = [];
-    const fight = new ZebakFight(fx, new ToaScaling(0, opts.path ?? 0), (k) => active.has(k), flags, player, {
+    const fight = new ZebakFight(fx, new ToaScaling(0, opts.path ?? 0, 1, opts.prayerLeak ?? 0), (k) => active.has(k), flags, player, {
         melee: (max) => melee.push(max),
         missile: (style, max) => missiles.push({ style, max, tick: fight.ticks }),
         knock: () => {},
@@ -342,6 +342,30 @@ test("Not Just a Head: blood barrage heals twice its damage unless prayed agains
     fight.bloodCast();
     run(4);
     assert.equal(fight.zebak.hp, healed);
+});
+
+test("Arterial Spray: the barrage heals three times its damage", () => {
+    const { fight, run, hits } = setup({ invocations: ["not_just_a_head", "arterial_spray"], seed: 11 });
+    fight["nextIsBarrage"] = true;
+    fight.hitZebak(200);
+    const hp = fight.zebak.hp;
+    fight.bloodCast();
+    run(4);
+    const [damage] = hits();
+    assert.ok(damage >= 8);
+    assert.equal(fight.zebak.hp, hp + damage * 3);
+});
+
+test("Quiet Prayers: a prayed barrage still lands 10% and heals nothing", () => {
+    const { fight, run, player, hits } = setup({ invocations: ["not_just_a_head"], seed: 11, prayerLeak: 0.1 });
+    fight["nextIsBarrage"] = true;
+    fight.hitZebak(200);
+    const hp = fight.zebak.hp;
+    player.overhead = "magic";
+    fight.bloodCast();
+    run(4);
+    assert.deepEqual(hits(), [1]);
+    assert.equal(fight.zebak.hp, hp);
 });
 
 test("blood clouds lose 2 a tick, chase and leech 2 when beside", () => {

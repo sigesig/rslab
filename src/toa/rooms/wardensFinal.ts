@@ -502,7 +502,8 @@ export class WardensFinalFight {
             this.fx.projectile(AKKHA_SOURCE, this.player, ranged ? "spotanim.akkha_ranged_travel" : "spotanim.akkha_magic_travel", ticks, { start: 404, end: 138 });
             const damage = this.fx.roll({ min: 0, max: this.scaling.maxHit(AKKHA_MAX, false) });
             this.after(ticks, () => {
-                if (!this.player.protects(ranged ? "missiles" : "magic")) this.fx.hazard(this.player, damage);
+                const dealt = this.player.protects(ranged ? "missiles" : "magic") ? this.scaling.prayed(damage) : damage;
+                if (dealt > 0) this.fx.hazard(this.player, dealt);
             });
         });
     }

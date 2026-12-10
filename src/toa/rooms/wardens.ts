@@ -234,6 +234,8 @@ export const CYCLES_PER_TICK = 30;
 const STRIKE_DAMAGE = 13;
 const PENETRATION_DAMAGE = 18;
 const STRIKE_SPREAD = 2;
+/** Defence levels an obelisk strike drains under Penetration (wiki: "lower defence level", no number; guessed). */
+const PENETRATION_DEFENCE_DRAIN = 5;
 const PRAYER_LOCK_TICKS = 8;
 
 const LIGHTNING_WARN = "spotanim.wardens_lightning_warn";
@@ -754,9 +756,12 @@ export class WardensFight {
             this.fx.projectile(w, this.player, travel, DIVINE_FLIGHT, { start: 100, end: 25 });
             this.after(DIVINE_FLIGHT, () => {
                 this.fx.spot(impact, this.player);
-                if (this.player.protects(protection)) return;
+                const prayed = this.player.protects(protection);
+                if (prayed && this.scaling.prayerLeak === 0) return;
                 const max = this.scaling.maxHit(DIVINE_MAX, false);
-                this.fx.hazard(this.player, this.fx.roll({ min: DIVINE_MIN, max: Math.max(DIVINE_MIN, max) }));
+                const rolled = this.fx.roll({ min: DIVINE_MIN, max: Math.max(DIVINE_MIN, max) });
+                const damage = prayed ? this.scaling.prayed(rolled) : rolled;
+                if (damage > 0) this.fx.hazard(this.player, damage);
             });
         });
     }
@@ -1027,6 +1032,7 @@ export class WardensFight {
         const penetration = this.invocation("penetration");
         this.fx.hazard(this.player, this.hazard(penetration ? PENETRATION_DAMAGE : STRIKE_DAMAGE, STRIKE_SPREAD));
         if (penetration) {
+            this.player.drain("defence", PENETRATION_DEFENCE_DRAIN);
             this.player.prayerLockTicks = PRAYER_LOCK_TICKS;
             this.fx.message(MESSAGES.obeliskPrayers, "ff3045");
         }

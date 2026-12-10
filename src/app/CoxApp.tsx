@@ -37,6 +37,9 @@ import { Rng, randomSeed } from "../core/rng";
 import { planRaid, playable, RaidRoom } from "../cox/raid";
 import { planToa, ToaStep } from "../toa/raid";
 import { toaSettings } from "../toa/sdk/ToaSettings";
+import { installInvocationEffects } from "../toa/sdk/ToaInvocationEffects";
+import { invocationParam } from "../toa/invocations";
+import { InvocationsButton } from "./InvocationsPanel";
 import { MAX_PATH_LEVEL } from "../toa/scaling";
 import { Carry, restore, snapshot } from "../cox/sdk/RaidCarry";
 import { raidLoadout } from "../cox/sdk/CoxLoadout";
@@ -125,6 +128,7 @@ function raidRun(): RaidRun | null {
 }
 
 const RAID = raidRun();
+const TOA = toaSettings().invocations;
 const carryKey = (run: RaidRun, step: number) => `${run.kind}-raid-${run.seed}${run.large ? "-large" : ""}-${step}`;
 
 function entryCarry(run: RaidRun): Carry | null {
@@ -132,6 +136,32 @@ function entryCarry(run: RaidRun): Carry | null {
     const saved = sessionStorage.getItem(carryKey(run, run.step));
     return saved ? (JSON.parse(saved) as Carry) : null;
 }
+
+/** Team deaths so far in this ToA raid (attempts invocations), kept across its rooms. */
+const deathsKey = (run: RaidRun) => `toa-raid-${run.seed}-deaths`;
+const raidDeaths = (run: RaidRun) => Number(sessionStorage.getItem(deathsKey(run)) ?? 0) || 0;
+if (RAID?.kind === "toa" && RAID.step === 0) sessionStorage.removeItem(deathsKey(RAID));
+
+/** Attempts left in a ToA raid, or null when no attempts invocation limits them. */
+function attemptsLeft(run: RaidRun | null): number | null {
+    const limit = TOA.attempts;
+    if (!run || run.kind !== "toa" || limit === null) return null;
+    return Math.max(0, limit - raidDeaths(run));
+}
+
+function countDeath() {
+    if (RAID?.kind === "toa" && TOA.attempts !== null) sessionStorage.setItem(deathsKey(RAID), String(raidDeaths(RAID) + 1));
+}
+
+function deathNotes(): string[] {
+    const left = attemptsLeft(RAID);
+    if (left === null) return [];
+    if (left === 0) return ["Your party failed to complete the challenge.", "No attempts left: the raid is over."];
+    return [`Your party failed to complete the challenge. You have ${left} attempt${left === 1 ? "" : "s"} remaining.`];
+}
+
+/** Ticks the raid may take (time limit invocations), or null. */
+const LIMIT_TICKS = TOA.timeLimitMinutes === null ? null : TOA.timeLimitMinutes * 100;
 
 /** Which raid this page belongs to: picks the default room and which rooms the sidebar lists. */
 let site: { raid: RaidRun["kind"] } = { raid: "cox" };
@@ -146,9 +176,12 @@ function currentRoom(): RoomKey {
 /** Counts the ticks the raider spends in this room, for the raid's clock. */
 class RaidClock extends Entity {
     ticks = 0;
+    carried = 0;
 
     override tick() {
         this.ticks++;
+        if (RAID?.kind === "toa" && LIMIT_TICKS !== null && this.carried + this.ticks === LIMIT_TICKS)
+            chat.push(`You have run out of time. The raid level drops by ${TOA.timeLimitPenalty} to ${TOA.raidLevel - TOA.timeLimitPenalty}.`, "ef1020");
     }
 
     override draw() {}
@@ -188,6 +221,7 @@ function chain(run: RaidRun, region: SeededRegion) {
         const out = reset(startWorld);
         if (carry) void restore(out.player, carry);
         clock.current = new RaidClock(region, { x: 0, y: 0 });
+        clock.current.carried = carry?.ticks ?? 0;
         region.addEntity(clock.current);
         return out;
     };
@@ -199,12 +233,32 @@ function chain(run: RaidRun, region: SeededRegion) {
         const last = run.step === run.rooms.length - 1;
         if (last) {
             chat.push(`Raid complete in ${formatTicks(ticks)}.`, "00ff00");
+            if (run.kind === "toa") chat.push(`Raid level ${finalRaidLevel(ticks)}.`, "00ff00");
             return;
         }
         sessionStorage.setItem(carryKey(run, run.step + 1), JSON.stringify(snapshot(Trainer.player, ticks)));
         chat.push(`Next: ${ROOMS[run.rooms[run.step + 1]].title}. Moving on in 4 seconds.`, "ffff00");
         setTimeout(() => openStep(run, run.step + 1), 4000);
     });
+}
+
+/** The raid level a ToA raid finished at: a missed time limit costs its penalty (wiki). */
+function finalRaidLevel(ticks: number): number {
+    const missed = LIMIT_TICKS !== null && ticks > LIMIT_TICKS;
+    return TOA.raidLevel - (missed ? TOA.timeLimitPenalty : 0);
+}
+
+/** Reloads with [keys] as the invocations: a ToA raid starts over (same seed), a single room just reloads. */
+function applyInvocations(keys: string[]) {
+    const url = new URL(window.location.href);
+    const param = invocationParam(keys);
+    if (param) url.searchParams.set("inv", param);
+    else url.searchParams.delete("inv");
+    if (RAID?.kind === "toa") {
+        sessionStorage.removeItem(deathsKey(RAID));
+        url.searchParams.set("step", "0");
+    }
+    window.location.href = url.href;
 }
 
 function runLoadout(run: RaidRun): Loadout {
@@ -239,6 +293,7 @@ function createTrainer() {
     const room = currentRoom();
     const tools = site.raid === "toa" ? [] : RAID ? RAID_TOOLS : (ROOM_TOOLS[room] ?? []);
     pageLoadouts = withGear(site.raid, RAID ? [runLoadout(RAID)] : [...ROOMS[room].loadouts], (loadout) => withTools(loadout, tools));
+    if (TOA_ROOMS.includes(room)) installInvocationEffects(TOA);
     const region = ROOMS[room].create(pageLoadouts);
     if (RAID) chain(RAID, region);
     let cleared = 0;
@@ -272,7 +327,12 @@ function RaidPanel({ run }: { run: RaidRun }) {
     return (
         <div>
             <p style={{ color: "#ff981f" }}>{run.kind === "toa" ? "Solo ToA raid" : run.large ? "Solo large raid" : "Solo raid"}</p>
-            <p style={{ color: "#ffffff", fontSize: 13 }}>Time {formatTicks(carried + (clock.current?.ticks ?? 0))}</p>
+            <RaidTime ticks={carried + (clock.current?.ticks ?? 0)} kind={run.kind} />
+            {run.kind === "toa" && attemptsLeft(run) !== null ? (
+                <p style={{ color: attemptsLeft(run) === 0 ? "#ff0000" : "#ffffff", fontSize: 13, margin: "2px 0" }}>
+                    Attempts left {attemptsLeft(run)} of {TOA.attempts}
+                </p>
+            ) : null}
             {run.kind === "toa" ? (
                 <div style={{ fontSize: 12 }}>
                     {run.toa.map((step, at) => (
@@ -305,18 +365,42 @@ function RaidPanel({ run }: { run: RaidRun }) {
     );
 }
 
+/** The raid's clock; in ToA against the time limit, red once it has run out. */
+function RaidTime({ ticks, kind }: { ticks: number; kind: RaidRun["kind"] }) {
+    if (kind !== "toa" || LIMIT_TICKS === null) return <p style={{ color: "#ffffff", fontSize: 13 }}>Time {formatTicks(ticks)}</p>;
+    const over = ticks > LIMIT_TICKS;
+    return (
+        <p style={{ color: over ? "#ff0000" : "#ffffff", fontSize: 13 }}>
+            Time {formatTicks(ticks)} / {formatTicks(LIMIT_TICKS)}
+            {over ? ` (raid level -${TOA.timeLimitPenalty})` : ""}
+        </p>
+    );
+}
+
 function Sidebar({ card, region, loadoutOpen, onLoadoutToggle }: { card: BossCard; region: SeededRegion; loadoutOpen: boolean; onLoadoutToggle: () => void }) {
     const room = currentRoom();
+    const [, refresh] = useState(0);
+    React.useEffect(() => {
+        if (attemptsLeft(RAID) === null) return;
+        const timer = setInterval(() => refresh((n) => n + 1), 600);
+        return () => clearInterval(timer);
+    }, []);
     return (
         <div>
             <SiteHeader card={card} />
             <p style={{ color: "#ffffff", margin: "6px 0 0" }}>{ROOMS[room].title} (solo)</p>
             <p style={{ color: "#9f9f9f", fontSize: 13, margin: "0 0 4px" }}>Seed {RAID ? RAID.seed : region.seed}</p>
-            <FightButtons
-                region={region}
-                newLabel={RAID ? "Retry room" : "New fight"}
-                other={RAID ? <RuneScapeButton type="button" onClick={() => newRaid(RAID.kind, RAID.large)}>New raid</RuneScapeButton> : undefined}
-            />
+            {attemptsLeft(RAID) === 0 ? (
+                <RuneScapeButton type="button" onClick={() => newRaid(RAID!.kind, RAID!.large)}>
+                    New raid
+                </RuneScapeButton>
+            ) : (
+                <FightButtons
+                    region={region}
+                    newLabel={RAID ? "Retry room" : "New fight"}
+                    other={RAID ? <RuneScapeButton type="button" onClick={() => newRaid(RAID.kind, RAID.large)}>New raid</RuneScapeButton> : undefined}
+                />
+            )}
             {RAID ? (
                 <>
                     <hr />
@@ -343,6 +427,7 @@ function Sidebar({ card, region, loadoutOpen, onLoadoutToggle }: { card: BossCar
             <ReplaysButton />
             <hr />
             <p style={{ color: "#ff981f", margin: "4px 0" }}>{site.raid === "cox" ? "Chambers of Xeric" : "Tombs of Amascut"}</p>
+            {site.raid === "toa" ? <InvocationsButton invocations={TOA} locked={!!RAID && RAID.step > 0} onApply={applyInvocations} /> : null}
             <RuneScapeButton type="button" onClick={() => newRaid(site.raid)}>Solo raid</RuneScapeButton>
             <div className="room-grid">
                 {(Object.keys(ROOMS) as RoomKey[]).filter((key) => TOA_ROOMS.includes(key) === (site.raid === "toa")).map((key) => (
@@ -382,7 +467,18 @@ function CoxApp({ card }: { card: BossCard }) {
                 {RAID?.kind === "toa" && RAID.toa[RAID.step]?.supplies ? (
                     <SpiritOffer bundles={rollBundles(new Rng(RAID.seed + RAID.step), (k) => toaSettings().invocations.has(k))} />
                 ) : null}
-                <DeathScreen region={trainer.region} beforeRetry={() => rollSeed(trainer.region)} retry={RAID ? "Retry room" : "Try again"} />
+                <DeathScreen
+                    region={trainer.region}
+                    beforeRetry={() => rollSeed(trainer.region)}
+                    retry={() => (attemptsLeft(RAID) === 0 ? "New raid" : RAID ? "Retry room" : "Try again")}
+                    onDeath={countDeath}
+                    notes={deathNotes}
+                    retryAction={() => {
+                        if (attemptsLeft(RAID) !== 0) return false;
+                        newRaid(RAID!.kind, RAID!.large);
+                        return true;
+                    }}
+                />
                 <KillCard />
                 <RunePouchPanel />
                 <LoadoutManager loadouts={pageLoadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />

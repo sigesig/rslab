@@ -716,7 +716,7 @@ export class AkkhaFight {
     /** Unstable orb damage: 13 scaled like Akkha's hits, +0..2, cut by Protect from Magic below raid level 300, at most 25. */
     unstableDamage(roll: number, prayingMagic: boolean): number {
         let damage = this.scaling.maxHit(ORB_DAMAGE) + roll;
-        if (prayingMagic && this.scaling.raidLevel < UNSTABLE_PRAYER_LEVEL_LIMIT) damage = Math.floor(damage * UNSTABLE_PRAYED);
+        if (prayingMagic && this.scaling.raidLevel < UNSTABLE_PRAYER_LEVEL_LIMIT) damage = this.scaling.prayed(damage, UNSTABLE_PRAYED);
         return Math.min(UNSTABLE_CAP, damage);
     }
 

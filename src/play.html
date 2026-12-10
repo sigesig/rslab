@@ -255,6 +255,40 @@
       .room-grid .choice-button { margin: 0; min-width: 0; font-size: 13px; }
       .room-grid .choice-text { padding: 4px 2px 3px; white-space: normal; line-height: 1.05; text-align: center; }
       .room-grid .choice-button, .room-grid .choice-button > * { height: 100%; }
+      .invocations-entry { margin: 4px 0; }
+      .invocations-entry .osrs-ui-button { margin: 3px 0 0; }
+      .raid-level { display: inline-flex; align-items: center; gap: 6px; color: #ff981f; font-size: 16px; text-shadow: 1px 1px 0 #000; }
+      .raid-level img { width: 35px; height: 35px; image-rendering: pixelated; }
+      .raid-level b { color: #ffffff; font-weight: normal; }
+      .raid-level-small { font-size: 14px; }
+      .raid-level-small img { width: 24px; height: 24px; }
+      .raid-mode-entry { color: #ffd049; }
+      .raid-mode-normal { color: #86a2d5; }
+      .raid-mode-expert { color: #e15644; }
+      .invocations-window { width: min(600px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow-y: auto; }
+      .invocations-title { color: #ff981f; font-size: 20px; text-align: center; margin: 0 0 6px; text-shadow: 1px 1px 0 #000; }
+      .invocations-level { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+      .invocations-bar { position: relative; flex: 1; height: 12px; background: url(site-sprites/toa-bar-3.png) repeat-x; background-size: 1px 12px; border: 1px solid #000; }
+      .invocations-fill { height: 100%; background-repeat: repeat-x; background-size: 1px 12px; }
+      .invocations-mark { position: absolute; top: -2px; bottom: -2px; width: 1px; background: #000; }
+      .invocations-presets { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 6px; }
+      .invocations-presets .osrs-ui-button, .invocations-buttons .osrs-ui-button { width: auto; flex: 1 0 auto; margin: 0; padding-left: 8px; padding-right: 8px; }
+      .invocations-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+      .invocations-category-name { color: #ff981f; font-size: 14px; margin: 2px 0; text-shadow: 1px 1px 0 #000; }
+      .invocations-tiles { display: flex; flex-wrap: wrap; gap: 3px; }
+      .invocation-tile { position: relative; width: 41px; height: 41px; padding: 2px; margin: 0; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; cursor: pointer; }
+      .invocation-tile img { width: 35px; height: 35px; image-rendering: pixelated; display: block; }
+      .invocation-tile.on { background: #5a4d3c; box-shadow: inset 1px 1px 0 #7a6a52, 0 0 0 1px #ff981f; }
+      .invocation-tile.focus, .invocation-tile:hover { outline: 1px solid #ffff00; }
+      .invocation-tile.blocked { opacity: 0.4; cursor: not-allowed; }
+      .invocation-level { position: absolute; right: 1px; bottom: 0; font-family: 'Stats_11', sans-serif; font-size: 11px; color: #ffffff; text-shadow: 1px 1px 0 #000; }
+      .invocations-info { min-height: 52px; margin: 8px 0 4px; padding: 4px 6px; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; }
+      .invocations-info p { margin: 1px 0; text-shadow: 1px 1px 0 #000; }
+      .invocations-info-name { color: #ffff00; font-size: 15px; }
+      .invocations-info-level { color: #ff981f; }
+      .invocations-info-text { color: #ffffff; font-size: 13px; }
+      .invocations-info-note { color: #9f9f9f; font-size: 12px; }
+      .invocations-buttons { display: flex; gap: 4px; margin-top: 6px; }
     </style>
   </head>
   <body>

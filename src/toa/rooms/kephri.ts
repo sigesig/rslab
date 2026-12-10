@@ -85,7 +85,7 @@ const EGG_START = 70;
 const EGG_PLACED_DAMAGE = 2;
 const EGG_EXPLOSION = 24;
 const DARK_PER_PLAYER = 2;
-const LIVELY = range(3, 5);
+const LIVELY_PER_PLAYER = 4;
 const AGILE_CAP_BASE = 4;
 export const EGG_HP = 35;
 export const EGG_TILES: readonly Tile[] = [
@@ -113,6 +113,7 @@ const SECOND_STUN_SWARMS = [6, 10, 14, 18, 21, 24, 27, 30, 32, 34, 36, 38, ...Ar
 const FADE_BEFORE_WAKE = 3;
 const SWARM_UNTARGETABLE = 4;
 const SWARM_STEPS = 2;
+const MEDIC_SWARM_STEPS = 1;
 const SWARM_ARRIVAL = 3;
 const SWARM_REMOVE = 2;
 const MEDIC_INTERVAL = 12;
@@ -581,7 +582,7 @@ export class KephriFight {
 
     private darkCount(): number {
         if (!this.invocation("lively_larvae")) return DARK_PER_PLAYER * this.teamSize;
-        return this.fx.roll(range(LIVELY.min * this.teamSize, LIVELY.max * this.teamSize));
+        return LIVELY_PER_PLAYER * this.teamSize;
     }
 
     private layEggs() {
@@ -732,7 +733,8 @@ export class KephriFight {
                 this.arrive(swarm);
                 continue;
             }
-            for (let i = 0; i < SWARM_STEPS && chebyshev(npc.tile, KEPHRI_CENTRE) > SWARM_ARRIVAL; i++) {
+            const steps = swarm.medic ? MEDIC_SWARM_STEPS : SWARM_STEPS;
+            for (let i = 0; i < steps && chebyshev(npc.tile, KEPHRI_CENTRE) > SWARM_ARRIVAL; i++) {
                 npc.tile = translate(npc.tile, Math.sign(KEPHRI_CENTRE.x - npc.tile.x), Math.sign(KEPHRI_CENTRE.z - npc.tile.z));
                 swarm.path.push(npc.tile);
             }
@@ -881,7 +883,7 @@ export class KephriFight {
             let damage = this.fx.roll(range(Math.floor(max / 2), max));
             const prayed = p.protects("magic");
             this.later(ARCANE_HIT_DELAY, () => {
-                if (prayed || p.protects("magic")) damage = Math.floor(damage * BLAST_PENETRATION);
+                if (prayed || p.protects("magic")) damage = this.scaling.prayed(damage, BLAST_PENETRATION);
                 this.fx.hazard(p, damage);
             });
         }

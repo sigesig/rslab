@@ -340,7 +340,7 @@ test("converging beam: the lines strike at once, the sweeps spread out from them
     assert.equal(WINDMILL.length, 5);
 });
 
-test("Penetration: an obelisk strike hits harder and locks prayers", () => {
+test("Penetration: an obelisk strike hits harder, locks prayers and lowers Defence", () => {
     const s = setup({ seed: 4, invocations: ["penetration"] });
     toPhaseTwo(s);
     const f = s.fight;
@@ -352,4 +352,5 @@ test("Penetration: an obelisk strike hits harder and locks prayers", () => {
     }
     assert.ok(hit);
     assert.ok(s.hits().some((h) => h >= 18));
+    assert.ok(s.player.stats.defence < s.player.baseStats.defence);
 });

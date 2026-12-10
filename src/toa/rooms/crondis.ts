@@ -497,7 +497,7 @@ export class CrondisPuzzle {
     biteDamage(): number {
         while (this.hazardHits.length && this.hazardHits[0] <= this.ticks - HAZARD_WINDOW) this.hazardHits.shift();
         const damage = Math.min(BITE_MAX, BITE_DAMAGE + BITE_PER_HAZARD * this.hazardHits.length);
-        return this.player.protects("melee") ? Math.floor(damage / 3) : damage;
+        return this.player.protects("melee") ? this.scaling.prayed(damage, 1 / 3) : damage;
     }
 
     private gap(c: Tile, at: Tile, size: number): number {

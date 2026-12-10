@@ -10,11 +10,12 @@ import { useLastDeath, WatchButton } from "./replay/ReplayPanels";
  * stops the world and draws a small canvas button that is easy to miss, so the view just looks frozen;
  * this takes that over and clears again once the fight is reset (from here or the sidebar).
  */
-export function useGameOver(region: Region): [boolean, () => void] {
+export function useGameOver(region: Region, onDeath?: () => void): [boolean, () => void] {
     const [over, setOver] = useState(false);
     useEffect(() => {
         region.onGameOver = () => {
             region.world.stopTicking();
+            onDeath?.();
             setOver(true);
         };
         const timer = setInterval(() => {
@@ -32,18 +33,25 @@ export function DeathScreen({
     retry = "Try again",
     beforeRetry,
     retryFrom,
+    onDeath,
+    retryAction,
 }: {
     region: Region;
     notes?: (region: Region) => string[];
-    retry?: string;
+    retry?: string | (() => string);
     /** Runs just before the reset (the boss pages roll a new seed, so a retry isn't the same fight again). */
     beforeRetry?: () => void;
     /** A second way back in: start again from the phase the fight died in (reloads into that practice start). */
     retryFrom?: (region: Region) => { label: string; go: () => void } | null;
+    /** Runs once per death, before the screen shows (ToA counts raid attempts). */
+    onDeath?: () => void;
+    /** Runs instead of the retry when it returns true (a ToA raid out of attempts starts a new raid). */
+    retryAction?: () => boolean;
 }) {
-    const [over, clear] = useGameOver(region);
+    const [over, clear] = useGameOver(region, onDeath);
     // Enter on the focused button fires both the key and the click: only the first one resets.
     const retryFight = () => {
+        if (retryAction?.()) return;
         if (region.players.length === 0) {
             beforeRetry?.();
             Trainer.reset();
@@ -76,7 +84,7 @@ export function DeathScreen({
                 {attempt ? <AttemptCard attempt={attempt} /> : null}
                 <div className="death-buttons">
                     <RuneScapeButton type="button" autoFocus onClick={retryFight}>
-                        {retry}
+                        {typeof retry === "function" ? retry() : retry}
                     </RuneScapeButton>
                     {from ? (
                         <RuneScapeButton type="button" onClick={from.go}>
