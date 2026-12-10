@@ -49,7 +49,7 @@ export const CAVES: readonly Cave[] = [
 ];
 
 /** The coil of body (huey_p2_barrier, 3x6) lying across the path from the pocket up to the summit. */
-export const BARRIER = { at: { x: 43, z: 4 } as Tile, width: 3, height: 6 };
+export const BARRIER = { at: { x: 43, z: 4 } as Tile, width: 3, height: 6, ori: 0 };
 
 export type Side = "west" | "east";
 /** The tail comes out of the cave on either side of the summit (5x3 caves at (30,17) and (48,17)), lying over its mouth. */
