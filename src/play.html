@@ -166,9 +166,13 @@
       .ovl-panel { min-width: 320px; max-height: calc(100vh - 40px); overflow-y: auto; }
       .ovl-section { border: 1px solid #5a4d3c; margin: 0 0 10px; padding: 6px 10px 8px; display: grid; gap: 5px; }
       .ovl-section legend { color: #ff981f; padding: 0 4px; }
-      .ovl-row { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 8px; color: #ffffff; font-size: 16px; cursor: pointer; }
-      .ovl-row input[type="checkbox"] { margin: 0; accent-color: #ff981f; }
-      .ovl-spacer { width: 18px; }
+      .ovl-row { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; color: #9f9f9f; font-size: 16px; }
+      .ovl-row.on { color: #ffffff; }
+      .ovl-row > span { cursor: pointer; user-select: none; }
+      .ovl-switch { width: 44px; height: 20px; padding: 0; font: inherit; font-size: 13px; cursor: pointer; color: #9f9f9f; background: #2b241b; border: 1px solid #000; box-shadow: inset 1px 1px 0 #1a1510, inset -1px -1px 0 #5a4d3c; text-shadow: 1px 1px 0 #000; }
+      .ovl-switch.on { color: #ffffff; background: #2e7d1e; box-shadow: inset 1px 1px 0 #5fbf4a, inset -1px -1px 0 #1b4d11, 0 0 6px rgba(0, 255, 0, 0.45); }
+      .ovl-switch:focus-visible { outline: 1px solid #ffff00; }
+      .ovl-spacer { width: 44px; }
       .ovl-colour { width: 34px; height: 20px; padding: 0; border: 1px solid #000; background: #3e3529; }
       .ovl-colour:disabled { opacity: 0.4; }
       .ovl-select { font: inherit; font-size: 14px; padding: 0 2px; height: 22px; color: #ffffff; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; }

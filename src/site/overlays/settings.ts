@@ -1,5 +1,5 @@
 import { EntityNames, Location, Settings, TileMarker, Trainer } from "osrs-sdk";
-import { OverlaySettings, parseOverlays } from "../../core/overlays";
+import { OverlaySettings, parseOverlays, serializeOverlays } from "../../core/overlays";
 
 const STORAGE_KEY = "rs-lab-overlays";
 const MARKERS_PREFIX = "rs-lab-tile-markers:";
@@ -32,7 +32,7 @@ export const overlaySettings = {
     },
     set(patch: Partial<OverlaySettings>) {
         current = { ...current, ...patch };
-        write(STORAGE_KEY, JSON.stringify(current));
+        write(STORAGE_KEY, serializeOverlays(current));
         if (patch.metronomeSound !== undefined) Settings.set({ metronome: current.metronomeSound });
         listeners.forEach((listener) => listener());
     },

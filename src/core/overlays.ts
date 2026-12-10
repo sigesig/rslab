@@ -15,17 +15,26 @@ export interface OverlaySettings {
 }
 
 export const OVERLAY_DEFAULTS: OverlaySettings = {
-    metronome: true,
+    metronome: false,
     metronomeCycle: 4,
     metronomeSound: false,
-    prayerStrip: true,
+    prayerStrip: false,
     offPrayerMarkers: true,
     fightTimer: true,
 };
 
+/**
+ * Saved settings carry this so a change of defaults can reach people who already saved theirs.
+ * Version 2 turned the metronome and the prayer flick strip off by default.
+ */
+export const OVERLAYS_VERSION = 2;
+
 export const METRONOME_CYCLES = [1, 2, 3, 4, 5, 6, 7, 8];
 
-/** Saved settings read leniently: anything missing or of the wrong type takes its default. */
+/**
+ * Saved settings read leniently: anything missing or of the wrong type takes its default. Settings saved before
+ * [OVERLAYS_VERSION] 2 start with the metronome and flick strip off, since those were only on as the old default.
+ */
 export function parseOverlays(saved: string | null): OverlaySettings {
     let raw: unknown;
     try {
@@ -41,7 +50,16 @@ export function parseOverlays(saved: string | null): OverlaySettings {
         (next as Record<string, unknown>)[key] = value;
     }
     if (!METRONOME_CYCLES.includes(next.metronomeCycle)) next.metronomeCycle = OVERLAY_DEFAULTS.metronomeCycle;
+    if (typeof values.version !== "number" || values.version < 2) {
+        next.metronome = false;
+        next.prayerStrip = false;
+    }
     return next;
+}
+
+/** [settings] as saved in the browser, stamped with [OVERLAYS_VERSION]. */
+export function serializeOverlays(settings: OverlaySettings): string {
+    return JSON.stringify({ ...settings, version: OVERLAYS_VERSION });
 }
 
 /** Which beat of the metronome [tick] falls on, from 1 to [cycle]. */

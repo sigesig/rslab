@@ -20,13 +20,30 @@ export function OverlaysButton() {
     );
 }
 
+/** An On/Off switch that is lit green while on, so the state reads at a glance. */
+function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+    return (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={on}
+            aria-label={label}
+            className={`ovl-switch${on ? " on" : ""}`}
+            onClick={() => onChange(!on)}
+        >
+            {on ? "On" : "Off"}
+        </button>
+    );
+}
+
 function Toggle({ flag, label, hint }: { flag: Flag; label: string; hint?: string }) {
     const settings = useSyncExternalStore(overlaySettings.subscribe, overlaySettings.get, overlaySettings.get);
+    const on = settings[flag];
     return (
-        <label className="ovl-row" title={hint}>
-            <input type="checkbox" checked={settings[flag]} onChange={(event) => overlaySettings.set({ [flag]: event.currentTarget.checked })} />
-            <span>{label}</span>
-        </label>
+        <div className={`ovl-row${on ? " on" : ""}`} title={hint}>
+            <Switch on={on} label={label} onChange={(next) => overlaySettings.set({ [flag]: next })} />
+            <span onClick={() => overlaySettings.set({ [flag]: !on })}>{label}</span>
+        </div>
     );
 }
 
@@ -37,11 +54,11 @@ function TileToggle({ setting, label, hint }: { setting: TileSetting; label: str
     const enabled = snapshot[enabledKey as keyof SettingsSnapshot] as boolean;
     const colour = snapshot[colourKey as keyof SettingsSnapshot] as string;
     return (
-        <label className="ovl-row" title={hint}>
-            <input type="checkbox" checked={enabled} onChange={(event) => Settings.set({ [enabledKey]: event.currentTarget.checked })} />
-            <span>{label}</span>
+        <div className={`ovl-row${enabled ? " on" : ""}`} title={hint}>
+            <Switch on={enabled} label={label} onChange={(on) => Settings.set({ [enabledKey]: on })} />
+            <span onClick={() => Settings.set({ [enabledKey]: !enabled })}>{label}</span>
             <input type="color" className="ovl-colour" value={colour} disabled={!enabled} onChange={(event) => Settings.set({ [colourKey]: event.currentTarget.value })} />
-        </label>
+        </div>
     );
 }
 
@@ -63,14 +80,9 @@ function OverlaysDialog({ onClose }: { onClose: () => void }) {
                 <h2 className="tab-keys-title">Overlays</h2>
                 <fieldset className="ovl-section">
                     <legend>Ticks and prayer</legend>
-                    <div className="ovl-row">
-                        <input
-                            type="checkbox"
-                            id="ovl-metronome"
-                            checked={settings.metronome}
-                            onChange={(event) => overlaySettings.set({ metronome: event.currentTarget.checked })}
-                        />
-                        <label htmlFor="ovl-metronome">Tick metronome</label>
+                    <div className={`ovl-row${settings.metronome ? " on" : ""}`} title="Tick counter in the corner of the game view">
+                        <Switch on={settings.metronome} label="Tick counter" onChange={(on) => overlaySettings.set({ metronome: on })} />
+                        <span onClick={() => overlaySettings.set({ metronome: !settings.metronome })}>Tick counter</span>
                         <select
                             className="ovl-select"
                             value={settings.metronomeCycle}
@@ -86,7 +98,7 @@ function OverlaysDialog({ onClose }: { onClose: () => void }) {
                         </select>
                     </div>
                     <Toggle flag="metronomeSound" label="Tick sound" hint="A click on every game tick" />
-                    <Toggle flag="prayerStrip" label="Prayer flick strip" hint="Last 20 ticks: your overhead on each, and every attack checked against it" />
+                    <Toggle flag="prayerStrip" label="Prayer flick counter" hint="Strip of the last 20 ticks: your overhead on each, and every attack checked against it" />
                     <Toggle flag="offPrayerMarkers" label="Off-prayer markers" hint="Flash the prayer an attack needed when you weren't on it" />
                     <Toggle flag="fightTimer" label="Fight timer" />
                 </fieldset>

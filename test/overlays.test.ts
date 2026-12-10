@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SimPlayer } from "../src/core/actors.js";
-import { metronomeBeat, OVERLAY_DEFAULTS, parseOverlays, tickClock } from "../src/core/overlays.js";
+import { metronomeBeat, OVERLAY_DEFAULTS, parseOverlays, serializeOverlays, tickClock } from "../src/core/overlays.js";
 import { PrayerLog } from "../src/core/prayerLog.js";
 
 test("a check on the prayer held since last tick is prayed, a new one is a flick, a wrong one is missed", () => {
@@ -78,6 +78,18 @@ test("overlay settings fall back to defaults for anything unreadable", () => {
     assert.equal(read.prayerStrip, OVERLAY_DEFAULTS.prayerStrip);
     assert.equal(read.fightTimer, false);
     assert.equal("extra" in read, false);
+});
+
+test("tick and flick counters start off, also for settings saved before they were optional", () => {
+    assert.equal(OVERLAY_DEFAULTS.metronome, false);
+    assert.equal(OVERLAY_DEFAULTS.prayerStrip, false);
+    const old = parseOverlays(JSON.stringify({ metronome: true, metronomeCycle: 5, prayerStrip: true, fightTimer: false }));
+    assert.equal(old.metronome, false);
+    assert.equal(old.prayerStrip, false);
+    assert.equal(old.metronomeCycle, 5);
+    assert.equal(old.fightTimer, false);
+    const chosen = { ...OVERLAY_DEFAULTS, metronome: true, prayerStrip: true };
+    assert.deepEqual(parseOverlays(serializeOverlays(chosen)), chosen);
 });
 
 test("metronome beats run 1..cycle and timers read like the game's", () => {
