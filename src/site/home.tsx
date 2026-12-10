@@ -22,8 +22,11 @@ const STYLE_NAMES = { melee: "Melee", ranged: "Ranged", magic: "Magic" } as cons
 
 const sprite = (name: string) => `site-sprites/${name}.png`;
 const bossIcon = (card: BossCard) => sprite(`boss-${card.icon.toLowerCase()}`);
-const art = (card: BossCard) =>
-    card.cover ? `site-art/${card.key}-cover${card.cover.file.slice(card.cover.file.lastIndexOf(".")).toLowerCase()}` : `site-art/${card.key}.jpg`;
+const shot = (card: BossCard) => `site-art/${card.key}.jpg`;
+const cover = (card: BossCard) =>
+    card.cover && `site-art/${card.key}-cover${card.cover.file.slice(card.cover.file.lastIndexOf(".")).toLowerCase()}`;
+/** The wiki cover when it was fetched, else the sim's own shot. */
+const backdrop = (card: BossCard) => [cover(card), shot(card)].filter(Boolean).map((src) => `url(${src})`).join(", ");
 const wikiFile = (file: string) => `https://oldschool.runescape.wiki/w/File:${encodeURIComponent(file.replace(/ /g, "_"))}`;
 
 /** An image that removes itself when the file isn't there (sprites and art are built locally, not committed). */
@@ -31,6 +34,22 @@ function Img(props: React.ImgHTMLAttributes<HTMLImageElement>) {
     const [missing, setMissing] = useState(false);
     useEffect(() => setMissing(false), [props.src]);
     return missing ? null : <img {...props} alt={props.alt ?? ""} onError={() => setMissing(true)} />;
+}
+
+/** The banner: the wiki cover with its credit, falling back to the sim's shot when the cover wasn't fetched. */
+function Banner({ card }: { card: BossCard }) {
+    const [noCover, setNoCover] = useState(false);
+    useEffect(() => setNoCover(false), [card.key]);
+    const src = cover(card);
+    if (!src || noCover) return <Img className="art-shot" src={shot(card)} key={card.key} />;
+    return (
+        <>
+            <img className="art-shot" src={src} key={src} alt="" style={{ objectPosition: card.cover?.focus }} onError={() => setNoCover(true)} />
+            <a className="art-credit" href={wikiFile(card.cover!.file)} target="_blank" rel="noopener noreferrer">
+                © Jagex Ltd, via the OSRS Wiki
+            </a>
+        </>
+    );
 }
 
 const GEAR_STORE = "rs-lab-gear";
@@ -113,7 +132,7 @@ function Home() {
 
     return (
         <>
-            <div className="backdrop" style={{ backgroundImage: selected.status === "ready" ? `url(${art(selected)})` : "none" }} />
+            <div className="backdrop" style={{ backgroundImage: selected.status === "ready" ? backdrop(selected) : "none" }} />
             <header className="masthead">
                 <div className="brand">
                     <span className="brand-lab">RS Lab</span>
@@ -169,7 +188,7 @@ function Home() {
             </main>
             <footer className="footer">
                 Runs in your browser on <a href="https://github.com/OldSchoolSDK/osrs-sdk">OldSchoolSDK</a> (GPL-3). <a href="https://github.com/sigesig/rslab">Source</a> (GPL-3). Fight logic ported from the lab's
-                OpenRune server and checked against the wiki. Local, educational use. All game assets are property of Jagex, read from the game cache at build time; banner screenshots come from the <a href="https://oldschool.runescape.wiki/">OSRS Wiki</a>.
+                OpenRune server and checked against the wiki. Local, educational use. Game assets © Jagex Ltd, from the game cache and, for banners, the <a href="https://oldschool.runescape.wiki/">OSRS Wiki</a>.
             </footer>
         </>
     );
@@ -190,12 +209,7 @@ function Dossier({ card, gear, onGear }: { card: BossCard; gear?: GearSetup; onG
         <section className="dossier" aria-live="polite">
             <div className="dossier-main">
                 <div className="art well">
-                    {soon ? null : <Img className="art-shot" src={art(card)} key={card.key} style={{ objectPosition: card.cover?.focus }} />}
-                    {soon || !card.cover ? null : (
-                        <a className="art-credit" href={wikiFile(card.cover.file)} target="_blank" rel="noopener noreferrer">
-                            Screenshot: OSRS Wiki
-                        </a>
-                    )}
+                    {soon ? null : <Banner card={card} />}
                     <Img className="art-icon" src={bossIcon(card)} />
                     <div className="art-name">
                         <h1>{card.name}</h1>

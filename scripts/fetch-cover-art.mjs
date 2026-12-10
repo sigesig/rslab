@@ -2,7 +2,8 @@
 // Downloads the homescreen banner of every sim whose card names an OSRS Wiki screenshot (card.cover)
 // to public/site-art/<key>-cover.<ext>. The screenshots are Jagex's game content, hosted by the wiki,
 // so they are fetched at build time like the cache assets and never committed. Sims without a cover
-// keep the shot from scripts/shoot-site-art.mjs.
+// keep the shot from scripts/shoot-site-art.mjs, and so does any sim whose cover can't be fetched
+// (wiki unreachable): this script then warns and exits 0, and shoot-site-art.mjs shoots that sim.
 // Usage: node scripts/fetch-cover-art.mjs [key ...]
 import { mkdirSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import { extname, join, dirname } from "node:path";
@@ -41,4 +42,4 @@ for (const key of readdirSync(join(root, "src/bosses"))) {
         console.error(`${key}: ${err.message}`);
     }
 }
-if (failed) process.exit(1);
+if (failed) console.warn(`${failed} cover(s) not fetched; those sims keep their own shot (npm run art shoots them)`);
