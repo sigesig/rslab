@@ -25,6 +25,9 @@ export interface RoomMobSpec {
     combatLevel?: number;
 }
 
+/** Npcs spawn facing south, the game's default, until something turns them (engine rotation: 0 east, -PI/2 south). */
+const SPAWN_FACING = -Math.PI / 2;
+
 /**
  * A room npc driven by engine-neutral room logic: it mirrors one [SimNpc]'s hitpoints, routes
  * every landing hit through the room's rules, walks toward whatever goal the logic gives and
@@ -42,6 +45,7 @@ export class RoomMob extends Mob {
         super(region, location);
         this.autoRetaliate = false;
         this.setStats();
+        this.setRotationImmediate(SPAWN_FACING);
     }
 
     override mobName() {

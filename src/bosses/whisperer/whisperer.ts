@@ -166,6 +166,10 @@ const ENRAGE_HEAL_DELAY = 1;
 const ENRAGE_PULL_DELAY = 4;
 const ENRAGE_ATTACK_DELAY = 7;
 
+/** Client cycles in a game tick. A screech's far splashes start on their own tick, so the renderer never holds more
+ * of them than its splash pool (1024) at once: all of them delayed at once left the far rows without one. */
+const CYCLES_PER_TICK = 30;
+
 export const SEQ = {
     figure: "seq.npc_whisperer_01_spawn_02",
     rise: "seq.npc_whisperer_01_spawn_01",
@@ -854,7 +858,10 @@ export class WhispererFight {
                 if (!this.open(t) || covered.has(tileKey(t))) continue;
                 const distance = Math.abs(x - c.x) + Math.abs(z - c.z);
                 if (distance > 30) continue;
-                this.fx.spot(SPOT.wave, t, 0, 5 + 3 * Math.max(0, distance - 2));
+                const delay = 5 + 3 * Math.max(0, distance - 2);
+                const ticks = Math.floor(delay / CYCLES_PER_TICK);
+                if (ticks === 0) this.fx.spot(SPOT.wave, t, 0, delay);
+                else this.fx.later(ticks, () => this.fx.spot(SPOT.wave, t, 0, delay % CYCLES_PER_TICK));
             }
         const shelter = alive.filter((p) => this.cover(p).some((t) => sameTile(t, this.player.tile)));
         if (shelter.length === 0) {

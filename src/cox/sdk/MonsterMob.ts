@@ -89,6 +89,9 @@ export interface MonsterSpec {
 
 const MAX_MOB_HEIGHT = 4;
 
+/** Npcs spawn facing south, the game's default, until something turns them (engine rotation: 0 east, -PI/2 south). */
+const SPAWN_FACING = -Math.PI / 2;
+
 /**
  * An ordinary raid monster (mystic, shaman, ice demon): walks at its target the engine's way, attacks
  * through the room's logic, mirrors one [SimNpc]'s hitpoints.
@@ -108,6 +111,7 @@ export class MonsterMob extends Mob {
         super(region, location);
         this.autoRetaliate = true;
         this.setStats();
+        this.setRotationImmediate(SPAWN_FACING);
     }
 
     override mobName() {
