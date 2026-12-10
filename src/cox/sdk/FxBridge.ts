@@ -220,7 +220,8 @@ export class FxBridge {
                 spotAnim: { id: gv(spot as Gameval) },
                 verticalOffset: source === unit && unit && start !== undefined ? start / 128 - unit.height * 0.75 : 0,
                 motionInterpolator: flight(heights, to instanceof SimPlayer && end !== undefined ? end / 128 - this.player.height * 0.5 : 0),
-                startCycleOffset: heights?.delay === undefined ? undefined : Math.min(heights.delay, Math.max(1, ticks) * 30 - MIN_FLIGHT_CYCLES),
+                startCycleOffset: heights?.delay === undefined ? undefined : heights.travel !== undefined ? heights.delay : Math.min(heights.delay, Math.max(1, ticks) * 30 - MIN_FLIGHT_CYCLES),
+                endCycleOffset: heights?.travel === undefined ? undefined : (heights.delay ?? 0) + heights.travel,
             },
         });
         this.region.addProjectileGraphic(visual.graphic);

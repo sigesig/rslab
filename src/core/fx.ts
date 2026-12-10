@@ -33,6 +33,11 @@ export interface ProjectileHeights {
     readonly angle?: number;
     /** The client's start distance: cache units (128 a tile) the projectile starts out along its path. */
     readonly progress?: number;
+    /**
+     * Client cycles it flies after [delay], when it lands before the hit (the server rounds a flight up to whole
+     * ticks: 26 + 34 cycles lands at 1.2 s, the hit 3 ticks after launch). Without it the flight ends on the hit tick.
+     */
+    readonly travel?: number;
 }
 
 export interface SimLoc {
