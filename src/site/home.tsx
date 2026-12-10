@@ -257,7 +257,8 @@ const ago = (at: number) => {
 
 /** The player's own runs at [card] from the fight pages' local history: best kill, kill and death counts, the last tries. */
 function RecordPanel({ card }: { card: BossCard }) {
-    const best = readJson<Bests>("rs-lab-bests", {})[card.key];
+    const bests = readJson<Bests>("rs-lab-bests", {});
+    const best = bests[card.key];
     const history = readJson<Record<string, AttemptSummary[]>>("rs-lab-attempts", {});
     const rooms = new Map(card.rooms?.map((room) => [`${card.key}-${room.query.replace(/^room=/, "")}`, room.name]) ?? []);
     const tries = Object.entries(history)
@@ -266,20 +267,31 @@ function RecordPanel({ card }: { card: BossCard }) {
         .filter((entry) => entry.outcome !== "restart")
         .sort((a, b) => b.at - a.at);
     const kills = tries.filter((entry) => entry.outcome === "kill").length;
+    const raid = card.kind === "raid";
+    const roomsBeaten = [...rooms.keys()].filter((key) => bests[key]).length;
     return (
         <div className="record well">
             <span className="record-label">Your record</span>
-            {tries.length === 0 && !best ? (
+            {tries.length === 0 && !best && roomsBeaten === 0 ? (
                 <p className="record-empty">No tries yet. Your best kill time and your last tries show here after a fight.</p>
             ) : (
                 <>
                     <dl className="record-stats">
+                        {raid ? (
+                            <div>
+                                <dt>Rooms beaten</dt>
+                                <dd className="record-best">
+                                    {roomsBeaten} / {rooms.size}
+                                </dd>
+                            </div>
+                        ) : (
+                            <div>
+                                <dt>Personal best</dt>
+                                <dd className="record-best">{best ? formatTicks(best.ticks) : "-"}</dd>
+                            </div>
+                        )}
                         <div>
-                            <dt>Personal best</dt>
-                            <dd className="record-best">{best ? formatTicks(best.ticks) : "-"}</dd>
-                        </div>
-                        <div>
-                            <dt>{card.kind === "raid" ? "Clears / deaths" : "Kills / deaths"}</dt>
+                            <dt>{raid ? "Room clears / deaths" : "Kills / deaths"}</dt>
                             <dd>
                                 {kills} / {tries.length - kills}
                             </dd>
@@ -289,7 +301,7 @@ function RecordPanel({ card }: { card: BossCard }) {
                         {tries.slice(0, 3).map((entry) => (
                             <li key={entry.at} className={entry.outcome === "kill" ? "good" : "bad"}>
                                 <span>
-                                    {entry.outcome === "kill" ? (card.kind === "raid" ? "Cleared" : "Kill") : "Died"} {formatTicks(entry.ticks)}
+                                    {entry.outcome === "kill" ? (raid ? "Cleared" : "Kill") : "Died"} {formatTicks(entry.ticks)}
                                     {entry.room ? <span className="muted"> {entry.room}</span> : null}
                                 </span>
                                 <span className="muted">{ago(entry.at)}</span>
