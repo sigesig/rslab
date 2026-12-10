@@ -6,7 +6,7 @@ import { Tile, tile, translate } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
 import { chat } from "../../app/chat";
 import { olmLoadout } from "../../cox/sdk/CoxLoadout";
-import { toSim, toTrainer } from "../../cox/sdk/coords";
+import { toSim, toTrainer, locFacing } from "../../cox/sdk/coords";
 import { Errands } from "../../cox/sdk/Errand";
 import { MonsterMob, fixedHit } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
@@ -45,9 +45,7 @@ const DRINK_BELOW = 5000;
 const DRINK = 2000;
 const MAX_RUN = 10000;
 
-const facing = (ori: number) => (-ori * Math.PI) / 2;
-/** Spear and column-trap models lie along their loc's depth, not its width. */
-const SPEAR_TURN = Math.PI / 2;
+const facing = locFacing;
 
 class CrondisController extends MonsterRoomController {
     readonly puzzle: CrondisPuzzle;
@@ -111,7 +109,7 @@ class CrondisController extends MonsterRoomController {
         });
         for (const at of STATUES) {
             const north = at.z > 32;
-            this.addLoc("Statue", at, 1, "loc.toa_crondis_column_trap", north ? 2 : 0, undefined, undefined, { shift: { x: 0, y: -0.5 }, rotation: facing(north ? 2 : 0) + SPEAR_TURN });
+            this.addLoc("Statue", at, 1, "loc.toa_crondis_column_trap", north ? 2 : 0, undefined, undefined, { shift: { x: 0, y: -0.5 } });
             this.addLoc("Statue", translate(at, 0, 1), 1, null, 0);
         }
         for (const { at, angle } of puzzle.side.walls) this.addLoc("Wall", at, 1, "loc.toa_wall02_crocodiles04", angle, undefined, undefined, { passable: true });
@@ -121,7 +119,6 @@ class CrondisController extends MonsterRoomController {
                     const ori = east ? 0 : 2;
                     this.addLoc("Spear", CrondisPuzzle.spearTile(row, east, y), 1, "loc.toa_crondis_row_trap_fire", ori, undefined, undefined, {
                         passable: true,
-                        rotation: facing(ori) + SPEAR_TURN,
                         shift: { x: 1, y: 0 },
                         pose: () => (puzzle.spearPose(row, east, y) === "active" ? 1 : 0),
                     });

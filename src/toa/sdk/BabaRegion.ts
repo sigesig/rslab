@@ -5,7 +5,7 @@ import { SimNpc } from "../../core/actors";
 import { Tile } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
 import { olmLoadout } from "../../cox/sdk/CoxLoadout";
-import { toSim, toTrainer } from "../../cox/sdk/coords";
+import { toSim, toTrainer, locFacing } from "../../cox/sdk/coords";
 import { MonsterMob, MonsterSpec, beside, fixedMax } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
@@ -27,7 +27,7 @@ const NO_BONUSES: UnitBonuses = {
     other: { meleeStrength: 0, rangedStrength: 0, magicDamage: 1, prayer: 0 },
 };
 
-const facing = (ori: number) => (-ori * Math.PI) / 2;
+const facing = locFacing;
 
 class BabaController extends MonsterRoomController {
     readonly fight: BabaFight;
