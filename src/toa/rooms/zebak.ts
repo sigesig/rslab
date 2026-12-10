@@ -50,7 +50,7 @@ const SPECIAL_THRESHOLDS = [0.85, 0.7, 0.55, 0.4];
 const ENRAGE_THRESHOLD = 0.25;
 
 export const MELEE_MAX = 38;
-const MELEE_HIT_DELAY = 2;
+const MELEE_HIT_DELAY = 1;
 export const MISSILE_MAX = 16;
 export const SPLIT_DELAY = 4;
 export const SPLIT_HIT_DELAY = 5;

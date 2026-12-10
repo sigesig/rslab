@@ -379,7 +379,7 @@ export class AraxxorController extends MonsterRoomController {
             this.attacks++;
             if (onPrayer) this.prayed++;
         }
-        this.player.addProjectile(new Projectile(weapon, damage, from, this.player, style, { setDelay: delay, visuals: { hidden: true } }));
+        this.player.addProjectile(new Projectile(weapon, damage, from, this.player, style, { setDelay: delay + 1, visuals: { hidden: true } }));
         if (venoms && damage > 0 && this.fx.random.nextInt(VENOM_ODDS) === 0) this.fx.later(Math.max(1, delay), () => this.bridge.poison.envenom());
         return damage;
     }

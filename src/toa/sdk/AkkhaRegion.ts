@@ -286,11 +286,11 @@ class AkkhaController extends MonsterRoomController {
         if (plan === "melee" || mob.covers(this.player)) {
             if (!beside(mob, this.player) && !mob.covers(this.player)) return false;
             mob.play("seq.npc_akkha_attack_melee_spear");
-            this.bridge.npcHit(mob, this.melee, "slash", "melee", MELEE_PENETRATION, 1);
+            this.bridge.npcHit(mob, this.melee, "slash", "melee", MELEE_PENETRATION);
             return true;
         }
         if (this.keepBack && beside(mob, this.player))
-            this.bridge.npcHit(mob, this.melee, "slash", "melee", MELEE_PENETRATION, 1);
+            this.bridge.npcHit(mob, this.melee, "slash", "melee", MELEE_PENETRATION);
         const magic = plan === "magic";
         const delay = flightTicks(this.distanceTo(mob), magic ? MAGIC_PER_TILE : RANGED_PER_TILE);
         mob.play(magic ? "seq.npc_akkha_attack_magic_spear" : "seq.npc_akkha_attack_ranged_spear");

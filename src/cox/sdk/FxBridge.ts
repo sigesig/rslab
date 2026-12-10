@@ -97,8 +97,9 @@ export class FxBridge {
 
     /**
      * An npc's attack on the player, rolled by the engine (accuracy, max hit from the npc's stats),
-     * landing after [delay] ticks. A matching protection prayer multiplies the damage by [protectedFactor]
-     * (plus the page's prayer leak, see [prayerRules]).
+     * landing [delay] ticks from now: 0 is this tick (a swing), a projectile's flight ticks is the tick it is
+     * drawn arriving, the same count [Fx.hazard] and [Fx.later] use. A matching protection prayer multiplies the
+     * damage by [protectedFactor] (plus the page's prayer leak, see [prayerRules]).
      */
     npcHit(from: Unit, weapon: Weapon, style: string, protection: Protection, protectedFactor: number, delay = 0): number {
         if (this.holdFire) return 0;
@@ -116,7 +117,7 @@ export class FxBridge {
         let damage = Math.max(0, weapon.damage);
         damage -= justiciarBlock(this.player, style, damage);
         if (protectedFactor !== 1 && this.sim.protects(protection)) damage = Math.floor(damage * Math.min(1, protectedFactor + prayerRules.leak));
-        this.player.addProjectile(new Projectile(weapon, damage, from, this.player, style, { setDelay: delay, visuals: { hidden: true } }));
+        this.player.addProjectile(new Projectile(weapon, damage, from, this.player, style, { setDelay: Math.max(0, delay) + 1, visuals: { hidden: true } }));
         return damage;
     }
 

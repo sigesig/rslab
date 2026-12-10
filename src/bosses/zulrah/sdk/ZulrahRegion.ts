@@ -179,7 +179,7 @@ class ZulrahController extends MonsterRoomController {
                 this.fx.message("Your Ring of Recoil has shattered.", "ef1020");
             }
         }
-        if (recoil > 0) mob.addProjectile(new Projectile(null, recoil, this.player, mob, "recoil", { setDelay: delay, visuals: { hidden: true } }));
+        if (recoil > 0) mob.addProjectile(new Projectile(null, recoil, this.player, mob, "recoil", { setDelay: delay + 1, visuals: { hidden: true } }));
     }
 
     /** A kill ends with the fight's own summary, not a room-cleared line. */
@@ -307,7 +307,7 @@ class ZulrahController extends MonsterRoomController {
             if (!beside(mob, this.player)) return false;
             mob.play("seq.snakeboss_pet_attack");
             const weapon = fixedMax(new MeleeWeapon(), SNAKELING_MELEE_MAX);
-            this.recoil(mob, this.bridge.npcHit(mob, weapon, "stab", "melee", 0, 1), 1);
+            this.recoil(mob, this.bridge.npcHit(mob, weapon, "stab", "melee", 0), 0);
             if (weapon.lastHitHit) this.bridge.poison.envenom();
             return true;
         }

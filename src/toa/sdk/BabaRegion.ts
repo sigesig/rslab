@@ -45,7 +45,7 @@ class BabaController extends MonsterRoomController {
         super(region, player, seed, "Ba-Ba");
         const floor = (t: Tile) => !(region.mapFlags(t.x, 63 - t.z) & Region.MAP_FULL);
         this.fight = new BabaFight(this.fx, scaling, (key) => invocations.has(key), floor, this.bridge.sim, {
-            melee: (max) => this.bridge.npcHit(this.babaMob, fixedMax(new MeleeWeapon(), max), "crush", "melee", 0, 1),
+            melee: (max) => this.bridge.npcHit(this.babaMob, fixedMax(new MeleeWeapon(), max), "crush", "melee", 0),
             knock: (seq) => {
                 player.interruptCombat();
                 player.playAnimation(gv(seq as Gameval));

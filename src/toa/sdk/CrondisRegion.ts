@@ -204,7 +204,7 @@ class CrondisController extends MonsterRoomController {
         const mob = this.mobs.get(npc);
         if (!mob) return false;
         const weapon = fixedHit(new MeleeWeapon(), damage);
-        this.bridge.npcHit(mob, weapon, "crush", "melee", 1, 1);
+        this.bridge.npcHit(mob, weapon, "crush", "melee", 1);
         return weapon.lastHitHit;
     }
 
