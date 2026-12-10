@@ -1,5 +1,5 @@
 import { CombatStyle, SimNpc, SimPlayer } from "../../core/actors.js";
-import { Fx, SimLoc } from "../../core/fx.js";
+import { Fx, ProjectileHeights, SimLoc } from "../../core/fx.js";
 import { Tile, chebyshev, sameTile, tile, tileKey, translate } from "../../core/tile.js";
 import { ToaScaling } from "../scaling.js";
 
@@ -109,6 +109,16 @@ const JUMP_DELAY = 2;
 const SCREAM_DELAY = 2;
 const FIRST_CAST_DELAY = 2;
 export const SCREAM_TEXT = "Ba-Ba screams and knocks you back!";
+
+/** Her boulder leaves her hands as the throw swings forward and lobs onto the player. */
+const ROCK_FLIGHT: ProjectileHeights = { start: 380, end: 31, delay: 60, angle: 40, progress: 64 };
+/** The rolling-stones cast: rubble balls tossed up the slope onto each lane's top tile. */
+const BALLS_FLIGHT: ProjectileHeights = { start: 200, end: 20, delay: 20, angle: 35 };
+/** A baboon's thrown missile. */
+const BABOON_FLIGHT: ProjectileHeights = { start: 68, end: 146, delay: 20, angle: 14, progress: 32 };
+/** An open sarcophagus's energy blasts: each row of the cone launches a little after the one before. */
+const ENERGY_FLIGHT = { start: 60, end: 0, angle: 30, progress: 32, travel: 30 };
+const ENERGY_STEP_CYCLES = 6;
 
 export interface BabaHooks {
     /** Her melee swing lands next tick: crush, accuracy-rolled, up to [max]; Protect from Melee blocks it. */
@@ -331,7 +341,7 @@ export class BabaFight {
         this.throwAt = 0;
         this.fx.anim(this.baba, "seq.npc_mandrill_attack_ranged_01");
         this.fx.message(THROW_TEXT, "ff289d");
-        this.fx.projectile(this.baba, this.player, "spotanim.toa_baba_ranged_travel", THROW_LANDS);
+        this.fx.projectile(this.baba, this.player, "spotanim.toa_baba_ranged_travel", THROW_LANDS, ROCK_FLIGHT);
         const roll = this.rollId;
         this.fx.later(THROW_LANDS, () => {
             if (!this.rolling && roll === this.rollId && !this.dead) this.resolveThrow();
@@ -461,8 +471,10 @@ export class BabaFight {
         const b = this.baboons.find((o) => o.npc === npc);
         if (!b || b.raiding || !npc.alive || this.ticks < b.nextShot) return false;
         b.nextShot = this.ticks + BABOON_RATE;
+        const flight = 1 + Math.floor((3 + chebyshev(npc.tile, this.player.tile)) / 6);
         this.fx.anim(npc, "seq.npc_mandrill_attack_ranged_02");
-        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(BABOON_SHOT, 0)), 1);
+        this.fx.projectile(npc, this.player, "spotanim.toa_baboon_ranged_travel_1", flight, BABOON_FLIGHT);
+        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(BABOON_SHOT, 0)), flight);
         return true;
     }
 
@@ -523,12 +535,17 @@ export class BabaFight {
         for (const sarc of this.sarcophagi) {
             if (sarc.openedAt < 0 || (this.ticks - sarc.openedAt) % ENERGY_INTERVAL !== 0) continue;
             const dz = sarc.south ? 1 : -1;
+            const cone: Tile[] = [];
             for (let step = 0; step < ENERGY_LENGTH; step++)
                 for (let dx = -this.tier; dx <= this.tier; dx++) {
                     const t = translate(sarc.tile, dx, dz * (ENERGY_START + step));
-                    this.fx.spot("spotanim.toa_baba_skull_proj", t);
-                    if (sameTile(t, this.player.tile) && this.player.alive) this.energyHit();
+                    cone.push(t);
+                    this.fx.projectile(sarc.tile, t, "spotanim.toa_baba_skull_proj", 1, { ...ENERGY_FLIGHT, delay: step * ENERGY_STEP_CYCLES });
                 }
+            this.fx.later(1, () => {
+                if (this.dead || !this.player.alive) return;
+                if (cone.some((t) => sameTile(t, this.player.tile))) this.energyHit();
+            });
         }
     }
 
@@ -618,7 +635,7 @@ export class BabaFight {
         if (!this.rollExit) {
             this.fx.anim(this.baba, "seq.npc_mandrill_attack_special_ranged01");
             const from = translate(BABA_TILE, 1, 3);
-            for (const dz of LANE_OFFSETS) this.fx.projectile(from, translate(BABA_TILE, 0, dz), "spotanim.toa_baba_balls_travel", ROW_DELAY);
+            for (const dz of LANE_OFFSETS) this.fx.projectile(from, translate(BABA_TILE, 0, dz), "spotanim.toa_baba_balls_travel", ROW_DELAY, BALLS_FLIGHT);
             this.fx.later(ROW_DELAY, () => roll === this.rollId && this.rolling && this.spawnRow(this.nextWeakLane()));
         }
         this.fx.later(gap, () => this.castLoop(roll, cast + 1));
