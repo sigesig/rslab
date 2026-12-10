@@ -6,6 +6,7 @@ import { LoopDiagram } from "./LoopDiagram";
 import type { GearSetup } from "./gear";
 import { gearOf } from "./gearCatalog";
 import { GearPanel } from "./GearPanel";
+import { GuideButton } from "./GuideWindow";
 import { installAccelNotice } from "./accelNotice";
 import { formatTicks, type AttemptSummary, type Bests } from "../core/attempts";
 
@@ -249,6 +250,16 @@ function Dossier({ card, gear, onGear }: { card: BossCard; gear?: GearSetup; onG
             <div className="dossier-side">
                 {gear && !soon ? <GearPanel setups={setups} chosen={gear} onChoose={onGear} builder={`builder.html?boss=${card.key}&gear=${gear.key}`} /> : null}
                 {soon ? null : <RecordPanel card={card} />}
+                {soon ? null : (
+                    <GuideButton
+                        card={card}
+                        render={(open, count) => (
+                            <button type="button" className="stone-button guide-open" onClick={open}>
+                                Guide: {count} steps
+                            </button>
+                        )}
+                    />
+                )}
                 {soon ? (
                     <span className="stone-button stone-button-off fight">In the works</span>
                 ) : (

@@ -11,6 +11,7 @@ import { LiveCard, LiveInfo } from "./LiveCard";
 import { OverlayHud } from "./overlays/OverlayHud";
 import { showFpsMeter } from "./overlays/settings";
 import { SettingsButtons } from "./SettingsWindow";
+import { GuideButton } from "./GuideWindow";
 import { encodeKit } from "../core/kit";
 import { kitFromAddress, kitLoadout, kitTitle, savedKits } from "./kits";
 import { fightLog } from "./replay/fightLog";
@@ -244,6 +245,14 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                         }
                     />
                     <ReplaysButton />
+                    <GuideButton
+                        card={card}
+                        render={(open) => (
+                            <RuneScapeButton type="button" onClick={open}>
+                                Guide
+                            </RuneScapeButton>
+                        )}
+                    />
                 </DefaultSidebar>
             </TrainerApp>
         );

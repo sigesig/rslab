@@ -86,6 +86,18 @@ F6 spellbook, F10 settings and Esc inventory. **Keys** in the sidebar picks a ke
 number row) or the **Number keys** preset (1-7 in tab-bar order); the choice is saved in the browser for every
 boss (`src/site/tabKeys.ts`). The engine's own key setting in its in-game Settings tab stays in step.
 
+## Guides
+
+A boss with `src/bosses/<key>/guide.ts` gets a **Guide** button on the homescreen and in its sim's sidebar: numbered
+"see it, do it" cards (what you see in the fight, then the one thing to do), then the fight's loop from `card.ts`
+(`src/site/guide.ts`, `src/site/GuideWindow.tsx`). Each step's `shot` says how `npm run guides` (also part of
+`npm run art`, after `npm run build`) takes its picture from the sim: address parameters with a fixed seed, the world
+tick to stop on, optionally a fixed camera and a yellow ring around the cue. The pictures land in
+`public/site-art/guide-<key>-<n>.jpg` (not committed, like the banners); a card without one shows text only. To find
+a tick, play the seed and log the fight's attacks with their `globalTickCounter`.
+
+To take the whole feature away, set `GUIDES_ON = false` in `src/site/guide.ts`: no buttons, no window, no shots.
+
 ## Overlays
 
 **Overlays** in the sidebar turns on training aids, saved in the browser for every boss (`src/site/overlays/`):
