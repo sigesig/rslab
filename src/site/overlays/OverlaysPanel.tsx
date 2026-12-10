@@ -71,6 +71,7 @@ function TilePacks() {
                         <span onClick={() => tilePacks.set(pack.id, !on)}>
                             {pack.name}
                             <small className="ovl-pack-hint">{pack.hint}</small>
+                            {on && !here && pack.where ? <small className="ovl-pack-hint">Its tiles are {pack.where}, not here.</small> : null}
                             {pack.source ? (
                                 <a className="ovl-pack-source" href={pack.source.url} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}>
                                     {pack.source.label}

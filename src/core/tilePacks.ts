@@ -137,6 +137,8 @@ export interface TilePack {
     name: string;
     /** One line on what the tiles are for. */
     hint: string;
+    /** Where its tiles are, when the fight moves between places (Barrows' hills, crypts and tunnels). */
+    where?: string;
     /** Only in this CoX/ToA room (its SCENES key); other rooms share map regions. */
     room?: string;
     /** Where the tiles come from, credited in the panel. */

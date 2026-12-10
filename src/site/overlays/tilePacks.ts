@@ -54,6 +54,11 @@ export function frameOf(region: Region | undefined | null): TileFrame | null {
     return ((region as unknown as { tileFrame?: TileFrame })?.tileFrame ?? null) as TileFrame | null;
 }
 
+/** Every grid [region] can show: the hills, crypts and tunnels for Barrows, the one grid elsewhere. */
+function framesOf(region: Region): TileFrame[] {
+    return (region as unknown as { tileFrames?: TileFrame[] }).tileFrames ?? [frameOf(region)].filter((frame): frame is TileFrame => !!frame);
+}
+
 const frameKey = (frame: TileFrame | null) => (frame ? `${frame.region}:${frame.planes.join(",")}:${frame.stitched ? 1 : 0}` : "");
 
 const roomOf = (region: Region | undefined | null) => (region as unknown as { room?: string })?.room;
@@ -120,13 +125,18 @@ function removePackMarkers(region: Region) {
     for (const entity of [...region.entities]) if (entity instanceof PackMarker) region.removeEntity(entity);
 }
 
+/**
+ * Markers for every grid the region can show, not only the one on screen: Barrows resets (New fight, a death) while
+ * the player is still underground, and a pack switched on in a crypt has its tiles on the hills.
+ */
 function addPackMarkers(region: Region) {
-    const frame = frameOf(region);
-    if (!frame) return;
     const room = roomOf(region);
-    for (const pack of simPacks()) {
-        if (!tilePacks.isOn(pack.id) || (pack.room && pack.room !== room)) continue;
-        for (const placed of placeMarkers(pack.markers, frame)) region.addEntity(new PackMarker(region, placed, frameKey(frame)));
+    for (const frame of framesOf(region)) {
+        const key = frameKey(frame);
+        for (const pack of simPacks()) {
+            if (!tilePacks.isOn(pack.id) || (pack.room && pack.room !== room)) continue;
+            for (const placed of placeMarkers(pack.markers, frame)) region.addEntity(new PackMarker(region, placed, key));
+        }
     }
 }
 

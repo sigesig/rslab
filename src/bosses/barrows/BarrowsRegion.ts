@@ -796,6 +796,10 @@ export class BarrowsRegion extends RoomRegion {
         return ROOM_OF[this.area];
     }
 
+    protected override get groundRooms(): readonly string[] {
+        return Object.values(ROOM_OF);
+    }
+
     protected setup(player: Player) {
         this.area = "surface";
         this.scene = (this.entities.find((e) => e instanceof RegionScene) as RegionScene | undefined) ?? null;
