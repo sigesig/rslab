@@ -40,12 +40,13 @@ for (const key of readdirSync(join(root, "src/bosses"))) {
 
 mkdirSync(out, { recursive: true });
 
-// Banners show the fight only: the site's training overlays, the engine's RuneLite-style tiles and
+// Banners show the boss only: no health bars and no player (the idle player just stands in the shot),
+// the site's training overlays, the engine's RuneLite-style tiles and
 // Zulrah's stand-here hint tiles start switched off, and anything else drawn over the game view
 // (practice banner, loadout toast, off-prayer flash, three.js FPS meter) is hidden in case a saved
 // setting or a practice query turns it on.
 const OVERLAYS_OFF = { metronome: false, metronomeSound: false, prayerStrip: false, offPrayerMarkers: false, fightTimer: false };
-const SHOT_SETTINGS = { entityIndicatorEnabled: false, targetTileEnabled: false, hoveredTileEnabled: false, trueTileEnabled: false };
+const SHOT_SETTINGS = { entityIndicatorEnabled: false, targetTileEnabled: false, hoveredTileEnabled: false, trueTileEnabled: false, displayBossHealthBar: false };
 const HIDDEN = '.hud, .hud-miss, .practice-banner, .applied-toast, body > div[style*="z-index: 10000"] { display: none !important; }';
 // Software GL draws every frame on the CPU, and the world ticks inside the same animation frames, so
 // frames drawn while waiting can slow the fight itself. Nobody sees the wait: draw one frame a second,
@@ -108,6 +109,14 @@ async function shoot(card) {
             console.log(`${card.key}: ${Math.round(msPerTick)} ms a tick, shooting the rest one at a time`);
         }
         await page.evaluate((fps) => window.simDebug.Settings.set({ renderFps: fps }), SHOT_FPS);
+        await page.evaluate(() => {
+            const player = window.simDebug.Trainer.player;
+            let proto = Object.getPrototypeOf(player);
+            while (proto && !Object.prototype.hasOwnProperty.call(proto, "drawHPBar")) proto = Object.getPrototypeOf(proto);
+            if (proto) proto.drawHPBar = () => {};
+            player.visible = () => false;
+            player.drawUILayer = () => false;
+        });
         if (art.yaw !== undefined) {
             await page.evaluate(({ yaw, pitch, distance }) => {
                 const view = window.simDebug.Viewport.viewport.delegate;

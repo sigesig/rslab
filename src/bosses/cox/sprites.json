@@ -1,0 +1,15 @@
+[
+    {"name": "room-cox-tekton", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 7542},
+    {"name": "room-cox-vanguards", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 7527},
+    {"name": "room-cox-vasa", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 7566},
+    {"name": "room-cox-vespula", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 7530},
+    {"name": "room-cox-muttadiles", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 7563},
+    {"name": "room-cox-guardians", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 7569},
+    {"name": "room-cox-mystics", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 7604},
+    {"name": "room-cox-shamans", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 7573},
+    {"name": "room-cox-icedemon", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 7585},
+    {"name": "room-cox-tightrope", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 7559},
+    {"name": "room-cox-crabs", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 7576},
+    {"name": "room-cox-thieving", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 300, "yan": 1700, "fit": 2, "item": 20885},
+    {"name": "room-cox-olm", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "fit": 2, "yan": 0, "item": 20851}
+]

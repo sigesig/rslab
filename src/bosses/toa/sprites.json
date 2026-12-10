@@ -1,0 +1,12 @@
+[
+    {"name": "room-toa-scabaras", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 11697},
+    {"name": "room-toa-kephri", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 11719},
+    {"name": "room-toa-apmeken", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 11709},
+    {"name": "room-toa-baba", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 11778},
+    {"name": "room-toa-crondis", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 11705},
+    {"name": "room-toa-zebak", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 11730},
+    {"name": "room-toa-het", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 11706},
+    {"name": "room-toa-akkha", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 11789},
+    {"name": "room-toa-wardens", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 11748},
+    {"name": "room-toa-wardensfinal", "width": 56, "height": 56, "zoom": 1000, "ortho": true, "xan": 128, "yan": 0, "fit": 2, "npc": 11761}
+]

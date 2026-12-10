@@ -8,6 +8,8 @@
 // that animation. "obj" is the size the zoom is meant for (if3 modelobjwidth) when width differs.
 // "projection" replaces the client's 3D zoom of 512 (resizable mode raises it with the view's size).
 // An entry with "sprite" (and "frame") copies that cache sprite instead (an npc's overhead icon).
+// An entry with "npc" or "item" draws that npc's (or item's inventory) models with its recolours;
+// "fit" scales any drawing to fill the canvas, leaving that many pixels of margin.
 // Writes public/model-sprites/<name>.png. Run after `npm run assets` has downloaded the cache.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
@@ -23,7 +25,7 @@ const PROJECTION = 512;
 const SINE = Array.from({ length: 2048 }, (_, i) => Math.trunc(65536 * Math.sin(i * 0.0030679615)));
 const COSINE = Array.from({ length: 2048 }, (_, i) => Math.trunc(65536 * Math.cos(i * 0.0030679615)));
 
-const { RSCache, IndexType, ConfigType } = await import(pathToFileURL(resolve(root, ".deps/osrscachereader/src/index.js")).href);
+const { RSCache, IndexType, ConfigType, ModelGroup } = await import(pathToFileURL(resolve(root, ".deps/osrscachereader/src/index.js")).href);
 const cache = new RSCache(CACHE);
 await cache.onload;
 
@@ -104,7 +106,7 @@ function light(model, colourOf, ambient, contrast) {
     return faces;
 }
 
-function render(spec, model) {
+function render(spec, model, box) {
     const { width: W, height: H, zoom } = spec;
     const xan = (spec.xan ?? 0) & 2047, yan = (spec.yan ?? 0) & 2047, zan = (spec.zan ?? 0) & 2047;
     const colourOf = (f) => model.faceColors?.[f] ?? 0;
@@ -138,6 +140,7 @@ function render(spec, model) {
         z = (y * sinP + z * cosP) >> 16;
         return { x: W / 2 + (x * projection) / z, y: H / 2 + (t * projection) / z, z };
     });
+    if (box) fitTo(screen, box, W, H, spec.fit);
     const rgba = new Float64Array(W * H * 4);
     const faces = lit
         .map((face) => ({ ...face, pts: face.corners.map((v) => screen[v]) }))
@@ -245,6 +248,62 @@ async function alphasOf(seq, model) {
     });
 }
 
+const PROBE = 512;
+
+/** The span of [mass] left once the outer 2% of it each side is dropped (stray slivers and loose bits). */
+function trimmed(mass) {
+    const total = mass.reduce((sum, v) => sum + v, 0);
+    let from = 0, to = mass.length, seen = 0;
+    while (from < mass.length && (seen += mass[from]) <= total * 0.02) from++;
+    seen = 0;
+    while (to > from && (seen += mass[to - 1]) <= total * 0.02) to--;
+    return total > 0 ? [from, to] : [0, 0];
+}
+
+/**
+ * Where the visible pixels of [spec]'s drawing lie, relative to the canvas centre at the spec's own zoom: drawn on a
+ * PROBE x PROBE canvas at a zoom small enough for the whole model to land on it, then made larger while it stays small.
+ */
+function probeBox(spec, model) {
+    for (let factor = 1 / 16; ; factor *= 4) {
+        const rgba = render({ ...spec, fit: undefined, zoom: spec.zoom * factor, width: PROBE, height: PROBE }, model);
+        const cols = new Float64Array(PROBE), rows = new Float64Array(PROBE);
+        for (let y = 0; y < PROBE; y++)
+            for (let x = 0; x < PROBE; x++) {
+                const alpha = rgba[(y * PROBE + x) * 4 + 3];
+                cols[x] += alpha;
+                rows[y] += alpha;
+            }
+        const [minX, maxX] = trimmed(cols), [minY, maxY] = trimmed(rows);
+        const size = Math.max(maxX - minX, maxY - minY);
+        if ((size >= PROBE / 8 && minX > 0 && minY > 0 && maxX < PROBE && maxY < PROBE) || factor >= 64) {
+            const at = (v) => (v - PROBE / 2) / factor;
+            return { minX: at(minX), maxX: at(maxX), minY: at(minY), maxY: at(maxY) };
+        }
+    }
+}
+
+/** Scales and centres projected [screen] points so what the probe saw in [box] fills W x H less [margin] pixels. */
+function fitTo(screen, box, W, H, margin) {
+    const scale = Math.min((W - margin * 2) / Math.max(1, box.maxX - box.minX), (H - margin * 2) / Math.max(1, box.maxY - box.minY));
+    const cx = (box.minX + box.maxX) / 2, cy = (box.minY + box.maxY) / 2;
+    for (const p of screen) {
+        p.x = W / 2 + (p.x - W / 2 - cx) * scale;
+        p.y = H / 2 + (p.y - H / 2 - cy) * scale;
+    }
+}
+
+/** An npc's models (or an item's inventory model) merged into one, with the definition's recolours. */
+async function configModel(spec) {
+    const npc = spec.npc != null;
+    const def = npc ? await cache.getNPC(spec.npc) : await cache.getItem(spec.item);
+    const ids = npc ? (spec.chathead ? def.chatheadModels : def.models) : [def.inventoryModel];
+    const parts = await Promise.all(ids.map((id) => cache.getDef(IndexType.MODELS.id, id)));
+    const model = parts.length === 1 ? parts[0] : new ModelGroup(parts).getMergedModel();
+    (def.recolorToFind ?? []).forEach((from, i) => model.recolor(from, def.recolorToReplace[i]));
+    return model;
+}
+
 /** Lays [frames] (each W x H) side by side. */
 function strip(frames, W, H) {
     const out = new Float64Array(W * frames.length * H * 4);
@@ -278,8 +337,8 @@ for (const spec of sprites) {
         writeFileSync(join(OUT, `${spec.name}.png`), png(rgba, width, height));
         continue;
     }
-    const model = await cache.getDef(IndexType.MODELS.id, spec.model);
-    const frames = (await posesOf(spec, model)).map((pose) => render(spec, pose));
+    const model = spec.npc != null || spec.item != null ? await configModel(spec) : await cache.getDef(IndexType.MODELS.id, spec.model);
+    const frames = (await posesOf(spec, model)).map((pose) => render(spec, pose, spec.fit != null ? probeBox(spec, pose) : undefined));
     writeFileSync(join(OUT, `${spec.name}.png`), png(strip(frames, spec.width, spec.height), spec.width * frames.length, spec.height));
 }
 console.log(`Wrote ${sprites.length} model sprites to ${OUT}`);
