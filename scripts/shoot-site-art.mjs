@@ -71,6 +71,7 @@ async function shoot(card) {
         await page.addInitScript(({ overlays, css }) => {
             window.localStorage.setItem("rs-lab-overlays", JSON.stringify(overlays));
             window.localStorage.setItem("zulrah-hints", "off");
+            window.localStorage.setItem("rs-lab-accel-notice", "dismissed");
             document.addEventListener("DOMContentLoaded", () => {
                 const style = document.createElement("style");
                 style.textContent = css;

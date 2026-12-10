@@ -6,6 +6,7 @@ import { LoopDiagram } from "./LoopDiagram";
 import type { GearSetup } from "./gear";
 import { gearOf } from "./gearCatalog";
 import { GearPanel } from "./GearPanel";
+import { installAccelNotice } from "./accelNotice";
 
 type Tab = "all" | "raid" | "boss";
 
@@ -238,4 +239,7 @@ function RoomGrid({ card, gear }: { card: BossCard; gear?: string }) {
 
 const legacy = new URLSearchParams(window.location.search);
 if (legacy.has("room") || legacy.has("raid") || legacy.has("toa")) window.location.replace(`play.html${window.location.search}`);
-else createRoot(document.getElementById("root")!).render(<Home />);
+else {
+    createRoot(document.getElementById("root")!).render(<Home />);
+    installAccelNotice();
+}

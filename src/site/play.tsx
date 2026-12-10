@@ -9,6 +9,7 @@ import { installTabKeys } from "./tabKeys";
 import { installOverlayFeed } from "./overlays/feed";
 import { installOverlaySettings } from "./overlays/settings";
 import { ErrorCard, LoadingSplash } from "./ui";
+import { installAccelNotice } from "./accelNotice";
 
 const sims = import.meta.webpackContext("../bosses", { recursive: true, regExp: /^\.\/[^/]+\/sim\.tsx$/, mode: "lazy" });
 
@@ -45,6 +46,7 @@ async function main() {
         return;
     }
     document.title = `${card.name} · RS Lab boss practice`;
+    installAccelNotice(params);
     installTabKeys();
     installOverlaySettings(key, params);
     installOverlayFeed();
