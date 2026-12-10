@@ -9,6 +9,7 @@ export const card: BossCard = {
     styles: ["melee", "ranged", "magic"],
     icon: "TORMENTED_DEMON",
     status: "ready",
+    cover: { file: "While Guthix Sleeps - fighting tormented demons.png" },
     query: "demons=1",
     art: { query: "demons=3&seed=1", wait: 20, yaw: Math.PI * 1.5, pitch: -0.55, distance: 13 },
     loop: [

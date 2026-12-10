@@ -31,6 +31,12 @@ export interface BossCard {
      * radians, distance in tiles, as Viewport3d uses them).
      */
     art?: { query?: string; wait?: number; yaw?: number; pitch?: number; distance?: number };
+    /**
+     * An in-game screenshot from the OSRS Wiki used as the banner instead of a shot from the sim: the wiki
+     * file name (without "File:"), and optionally where to centre the crop as CSS object-position.
+     * scripts/fetch-cover-art.mjs downloads it at build time; the banner links back to the file page.
+     */
+    cover?: { file: string; focus?: string };
     /** Lower comes first within its kind. */
     order?: number;
 }

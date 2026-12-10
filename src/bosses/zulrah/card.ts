@@ -10,6 +10,7 @@ export const card: BossCard = {
     tier: 6,
     icon: "ZULRAH",
     status: "ready",
+    cover: { file: "Fighting Zulrah.png", focus: "50% 30%" },
     order: 2,
     loop: [
         { label: "Green: ranged", kind: "ranged" },

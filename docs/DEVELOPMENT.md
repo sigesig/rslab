@@ -69,7 +69,7 @@ scripts keep it as is.
 npm run setup     # fetches + builds the pinned engine and cache reader (once)
 npm run assets    # downloads the OSRS cache from OpenRS2 and extracts models/scenes, item icons and site sprites (once)
 npm run gen       # gameval ids, room collision, gear-setup items (after changing names, rooms or gear.ts)
-npm run build && npm run art   # optional: banner shots of every ready sim for the homescreen (needs Playwright; ~2.5 min, ART_JOBS=3 at a time)
+npm run build && npm run art   # optional: homescreen banners (wiki screenshots + shots of sims without one; needs Playwright)
 npm start         # http://127.0.0.1:8000 (homescreen), play.html?sim=<key> for one sim
 ```
 
@@ -195,8 +195,9 @@ src/bosses/<key>/
   and stops on a name it can't find; then `npm run assets` bundles the worn models and item icons.
 
 Address parameters after `sim=<key>` belong to the sim (`play.html?sim=cox&room=tekton`). The card's `query`
-is what the homescreen's Fight button adds, and `art` tells `npm run art` which page to photograph for the banner
-(and, if the player's camera doesn't face the boss, a fixed yaw/pitch/distance).
+is what the homescreen's Fight button adds. The banner is `cover`, an in-game screenshot from the OSRS Wiki (file
+name and optional crop focus), when the wiki has a good one; otherwise `art` tells `npm run art` which page to
+photograph (and, if the player's camera doesn't face the boss, a fixed yaw/pitch/distance).
 
 ## The homescreen
 
@@ -205,7 +206,9 @@ a list with their hiscores icons (dimmed while in the works, like an unobtained 
 shot, the prayers that block its attacks, the Combat Achievements tier of its hardest tasks, its fight loop
 as a diagram and, for raids, a link to every room. Everything visual comes from the cache at build time
 (`scripts/gen-site-sprites.mjs`: boss icons, overhead prayers, tier swords, steel border, stone button,
-interface backing) or from the sims themselves (`scripts/shoot-site-art.mjs`); nothing from Jagex is committed.
+interface backing), from OSRS Wiki screenshots (`scripts/fetch-cover-art.mjs`, credited on each banner with a
+link to the wiki file page) or from the sims themselves (`scripts/shoot-site-art.mjs`); nothing from Jagex is
+committed.
 Bosses another thread is building show from `src/site/upcoming.ts` until their own card exists.
 
 ## Gear setups

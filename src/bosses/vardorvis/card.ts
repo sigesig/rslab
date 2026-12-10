@@ -10,6 +10,7 @@ export const card: BossCard = {
     tier: 6,
     icon: "VARDORVIS",
     status: "ready",
+    cover: { file: "Fighting Vardorvis.png" },
     loop: [
         { label: "Slash ×3", kind: "melee" },
         { label: "Swinging axes", kind: "special" },

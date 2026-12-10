@@ -10,6 +10,7 @@ export const card: BossCard = {
     tier: 6,
     icon: "TZTOK_JAD",
     status: "ready",
+    cover: { file: "Fighting TzTok-Jad.png", focus: "50% 30%" },
     art: { query: "wave=63&rotation=5", wait: 20 },
     loop: [
         { label: "Waves 1-30", kind: "melee" },

@@ -10,6 +10,7 @@ export const card: BossCard = {
     tier: 6,
     icon: "CHAMBERS_OF_XERIC",
     status: "ready",
+    cover: { file: "Fighting Great Olm.png" },
     order: 1,
     query: "raid={seed}",
     art: { query: "room=tekton" },

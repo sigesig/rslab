@@ -10,6 +10,7 @@ export const card: BossCard = {
     tier: 5,
     icon: "TOMBS_OF_AMASCUT",
     status: "ready",
+    cover: { file: "Tombs of Amascut - Fighting Akkha.png" },
     order: 2,
     query: "toa={seed}",
     art: { query: "room=akkha" },

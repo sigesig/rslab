@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Takes the homescreen's banner shot of every ready sim: opens play.html?sim=<key> (plus the card's
-// query) in headless Chromium, lets the fight run, and saves the game view without the orbs and
+// Takes the homescreen's banner shot of every ready sim without a fetched wiki cover (those come from
+// scripts/fetch-cover-art.mjs): opens play.html?sim=<key> (plus the card's query) in headless Chromium, lets the fight run, and saves the game view without the orbs and
 // inventory to public/site-art/<key>.jpg. Needs `npm run build` first and Playwright installed.
 // A card's art.wait counts game ticks (seconds / 0.6) since the world started, not wall time, so a
 // slow or briefly sleeping machine still shoots the same moment, and the fight runs at double speed
@@ -29,13 +29,15 @@ const server = createServer((req, res) => {
 await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
 const base = `http://127.0.0.1:${server.address().port}`;
 
+const hasCover = (key, card) => !!card.cover && existsSync(join(out, `${key}-cover${extname(card.cover.file).toLowerCase()}`));
+
 const wanted = process.argv.slice(2);
 const cards = [];
 for (const key of readdirSync(join(root, "src/bosses"))) {
     const file = join(root, "src/bosses", key, "card.ts");
     if (!existsSync(file) || (wanted.length && !wanted.includes(key))) continue;
     const { card } = await import(pathToFileURL(file).href);
-    if (card.status === "ready") cards.push(card);
+    if (card.status === "ready" && !hasCover(key, card)) cards.push(card);
 }
 
 mkdirSync(out, { recursive: true });
