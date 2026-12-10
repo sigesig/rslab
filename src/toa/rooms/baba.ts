@@ -114,8 +114,8 @@ export const SCREAM_TEXT = "Ba-Ba screams and knocks you back!";
 const ROCK_FLIGHT: ProjectileHeights = { start: 380, end: 31, delay: 60, angle: 40, progress: 64 };
 /** The rolling-stones cast: rubble balls tossed up the slope onto each lane's top tile. */
 const BALLS_FLIGHT: ProjectileHeights = { start: 200, end: 20, delay: 20, angle: 35 };
-/** A baboon's thrown missile. */
-const BABOON_FLIGHT: ProjectileHeights = { start: 68, end: 146, delay: 20, angle: 14, progress: 32 };
+/** A baboon's thrown rock (Ba-Ba's baboons and the Path of Apmeken throwers). */
+export const BABOON_FLIGHT: ProjectileHeights = { start: 68, end: 146, delay: 20, angle: 14, progress: 32 };
 /** An open sarcophagus's energy blasts: each row of the cone launches a little after the one before. */
 const ENERGY_FLIGHT = { start: 60, end: 0, angle: 30, progress: 32, travel: 30 };
 const ENERGY_STEP_CYCLES = 6;

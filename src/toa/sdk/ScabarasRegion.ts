@@ -28,6 +28,7 @@ import {
     ScabarasPuzzle,
     plate,
 } from "../rooms/scabaras";
+import { SCARAB_SHOT } from "../rooms/kephri";
 import { toaSettings } from "./ToaSettings";
 
 export const scabarasLoadout: Loadout = { ...olmLoadout, name: "Path of Scabaras / Max" };
@@ -403,7 +404,7 @@ class ScabarasController extends MonsterRoomController {
 
     private shoot(mob: MonsterMob): boolean {
         mob.play("seq.npc_scarab_ranged_attack");
-        this.fx.projectile(mob.npc, this.bridge.sim, "spotanim.toa_scarab_ranged_projectile01", SCARAB_FLIGHT);
+        this.fx.projectile(mob.npc, this.bridge.sim, "spotanim.toa_scarab_ranged_projectile01", SCARAB_FLIGHT, SCARAB_SHOT);
         this.bridge.npcHit(mob, fixedMax(this.shots, this.settings.scaling.maxHit(SCARAB_MAX)), "range", "missiles", 0, SCARAB_FLIGHT);
         this.bridge.apply(this.fx.drain());
         return true;

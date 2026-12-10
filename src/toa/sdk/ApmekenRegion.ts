@@ -1,4 +1,5 @@
 import { MagicWeapon, MeleeWeapon, Player, RangedWeapon, Region } from "osrs-sdk";
+import type { ProjectileHeights } from "../../core/fx";
 import type { Loadout, UnitBonuses } from "osrs-sdk";
 import { BABOON_SEQS, gv } from "../../assets";
 import { SimNpc } from "../../core/actors";
@@ -13,10 +14,13 @@ import { RoomRegion } from "../../cox/sdk/RoomRegion";
 import { UseMob } from "../../cox/sdk/UseMob";
 import { ApmekenPuzzle, Baboon, BaboonKind, SUPPORTS, WEAK_TO } from "../rooms/apmeken";
 import { apmekenPack, potionPouring } from "./ToaItems";
+import { BABOON_FLIGHT } from "../rooms/baba";
 import { toaSettings } from "./ToaSettings";
 
 export const apmekenLoadout: Loadout = { ...olmLoadout, name: "Path of Apmeken / Max" };
 
+/** A baboon mage's spell. */
+const BABOON_MAGIC_FLIGHT: ProjectileHeights = { start: 80, end: 136, delay: 30, angle: 15, progress: 50 };
 const PLAYER_START = tile(18, 32);
 const ENTRANCE = [tile(20, 31), tile(20, 32), tile(20, 33)];
 const EXIT = [tile(44, 31), tile(44, 32), tile(44, 33)];
@@ -255,12 +259,12 @@ class ApmekenController extends MonsterRoomController {
         if (kind === "thrower") {
             const delay = thrownDelay(distance);
             mob.play("seq.npc_mandrill_attack_ranged_02");
-            this.fx.projectile(b.npc, this.bridge.sim, b.type.large ? "spotanim.toa_baboon_ranged_travel_2" : "spotanim.toa_baboon_ranged_travel_1", delay);
+            this.fx.projectile(b.npc, this.bridge.sim, b.type.large ? "spotanim.toa_baboon_ranged_travel_2" : "spotanim.toa_baboon_ranged_travel_1", delay, BABOON_FLIGHT);
             this.bridge.npcHit(mob, fixedMax(new RangedWeapon(), max), "range", "missiles", 0, delay);
         } else {
             const delay = magicDelay(distance);
             mob.play("seq.npc_mandrill_attack_magic");
-            this.fx.projectile(b.npc, this.bridge.sim, "spotanim.toa_baboon_magic_travel_1", delay);
+            this.fx.projectile(b.npc, this.bridge.sim, "spotanim.toa_baboon_magic_travel_1", delay, BABOON_MAGIC_FLIGHT);
             const damage = this.bridge.npcHit(mob, fixedMax(new MagicWeapon(), max), "magic", "magic", 0, delay);
             if (kind === "shaman") this.fx.later(delay, () => this.puzzle.drainOnHit(b, damage));
         }

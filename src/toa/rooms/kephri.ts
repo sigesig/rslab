@@ -1,5 +1,5 @@
 import { SimNpc, SimPlayer } from "../../core/actors.js";
-import { Fx, SimLoc } from "../../core/fx.js";
+import { Fx, ProjectileHeights, SimLoc } from "../../core/fx.js";
 import { range } from "../../core/rng.js";
 import { Tile, chebyshev, sameTile, tile, tileKey, translate } from "../../core/tile.js";
 import { ToaScaling } from "../scaling.js";
@@ -45,7 +45,15 @@ const BASE_FLIGHT = 120;
 const FLIGHT_STEP = 30;
 const MAX_FLIGHT_STEPS = 3;
 const CYCLES_PER_TICK = 30;
-const APEX_HEIGHT = 1000;
+/** Her auto's fireball climbs to [APEX] over the player, then falls onto them. */
+const APEX_FLIGHT: ProjectileHeights = { start: 700, end: 1000, delay: 39, angle: 50, travel: 51 };
+const DROP_FLIGHT: ProjectileHeights = { start: 1000, end: 38, angle: 115 };
+const BOMB_FLIGHT_SHAPE: ProjectileHeights = { start: 450, end: 38, angle: 115 };
+const EGG_FLIGHT_SHAPE: ProjectileHeights = { start: 344, end: 0, delay: 40, angle: 14, progress: 96 };
+/** The scarabs' ranged spit (Kephri's spitting guardians, her agile scarabs and the Path of Scabaras swarm). */
+export const SCARAB_SHOT: ProjectileHeights = { start: 96, end: 124, delay: 36, angle: 16, progress: 64 };
+const HEAL_FLIGHT: ProjectileHeights = { start: 96, end: 96, angle: 16 };
+const ARCANE_FLIGHT: ProjectileHeights = { start: 96, end: 38, angle: 16 };
 /** The shadow under a falling fireball; the rev 236 cache has no 30-cycle one, so path 6+ reuses 60. */
 const SHADOWS = [
     "spotanim.gargboss_debris_shadow_120",
@@ -63,7 +71,6 @@ export const EXPLOSIONS = [
 const BOMB_INTERVAL = 12;
 const BOMB_WAKE_GRACE = 2;
 const BOMB_FLIGHT = 120;
-const BOMB_HEIGHT = 450;
 
 const INDICATOR_DELAY = 5;
 const DUNG_ATTACK_GAP = 13;
@@ -80,8 +87,6 @@ export const THROWN_TEXT = "Kephri throws you back!";
 
 const EGG_LAND_DELAY = 4;
 const EGG_DETONATE_DELAY = 15;
-const EGG_FLIGHT = 120;
-const EGG_START = 70;
 const EGG_PLACED_DAMAGE = 2;
 const EGG_EXPLOSION = 24;
 const DARK_PER_PLAYER = 2;
@@ -423,15 +428,16 @@ export class KephriFight {
 
     private auto() {
         this.fx.anim(this.kephri, "seq.npc_kephri_attack_magic_radial");
-        this.fx.projectile(this.kephri, this.player.tile, "spotanim.vorkath_area_travel", 2, { end: APEX_HEIGHT });
-        this.later(DROP_DELAY, () => this.drop(this.player.tile, this.flightSteps));
+        const apex = this.player.tile;
+        this.fx.projectile(this.kephri, apex, "spotanim.vorkath_area_travel", DROP_DELAY, APEX_FLIGHT);
+        this.later(DROP_DELAY, () => this.drop(apex, this.player.tile, this.flightSteps));
     }
 
-    private drop(aim: Tile, steps: number) {
-        const travel = BASE_FLIGHT - FLIGHT_STEP * steps;
+    private drop(apex: Tile, aim: Tile, steps: number) {
+        const lands = Math.max(1, (BASE_FLIGHT - FLIGHT_STEP * steps) / CYCLES_PER_TICK - 1);
         for (const t of this.blastTiles(aim)) this.fx.spot(SHADOWS[steps], t);
-        this.fx.projectile(aim, aim, "spotanim.vorkath_area_travel_small", travel / CYCLES_PER_TICK, { start: APEX_HEIGHT });
-        this.later(Math.max(1, travel / CYCLES_PER_TICK - 1), () => this.blast(aim));
+        this.fx.projectile(apex, aim, "spotanim.vorkath_area_travel_small", lands, DROP_FLIGHT);
+        this.later(lands, () => this.blast(aim));
     }
 
     /** The tiles one blast covers: its own, and the open ring round it under Aerial Assault. */
@@ -475,7 +481,7 @@ export class KephriFight {
     private bombs() {
         const target = this.player.tile;
         const corner = CORNERS.reduce((best, c) => (chebyshev(c, target) < chebyshev(best, target) ? c : best));
-        this.fx.projectile(corner, target, "spotanim.kephri_kamikaze_scarab", BOMB_FLIGHT / CYCLES_PER_TICK, { start: BOMB_HEIGHT });
+        this.fx.projectile(corner, target, "spotanim.kephri_kamikaze_scarab", BOMB_FLIGHT / CYCLES_PER_TICK - 1, BOMB_FLIGHT_SHAPE);
         this.later(BOMB_FLIGHT / CYCLES_PER_TICK - 1, () => {
             this.fx.later(1, () => this.fx.spot("spotanim.kephri_kamikaze_scarab_explode", target));
             this.blast(target);
@@ -591,7 +597,7 @@ export class KephriFight {
         const launched = this.eggGeneration;
         tiles.forEach((t, i) => {
             const isDark = i < dark;
-            this.fx.projectile(this.kephri, t, isDark ? "spotanim.projectile_dungball01" : "spotanim.projectile_dungball02", (EGG_START + EGG_FLIGHT) / CYCLES_PER_TICK - 1);
+            this.fx.projectile(this.kephri, t, isDark ? "spotanim.projectile_dungball01" : "spotanim.projectile_dungball02", EGG_LAND_DELAY, EGG_FLIGHT_SHAPE);
             this.later(EGG_LAND_DELAY, () => {
                 if (launched === this.eggGeneration) this.landEgg(t, isDark);
             });
@@ -849,7 +855,7 @@ export class KephriFight {
         guardian.nextAttack = this.ticks + SPIT_SPEED;
         this.fx.anim(guardian.npc, "seq.npc_scarab_ranged_attack");
         const flight = Math.max(1, Math.floor((SPIT_FLIGHT_BASE + SPIT_FLIGHT_PER_TILE * distance) / CYCLES_PER_TICK));
-        this.fx.projectile(guardian.npc, p, "spotanim.toa_scarab_ranged_projectile01", flight);
+        this.fx.projectile(guardian.npc, p, "spotanim.toa_scarab_ranged_projectile01", flight, SCARAB_SHOT);
         this.fx.hazard(p, this.fx.roll(range(0, this.scaling.maxHit(SPIT_MAX))), flight);
         if (!guardian.poisoned) {
             guardian.poisoned = true;
@@ -865,7 +871,7 @@ export class KephriFight {
         guardian.nextHeal = this.ticks + SOLDIER_HEAL_SPEED;
         if (!this.kephri.alive) return;
         const npc = guardian.npc;
-        this.fx.projectile(npc, KEPHRI_CENTRE, "spotanim.toa_kephri_melee_heal", 3);
+        this.fx.projectile(npc, KEPHRI_CENTRE, "spotanim.toa_kephri_melee_heal", 3, HEAL_FLIGHT);
         const share = npc.hp / Math.max(1, npc.maxHp);
         const percent = this.fx.roll(SOLDIER_HEAL);
         this.healKephri(Math.floor(((this.maxHp * percent) / 100) * share));
@@ -878,7 +884,7 @@ export class KephriFight {
         if (this.ticks < guardian.chargeAt + CHARGE_TICKS) return;
         const p = this.player;
         if (p.alive) {
-            this.fx.projectile(npc, p, "spotanim.toa_kephri_mage_charge", ARCANE_HIT_DELAY);
+            this.fx.projectile(npc, p, "spotanim.toa_kephri_mage_charge", ARCANE_HIT_DELAY, ARCANE_FLIGHT);
             const max = this.scaling.maxHit(ARCANE_MAX);
             let damage = this.fx.roll(range(Math.floor(max / 2), max));
             const prayed = p.protects("magic");
