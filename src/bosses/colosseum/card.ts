@@ -10,6 +10,7 @@ export const card: BossCard = {
     tier: 6,
     icon: "SOL_HEREDIT",
     status: "ready",
+    cover: { file: "Fighting Sol Heredit.png" },
     art: { query: "wave=12", wait: 20 },
     loop: [
         { label: "Pick a modifier", kind: "phase" },

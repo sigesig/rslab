@@ -10,6 +10,7 @@ export const card: BossCard = {
     tier: 3,
     icon: "BARROWS_CHESTS",
     status: "ready",
+    cover: { file: "Barrows minigame.png" },
     art: { query: "seed=3&at=dharok", wait: 8 },
     loop: [
         { label: "Dig into a mound", kind: "phase" },

@@ -10,6 +10,7 @@ export const card: BossCard = {
     tier: 6,
     icon: "PHANTOM_MUSPAH",
     status: "ready",
+    cover: { file: "Fighting Phantom Muspah.png", focus: "50% 35%" },
     loop: [
         { label: "Ranged form", kind: "ranged" },
         { label: "Spikes on swap", kind: "special" },

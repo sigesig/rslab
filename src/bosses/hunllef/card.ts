@@ -10,6 +10,7 @@ export const card: BossCard = {
     tier: 6,
     icon: "THE_CORRUPTED_GAUNTLET",
     status: "ready",
+    cover: { file: "Fighting Corrupted Hunllef.png", focus: "50% 40%" },
     query: "mode=corrupted",
     loop: [
         { label: "4 ranged", kind: "ranged" },

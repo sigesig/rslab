@@ -10,6 +10,7 @@ export const card: BossCard = {
     tier: 6,
     icon: "THE_LEVIATHAN",
     status: "ready",
+    cover: { file: "Fighting the Leviathan.png" },
     art: { query: "seed=1", wait: 14, yaw: Math.PI * 1.5, pitch: -0.6, distance: 14 },
     loop: [
         { label: "Orb volley", kind: "magic" },

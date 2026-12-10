@@ -10,6 +10,7 @@ export const card: BossCard = {
     tier: 6,
     icon: "DUKE_SUCELLUS",
     status: "ready",
+    cover: { file: "Fighting Duke Sucellus.png" },
     loop: [
         { label: "Brew arder-musca poison", kind: "phase" },
         { label: "Feed and wake him", kind: "phase" },

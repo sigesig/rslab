@@ -22,7 +22,9 @@ const STYLE_NAMES = { melee: "Melee", ranged: "Ranged", magic: "Magic" } as cons
 
 const sprite = (name: string) => `site-sprites/${name}.png`;
 const bossIcon = (card: BossCard) => sprite(`boss-${card.icon.toLowerCase()}`);
-const art = (card: BossCard) => `site-art/${card.key}.jpg`;
+const art = (card: BossCard) =>
+    card.cover ? `site-art/${card.key}-cover${card.cover.file.slice(card.cover.file.lastIndexOf(".")).toLowerCase()}` : `site-art/${card.key}.jpg`;
+const wikiFile = (file: string) => `https://oldschool.runescape.wiki/w/File:${encodeURIComponent(file.replace(/ /g, "_"))}`;
 
 /** An image that removes itself when the file isn't there (sprites and art are built locally, not committed). */
 function Img(props: React.ImgHTMLAttributes<HTMLImageElement>) {
@@ -167,7 +169,7 @@ function Home() {
             </main>
             <footer className="footer">
                 Runs in your browser on <a href="https://github.com/OldSchoolSDK/osrs-sdk">OldSchoolSDK</a> (GPL-3). <a href="https://github.com/sigesig/rslab">Source</a> (GPL-3). Fight logic ported from the lab's
-                OpenRune server and checked against the wiki. Local, educational use. All game assets are property of Jagex, read from the game cache at build time.
+                OpenRune server and checked against the wiki. Local, educational use. All game assets are property of Jagex, read from the game cache at build time; banner screenshots come from the <a href="https://oldschool.runescape.wiki/">OSRS Wiki</a>.
             </footer>
         </>
     );
@@ -188,7 +190,12 @@ function Dossier({ card, gear, onGear }: { card: BossCard; gear?: GearSetup; onG
         <section className="dossier" aria-live="polite">
             <div className="dossier-main">
                 <div className="art well">
-                    {soon ? null : <Img className="art-shot" src={art(card)} key={card.key} />}
+                    {soon ? null : <Img className="art-shot" src={art(card)} key={card.key} style={{ objectPosition: card.cover?.focus }} />}
+                    {soon || !card.cover ? null : (
+                        <a className="art-credit" href={wikiFile(card.cover.file)} target="_blank" rel="noopener noreferrer">
+                            Screenshot: OSRS Wiki
+                        </a>
+                    )}
                     <Img className="art-icon" src={bossIcon(card)} />
                     <div className="art-name">
                         <h1>{card.name}</h1>
