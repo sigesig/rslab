@@ -168,7 +168,7 @@ export class OlmHazards {
         const near = this.arena.columns.reduce((a, b) => (Math.abs(b - head.tile.x) < Math.abs(a - head.tile.x) ? b : a));
         for (const z of [row - 1, row + 1]) {
             const end = { x: near, z };
-            this.fx.projectile(head, end, FIREWALL_TRAVEL, FIREWALL_DELAY, OLM_FLAME_WALL);
+            this.fx.projectile(head, end, FIREWALL_TRAVEL, FIREWALL_DELAY - 1, OLM_FLAME_WALL);
             for (const x of this.arena.columns) {
                 const t = { x, z };
                 if (!this.arena.contains(t)) continue;

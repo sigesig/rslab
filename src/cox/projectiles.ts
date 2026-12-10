@@ -15,9 +15,9 @@ export const OLM_SPHERE: ProjectileHeights = { ...OLM_MOUTH, delay: 30 };
 export const OLM_ACID_DRIP: ProjectileHeights = { start: 360, end: 172, delay: 30, angle: 16, progress: 0 };
 /** Spit that lands on a floor tile: acid pools, crystal bombs, siphon shields. */
 export const OLM_TO_FLOOR: ProjectileHeights = { start: 360, end: 0, delay: 30, angle: 16, progress: 0 };
-/** The two flames that fly to the near end of each fire wall row. */
+/** The two flames that fly to the near end of each fire wall row, landing a tick before the wall burns. */
 export const OLM_FLAME_WALL: ProjectileHeights = { start: 360, end: 0, delay: 15, angle: 16, progress: 127 };
-/** Fire running along a row from its near end, a tick after the first flame lands. */
+/** Fire running along a row from its near end, starting as the first flame lands there. */
 export const OLM_FLAME_SPREAD: ProjectileHeights = { start: 0, end: 0, delay: 0, angle: 16, progress: 0 };
 /** A crystal dropping out of the ceiling onto its tile, thrown from the next tile over. */
 export const OLM_FALLING_CRYSTAL: ProjectileHeights = { start: 600, end: 0, delay: 0, angle: 0, progress: 0 };
