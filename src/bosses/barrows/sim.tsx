@@ -7,8 +7,8 @@ import { SetupChoice } from "../../site/practice/choices";
 import { ModelStrip, ModelSprite, spriteNamed } from "../../boss-kit/ModelStrip";
 import { gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
-import { BarrowsRegion } from "./BarrowsRegion";
-import { BROTHERS, BROTHER_KEYS, PUZZLES } from "./barrows";
+import { type BarrowsController, BarrowsRegion } from "./BarrowsRegion";
+import { BROTHERS, BROTHER_KEYS, PUZZLES, moundAt } from "./barrows";
 import { barrowsLoadouts } from "./loadouts";
 import SPRITES from "./sprites.json";
 import "./BarrowsItems";
@@ -57,6 +57,15 @@ function Panel({ region }: { region: BarrowsRegion }) {
     );
 }
 
+/** What to do next: the brothers wait in their crypts under the mounds, not on the hills. */
+function tipFor(c: BarrowsController): string {
+    if (c.area === "tunnels") return "Find the chest in the middle room.";
+    if (c.area === "crypt") return "Search the sarcophagus to wake the brother; one of the six hides the tunnel instead.";
+    const on = moundAt(c.here());
+    if (on) return `On ${BROTHERS[on].name.split(" ")[0]}'s mound: Dig with the spade to drop into his crypt.`;
+    return "Walk onto a brother's mound and Dig with the spade. He waits in his crypt below, not on the hill.";
+}
+
 /** Where you are and what to do there; the brother who's up, with the prayer his style needs. */
 function live(region: BarrowsRegion): LiveInfo | null {
     const c = region.controller;
@@ -67,7 +76,7 @@ function live(region: BarrowsRegion): LiveInfo | null {
         title: brother ? brother.name : WHERE[c.area],
         pray: brother ? brother.style : undefined,
         next: brother ? `${c.run.slain.size} of 6 slain` : undefined,
-        tip: brother ? undefined : c.area === "surface" ? "Stand on a mound and Dig with the spade." : c.area === "crypt" ? "Search the sarcophagus; one hides the tunnel." : "Find the chest in the middle room.",
+        tip: brother ? undefined : tipFor(c),
     };
 }
 

@@ -201,7 +201,7 @@ export class BarrowsController extends MonsterRoomController {
         this.prune();
     }
 
-    private here(): Tile {
+    here(): Tile {
         return toSim(this.player.location);
     }
 
@@ -242,7 +242,10 @@ export class BarrowsController extends MonsterRoomController {
         }
         this.player.playAnimation(gv("seq.human_dig"));
         const key = moundAt(this.here());
-        if (!key) return;
+        if (!key) {
+            chat.push("Nothing interesting happens.");
+            return;
+        }
         if (this.startedAt < 0) this.startedAt = this.ticks;
         chat.push("You've broken into a crypt!");
         this.goTo("crypt", () => BROTHERS[key].landing);
