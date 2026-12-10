@@ -538,7 +538,7 @@ export class WhispererFight {
 
     private shot(style: ShotStyle, variant: number) {
         this.fx.anim(this.boss, SEQ.shot[style][variant]);
-        this.fx.projectile(this.bossCentre, this.player, SPOT.shot[style], SHOT_TICKS, { start: 350, end: 100 });
+        this.fx.projectile(this.bossCentre, this.player, SPOT.shot[style], SHOT_TICKS, { start: 350, end: 100, delay: 30, travel: 60, angle: 254, progress: 128 });
         if (style === "magic") this.fx.spot(SPOT.magicImpact, this.player, 100, SHOT_TICKS * 30);
         this.fx.later(SHOT_TICKS, () => {
             if (this.dead || this.phase === "enraging") return;
@@ -892,7 +892,7 @@ export class WhispererFight {
     private bind() {
         this.fx.anim(this.boss, SEQ.summon);
         this.fx.spot(SPOT.bindCast, this.bossCentre, 120);
-        this.fx.projectile(this.bossCentre, this.player, SPOT.bindTravel, BIND_LAND, { start: 580, end: 0 });
+        this.fx.projectile(this.bossCentre, this.player, SPOT.bindTravel, BIND_LAND, { start: 580, end: 0, delay: 80, travel: 100, angle: 16, progress: 150 });
         const escapes = chebyshev(this.bossCentre, this.player.tile) >= BIND_ESCAPE_RANGE;
         this.chasing = true;
         this.chaseEnds = this.ticks + MELEE_FORM_TICKS;

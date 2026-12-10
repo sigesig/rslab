@@ -554,7 +554,7 @@ export class LeviathanFight {
         this.hooks.bossSpot(follow ? look.follow : look.launch);
         this.fx.sound(ORB_SOUNDS[style], this.boss);
         const ticks = orbTicks(travel);
-        this.fx.projectile(step(CENTRE, bearing(CENTRE, this.player.tile), 2.5), this.player, look.projectile, ticks, { start: 548, end: 100 });
+        this.fx.projectile(step(CENTRE, bearing(CENTRE, this.player.tile), 2.5), this.player, look.projectile, ticks, { start: 548, end: 100, delay: ORB_DELAY, travel, angle: 30, progress: 124 });
         this.fx.later(ticks, () => this.orbLands(style, penetrates));
     }
 
@@ -819,7 +819,7 @@ export class LeviathanFight {
             if (STRIPS.some((s) => p.x >= s.minX && p.x <= s.maxX && p.z >= s.minZ && p.z <= s.maxZ)) struck.set(tileKey(p), p);
         }
         for (const at of struck.values()) {
-            this.fx.projectile(CENTRE, at, "spotanim.dt2_leviathan_bomb01", LIGHTNING_ORB_CYCLES / 30, { start: 800, end: 0 });
+            this.fx.projectile(CENTRE, at, "spotanim.dt2_leviathan_bomb01", LIGHTNING_ORB_CYCLES / 30, { start: 800, end: 0, delay: 40, travel: LIGHTNING_ORB_CYCLES - 40, angle: 3 });
             this.fx.spot("spotanim.gargboss_debris_shadow_90", at, 0, LIGHTNING_ORB_CYCLES - SHADOW_LEAD);
             this.fx.spot("spotanim.vfx_leviathan_360_lightning", at, 0, LIGHTNING_ORB_CYCLES);
             this.fx.later(LIGHTNING_ORB_CYCLES / 30, () => {
@@ -853,7 +853,7 @@ export class LeviathanFight {
     private spit() {
         const at = this.player.tile;
         if (!this.free(at)) return;
-        this.fx.projectile(step(CENTRE, bearing(CENTRE, at), 2.5), at, "spotanim.projanim_brain_01", DEBRIS_TICKS, { start: 600, end: 0 });
+        this.fx.projectile(step(CENTRE, bearing(CENTRE, at), 2.5), at, "spotanim.projanim_brain_01", DEBRIS_TICKS, { start: 600, end: 0, travel: DEBRIS_TICKS * 30, angle: 40 });
         this.fx.spot("spotanim.gargboss_debris_shadow_90", at);
         this.fx.later(DEBRIS_TICKS, () => {
             if (this.dead) return;

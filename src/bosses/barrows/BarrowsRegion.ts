@@ -77,6 +77,10 @@ const KARIL_REACH = 8;
 
 type Synth = Extract<Gameval, `synth.${string}`>;
 
+/** The cache projanims a brother's spell and bolt fly as (magic_spell, bolt): start/end height, delay, slope, start offset. */
+const SPELL_FLIGHT = { start: 172, end: 124, delay: 51, angle: 16, progress: 64 };
+const BOLT_FLIGHT = { start: 155, end: 146, delay: 41, angle: 5, progress: 11 };
+
 const SPELL_LOOKS: Record<AhrimSpell, { anim: Gameval; cast: Gameval; travel: Gameval; impact: Gameval; sound: Synth; hitSound: Synth; drains: "attack" | "strength" | "defence" | null }> = {
     wave: { anim: "seq.human_castwave", cast: "spotanim.firewave_casting", travel: "spotanim.firewave_travel", impact: "spotanim.firewave_impact", sound: "synth.ahrim_attack", hitSound: "synth.fire_wave_all", drains: null },
     confuse: { anim: "seq.human_castconfuse", cast: "spotanim.confuse_casting", travel: "spotanim.confuse_travel", impact: "spotanim.confuse_impact", sound: "synth.confuse_cast_and_fire", hitSound: "synth.confuse_hit", drains: "attack" },
@@ -706,7 +710,7 @@ export class BarrowsController extends MonsterRoomController {
         mob.play(look.anim);
         this.fx.sound(look.sound, mob.npc);
         this.fx.spot(look.cast, mob.npc.tile, 92);
-        this.fx.projectile(mob.npc, sim, look.travel, delay);
+        this.fx.projectile(mob.npc, sim, look.travel, delay, { ...SPELL_FLIGHT, travel: Math.max(10, 10 * this.distanceTo(mob) - 5) });
         const weapon = fixedMax(this.weapons.magic, BROTHERS.ahrim.maxHit);
         this.bridge.npcHit(mob, weapon, "magic", "magic", 0, delay);
         const landed = rollLanded(weapon);
@@ -727,7 +731,7 @@ export class BarrowsController extends MonsterRoomController {
         const sim = this.bridge.sim;
         const delay = thrownDelay(this.distanceTo(mob));
         mob.play("seq.barrows_repeating_crossbow_fire");
-        this.fx.projectile(mob.npc, sim, "spotanim.crossbowbolt_travel", delay);
+        this.fx.projectile(mob.npc, sim, "spotanim.crossbowbolt_travel", delay, { ...BOLT_FLIGHT, travel: 5 + 5 * this.distanceTo(mob) });
         const weapon = fixedMax(this.weapons.ranged, BROTHERS.karil.maxHit);
         this.bridge.npcHit(mob, weapon, "range", "missiles", 0, delay);
         if (!tainted || !rollLanded(weapon)) return;

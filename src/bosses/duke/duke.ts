@@ -801,7 +801,7 @@ export class DukeFight {
                 if (this.phase !== "fight") return;
                 this.fx.anim(this.boss, SEQ.flare);
                 const vent = vents[Math.min(i, vents.length - 1)];
-                this.fx.projectile(translate(this.boss.tile, 3, 1), vent, SPOT.spit, FIGHT_VENT_SPAWN, { start: 87, end: 0 });
+                this.fx.projectile(translate(this.boss.tile, 3, 1), vent, SPOT.spit, FIGHT_VENT_SPAWN + 1, { start: 87, end: 0, delay: 20, travel: 70, angle: 5, progress: 32 });
                 this.later(FIGHT_VENT_SPAWN, () => this.phase === "fight" && this.spawnVent(vent, false));
             };
             if (i === 0) cast();

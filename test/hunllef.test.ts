@@ -85,7 +85,7 @@ test("its projectiles leave its centre tile at mouth height, not its south-west 
     assert.ok(shot && shot.kind === "projectile");
     assert.deepEqual(shot.from, translate(HOME, 2, 2));
     assert.deepEqual(shot.from, fight.centre);
-    assert.deepEqual(shot.heights, { start: 214, end: 124 });
+    assert.deepEqual(shot.heights, { start: 214, end: 124, delay: 19, angle: 18 });
 });
 
 test("starts with 4 ranged attacks then 4 magic, one every 5 ticks from tick 5", () => {

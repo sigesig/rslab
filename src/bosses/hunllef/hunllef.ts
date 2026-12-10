@@ -47,7 +47,7 @@ export const TRANSITION_DELAY = 2;
 export const FIRST_ATTACK = 5;
 export const PROJECTILE_TICKS = 2;
 /** Its projectiles leave its mouth and land on your chest, in cache units above the floor (server). */
-export const PROJECTILE_HEIGHTS = { start: 214, end: 124 } as const;
+export const PROJECTILE_HEIGHTS = { start: 214, end: 124, delay: 19, angle: 18 } as const;
 export const STOMP_DELAY = 2;
 /** Magic style: magic 3 to prayer-disable 1, the disable no more than once in 20 ticks (server). */
 export const DISABLE_CHANCE = 4;

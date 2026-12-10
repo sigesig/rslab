@@ -155,7 +155,7 @@ const FURNITURE_NAMES: Record<Furniture, string> = {
  * crystal_dragon_magic and crystal_dark_beast_ranged): the dragon breathes from low down, not from
  * three quarters of its height as the engine would place it.
  */
-const PROJECTILE_HEIGHTS = { magic: { start: 58, end: 104 }, range: { start: 76, end: 94 } } as const;
+const PROJECTILE_HEIGHTS = { magic: { start: 58, end: 104, delay: 51, angle: 12, progress: 128 }, range: { start: 76, end: 94, delay: 36, angle: 8, progress: 128 } } as const;
 
 const MELEE: readonly Style[] = ["stab", "slash", "crush"];
 
@@ -714,12 +714,12 @@ class PrepController extends MonsterRoomController {
         const centre = toSimTile({ x: mob.location.x + (mob.size - 1) / 2, y: mob.location.y - (mob.size - 1) / 2 });
         if (s.style === "magic") {
             const delay = magicDelay(distance);
-            this.fx.projectile(centre, this.bridge.sim, `spotanim.crystal_dragon_magic_travel${this.suffix}` as Gameval, delay, PROJECTILE_HEIGHTS.magic);
+            this.fx.projectile(centre, this.bridge.sim, `spotanim.crystal_dragon_magic_travel${this.suffix}` as Gameval, delay, { ...PROJECTILE_HEIGHTS.magic, travel: 20 + 3 * distance });
             this.fx.later(delay, () => this.fx.spot(`spotanim.crystal_dragon_magic_impact${this.suffix}` as Gameval, this.bridge.sim));
             this.bridge.npcHit(mob, weapon, "magic", "magic", 0, delay);
         } else {
             const delay = thrownDelay(distance);
-            this.fx.projectile(centre, this.bridge.sim, `spotanim.crystal_dark_beast_range_travel${this.suffix}` as Gameval, delay, PROJECTILE_HEIGHTS.range);
+            this.fx.projectile(centre, this.bridge.sim, `spotanim.crystal_dark_beast_range_travel${this.suffix}` as Gameval, delay, { ...PROJECTILE_HEIGHTS.range, travel: 20 + 3 * distance });
             this.bridge.npcHit(mob, weapon, "range", "missiles", 0, delay);
         }
         this.bridge.apply(this.fx.drain());

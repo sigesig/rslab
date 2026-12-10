@@ -418,7 +418,7 @@ export class AraxxorFight {
             }
             case "drip":
                 this.fx.anim(this.boss, "seq.npc_araxxor_01_attack_acid_leak_01");
-                this.fx.projectile(this.centre(), this.player, "spotanim.araxxor_pools_proj", DRIP_LANDS, { start: 170, end: 30 });
+                this.fx.projectile(this.centre(), this.player, "spotanim.araxxor_pools_proj", DRIP_LANDS, { start: 170, end: 30, delay: 30, travel: Math.min(90, DRIP_LANDS * 30 - 30), angle: 35, progress: 200 });
                 this.after(DRIP_LANDS, () => {
                     this.fx.message("Araxxor covers you in venom. It slowly drips off you and covers the floor.", "ff3045");
                     this.drip = { left: DRIP_TICKS, last: null, passed: null };
@@ -438,7 +438,7 @@ export class AraxxorFight {
 
     private blob(from: Tile, to: Tile) {
         const ticks = this.blobTicks(chebyshev(from, to));
-        this.fx.projectile(from, to, "spotanim.araxxor_pools_proj", ticks, { start: 170, end: 0 });
+        this.fx.projectile(from, to, "spotanim.araxxor_pools_proj", ticks, { start: 170, end: 0, delay: 30, travel: ticks * 30 - 30, angle: 35, progress: 200 });
         this.after(ticks, () => {
             this.fx.spot("spotanim.araxxor_pools_splash", to);
             if (sameTile(to, this.player.tile)) this.acidHit();
