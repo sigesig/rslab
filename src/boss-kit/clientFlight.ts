@@ -18,11 +18,12 @@ export class ClientFlight implements ProjectileMotionInterpolator {
         return { x: path.x + path.dx * percent, y: path.y + path.dy * percent, z };
     }
 
+    /** The engine pitches a model nose-up for a negative angle. */
     interpolatePitch(from: Location3, to: Location3, percent: number): number {
         const path = this.path(from, to);
         const length = Math.hypot(path.dx, path.dy);
         if (length === 0) return 0;
-        return Math.atan((path.climb + 2 * path.fall * percent) / length);
+        return -Math.atan((path.climb + 2 * path.fall * percent) / length);
     }
 
     private path(from: Location3, to: Location3) {

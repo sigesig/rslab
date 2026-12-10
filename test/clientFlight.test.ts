@@ -10,7 +10,7 @@ test("angle 0 leaves level and drops onto the target like the client's", () => {
     assert.deepEqual(flight.interpolate(FROM, TO, 0), FROM);
     assert.deepEqual(flight.interpolate(FROM, TO, 1), TO);
     assert.equal(flight.interpolate(FROM, TO, 0.5).z, 1.75);
-    assert.equal(flight.interpolatePitch(FROM, TO, 0), 0);
+    assert.equal(Math.abs(flight.interpolatePitch(FROM, TO, 0)), 0);
 });
 
 test("a raised angle climbs first and still lands on the target", () => {
@@ -18,9 +18,9 @@ test("a raised angle climbs first and still lands on the target", () => {
     const end = flight.interpolate(FROM, TO, 1);
     assert.ok(Math.abs(end.z - 1) < 1e-9);
     assert.ok(flight.interpolate(FROM, TO, 0.1).z > FROM.z);
-    assert.ok(flight.interpolatePitch(FROM, TO, 0) > 0);
-    assert.ok(flight.interpolatePitch(FROM, TO, 1) < 0);
-    assert.ok(Math.abs(flight.interpolatePitch(FROM, TO, 0) - Math.PI / 4) < 1e-9);
+    assert.ok(flight.interpolatePitch(FROM, TO, 0) < 0, "nose up while climbing");
+    assert.ok(flight.interpolatePitch(FROM, TO, 1) > 0, "nose down while falling");
+    assert.ok(Math.abs(flight.interpolatePitch(FROM, TO, 0) + Math.PI / 4) < 1e-9);
 });
 
 test("progress starts the flight that far along its path, never past the target", () => {
