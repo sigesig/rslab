@@ -4,6 +4,16 @@ import { Tile } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
 import { gv, npcLevel, npcTurnRate } from "../../assets";
 
+/**
+ * The engine caps a hit at the target's hitpoints when it rolls it; a room that cuts hits down (the ice demon takes a
+ * third) needs the roll before that cap, or a demon on 3 hitpoints only ever takes floor(3 / 3) = 0.
+ */
+export function uncapped(projectile: Projectile, hitpoints: number): number {
+    const damage = Math.max(0, projectile.damage);
+    const roll = (projectile.weapon as { damageRoll?: number } | null)?.damageRoll;
+    return damage >= hitpoints && typeof roll === "number" && roll > damage ? roll : damage;
+}
+
 export interface RoomMobSpec {
     name: string | (() => string);
     npc: Gameval;

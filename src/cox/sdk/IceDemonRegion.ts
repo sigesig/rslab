@@ -72,6 +72,7 @@ class IceDemonController extends MonsterRoomController {
                 targetable: () => fight.thawed,
                 attack: (mob) => this.attack(mob),
                 hit: (rolled) => fight.hit(rolled, "other"),
+                uncappedHits: true,
             }),
         );
         spots.braziers.forEach((spot, i) => {
