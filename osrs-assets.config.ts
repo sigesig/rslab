@@ -6,6 +6,7 @@ import { GEAR_ITEMS } from "./src/generated/gear-items";
 import { GAMEVALS } from "./src/generated/gamevals";
 import { WEAPON_SOUNDS } from "./src/generated/weapon-sounds";
 import { seqSoundTable, SimSounds } from "./src/core/sounds";
+import { PLAYER_SPOTS } from "./src/core/playerSpots";
 
 /** Each src/bosses/<key>/assets.ts exports its npcs, spot anims, rooms, ... as ASSETS. */
 const bossDir = new URL("./src/bosses/", import.meta.url);
@@ -15,6 +16,24 @@ const fragments: CacheAssets[] = await Promise.all(bosses.map(async (name) => (a
 /** Every wearable item in a boss's gear.ts setups, so the player model can show it on. */
 const GEAR_ASSETS = {
     items: Object.fromEntries(Object.values(GEAR_ITEMS).filter((item) => item.slot !== null).map((item) => [`gear${item.id}`, { id: item.id }])),
+} as CacheAssets;
+
+/** What player weapons shoot (src/site/playerSpots.ts, the shadow spells and crossbows of src/boss-kit/gear.ts). */
+const PLAYER_ASSETS = {
+    spotAnims: Object.fromEntries(
+        [
+            ...PLAYER_SPOTS,
+            "spotanim.acb_crossbowbolt_travel",
+            "spotanim.dragon_crossbowbolt_travel",
+            "spotanim.shadow_rush_travel",
+            "spotanim.shadow_blitz_travel",
+            "spotanim.shadow_rush_impact",
+            "spotanim.shadow_burst_impact",
+            "spotanim.shadow_blitz_impact",
+            "spotanim.shadow_barrage_impact",
+            "spotanim.xbows_blood_sacrifice_spot_anim",
+        ].map((name) => [name.slice("spotanim.".length), { id: GAMEVALS[name as keyof typeof GAMEVALS] }]),
+    ),
 } as CacheAssets;
 
 /**
@@ -47,6 +66,6 @@ function merge(parts: CacheAssets[]): CacheAssets {
 
 export default defineConfig({
     cache: { openrs2: 2499 },
-    assets: merge([COX_ASSETS, GEAR_ASSETS, SOUND_ASSETS, ...fragments]),
+    assets: merge([COX_ASSETS, GEAR_ASSETS, PLAYER_ASSETS, SOUND_ASSETS, ...fragments]),
     outDir: "./public/osrs-assets",
 });
