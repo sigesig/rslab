@@ -4,6 +4,7 @@ import { range } from "../../core/rng.js";
 import { Tile, sameTile, translate } from "../../core/tile.js";
 import { OlmArena, OlmHazards, Telegraph } from "./hazards.js";
 import { CoxScaling } from "../scaling.js";
+import { OLM_ACID_DRIP, OLM_MOUTH, OLM_SPHERE, OLM_TO_FLOOR } from "../projectiles.js";
 
 export type Side = "east" | "west";
 export type Power = "acid" | "flame" | "crystal";
@@ -275,7 +276,7 @@ export class OlmFight {
         const protection: Protection = this.magic ? "magic" : "missiles";
         const max = this.scaling.offence(this.finalPhase ? FINAL_MAX_HIT : this.penultimate ? PENULTIMATE_MAX_HIT : MAX_HIT);
         for (const target of inZone) {
-            this.fx.projectile(head, target, spot, HIT_DELAY, MOUTH);
+            this.fx.projectile(head, target, spot, HIT_DELAY, OLM_MOUTH);
             let damage = this.fx.roll(range(0, max));
             if (target.protects(protection)) damage = Math.floor((damage * PRAYED_PERCENT) / 100);
             this.fx.hazard(target, damage, HIT_DELAY);
@@ -292,9 +293,10 @@ export class OlmFight {
                 target.drain("prayer", Math.floor(target.stats.prayer / 2));
                 this.fx.message("The Great Olm's sphere strips your prayers away!", RED);
             }
-            this.fx.projectile(head, target, sphere.spot, SPHERE_TICKS, MOUTH);
+            this.fx.projectile(head, target, sphere.spot, SPHERE_TICKS, OLM_SPHERE);
             this.fx.message(sphere.message, sphere.colour);
             this.hazards.after(SPHERE_TICKS, () => {
+                this.fx.spot(sphere.impact, target);
                 if (target.protects(sphere.prayer)) return;
                 this.fx.hazard(target, Math.floor(target.hp / 2));
             });
@@ -311,11 +313,11 @@ export class OlmFight {
                 if (coin) {
                     for (let i = 0; i < ACID_SPRAY_POOLS + targets.length; i++) {
                         const t = this.arena.randomTile();
-                        this.fx.projectile(head, t, ACID_SPIT, ACID_TRAVEL, { start: MOUTH.start, end: 0 });
+                        this.fx.projectile(head, t, ACID_SPIT, ACID_TRAVEL, OLM_TO_FLOOR);
                         this.hazards.after(ACID_TRAVEL, () => this.hazards.acidPool(t));
                     }
                 } else {
-                    this.fx.projectile(head, target, ACID_SPIT, ACID_TRAVEL, MOUTH);
+                    this.fx.projectile(head, target, ACID_SPIT, ACID_TRAVEL, OLM_ACID_DRIP);
                     this.fx.message("The Great Olm has smothered you in acid. It starts to drip off slowly.", RED);
                     this.hazards.acidDrip(target);
                 }
@@ -324,7 +326,7 @@ export class OlmFight {
                 if (coin) {
                     this.hazards.fireWall(head, target);
                 } else {
-                    this.fx.projectile(head, target, BURN_TRAVEL, HIT_DELAY, MOUTH);
+                    this.fx.projectile(head, target, BURN_TRAVEL, HIT_DELAY, OLM_MOUTH);
                     this.hazards.after(HIT_DELAY, () => this.hazards.deepBurn(target));
                 }
                 break;
@@ -684,8 +686,6 @@ const PENULTIMATE_MAX_HIT = 28;
 const FINAL_MAX_HIT = 29;
 const LEFT_HEAL_DELAY = 2;
 const LEFT_HEAL_ATTACKS = 2;
-/** The head's mouth, in cache units above the floor; its tiles' centre is far higher. */
-const MOUTH = { start: 200, end: 80 } as const;
 const PRAYED_PERCENT = 22;
 const STYLE_SWAP_ODDS = 5;
 const PHASE_ATTACK_ODDS = 3;
@@ -723,10 +723,10 @@ const ROTATION: Step[] = [
     "standard", "empty", "standard", "teleport",
 ];
 
-const SPHERES: Array<{ spot: string; prayer: Protection; message: string; colour: string }> = [
-    { spot: "spotanim.olm_weak_melee_proj", prayer: "melee", message: "The Great Olm fires a sphere of aggression your way.", colour: "ff0000" },
-    { spot: "spotanim.olm_weak_range_proj", prayer: "missiles", message: "The Great Olm fires a sphere of accuracy and dexterity your way.", colour: "00ff00" },
-    { spot: "spotanim.olm_weak_mage_proj", prayer: "magic", message: "The Great Olm fires a sphere of magical power your way.", colour: "a020f0" },
+const SPHERES: Array<{ spot: string; impact: string; prayer: Protection; message: string; colour: string }> = [
+    { spot: "spotanim.olm_weak_melee_proj", impact: "spotanim.olm_weak_melee_impact", prayer: "melee", message: "The Great Olm fires a sphere of aggression your way.", colour: "ff0000" },
+    { spot: "spotanim.olm_weak_range_proj", impact: "spotanim.olm_weak_range_impact", prayer: "missiles", message: "The Great Olm fires a sphere of accuracy and dexterity your way.", colour: "00ff00" },
+    { spot: "spotanim.olm_weak_mage_proj", impact: "spotanim.olm_weak_mage_impact", prayer: "magic", message: "The Great Olm fires a sphere of magical power your way.", colour: "a020f0" },
 ];
 
 const ACTION_TICKS = 2;

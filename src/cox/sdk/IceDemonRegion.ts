@@ -14,6 +14,7 @@ import { MonsterRoomController, magicDelay, thrownDelay } from "./MonsterRoom";
 import { Axe, Tinderbox, addKindling, kindlingCount, takeKindling } from "./RaidItems";
 import { RoomRegion } from "./RoomRegion";
 import { UseMob } from "./UseMob";
+import { ICE_DEMON } from "../projectiles";
 
 const ATTACK_MAX = 30;
 const REACH = 10;
@@ -195,7 +196,7 @@ class IceDemonController extends MonsterRoomController {
         const travel: Gameval = snowball ? "spotanim.raids_icedemon_iceball_travel" : "spotanim.ice_burst_travel";
         const impact: Gameval = snowball ? "spotanim.raids_icedemon_iceball_hit" : "spotanim.ice_burst_impact";
         mob.play(snowball ? "seq.demon_attack" : "seq.demon_casting");
-        this.fx.projectile(mob.npc, at, travel, delay);
+        this.fx.projectile(mob.npc, at, travel, delay, ICE_DEMON);
         this.fx.later(delay, () => {
             this.fx.spot(impact, at);
             const p = toSim(this.player.location);

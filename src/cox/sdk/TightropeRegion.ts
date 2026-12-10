@@ -15,6 +15,7 @@ import { MonsterRoomController, magicDelay, thrownDelay } from "./MonsterRoom";
 import { addKeystone, takeKeystone } from "./RaidItems";
 import { RoomRegion } from "./RoomRegion";
 import { UseMob } from "./UseMob";
+import { DEATHLY_ARROW, DEATHLY_SPELL } from "../projectiles";
 
 /** The keystone's map orientation. */
 const KEYSTONE_ORI = 2;
@@ -239,7 +240,7 @@ class TightropeController extends MonsterRoomController {
         const distance = this.distanceTo(mob);
         const delay = landingDelay(ranger ? thrownDelay(distance) : magicDelay(distance), this.crossing.length);
         mob.play(ranger ? "seq.human_bow" : "seq.human_caststrike_staff");
-        this.fx.projectile(mob.npc, this.bridge.sim, ranger ? "spotanim.rune_arrow_travel" : "spotanim.waterblast_travel", delay);
+        this.fx.projectile(mob.npc, this.bridge.sim, ranger ? "spotanim.rune_arrow_travel" : "spotanim.waterblast_travel", delay, ranger ? DEATHLY_ARROW : DEATHLY_SPELL);
         if (!ranger) this.fx.later(delay, () => this.fx.spot("spotanim.waterblast_impact", this.bridge.sim));
         const protection = ranger ? "missiles" : "magic";
         const factor = this.fight.prayedMiss(this.bridge.sim.protects(protection)) ? 0 : PRAYED_FACTOR;

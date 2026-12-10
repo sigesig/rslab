@@ -3,6 +3,7 @@ import { Fx } from "../../core/fx.js";
 import { range } from "../../core/rng.js";
 import { Tile, chebyshev } from "../../core/tile.js";
 import { CoxScaling } from "../scaling.js";
+import { TEKTON_SPARK } from "../projectiles.js";
 
 export const TEKTON_SIZE = 4;
 export const TEKTON_BASE_HP = 300;
@@ -46,7 +47,6 @@ const SPARK_TICKS = 3;
 const SPARKS_PER_PLAYER = 2;
 const SPARK_FLIGHT = 3;
 const SPARK_REACH = 8;
-const SPARK_ARC = { start: 40, end: 0 } as const;
 /** Lava floor tiles of the Tekton chamber (region 13138 plane 1, loc raids_floor_lava_plane1). */
 const LAVA: readonly Tile[] = ([[6,54], [7,41], [8,38], [8,43], [8,49], [8,50], [8,56], [11,59], [12,58], [12,59], [13,59], [14,59], [15,59], [20,37], [21,37], [21,38], [21,58], [22,37], [22,58], [23,58], [24,38], [25,38], [25,39], [25,44], [26,38], [26,44], [26,45], [26,46], [26,52], [27,37], [27,38], [27,51], [27,52], [27,53], [28,52]] as const).map(([x, z]) => ({ x, z }));
 const SPARK_RADIUS = 1;
@@ -255,7 +255,7 @@ export class TektonFight {
         for (const player of players) {
             for (let i = 0; i < SPARKS_PER_PLAYER; i++) {
                 const t = { x: player.tile.x + this.fx.roll(range(-1, 1)), z: player.tile.z + this.fx.roll(range(-1, 1)) };
-                this.fx.projectile(this.lavaNear(t), t, SPARK, SPARK_FLIGHT, SPARK_ARC);
+                this.fx.projectile(this.lavaNear(t), t, SPARK, SPARK_FLIGHT, TEKTON_SPARK);
                 this.fx.later(SPARK_FLIGHT, () => {
                     this.fx.spot(SPARK_IMPACT, t);
                     for (const victim of players)
