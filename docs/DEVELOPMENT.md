@@ -60,6 +60,14 @@ scripts keep it as is.
   recolours and retextures, which the reader decodes but never applied (pillars and rocks kept their
   model's own colours).
 - `src/cox/sdk` and `src/toa/sdk` run that logic inside the engine: units, projectiles, graphics, hits, prayers.
+- Projectiles (`fx.projectile(from, to, spot, ticks, heights)`) take the client's own numbers: start and end height in
+  full cache units (128 a tile; old-protocol and Kronos heights are quarter units, 43 there is 172 here), `delay` and
+  `travel` in 20 ms client cycles (the server's startTime and endTime - startTime), the slope `angle` (1/256ths of a turn)
+  and `progress` (cache units it starts out along its path). With an angle or progress it flies the client's curve
+  (`src/boss-kit/clientFlight.ts`): leave at the angle, fall at a constant rate onto the target, model pitched along it,
+  so angle 0 still drops onto you rather than flying straight. With `travel` it lands when the client's would, which
+  is often a tick before the hit (the server hits 1 + endTime/30 ticks after launch). Numbers come from the server
+  ports' captures or the cache projanims (`magic_spell`, `bolt`, `crystal_*`), listed per boss under its own notes.
 - Item icons (`scripts/gen-item-icons.mjs`, run by `npm run assets`) are rendered from each
   item's inventory model the way the game client draws its 36x32 sprites.
 - Gameval names (`npc.olm_head`, `seq.olm_head_idle_front`, ...) are the same names the server
