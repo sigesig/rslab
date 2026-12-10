@@ -45,6 +45,8 @@ scripts keep it as is.
   closer than the player had it, so a boss taller than the screen (TzKal-Zuk) starts in view.
   `patches/osrs-sdk-turn.patch` lets a unit set its own turn speed (`turnRate`); monsters use their cache
   npc's rotation speed (`NPC_TURN` in `src/generated/npc-levels.ts`, 0 for Duke's and the Hueycoatl's forms).
+  `patches/osrs-sdk-solid-npcs.patch` lets a unit block the player's path (`blocksPlayers`), for the few solid npcs
+  (see "Standing under a boss").
   `patches/osrs-sdk-spotcap.patch` drops a spot animation when the renderer's instance pool is full instead of
   throwing every frame.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
@@ -591,6 +593,16 @@ stomp every tick, Vespula stomps when enraged, Akkha melees anyone under him, th
 her as beside her, Araxxor's cleave shrinks to 1x1. Jad, Zuk, Vorkath, Zulrah, Hydra, Muspah, the DT2
 bosses, the Hueycoatl and Tormented Demons have no trample on the wiki, so they get none here (Jad,
 like every Fight Cave monster, just holds his attack until he has walked off you).
+
+Walking through a boss works the game's way too. Players path through npcs in OSRS; only a few are
+solid (the server's `blockwalk=all`), and then a click on the far side walks you around them. A unit
+says so with `blocksPlayers` (`patches/osrs-sdk-solid-npcs.patch`), which the player's path search reads
+each tick; an npc that is already on top of you never traps you. The wiki names two solid bosses among
+the sims, both only for part of the fight: Tekton once he stops in his combat stance ("it is not possible
+to walk under him"; he can still be walked through on his way to you and back to the anvil), and the
+Alchemical Hydra while its flame special's side fires burn. Nothing on the wiki makes any other boss or raid
+monster here solid, and its step-unders and tramples (Araxxor, Akkha, Hunllef, Vasa, Ba-Ba) need them
+walkable, so they stay that way.
 
 ## Guessed numbers
 

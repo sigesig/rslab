@@ -75,6 +75,10 @@ class HydraMob extends MonsterMob {
     override get deathAnimationLength() {
         return DEATH_TICKS + 1;
     }
+
+    override get blocksPlayers() {
+        return this.fight?.solid ?? false;
+    }
 }
 
 /** A chemical vent on the floor that sprays when the fight says so. */

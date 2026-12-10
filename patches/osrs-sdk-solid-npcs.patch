@@ -1,0 +1,74 @@
+diff --git a/src/sdk/Pathing.ts b/src/sdk/Pathing.ts
+index 383d255..82fb787 100644
+--- a/src/sdk/Pathing.ts
++++ b/src/sdk/Pathing.ts
+@@ -71,6 +71,16 @@ export class Pathing {
+     );
+   }
+ 
++  /** A living solid npc (see [Unit.blocksPlayers]) on x,y, other than one already over [start]. */
++  static solidMobAt(region: Region, x: number, y: number, start: Location) {
++    for (const mob of region.mobs) {
++      if (!mob.blocksPlayers || mob.isDying() || mob.currentStats.hitpoint <= 0) continue;
++      if (Collision.collisionMath(start.x, start.y, 1, mob.location.x, mob.location.y, mob.size)) continue;
++      if (Collision.collisionMath(x, y, 1, mob.location.x, mob.location.y, mob.size)) return mob;
++    }
++    return null;
++  }
++
+   /**
+    *
+    * @param region
+@@ -103,6 +113,9 @@ export class Pathing {
+ 
+     let pathX = x;
+     let pathY = y;
++    const start = { x, y };
++    const walkable = (tx: number, ty: number) =>
++      Pathing.canTileBePathedTo(region, tx, ty, 1) && !Pathing.solidMobAt(region, tx, ty, start);
+ 
+     const nodes: PathingNode[] = [{ x, y, parent: null }];
+ 
+@@ -150,7 +163,7 @@ export class Pathing {
+         pathX = parentNode.x + iDirection.x;
+         pathY = parentNode.y + iDirection.y;
+ 
+-        if (!Pathing.canTileBePathedTo(region, pathX, pathY, 1)) {
++        if (!walkable(pathX, pathY)) {
+           // Destination is not a valid square
+           continue;
+         }
+@@ -159,12 +172,12 @@ export class Pathing {
+           // Check neighbouring squares for diagonal moves
+           let neighbourX = parentNode.x;
+           let neighbourY = parentNode.y + iDirection.y;
+-          if (!Pathing.canTileBePathedTo(region, neighbourX, neighbourY, 1)) {
++          if (!walkable(neighbourX, neighbourY)) {
+             continue;
+           }
+           neighbourX = parentNode.x + iDirection.x;
+           neighbourY = parentNode.y;
+-          if (!Pathing.canTileBePathedTo(region, neighbourX, neighbourY, 1)) {
++          if (!walkable(neighbourX, neighbourY)) {
+             continue;
+           }
+         }
+diff --git a/src/sdk/Unit.ts b/src/sdk/Unit.ts
+index 30af7c8..8950c56 100644
+--- a/src/sdk/Unit.ts
++++ b/src/sdk/Unit.ts
+@@ -605,6 +605,14 @@ export abstract class Unit extends Renderable {
+     return true;
+   }
+ 
++  /**
++   * Whether players can't path through this unit's tiles. Most npcs can be walked under; a few
++   * are solid (blockwalk all), some only while doing one thing (Tekton in his combat stance).
++   */
++  get blocksPlayers(): boolean {
++    return false;
++  }
++
+   isDying() {
+     return this.dying > 0;
+   }

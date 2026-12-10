@@ -553,6 +553,12 @@ export class HydraFight {
         }
     }
 
+    /** Wiki: "for the duration of the side fires, the Hydra also becomes a solid NPC". */
+    get solid(): boolean {
+        const flame = this.flame;
+        return flame !== null && flame.stage === "breathing" && this.ticks - flame.at < TRAIL_AT;
+    }
+
     get burning(): boolean {
         return this.burn !== null;
     }

@@ -73,6 +73,11 @@ export class TektonMob extends Mob {
         return TEKTON_SIZE;
     }
 
+    /** Wiki: once he stops in his combat stance "it is not possible to walk under him". */
+    override get blocksPlayers() {
+        return this.fight?.mode === "stance";
+    }
+
     override get attackSpeed() {
         return 3;
     }
