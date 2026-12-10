@@ -1,4 +1,5 @@
-// Combat level of every "npc.x" the sim names, from its cache definition, for hover text.
+// Combat level of every "npc.x" the sim names, from its cache definition, for hover text, and its turn
+// speed where it isn't the default 32 (JAU per client cycle; 0 for npcs that never turn).
 // Output: src/generated/npc-levels.ts. Run gen-gamevals first.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -9,13 +10,17 @@ const { RSCache, IndexType, ConfigType } = await import(pathToFileURL(resolve(he
 
 const npcs = [...readFileSync(resolve(here, "src/generated/gamevals.ts"), "utf8").matchAll(/"(npc\.[a-z0-9_]+)": (\d+)/g)].map((m) => [m[1], Number(m[2])]);
 
+const DEFAULT_TURN = 32;
 const cache = new RSCache(resolve(here, ".cache-render/openrs2/2499/cache"));
 await cache.onload;
 
 const levels = {};
+const turns = {};
 for (const [name, id] of npcs) {
   const def = await cache.getDef(IndexType.CONFIGS.id, ConfigType.NPC.id, id);
   if (def?.combatLevel > 0) levels[name] = def.combatLevel;
+  const turn = def?.rotationFlag === false ? 0 : def?.rotationSpeed;
+  if (turn !== undefined && turn !== DEFAULT_TURN) turns[name] = turn;
 }
 
 const target = resolve(here, "src/generated/npc-levels.ts");
@@ -25,7 +30,12 @@ writeFileSync(
     "// Npc gameval to combat level; npcs without one (level 0 in the cache) are left out.\n" +
     "export const NPC_LEVELS: Record<string, number> = {\n" +
     Object.entries(levels).sort(([a], [b]) => a.localeCompare(b)).map(([name, level]) => `    ${JSON.stringify(name)}: ${level},\n`).join("") +
+    "};\n" +
+    "// Npc gameval to turn speed in JAU (2048 a circle) per 20 ms client cycle, where it isn't the default 32.\n" +
+    `export const NPC_TURN_DEFAULT = ${DEFAULT_TURN};\n` +
+    "export const NPC_TURN: Record<string, number> = {\n" +
+    Object.entries(turns).sort(([a], [b]) => a.localeCompare(b)).map(([name, turn]) => `    ${JSON.stringify(name)}: ${turn},\n`).join("") +
     "};\n",
 );
-console.log(`gen-npc-levels: ${Object.keys(levels).length} of ${npcs.length} npcs have a combat level -> ${target}`);
+console.log(`gen-npc-levels: ${Object.keys(levels).length} of ${npcs.length} npcs have a combat level, ${Object.keys(turns).length} a non-default turn speed -> ${target}`);
 process.exit(0);

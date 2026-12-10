@@ -321,7 +321,18 @@ export class WardensRegion extends RoomRegion {
         const { scaling, invocations } = this.settings;
         this.controller = new WardensController(this, player, this.seed, scaling, invocations);
         this.addEntity(this.controller);
+        this.seeObelisk();
         const f = this.controller.fight;
         this.controller.fx.message(`Raid level ${scaling.raidLevel} (${scaling.mode}): obelisk ${f.obelisk.maxHp} hitpoints, warden shield ${f.scaling.hitpoints(140, false)}, core health ${f.realMax}.`, "ff981f");
+    }
+
+    /** The map's obelisk loc blocks sight over its own tiles, so nothing could target the obelisk npc standing on them. */
+    private seeObelisk() {
+        const grid = this as unknown as { mapLos: Uint8Array | null; tileCollisionFlagIndex(x: number, y: number): number };
+        for (let x = OBELISK_TILE.x; x < OBELISK_TILE.x + OBELISK_SIZE; x++)
+            for (let z = OBELISK_TILE.z; z < OBELISK_TILE.z + OBELISK_SIZE; z++) {
+                const i = grid.tileCollisionFlagIndex(x, 63 - z);
+                if (grid.mapLos && i >= 0) grid.mapLos[i] = 0;
+            }
     }
 }

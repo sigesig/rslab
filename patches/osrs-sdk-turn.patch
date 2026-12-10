@@ -1,0 +1,21 @@
+diff --git a/src/sdk/Unit.ts b/src/sdk/Unit.ts
+--- a/src/sdk/Unit.ts
++++ b/src/sdk/Unit.ts
+@@ -434,11 +434,16 @@
+     let rotationDelta = ((this.unitTargetRotation - this.unitRotation + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+     if (Math.abs(Math.abs(rotationDelta) - Math.PI) < 1e-6) rotationDelta = this.unitRotationDirection * Math.PI;
+     else if (Math.abs(rotationDelta) > 1e-6) this.unitRotationDirection = Math.sign(rotationDelta);
+-    const rotationPerClientTick = 64 / 512;
++    const rotationPerClientTick = this.turnRate;
+     if (Math.abs(rotationDelta) <= rotationPerClientTick) this.unitRotation = this.unitTargetRotation;
+     else this.unitRotation += Math.sign(rotationDelta) * rotationPerClientTick;
+   }
+ 
++  /** Radians turned per 20 ms client tick; 0 keeps the unit facing where it was placed. */
++  get turnRate(): number {
++    return 64 / 512;
++  }
++
+   getPerceivedRotation(_tickPercent: number) {
+     const alpha = Math.min(1, Math.max(0, (window.performance.now() - this.unitRotationTimestamp) / 20));
+     const rotationDelta = ((this.unitRotation - this.unitRotationFrom + Math.PI * 3) % (Math.PI * 2)) - Math.PI;

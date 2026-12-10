@@ -2,8 +2,8 @@ import { CacheRenderModel, CacheRenderReferences, Location, MagicWeapon, MeleeWe
 import type { IncomingAttackRoll, IncomingAttackRollModifiers } from "osrs-sdk";
 import { CombatStyle, SimNpc } from "../../core/actors";
 import type { Gameval } from "../../generated/gamevals";
-import { gv, npcLevel } from "../../assets";
-import { styleOf } from "./RoomMob";
+import { gv, npcLevel, npcTurnRate } from "../../assets";
+import { styleOf, uncapped } from "./RoomMob";
 
 /** Makes [weapon] roll 0..[max] on a hit, as the server does for CoX npcs whatever their strength. */
 export function fixedMax<T extends { _maxHit(from: Unit, to: Unit, bonuses: never): number }>(weapon: T, max: number): T {
@@ -85,9 +85,14 @@ export interface MonsterSpec {
     weakTo?: CombatStyle;
     /** Applies the room's hit rules; defaults to plain damage. */
     hit?: (rolled: number, style: CombatStyle, by: Unit) => number;
+    /** [hit] gets the roll before the engine capped it at the hitpoints left; set when [hit] cuts hits down. */
+    uncappedHits?: boolean;
 }
 
 const MAX_MOB_HEIGHT = 4;
+
+/** Npcs spawn facing south, the game's default, until something turns them (engine rotation: 0 east, -PI/2 south). */
+const SPAWN_FACING = -Math.PI / 2;
 
 /**
  * An ordinary raid monster (mystic, shaman, ice demon): walks at its target the engine's way, attacks
@@ -108,6 +113,7 @@ export class MonsterMob extends Mob {
         super(region, location);
         this.autoRetaliate = true;
         this.setStats();
+        this.setRotationImmediate(SPAWN_FACING);
     }
 
     override mobName() {
@@ -121,6 +127,11 @@ export class MonsterMob extends Mob {
 
     override get combatLevel() {
         return this.spec ? npcLevel(this.spec.npc) : 0;
+    }
+
+    /** The cache turn speed of the npc it shows now (Duke and the Hueycoatl never turn, the Leviathan turns slowly). */
+    override get turnRate() {
+        return this.spec ? npcTurnRate(this.spec.model?.() ?? this.spec.npc) : super.turnRate;
     }
 
     override setStats() {
@@ -297,7 +308,7 @@ export class MonsterMob extends Mob {
         projectile.beforeHit = () => {
             beforeHit();
             const style = styleOf(projectile.attackStyle);
-            const rolled = Math.max(0, projectile.damage);
+            const rolled = this.spec.uncappedHits ? uncapped(projectile, this.currentStats.hitpoint) : Math.max(0, projectile.damage);
             const dealt = this.spec.hit ? this.spec.hit(rolled, style, projectile.from) : Math.min(this.npc.hp, rolled);
             if (!this.spec.hit) this.npc.hp -= dealt;
             projectile.damage = dealt;

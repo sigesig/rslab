@@ -42,6 +42,10 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
   tile, true tiles and tile markers are drawn on that floor too.
   `patches/osrs-sdk-camera.patch` lets a region start the camera at its own pitch and zoom (`initialCamera`), never
   closer than the player had it, so a boss taller than the screen (TzKal-Zuk) starts in view.
+  `patches/osrs-sdk-turn.patch` lets a unit set its own turn speed (`turnRate`); monsters use their cache
+  npc's rotation speed (`NPC_TURN` in `src/generated/npc-levels.ts`, 0 for Duke's and the Hueycoatl's forms).
+  `patches/osrs-sdk-spotcap.patch` drops a spot animation when the renderer's instance pool is full instead of
+  throwing every frame.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content

@@ -4,6 +4,7 @@ import { TEKTON_SEQS, gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
 import { TEKTON_SIZE, TektonFight } from "../rooms/tekton";
 import { CoxScaling } from "../scaling";
+import { uncapped } from "./RoomMob";
 
 /** Pose indices: 0 and 1 are the npc's own stand and walk; extracted sequences follow from 2. */
 const pose = (seq: Gameval) => 2 + TEKTON_SEQS.indexOf(seq as (typeof TEKTON_SEQS)[number]);
@@ -157,7 +158,7 @@ export class TektonMob extends Mob {
         const beforeHit = projectile.beforeHit.bind(projectile);
         projectile.beforeHit = () => {
             beforeHit();
-            const dealt = this.fight.hit(projectile.damage, styleOf(projectile.attackStyle), this.simOf(projectile.from));
+            const dealt = this.fight.hit(uncapped(projectile, this.currentStats.hitpoint), styleOf(projectile.attackStyle), this.simOf(projectile.from));
             projectile.damage = dealt;
             this.currentStats.hitpoint = this.fight.npc.hp + dealt;
         };

@@ -2,7 +2,17 @@ import { CacheRenderModel, CacheRenderReferences, Location, Mob, Pathing, Projec
 import { CombatStyle, SimNpc } from "../../core/actors";
 import { Tile } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
-import { gv, npcLevel } from "../../assets";
+import { gv, npcLevel, npcTurnRate } from "../../assets";
+
+/**
+ * The engine caps a hit at the target's hitpoints when it rolls it; a room that cuts hits down (the ice demon takes a
+ * third) needs the roll before that cap, or a demon on 3 hitpoints only ever takes floor(3 / 3) = 0.
+ */
+export function uncapped(projectile: Projectile, hitpoints: number): number {
+    const damage = Math.max(0, projectile.damage);
+    const roll = (projectile.weapon as { damageRoll?: number } | null)?.damageRoll;
+    return damage >= hitpoints && typeof roll === "number" && roll > damage ? roll : damage;
+}
 
 export interface RoomMobSpec {
     name: string | (() => string);
@@ -25,6 +35,9 @@ export interface RoomMobSpec {
     combatLevel?: number;
 }
 
+/** Npcs spawn facing south, the game's default, until something turns them (engine rotation: 0 east, -PI/2 south). */
+const SPAWN_FACING = -Math.PI / 2;
+
 /**
  * A room npc driven by engine-neutral room logic: it mirrors one [SimNpc]'s hitpoints, routes
  * every landing hit through the room's rules, walks toward whatever goal the logic gives and
@@ -42,6 +55,7 @@ export class RoomMob extends Mob {
         super(region, location);
         this.autoRetaliate = false;
         this.setStats();
+        this.setRotationImmediate(SPAWN_FACING);
     }
 
     override mobName() {
@@ -65,6 +79,11 @@ export class RoomMob extends Mob {
 
     override get bonuses(): UnitBonuses {
         return this.spec ? this.spec.bonuses() : super.bonuses;
+    }
+
+    /** The npc's cache turn speed (jewelled crabs never turn). */
+    override get turnRate() {
+        return this.spec ? npcTurnRate(this.spec.npc) : super.turnRate;
     }
 
     override get size() {

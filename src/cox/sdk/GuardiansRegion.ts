@@ -30,6 +30,7 @@ import { FxBridge } from "./FxBridge";
 import { DRAGON_PICKAXE_LEVEL, DragonPickaxe } from "./RaidItems";
 import { RoomRegion } from "./RoomRegion";
 import { UseMob } from "./UseMob";
+import { uncapped } from "./RoomMob";
 
 const CLEAVE_MAX = 20;
 /** A solo maxed raider; the trainer player has no mining stat of its own. */
@@ -147,7 +148,7 @@ class GuardianMob extends Mob {
             beforeHit();
             const weapon = projectile.from?.equipment?.weapon;
             const pickaxe = weapon instanceof DragonPickaxe ? DRAGON_PICKAXE_LEVEL : ((weapon as { pickaxeLevel?: number } | null)?.pickaxeLevel ?? null);
-            const dealt = this.fight.hit(this.npc, projectile.damage, MINING, pickaxe);
+            const dealt = this.fight.hit(this.npc, uncapped(projectile, this.currentStats.hitpoint), MINING, pickaxe);
             projectile.damage = dealt;
             this.currentStats.hitpoint = this.npc.hp + dealt;
         };

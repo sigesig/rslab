@@ -1,0 +1,20 @@
+diff --git a/src/sdk/rendering/CacheRenderInstancedModel.ts b/src/sdk/rendering/CacheRenderInstancedModel.ts
+--- a/src/sdk/rendering/CacheRenderInstancedModel.ts
++++ b/src/sdk/rendering/CacheRenderInstancedModel.ts
+@@ -181,7 +181,15 @@
+         pool.frameSoundPlayer.reset();
+       }
+       const reused = pool.free.pop();
+-      if (reused == null && pool.next >= pool.capacity) throw new Error("Cache render instance capacity exceeded");
++      if (reused == null && pool.next >= pool.capacity) {
++        // A full pool drops a one-shot effect (it ends at once) rather than failing on every frame and never ending.
++        if (this.reference.kind === "spotAnim" && !this.completionNotified) {
++          this.completionNotified = true;
++          this.options.onSpotAnimComplete?.();
++          return pool;
++        }
++        throw new Error("Cache render instance capacity exceeded");
++      }
+       this.slot = reused ?? pool.next++;
+       pool.active.add(this.slot);
+     }
