@@ -2,7 +2,7 @@ import { Player, Region, Unit } from "osrs-sdk";
 import type { IncomingAttackRoll, IncomingAttackRollModifiers, Loadout } from "osrs-sdk";
 import { SimNpc } from "../../core/actors";
 import { Tile } from "../../core/tile";
-import { toTrainer } from "../../cox/sdk/coords";
+import { locFacing, toTrainer } from "../../cox/sdk/coords";
 import { MonsterMob, MonsterSpec } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
@@ -22,8 +22,7 @@ const STATS = { attack: 150, strength: 50, defence: DEFENCE, range: 50, magic: 5
 
 /** Unit rotations (the engine's: 0 faces east, -PI/2 south): the head looks down the summit, each tail out of its cave. */
 const FACE_SOUTH = -Math.PI / 2;
-/** A map loc's orientation as a unit rotation: -PI/2 draws the model as the cache has it, each step turns it a quarter clockwise. */
-const facing = (ori: number) => FACE_SOUTH - (ori * Math.PI) / 2;
+const facing = locFacing;
 const tailFacing = (side: string) => (side === "west" ? 0 : Math.PI);
 
 /** Every part of her is a dragon to dragonbane weapons (wiki: "vulnerable to the effects of dragonbane weapons"). */

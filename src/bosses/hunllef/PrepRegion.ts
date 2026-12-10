@@ -12,6 +12,7 @@ import { MonsterMob, beside, fixedMax } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController, magicDelay, thrownDelay } from "../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
 import { UseMob, UseMobSpec } from "../../cox/sdk/UseMob";
+import { locFacing } from "../../cox/sdk/coords";
 import { snapshot } from "../../cox/sdk/RaidCarry";
 import { Tile } from "../../core/tile";
 import { KitPlayer } from "../../boss-kit/BaseKit";
@@ -341,7 +342,7 @@ class PrepController extends MonsterRoomController {
         const at = toTrainer(sw);
         const base: Omit<UseMobSpec, "name" | "option" | "use" | "model"> = {
             size: 1,
-            rotation: (-ori * Math.PI) / 2,
+            rotation: locFacing(ori),
             shift: { x: (w - 1) / 2, y: -(l - 1) / 2 },
             passable: true,
             noOutline: true,

@@ -5,7 +5,7 @@ import { SimNpc } from "../../core/actors";
 import { Tile, tile } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
 import { olmLoadout } from "../../cox/sdk/CoxLoadout";
-import { toSim, toTrainer } from "../../cox/sdk/coords";
+import { toSim, toTrainer, locFacing } from "../../cox/sdk/coords";
 import { Errands } from "../../cox/sdk/Errand";
 import { MonsterMob, beside, fixedMax } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController, magicDelay, thrownDelay } from "../../cox/sdk/MonsterRoom";
@@ -32,7 +32,7 @@ const SUPPORT_ORI = 3;
 /** Kinds whose stats come from the small (level 56) cache rows; the rest are level 60s. */
 const SMALL = new Set<BaboonKind>(["brawler", "thrower", "mage", "thrall"]);
 
-const facing = (ori: number) => (-ori * Math.PI) / 2;
+const facing = locFacing;
 
 /** Wiki defence bonuses: 900 everywhere but the weak style. */
 const DEFENCE: Record<BaboonKind, UnitBonuses["defence"]> = {

@@ -7,7 +7,7 @@ import { chat } from "../../app/chat";
 import { Colour, Crab, CrabsFight, CrystalKind, Heading } from "../rooms/crabs";
 import { CoxScaling } from "../scaling";
 import { crabsLoadout } from "./CoxLoadout";
-import { toSim, toTrainer } from "./coords";
+import { toSim, toTrainer, locFacing } from "./coords";
 import { Errands } from "./Errand";
 import { MonsterMob, fixedMax } from "./MonsterMob";
 import { MonsterRoomController } from "./MonsterRoom";
@@ -120,7 +120,7 @@ class CrabsController extends MonsterRoomController {
                     option: () => null,
                     use: () => {},
                     model: () => (crystal.lit ? "loc.raids_lasercrabs_smallcrystal_white" : CRYSTAL_MODEL[crystal.kind]),
-                    rotation: (-spot.ori * Math.PI) / 2,
+                    rotation: locFacing(spot.ori),
                 }),
             );
         });
