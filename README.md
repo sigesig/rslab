@@ -2,8 +2,25 @@
 
 A training site of browser boss sims (solo Chambers of Xeric, solo Tombs of Amascut and single
 bosses), in the style of the Inferno/Colosseum trainers. `index.html` is the homescreen, `play.html?sim=<key>`
-plays one. Local, educational use only. All game assets are property of
+plays one. Educational use. All game assets are property of
 Jagex and are extracted from an OSRS cache at build time; none are committed.
+
+Live site: https://rs-lab-bosses.sigesig1.workers.dev. This repository is its complete source, published under
+GPL-3 (`LICENSE`) because the site is built on GPL-3 code.
+
+## Credits
+
+- [OldSchoolSDK](https://github.com/OldSchoolSDK/osrs-sdk) (GPL-3): the engine, pinned in `scripts/setup-deps.sh`
+  and patched by `patches/`.
+- The OldSchoolSDK Inferno trainer and Supalosa's Fortis Colosseum trainer (both GPL-3): copied into
+  `src/bosses/inferno/` and `src/bosses/colosseum/`, see "Fortis Colosseum and the Inferno" below.
+- [osrscachereader](https://github.com/Supalosa/osrscachereader) (BSD-2): reads the game cache at build time (`scripts/reader`).
+- The [OSRS Wiki](https://oldschool.runescape.wiki) for mechanics, numbers and the community tile marker packs
+  in `src/bosses/*/tiles/`.
+
+Some encounter data was generated from a private OpenRune server project (`scripts/gen-sounds.mjs`,
+`scripts/gen-wardens.mjs` read its files). The generated output is committed in `src/generated/`; without those
+files the two scripts keep it as is.
 
 ## How it is built
 
@@ -65,7 +82,6 @@ Jagex and are extracted from an OSRS cache at build time; none are committed.
 ## Run
 
 ```sh
-cd sim
 npm run setup     # fetches + builds the pinned engine and cache reader (once)
 npm run assets    # downloads the OSRS cache from OpenRS2 and extracts models/scenes, item icons and site sprites (once)
 npm run gen       # gameval ids, room collision, gear-setup items (after changing names, rooms or gear.ts)

@@ -3,7 +3,7 @@
 // .data/raw-cache/server/items.toml (the server plays the same ones), keyed by cache item id, written to
 // src/generated/weapon-sounds.ts. Item names resolve through RuneLite's ItemID table at the same pinned
 // commit scripts/gen-gamevals.mjs uses.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,6 +11,10 @@ const RUNELITE_SHA = "53b7a5ec927c2afd2d2ae9c43b369a86a0de23a1";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const itemsToml = join(root, "..", ".data", "raw-cache", "server", "items.toml");
 const out = join(root, "src", "generated", "weapon-sounds.ts");
+if (!existsSync(itemsToml)) {
+    console.log("gen-sounds: no server items.toml next to this directory, keeping the committed src/generated/weapon-sounds.ts");
+    process.exit(0);
+}
 
 async function itemIds() {
     const known = new Map();

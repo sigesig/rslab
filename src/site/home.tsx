@@ -166,7 +166,7 @@ function Home() {
                 </div>
             </main>
             <footer className="footer">
-                Runs in your browser on <a href="https://github.com/OldSchoolSDK/osrs-sdk">OldSchoolSDK</a> (GPL-3). Fight logic ported from the lab's
+                Runs in your browser on <a href="https://github.com/OldSchoolSDK/osrs-sdk">OldSchoolSDK</a> (GPL-3). <a href="https://github.com/sigesig/rslab">Source</a> (GPL-3). Fight logic ported from the lab's
                 OpenRune server and checked against the wiki. Local, educational use. All game assets are property of Jagex, read from the game cache at build time.
             </footer>
         </>

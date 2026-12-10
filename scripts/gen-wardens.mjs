@@ -2,13 +2,17 @@
 // Reads the Wardens tile tables from the server's WardensTables.kt (obelisk patterns, phase-three
 // slams, energy siphon layouts and the enrage floor collapse) and writes src/generated/wardens.ts
 // with region-local tiles, so the sim and the server share one copy of the data.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const tables = join(root, "..", "content/raids/toa/pack/src/main/kotlin/org/rsmod/content/raids/toa/pack/WardensTables.kt");
 const out = join(root, "src", "generated", "wardens.ts");
+if (!existsSync(tables)) {
+    console.log("gen-wardens: no server WardensTables.kt next to this directory, keeping the committed src/generated/wardens.ts");
+    process.exit(0);
+}
 const source = readFileSync(tables, "utf8");
 
 const constant = (name) => Number(new RegExp(`const val ${name} = (-?\\d+)`).exec(source)[1]);

@@ -398,7 +398,7 @@ function Builder() {
             </main>
             <footer className="footer">
                 DPS uses the OSRS wiki's formulas and the wiki's monster stats, with 99s in every skill. The sim plays your setup with its own item
-                logic, so a few passives may land differently in a fight.
+                logic, so a few passives may land differently in a fight. <a href="https://github.com/sigesig/rslab">Source</a> (GPL-3).
             </footer>
         </>
     );
