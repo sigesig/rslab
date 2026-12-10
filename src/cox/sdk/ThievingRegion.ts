@@ -16,6 +16,9 @@ import { UseMob } from "./UseMob";
 /** The trough's map orientation (2x1, facing west). */
 const TROUGH_ORI = 2;
 
+/** The creature keeper's body (2x2, diagonal shape): drawn by the room so it plays its dead pose. */
+const KEEPER = { x: 11, z: 14, ori: 3 };
+
 /** A solo maxed raider; the trainer player has no Thieving stat. */
 const THIEVING = 99;
 /** Pose indices of the scavenger's npc asset: 2 + position in SCAVENGER_SEQS. */
@@ -33,7 +36,12 @@ class ThievingController extends MonsterRoomController {
     private readonly scavenger: UseMob;
     private readonly hay: Tile;
 
-    constructor(region: RoomRegion, player: Player, spots: { chests: { tile: Tile; ori: number }[]; scavenger: Tile; hay: Tile; trough: Tile }, seed: number) {
+    constructor(
+        region: RoomRegion,
+        player: Player,
+        spots: { chests: { tile: Tile; ori: number }[]; scavenger: Tile; hay: Tile; trough: Tile; keeper: Tile },
+        seed: number,
+    ) {
         super(region, player, seed, "Thieving");
         this.errands = new Errands(region, player);
         const fight = (this.fight = new ThievingFight(this.fx, CoxScaling.SOLO_MAXED, spots.chests.map((c) => c.tile)));
@@ -60,6 +68,17 @@ class ThievingController extends MonsterRoomController {
                 model: () => (fight.trough > 0 ? "loc.raids_thievingchest_foodtrough_full" : "loc.raids_thievingchest_foodtrough_empty"),
                 rotation: locFacing(TROUGH_ORI),
                 shift: { x: 0.5, y: 0 },
+            }),
+        );
+        region.addMob(
+            new UseMob(region, toTrainer(spots.keeper), {
+                name: "Creature keeper",
+                size: 2,
+                option: () => null,
+                use: () => {},
+                model: () => "loc.raids_thievingchest_creaturekeeper",
+                rotation: locFacing(KEEPER.ori, true),
+                noOutline: true,
             }),
         );
         this.hay = spots.hay;
@@ -156,7 +175,7 @@ export class ThievingRegion extends RoomRegion {
         this.controller = new ThievingController(
             this,
             player,
-            { chests: CHESTS.map(([x, z, ori]) => ({ tile: t(x, z), ori })), scavenger: t(7, 14), hay: t(7, 17), trough: t(7, 13) },
+            { chests: CHESTS.map(([x, z, ori]) => ({ tile: t(x, z), ori })), scavenger: t(7, 14), hay: t(7, 17), trough: t(7, 13), keeper: t(KEEPER.x, KEEPER.z) },
             this.seed,
         );
         this.addEntity(this.controller);
