@@ -6,7 +6,13 @@ import { COLOSSEUM_ASSETS } from "./assets";
 import { colosseumLoadout } from "./ColosseumLoadout";
 import { ColosseumPlayer } from "./ColosseumPlayer";
 import { ColosseumRegion, SOL_PLAYER_START } from "./ColosseumRegion";
+import { dropIncomingHits } from "../../boss-kit/win";
+import { LaserOrb } from "./entities/LaserOrb";
 import { MoltenSand } from "./entities/MoltenSand";
+import { SolGroundSlam } from "./entities/SolGroundSlam";
+import { SolSandPool } from "./entities/SolSandPool";
+import { SolarFlareOrb } from "./entities/SolarFlareOrb";
+import { SolarFlareTile } from "./entities/SolarFlareTile";
 import type { ColosseumHost } from "./host";
 import { MODIFIERS, ModifierLevels, frailtyHitpoints, level, reentryTiles, volatilitySide } from "./modifiers";
 import { BeeSwarm, BEE_RESPAWN_TICKS } from "./mobs/BeeSwarm";
@@ -323,9 +329,21 @@ export class ColosseumRunRegion extends ColosseumRegion implements ColosseumHost
       }
     }
     if (this.player.poison.venom) this.player.poison.cure();
+    if (this.run.phase === "won") this.clearSolHazards();
     const seconds = (ticks * 0.6).toFixed(1);
     if (this.run.phase === "won") chat.push(`Sol Heredit is defeated! Wave ${wave} took ${seconds}s. Run complete.`, "00ff00");
     else chat.push(`Wave ${wave} complete in ${seconds}s. Pick a modifier for wave ${this.run.wave}.`, "00ff00");
+  }
+
+  /** Sol is dead: his pools, slams, laser orbs and the flares go with him, and nothing still flying lands. */
+  private clearSolHazards() {
+    for (const entity of [...this.entities]) {
+      if (entity instanceof SolSandPool || entity instanceof SolGroundSlam || entity instanceof LaserOrb || entity instanceof SolarFlareOrb || entity instanceof SolarFlareTile) {
+        entity.dying = 0;
+        this.removeEntity(entity);
+      }
+    }
+    dropIncomingHits(this.player);
   }
 
   private startWave_() {

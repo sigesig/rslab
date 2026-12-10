@@ -60,6 +60,7 @@ export class Fx {
 
     /** [damage] to [target] after [delay] ticks; [source] names what hit them in the post-fight stats. */
     hazard(target: SimPlayer, damage: number, delay = 0, source?: string): void {
+        if (this.holdFire) return;
         if (delay <= 0) {
             this.land(target, damage, source);
             return;
@@ -127,6 +128,14 @@ export class Fx {
     get liveLocs(): SimLoc[] {
         return [...this.locs.values()];
     }
+
+    /** Drops every hit still on its way (the fight was won before they landed). */
+    cancelHits(): void {
+        this.hits.length = 0;
+    }
+
+    /** While set, new hazards don't land: a won room's leftover timers can't hurt the player. */
+    holdFire = false;
 
     /** Lands hits whose delay ran out. Called once per tick before content acts. */
     tick(): void {

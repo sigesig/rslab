@@ -614,6 +614,7 @@ export class VorkathFight {
     private die() {
         this.phase = "dying";
         this.phaseTicks = DEATH_TICKS;
+        this.fx.cancelHits();
         this.fx.anim(this.vorkath, "seq.ds2_vorkath_death");
         this.endAcid();
         this.shots.length = 0;

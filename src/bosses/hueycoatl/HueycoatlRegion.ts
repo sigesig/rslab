@@ -91,6 +91,10 @@ export class HueyController extends MonsterRoomController {
         return this.fight.dead && this.ticks > this.fight.killedAt + 3;
     }
 
+    protected override get won() {
+        return this.fight.dead;
+    }
+
     protected override awake() {
         return false;
     }

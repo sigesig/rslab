@@ -78,6 +78,8 @@ class FightLog {
     private current: { attempt: Attempt; recording: Recording; tick: number; killsAtStart: number } | null = null;
     private readonly counted = new WeakSet<Projectile>();
     private readonly listeners = new Set<Listener>();
+    /** Set by a kill: the next attempt waits for the next fight (a hit either way) or a reset, so nothing after a win counts as a death. */
+    private won = false;
     private nextId = 1;
     private version = 0;
     private finishedAttempts: Attempt[] = [];
@@ -92,6 +94,7 @@ class FightLog {
         this.sim = sim;
         this.name = name;
         this.region = region;
+        this.won = false;
         if (kills) this.kills = kills;
         this.sourceNames = sourceNames;
         if (practice) this.practice = practice;
@@ -129,7 +132,7 @@ class FightLog {
         if (region !== this.region) return;
         const player = region.players[0];
         if (!this.current) {
-            if (region.world.getReadyTimer > 0 || !player || player.dying > -1) return;
+            if (this.won || region.world.getReadyTimer > 0 || !player || player.dying > -1) return;
             this.begin(region);
         }
         const current = this.current!;
@@ -137,18 +140,18 @@ class FightLog {
         current.attempt.log.endTick = current.tick;
         if (!current.attempt.log.practice && this.practice()) current.attempt.log.practice = true;
         current.recording.markTick();
-        if (player && player.currentStats.hitpoint <= 0) {
-            this.end("death");
+        if (this.kills(region) > current.killsAtStart) {
+            this.end("kill");
             return;
         }
-        if (this.kills(region) > current.killsAtStart) this.end("kill");
+        if (player && player.currentStats.hitpoint <= 0) this.end("death");
     }
 
-    private begin(region: Region) {
+    private begin(region: Region, tick = -1) {
         const log = newAttempt(this.sim, Date.now(), Settings.loadout ?? "", this.practice());
         const recording = new Recording();
         const attempt: Attempt = { id: this.nextId++, log, tickTimes: recording.tickTimes, best: null, video: null, videoType: recording.mimeType, videoState: recording.recording ? "saving" : "none" };
-        this.current = { attempt, recording, tick: -1, killsAtStart: this.kills(region) };
+        this.current = { attempt, recording, tick, killsAtStart: this.kills(region) };
         this.changed();
     }
 
@@ -159,6 +162,7 @@ class FightLog {
         this.current = null;
         const { attempt, recording } = current;
         attempt.log.outcome = outcome;
+        if (outcome === "kill") this.won = true;
         if (outcome === "restart" && !hadCombat(attempt.log)) {
             void recording.stop();
             this.changed();
@@ -204,15 +208,22 @@ class FightLog {
     }
 
     onReset(region: Region) {
-        if (region === this.region) this.end("restart");
+        if (region !== this.region) return;
+        this.won = false;
+        this.end("restart");
     }
 
     /** A hit landing on [target] this tick. */
     onLanded(target: Unit, projectile: Projectile) {
-        const current = this.current;
-        if (!current || this.counted.has(projectile)) return;
-        this.counted.add(projectile);
+        if (this.counted.has(projectile)) return;
         const player = this.region?.players[0];
+        if (!this.current && this.won && player && this.region && projectile.damage >= 0 && startsFight(player, target, projectile)) {
+            this.won = false;
+            this.begin(this.region, 0);
+        }
+        const current = this.current;
+        if (!current) return;
+        this.counted.add(projectile);
         if (!player || projectile.damage < 0) return;
         const log = current.attempt.log;
         const tick = current.tick;
@@ -233,6 +244,12 @@ class FightLog {
         if (!current) return;
         current.attempt.log.prayers.push({ tick: current.tick, prayed });
     }
+}
+
+/** A hit that starts the next fight after a win: the player hitting a monster, or a monster hitting the player. */
+function startsFight(player: Unit, target: Unit, projectile: Projectile): boolean {
+    if (target === player) return !!projectile.from && projectile.from !== player;
+    return projectile.from === player;
 }
 
 export const fightLog = new FightLog();

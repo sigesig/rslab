@@ -184,6 +184,10 @@ export class BarrowsController extends MonsterRoomController {
         return false;
     }
 
+    protected override get won() {
+        return this.run.looted;
+    }
+
     get brotherOut(): BrotherKey | null {
         return this.brother?.npc.alive ? this.brother.brother : null;
     }

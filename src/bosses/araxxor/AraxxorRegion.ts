@@ -161,6 +161,10 @@ export class AraxxorController extends MonsterRoomController {
         return this.fight.dead && this.ticks > this.fight.killedAt + 2;
     }
 
+    protected override get won() {
+        return this.fight.dead;
+    }
+
     protected override awake(mob: MonsterMob) {
         return this.fight.spawned && !this.fight.dead && mob.npc.alive && (!(mob instanceof BroodMob) || (mob.brood.hatched && this.fight.ticks >= mob.brood.engageAt));
     }

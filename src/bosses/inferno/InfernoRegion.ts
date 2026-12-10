@@ -5,6 +5,7 @@ import type { Loadout, Location, RegionCamera } from "osrs-sdk";
 
 import { shuffle } from "lodash";
 import { chat } from "../../app/chat";
+import { dropIncomingHits } from "../../boss-kit/win";
 import type { TileFrame } from "../../core/tilePacks";
 import { InfernoMobDeathStore } from "./InfernoMobDeathStore";
 import { InfernoPillar } from "./InfernoPillar";
@@ -161,6 +162,8 @@ export class InfernoRegion extends Region {
       const zuk = this.zuk;
       if (!this.won && (!zuk || zuk.dying >= 0 || zuk.currentStats.hitpoint <= 0)) {
         this.won = true;
+        for (const mob of this.mobs) if (mob !== zuk) mob.dying = 0;
+        dropIncomingHits(this.player);
         this.splits.push({ wave: this.wave, ticks: this.waveTicks });
         chat.push("You have defeated TzKal-Zuk!", "ff981f");
       }

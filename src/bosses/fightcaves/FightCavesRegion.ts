@@ -128,6 +128,10 @@ class CavesController extends MonsterRoomController {
         return false;
     }
 
+    protected override get won() {
+        return this.run.won;
+    }
+
     get alive(): number {
         let n = 0;
         for (const npc of this.wave) if (npc.alive) n++;
@@ -215,7 +219,7 @@ class CavesController extends MonsterRoomController {
             }
         }
         if (mob === this.jad) {
-            for (const healer of this.healers) if (healer.npc.alive) healer.aggro = this.player;
+            for (const healer of this.healers) this.dismiss(healer.npc);
         }
     }
 
@@ -244,10 +248,7 @@ class CavesController extends MonsterRoomController {
         for (const healer of this.healers) {
             if (!healer.npc.alive) continue;
             if (this.player.aggro === healer && !healer.tagged) this.tag(healer);
-            if (!jad || !jad.npc.alive) {
-                healer.aggro = this.player;
-                continue;
-            }
+            if (!jad || !jad.npc.alive) continue;
             if (healer.tagged && this.distanceTo(healer) > HEALER_LEASH) {
                 healer.tagged = false;
                 healer.aggro = jad;
