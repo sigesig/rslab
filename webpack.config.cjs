@@ -39,6 +39,7 @@ module.exports = (env, argv) => ({
                 { from: "builder.html", to: "", context: "src/site/" },
                 { from: "play.html", to: "", context: "src/" },
                 { from: "_headers", to: "", context: "src/site/" },
+                { from: "polyfills.js", to: "", context: "src/site/" },
                 { from: "*.woff2", to: "fonts", context: "node_modules/osrs-sdk/src/assets/fonts/" },
                 { from: "*.png", to: "", context: "node_modules/osrs-sdk/_bundles/", noErrorOnMissing: true },
                 { from: "*.ogg", to: "", context: "node_modules/osrs-sdk/_bundles/", noErrorOnMissing: true },

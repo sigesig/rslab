@@ -1,0 +1,71 @@
+diff --git a/src/assets/CacheAssets.ts b/src/assets/CacheAssets.ts
+index ac9dded..b486fb6 100644
+--- a/src/assets/CacheAssets.ts
++++ b/src/assets/CacheAssets.ts
+@@ -15,6 +15,8 @@ export const CACHE_ASSETS = {
+     venatorBowProjectile: { id: 2291 },
+     venatorBowAttack: { id: 2289 },
+     venatorBowRicochetProjectile: { id: 2007 },
++    dragonDartProjectile: { id: 1122 },
++    dragonArrowProjectile: { id: 1120 },
+   },
+   playerAnimations: {
+     idle: { id: 808 },
+diff --git a/src/content/weapons/Blowpipe.ts b/src/content/weapons/Blowpipe.ts
+index 909b37f..cfc4d42 100644
+--- a/src/content/weapons/Blowpipe.ts
++++ b/src/content/weapons/Blowpipe.ts
+@@ -13,7 +13,6 @@ import { CACHE_ASSETS } from "../../assets/CacheAssets";
+ import { Sound, SoundCache } from "../../sdk/utils/SoundCache";
+ 
+ import { PlayerAnimationIndices } from "../../sdk/rendering/GLTFAnimationConstants";
+-import { Assets } from "../../sdk/utils/Assets";
+ 
+ export class Blowpipe extends RangedWeapon {
+   override get equipSoundId(): number {
+@@ -26,6 +25,7 @@ export class Blowpipe extends RangedWeapon {
+   constructor() {
+     super({
+       visuals: {
++        spotAnim: { id: CACHE_ASSETS.spotAnims.dragonDartProjectile.id },
+         modelScale: 1 / 128,
+         startCycleOffset: 30,
+         verticalOffset: -0.75,
+@@ -155,8 +155,4 @@ export class Blowpipe extends RangedWeapon {
+     return PlayerAnimationIndices.FireBlowpipe;
+   }
+ 
+-  ProjectileModel = Assets.getAssetUrl("models/dragon_dart.glb");
+-  get projectileModel() {
+-    return this.ProjectileModel;
+-  }
+ }
+diff --git a/src/content/weapons/TwistedBow.ts b/src/content/weapons/TwistedBow.ts
+index 83c3e96..a0284c2 100644
+--- a/src/content/weapons/TwistedBow.ts
++++ b/src/content/weapons/TwistedBow.ts
+@@ -5,7 +5,6 @@ import { AttackBonuses } from "../../sdk/gear/Weapon";
+ import { ItemName } from "../../sdk/ItemName";
+ import { PlayerAnimationIndices } from "../../sdk/rendering/GLTFAnimationConstants";
+ import { Unit } from "../../sdk/Unit";
+-import { Assets } from "../../sdk/utils/Assets";
+ import { Sound, SoundCache } from "../../sdk/utils/SoundCache";
+ import { RangedWeapon } from "../../sdk/weapons/RangedWeapon";
+ 
+@@ -19,6 +18,7 @@ export class TwistedBow extends RangedWeapon {
+   constructor(geno = false) {
+     super({
+       visuals: {
++        spotAnim: { id: CACHE_ASSETS.spotAnims.dragonArrowProjectile.id },
+         modelScale: 1 / 128,
+         startCycleOffset: 30,
+         hitEarlyCycleOffset: 30,
+@@ -118,8 +118,4 @@ export class TwistedBow extends RangedWeapon {
+     return PlayerAnimationIndices.FireBow;
+   }
+ 
+-  ProjectileModel = Assets.getAssetUrl("models/dragon_arrow.glb");
+-  get projectileModel() {
+-    return this.ProjectileModel;
+-  }
+ }

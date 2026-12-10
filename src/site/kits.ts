@@ -56,8 +56,20 @@ export function kitLoadout(kit: Kit): Loadout {
     };
 }
 
-/** The built kit a page address carries (&kit=), if any. */
-export const kitFromAddress = (params: URLSearchParams) => decodeKit(params.get("kit"));
+/**
+ * The built kit a page address carries (&kit=), if any, keeping only items the sims know and worn items
+ * in their own slot: a shared link can name any id.
+ */
+export function kitFromAddress(params: URLSearchParams): Kit | undefined {
+    const kit = decodeKit(params.get("kit"));
+    if (!kit) return undefined;
+    const worn: Kit["worn"] = {};
+    for (const slot of WORN_SLOTS) {
+        const item = kit.worn[slot] === undefined ? undefined : ITEM_BY_ID.get(kit.worn[slot] as number);
+        if (item && slotOf(item) === slot) worn[slot] = item.id;
+    }
+    return { ...kit, worn, inventory: kit.inventory.map((id) => (id !== null && ITEM_BY_ID.has(id) ? id : null)) };
+}
 
 const STORE = "rs-lab-kits";
 
