@@ -133,6 +133,8 @@ const ROT = (orientation: number) => (-orientation * Math.PI) / 2;
 const FACE_SOUTH = -Math.PI / 2;
 /** A 3x2 extremity turned to the wall (r3 west, r1 east) covers 2x3: its model sits half a tile north of a 2x2. */
 const EYE_SHIFT = { x: 0, y: -0.5 };
+/** The extremity model drawn alone sits a quarter turn off its cache angle; this lines it up with the map's own placement (face into the corridor). */
+const EYE_TURN = -Math.PI / 2;
 const CONE_SIZE = 5;
 /** Where a skipped prep leaves the player: the tile behind the west pillar, diagonal to him, where the wiki says to wait. */
 const SKIP_PREP_START = tile(27, 51);
@@ -320,7 +322,7 @@ class DukeController extends MonsterRoomController {
                 use: () => {},
                 model: () => EYE_LOCS[eye.eye - 1],
                 pose: () => (fight.phase === "fight" ? 1 + EYE_SEQS.indexOf(SEQ.eyeAwake) : fight.phase === "dying" ? 1 + EYE_SEQS.indexOf("seq.duke_door_eye_01_dead_01") : 0),
-                rotation: ROT(eye.side === "west" ? 3 : 1),
+                rotation: ROT(eye.side === "west" ? 3 : 1) + EYE_TURN,
                 shift: EYE_SHIFT,
                 noOutline: true,
             });
