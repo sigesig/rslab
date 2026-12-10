@@ -49,6 +49,11 @@ scripts keep it as is.
   (see "Standing under a boss").
   `patches/osrs-sdk-spotcap.patch` drops a spot animation when the renderer's instance pool is full instead of
   throwing every frame.
+  `patches/osrs-sdk-world-items.patch` puts items on the floor in the 3D view (the engine only drew them in its 2D
+  view): a dropped item shows as its inventory icon standing on its tile, hovering or left-clicking it gives "Take",
+  right-click lists Take for each item there, and the player walks over and picks it up on arrival. A stackable joins
+  the stack already carried, even with a full pack; anything else needs a free slot or stays on the floor with the
+  game's "You don't have enough inventory space to hold that item." (`Player.gameMessage`, wired to the chat box).
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content

@@ -6,7 +6,7 @@ import { SimNpc } from "../../core/actors";
 import { Tile, sameTile, tile, tileKey } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
 import { olmLoadout } from "../../cox/sdk/CoxLoadout";
-import { toSim, toTrainer } from "../../cox/sdk/coords";
+import { toSim, toTrainer, locFacing } from "../../cox/sdk/coords";
 import { Errands } from "../../cox/sdk/Errand";
 import { MonsterMob, fixedMax } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
@@ -28,6 +28,7 @@ import {
     ScabarasPuzzle,
     plate,
 } from "../rooms/scabaras";
+import { SCARAB_SHOT } from "../rooms/kephri";
 import { toaSettings } from "./ToaSettings";
 
 export const scabarasLoadout: Loadout = { ...olmLoadout, name: "Path of Scabaras / Max" };
@@ -39,9 +40,11 @@ const SCARAB_REACH = 6;
 const SCARAB_FLIGHT = 2;
 /** Pose of a loc asset with one animation: 1 + its place in the list. */
 const LOC_POSE = 1;
+/** LocAngle as the server spawns them: plates west (0), symbol and number tiles and glows north (1), gates south (3). */
+const NORTH = 1;
 const SOUTH = 3;
 
-const facing = (angle: number) => (-angle * Math.PI) / 2;
+const facing = locFacing;
 /** Glow overlay locs by the server's fx index. */
 const GLOWS: Record<number, Gameval> = {
     1: "loc.toa_scabaras_fx01",
@@ -176,6 +179,7 @@ class ScabarasController extends MonsterRoomController {
                 return i === null ? null : GLOWS[i];
             },
             pose: () => LOC_POSE,
+            rotation: facing(NORTH),
             noOutline: true,
             passable: true,
             options,
@@ -230,7 +234,7 @@ class ScabarasController extends MonsterRoomController {
             noOutline: true,
         });
         for (const { at, value } of p.sumPlates.values()) {
-            this.place(at, { name: "Tile", size: 1, ...NO_OP, model: () => SUM_TILES[value - 1], noOutline: true, passable: true });
+            this.place(at, { name: "Tile", size: 1, ...NO_OP, model: () => SUM_TILES[value - 1], rotation: facing(NORTH), noOutline: true, passable: true });
             this.glow(at, () => (p.sumGlowing.has(tileKey(at)) ? SUM_GLOW[value] : null));
         }
         p.ring.forEach((at, i) => {
@@ -300,6 +304,7 @@ class ScabarasController extends MonsterRoomController {
                     ...NO_OP,
                     options,
                     model: () => (p.shown(grid, index) ? MATCH_SHOWN : MATCH_HIDDEN)[symbol() - 1],
+                    rotation: facing(NORTH),
                     noOutline: true,
                     passable: true,
                 });
@@ -403,7 +408,7 @@ class ScabarasController extends MonsterRoomController {
 
     private shoot(mob: MonsterMob): boolean {
         mob.play("seq.npc_scarab_ranged_attack");
-        this.fx.projectile(mob.npc, this.bridge.sim, "spotanim.toa_scarab_ranged_projectile01", SCARAB_FLIGHT);
+        this.fx.projectile(mob.npc, this.bridge.sim, "spotanim.toa_scarab_ranged_projectile01", SCARAB_FLIGHT, SCARAB_SHOT);
         this.bridge.npcHit(mob, fixedMax(this.shots, this.settings.scaling.maxHit(SCARAB_MAX)), "range", "missiles", 0, SCARAB_FLIGHT);
         this.bridge.apply(this.fx.drain());
         return true;

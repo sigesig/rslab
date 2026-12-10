@@ -1,4 +1,5 @@
 import { Location, Player, Region } from "osrs-sdk";
+import type { Side } from "./coords";
 
 export interface ErrandSpec {
     /** South-west tile (trainer coordinates) of the thing to use. */
@@ -7,6 +8,8 @@ export interface ErrandSpec {
     /** Tiles east-west and north-south when it isn't square (a loc two tiles long); [size] otherwise. */
     width?: number;
     length?: number;
+    /** The only side it can be used from (a loc whose cache access flags leave one side open, see locFront). */
+    from?: Side;
     /** Uses it; returns ticks until the next use (chopping goes on), or 0 when done. */
     act: () => number;
 }
@@ -61,7 +64,19 @@ export class Errands {
         const { w, l } = this.footprint;
         const outX = t.x < at.x || t.x > at.x + w - 1;
         const outY = t.y < at.y - l + 1 || t.y > at.y;
-        return this.gap(t) === 1 && !(outX && outY);
+        if (this.gap(t) !== 1 || (outX && outY)) return false;
+        switch (this.errand!.from) {
+            case "north":
+                return t.y < at.y - l + 1;
+            case "south":
+                return t.y > at.y;
+            case "west":
+                return t.x < at.x;
+            case "east":
+                return t.x > at.x + w - 1;
+            default:
+                return true;
+        }
     }
 
     tick() {

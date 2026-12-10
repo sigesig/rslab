@@ -3,7 +3,7 @@ import type { IncomingAttackRoll, IncomingAttackRollModifiers, Loadout, Weapon }
 import { SimNpc } from "../../core/actors";
 import { FxEvent } from "../../core/fx";
 import { Tile, tile, tileKey } from "../../core/tile";
-import { toTrainer } from "../../cox/sdk/coords";
+import { toTrainer, locFacing } from "../../cox/sdk/coords";
 import { MonsterMob, MonsterSpec } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
@@ -243,7 +243,7 @@ class LeviathanController extends MonsterRoomController {
                 option: () => null,
                 use: () => {},
                 model: () => `model:${RUBBLE_MODEL}`,
-                rotation: (-rock.angle * Math.PI) / 2,
+                rotation: locFacing(rock.angle),
                 noOutline: true,
                 passable: true,
             });

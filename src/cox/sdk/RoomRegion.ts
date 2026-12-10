@@ -10,6 +10,11 @@ import { RegionScene } from "./RegionScene";
 import { applyRoomCollision } from "./mapCollision";
 import { COLLISION } from "../../generated/collision";
 
+function frameOfScene(room: string): TileFrame {
+    const scene = SCENES[room];
+    return { region: scene.id, planes: scene.planes ?? [scene.plane], stitched: scene.stitched };
+}
+
 /**
  * One room (raid room or boss arena, see SCENES) as a trainer region: the room's cache scene and collision on the 64x64 grid of
  * its map region, the player at the entrance, and whatever the room's controller adds.
@@ -67,13 +72,22 @@ export abstract class RoomRegion extends Region {
 
     /** Where this room's grid sits on the map, for RuneLite tile marker packs. */
     get tileFrame(): TileFrame {
-        const scene = SCENES[this.groundRoom];
-        return { region: scene.id, planes: scene.planes ?? [scene.plane], stitched: scene.stitched };
+        return frameOfScene(this.groundRoom);
+    }
+
+    /** Every grid this region can show, so packs for a scene it swaps to later are ready there. */
+    get tileFrames(): TileFrame[] {
+        return this.groundRooms.map(frameOfScene);
     }
 
     /** The room whose floor the 3D view stands units on (a region that swaps scenes in place overrides it). */
     protected get groundRoom(): string {
         return this.room;
+    }
+
+    /** Every room [groundRoom] can be. */
+    protected get groundRooms(): readonly string[] {
+        return [this.room];
     }
 
     /** The cache floor's height under a trainer-space point, between its tile corners, a bridge's own floor on a bridged tile (3D view only; the reader's heights grow upwards, like the scene's). */

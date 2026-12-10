@@ -1,5 +1,6 @@
 import { CacheRenderModel, CacheRenderReference, CacheRenderReferences, Location, Mob, Region } from "osrs-sdk";
 import { gv } from "../../assets";
+import { locFacing } from "./coords";
 import type { Gameval } from "../../generated/gamevals";
 
 export interface UseMobSpec {
@@ -11,7 +12,7 @@ export interface UseMobSpec {
     /** What it looks like: an npc or loc gameval, a bare cache model ("model:<id>"), or null to draw nothing. */
     model: () => UseModel | null;
     pose?: () => number;
-    /** Fixed facing in radians (a loc's orientation). */
+    /** Fixed facing in radians (a loc's orientation, see locFacing); a loc model without one faces as orientation 0. */
     rotation?: number;
     /** Where its model sits off its tile, in tiles (a loc longer than it is wide). */
     shift?: { x: number; y: number };
@@ -127,7 +128,7 @@ export class UseMob extends Mob {
     }
 
     override getPerceivedRotation(tickPercent: number) {
-        return this.spec?.rotation ?? super.getPerceivedRotation(tickPercent);
+        return this.spec?.rotation ?? (this.shown?.startsWith("loc.") ? locFacing(0) : super.getPerceivedRotation(tickPercent));
     }
 
     override getPerceivedLocation(tickPercent: number) {

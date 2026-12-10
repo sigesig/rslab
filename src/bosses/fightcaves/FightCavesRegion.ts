@@ -365,7 +365,7 @@ class CavesController extends MonsterRoomController {
 
     private melee(mob: CaveMob, style: "stab" | "crush") {
         const weapon = fixedMax(style === "stab" ? this.weapons.stab : this.weapons.crush, KINDS[mob.kind].maxHit.melee ?? 0);
-        this.bridge.npcHit(mob, weapon, style, "melee", 0, 1);
+        this.bridge.npcHit(mob, weapon, style, "melee", 0);
     }
 
     private shot(mob: CaveMob, style: "ranged" | "magic", travel: Gameval, delay: number, impact: Gameval | null) {

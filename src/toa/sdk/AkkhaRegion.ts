@@ -36,6 +36,8 @@ const flightTicks = (distance: number, perTile: number) => Math.ceil(Math.max(30
 const RANGED_PER_TILE = 6;
 const MAGIC_PER_TILE = 10;
 const RANGED_REACH = 10;
+/** The game's flight: let go 404 units up just in front of him, landing 138 up (AkkhaBoss projectile config). */
+const FLIGHT = { start: 404, end: 138, forward: 0.25 } as const;
 const START_DELAY = 3;
 
 const PRAYERS = { melee: "Protect from Melee", ranged: "Protect from Range", magic: "Protect from Magic" } as const;
@@ -286,15 +288,15 @@ class AkkhaController extends MonsterRoomController {
         if (plan === "melee" || mob.covers(this.player)) {
             if (!beside(mob, this.player) && !mob.covers(this.player)) return false;
             mob.play("seq.npc_akkha_attack_melee_spear");
-            this.bridge.npcHit(mob, this.melee, "slash", "melee", MELEE_PENETRATION, 1);
+            this.bridge.npcHit(mob, this.melee, "slash", "melee", MELEE_PENETRATION);
             return true;
         }
         if (this.keepBack && beside(mob, this.player))
-            this.bridge.npcHit(mob, this.melee, "slash", "melee", MELEE_PENETRATION, 1);
+            this.bridge.npcHit(mob, this.melee, "slash", "melee", MELEE_PENETRATION);
         const magic = plan === "magic";
         const delay = flightTicks(this.distanceTo(mob), magic ? MAGIC_PER_TILE : RANGED_PER_TILE);
         mob.play(magic ? "seq.npc_akkha_attack_magic_spear" : "seq.npc_akkha_attack_ranged_spear");
-        this.fx.projectile(mob.npc, sim, magic ? "spotanim.akkha_magic_travel" : "spotanim.akkha_ranged_travel", delay);
+        this.fx.projectile(mob.npc, sim, magic ? "spotanim.akkha_magic_travel" : "spotanim.akkha_ranged_travel", delay, FLIGHT);
         if (magic) this.fx.later(delay, () => this.fx.spot("spotanim.akkha_magic_impact", sim));
         if (magic) this.bridge.npcHit(mob, this.spell, "magic", "magic", RANGED_MAGIC_PENETRATION, delay);
         else this.bridge.npcHit(mob, this.arrows, "range", "missiles", RANGED_MAGIC_PENETRATION, delay);
