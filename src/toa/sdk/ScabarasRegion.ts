@@ -360,7 +360,7 @@ class ScabarasController extends MonsterRoomController {
     }
 
     private jump() {
-        if (!this.puzzle.started) return;
+        if (!this.puzzle.started || this.ticks < this.busyUntil) return;
         const here = toSim(this.player.location);
         const near = here.z < STONE.z ? STONE_SIDES.south : STONE_SIDES.north;
         if (sameTile(here, near)) return this.hop(near);
