@@ -5,8 +5,7 @@ bosses), in the style of the Inferno/Colosseum trainers. `index.html` is the hom
 plays one. Educational use. All game assets are property of
 Jagex and are extracted from an OSRS cache at build time; none are committed.
 
-Live site: https://rs-lab-bosses.sigesig1.workers.dev. This repository is its complete source, published under
-GPL-3 (`LICENSE`) because the site is built on GPL-3 code.
+Live site: https://rs-lab-bosses.sigesig1.workers.dev. Licensed under GPL-3 (`LICENSE`).
 
 ## Credits
 
