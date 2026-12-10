@@ -97,6 +97,8 @@ export const INFERNO_ASSETS = {
     babySplitterMage: { id: gv("spotanim.inferno_babysplitter_mage") },
     harpieProjectile: { id: gv("spotanim.inferno_harpie_proj") },
     jadMage: { id: gv("spotanim.tzhaar_fire_spit_travel") },
+    jadMageFollow: { id: gv("spotanim.tzhaar_fire_spit_follow_travel") },
+    jadMageEnd: { id: gv("spotanim.tzhaar_fire_spit_end_travel") },
     jadRange: { id: gv("spotanim.tzhaar_rock_smash") },
     healerSpark: { id: gv("spotanim.wild_falloff_meteor_flying") },
     healerSplat: { id: gv("spotanim.wild_falloff_meteor_blast") },

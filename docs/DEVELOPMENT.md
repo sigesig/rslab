@@ -249,6 +249,18 @@ arrows, dragon shortsword as dragon sword). A boss that registers its own class 
 engine's items, `RaidItems` and a boss's items do) wins over the generic one. In CoX, a gear setup gets the
 tools a room needs (pickaxe, axe, tinderbox) in free slots, or over its last slots when full.
 
+## Player projectiles
+
+Every arrow, bolt, dart, thrown weapon and spell a player fires flies the client's way (`src/site/playerFlight.ts`):
+the server's projanim for that kind of attack (`src/core/projanims.ts`, copied from the OpenRune server's table:
+arrows leave 163 units up, bolts 155, spells 172 from the raised hand, powered staves 92) sets the launch height,
+the launch delay after the attack, the slope and the start distance (`src/boss-kit/clientFlight.ts`), and the
+projectile lands its projanim's end height above the target's floor, not half way up a big boss. It lands no later
+than the engine's hit. Weapons that name no projectile of their own (the gear setups' classes, the engine's bow of
+faerdhinen, chinchompas, kodai) get their cache spotanim from `src/core/playerSpots.ts`: bows and crossbows show the
+ammo they fire, staves the Surge they autocast, tridents and the sanguinesti staff their own orb. Their spotanims are
+extracted by `osrs-assets.config.ts` with every sim's.
+
 ## Special attacks
 
 `src/site/specials.ts` gives every gear-setup weapon with a special its wiki special (numbers in

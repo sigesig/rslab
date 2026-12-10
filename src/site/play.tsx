@@ -5,6 +5,7 @@ import type { BossCard } from "./card";
 import type { SimModule } from "./bossSim";
 import { gearItemsReady } from "./gearItems";
 import "./specials";
+import "./playerFlight";
 import { installTabKeys } from "./tabKeys";
 import { installOverlayFeed } from "./overlays/feed";
 import { installOverlaySettings } from "./overlays/settings";
