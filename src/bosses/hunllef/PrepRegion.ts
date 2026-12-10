@@ -12,7 +12,7 @@ import { MonsterMob, beside, fixedMax } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController, magicDelay, thrownDelay } from "../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
 import { UseMob, UseMobSpec } from "../../cox/sdk/UseMob";
-import { locFacing } from "../../cox/sdk/coords";
+import { locFacing, locFront } from "../../cox/sdk/coords";
 import { snapshot } from "../../cox/sdk/RaidCarry";
 import { Tile } from "../../core/tile";
 import { KitPlayer } from "../../boss-kit/BaseKit";
@@ -136,6 +136,8 @@ const RESOURCE_NAMES: Record<ResourceKind, string> = {
     linum: "Linum Tirinum",
 };
 
+/** Stations read only from their front (cache access flags: the notice boards). */
+const FRONT_ONLY: ReadonlySet<Furniture> = new Set(["recipes", "egniol"]);
 /** The stations' names (wiki scenery infoboxes). */
 const FURNITURE_NAMES: Record<Furniture, string> = {
     bowl: "Singing Bowl",
@@ -368,7 +370,8 @@ class PrepController extends MonsterRoomController {
         const furniture = (Object.keys(FURNITURE[this.mode]) as Furniture[]).find((key) => FURNITURE[this.mode][key] === loc.loc);
         if (!furniture) return;
         const model = (furniture === "barrier" ? BARRIER_MODEL[this.mode] : loc.loc) as Gameval;
-        const go = (act: () => number) => () => this.errands.start({ at, size: 1, width: w, length: l, act });
+        const from = FRONT_ONLY.has(furniture) ? locFront(ori) : undefined;
+        const go = (act: () => number) => () => this.errands.start({ at, size: 1, width: w, length: l, from, act });
         const options = this.stationOptions(furniture, at, w, l, go);
         this.region.addMob(
             new UseMob(this.region, at, {
