@@ -37,6 +37,9 @@ export function encodeKit(kit: Kit): string {
     return `${kit.name.replace(/~/g, "-").trim()}~${worn.replace(/\.+$/, "")}~${cells.join(".")}`;
 }
 
+/** The longest kit name an address may carry; a shared link otherwise puts any amount of text on the page. */
+export const MAX_KIT_NAME = 40;
+
 const idOf = (text: string): number | null => (/^\d{1,6}$/.test(text) ? Number(text) : null);
 
 /** The kit an address value names; undefined when it isn't one. */
@@ -45,7 +48,7 @@ export function decodeKit(value: string | null): Kit | undefined {
     const parts = value.split("~");
     if (parts.length !== 3) return undefined;
     const [name, worn, inventory] = parts;
-    const kit = emptyKit(name.trim() || "Custom");
+    const kit = emptyKit(name.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, MAX_KIT_NAME).trim() || "Custom");
     worn.split(".").forEach((text, i) => {
         const id = idOf(text);
         const slot = WORN_SLOTS[i];
