@@ -6,7 +6,7 @@ import { chat } from "../../app/chat";
 import { Chest, GRUB_STACK, ThievingFight } from "../rooms/thieving";
 import { CoxScaling } from "../scaling";
 import { thievingLoadout } from "./CoxLoadout";
-import { toSim, toTrainer, locFacing } from "./coords";
+import { toSim, toTrainer, locFacing, locFront } from "./coords";
 import { Errands } from "./Errand";
 import { MonsterRoomController } from "./MonsterRoom";
 import { addBats, addGrubs, grubCount, takeGrubs } from "./RaidItems";
@@ -44,7 +44,7 @@ class ThievingController extends MonsterRoomController {
                     name: "Chest",
                     size: 1,
                     option: () => (fight.isOpen(chest) ? null : "Open"),
-                    use: () => this.goOpen(chest),
+                    use: () => this.goOpen(chest, spot.ori),
                     model: () => (fight.isOpen(chest) ? "loc.raids_thievingchest_open" : "loc.raids_thievingchest_closed"),
                     rotation: locFacing(spot.ori),
                 }),
@@ -88,11 +88,12 @@ class ThievingController extends MonsterRoomController {
         this.bridge.apply(this.fx.drain());
     }
 
-    /** Picks at the lock every tick until it gives, as the game does. */
-    private goOpen(chest: Chest) {
+    /** Picks at the lock every tick until it gives, as the game does; only from the chest's front (cache access flags). */
+    private goOpen(chest: Chest, ori: number) {
         this.errands.start({
             at: toTrainer(chest.tile),
             size: 1,
+            from: locFront(ori),
             act: () => {
                 const fight = this.fight;
                 if (fight.isOpen(chest)) return 0;
