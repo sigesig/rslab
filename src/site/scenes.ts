@@ -9,6 +9,8 @@ export interface SceneRoom {
     y: number;
     width: number;
     height: number;
+    /** A 64x64 window starting halfway up region (x, y - 128), stitched by scripts/reader. */
+    stitched?: boolean;
     /** Water locs that swimming npcs cross. */
     swim?: readonly string[];
 }

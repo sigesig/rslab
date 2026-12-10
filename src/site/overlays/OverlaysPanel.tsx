@@ -4,6 +4,7 @@ import type { SettingsSnapshot } from "osrs-sdk";
 import { RuneScapeButton, useSettingsSnapshot } from "osrs-sdk-react";
 import { METRONOME_CYCLES, OverlaySettings } from "../../core/overlays";
 import { clearTileMarkers, overlaySettings, tileMarkerCount } from "./settings";
+import { IMPORT_PACK, simPacks, tilePacks, tilesHere } from "./tilePacks";
 
 type Flag = { [K in keyof OverlaySettings]: OverlaySettings[K] extends boolean ? K : never }[keyof OverlaySettings];
 type TileSetting = "entityIndicator" | "trueTile" | "hoveredTile" | "targetTile";
@@ -50,7 +51,87 @@ function TileToggle({ setting, label, hint }: { setting: TileSetting; label: str
     );
 }
 
-/** Every overlay switch: ticks and prayer, tile indicators, the FPS meter. */
+/** Curated tile packs for this fight and the player's own RuneLite import, each off until switched on. */
+function TilePacks() {
+    useSyncExternalStore(tilePacks.subscribe, tilePacks.version, tilePacks.version);
+    const [pasting, setPasting] = useState(false);
+    const [text, setText] = useState("");
+    const [note, setNote] = useState("");
+    const packs = simPacks();
+    return (
+        <fieldset className="ovl-section">
+            <legend>Tile packs</legend>
+            {packs.length === 0 ? <p className="tab-keys-note">No community pack for this fight yet. Paste your own below.</p> : null}
+            {packs.map((pack) => {
+                const on = tilePacks.isOn(pack.id);
+                const here = tilesHere(pack);
+                return (
+                    <div key={pack.id} className={`ovl-row ovl-pack${on ? " on" : ""}`} title={pack.hint}>
+                        <Switch on={on} label={pack.name} onChange={(next) => tilePacks.set(pack.id, next)} />
+                        <span onClick={() => tilePacks.set(pack.id, !on)}>
+                            {pack.name}
+                            <small className="ovl-pack-hint">{pack.hint}</small>
+                            {pack.source ? (
+                                <a className="ovl-pack-source" href={pack.source.url} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}>
+                                    {pack.source.label}
+                                </a>
+                            ) : null}
+                        </span>
+                        <span className="ovl-pack-count" title={here ? "Tiles of this pack in this fight" : "None of its tiles are in this room or floor"}>
+                            {here}
+                        </span>
+                    </div>
+                );
+            })}
+            {pasting ? (
+                <>
+                    <textarea
+                        className="ovl-import"
+                        rows={4}
+                        placeholder='[{"regionId":9007,"regionX":28,"regionY":61,"z":0,"color":"#FFFFFF00"}]'
+                        value={text}
+                        onChange={(event) => setText(event.currentTarget.value)}
+                    />
+                    <div className="ovl-buttons">
+                        <RuneScapeButton
+                            type="button"
+                            disabled={!text.trim()}
+                            onClick={() => {
+                                const count = tilePacks.importMarkers(text);
+                                setNote(count ? `Read ${count} ${count === 1 ? "marker" : "markers"}.` : "That isn't a Ground Markers export.");
+                                if (count) {
+                                    setText("");
+                                    setPasting(false);
+                                }
+                            }}
+                        >
+                            Add
+                        </RuneScapeButton>
+                        <RuneScapeButton type="button" onClick={() => setPasting(false)}>
+                            Cancel
+                        </RuneScapeButton>
+                    </div>
+                </>
+            ) : (
+                <div className="ovl-buttons">
+                    <RuneScapeButton type="button" onClick={() => setPasting(true)}>
+                        Paste RuneLite markers
+                    </RuneScapeButton>
+                    {packs.some((pack) => pack.id === IMPORT_PACK) ? (
+                        <RuneScapeButton type="button" onClick={() => tilePacks.removeImport()}>
+                            Remove pasted
+                        </RuneScapeButton>
+                    ) : null}
+                </div>
+            )}
+            <p className="tab-keys-note">
+                {note ? `${note} ` : ""}Packs sit on top of your own markers and never change them. Paste uses RuneLite's World Map orb, Export Ground Markers.
+            </p>
+        </fieldset>
+    );
+}
+
+/** Every overlay switch: ticks and prayer, tile indicators, tile packs, the FPS meter. */
 export function OverlaysBody() {
     const settings = useSyncExternalStore(overlaySettings.subscribe, overlaySettings.get, overlaySettings.get);
     const snapshot = useSettingsSnapshot();
@@ -111,6 +192,7 @@ export function OverlaysBody() {
                         Clear {markers} {markers === 1 ? "marker" : "markers"}
                     </RuneScapeButton>
                 </fieldset>
+                <TilePacks />
                 <fieldset className="ovl-section">
                     <legend>Screen</legend>
                     <Toggle flag="fpsMeter" label="FPS meter" hint="Frames per second in the top-left corner" />

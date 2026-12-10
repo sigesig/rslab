@@ -175,6 +175,14 @@
       .ovl-spacer { width: 44px; }
       .ovl-colour { width: 34px; height: 20px; padding: 0; border: 1px solid #000; background: #3e3529; }
       .ovl-colour:disabled { opacity: 0.4; }
+      .ovl-pack { align-items: start; }
+      .ovl-pack > span { display: grid; gap: 1px; }
+      .ovl-pack-hint { color: #9f9f9f; font-size: 13px; line-height: 1.2; }
+      .ovl-pack-source { color: #9f9f9f; font-size: 12px; text-decoration: underline; width: fit-content; }
+      .ovl-pack-source:hover { color: #ffff00; }
+      .ovl-pack-count { color: #ff981f; font-size: 14px; min-width: 24px; text-align: right; cursor: default; }
+      .ovl-import { font: 12px monospace; color: #ffffff; background: #1a1510; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; resize: vertical; }
+      .ovl-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
       .ovl-select { font: inherit; font-size: 14px; padding: 0 2px; height: 22px; color: #ffffff; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; }
       .practice-banner {
         position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none;

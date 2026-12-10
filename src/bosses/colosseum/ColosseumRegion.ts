@@ -6,6 +6,7 @@ import type { Loadout, Location } from "osrs-sdk";
 import { colosseumLoadout, configureColosseumPlayer } from "./ColosseumLoadout";
 import { ColosseumPlayer, installRelentless } from "./ColosseumPlayer";
 import { ColosseumScene } from "./ColosseumScene";
+import type { TileFrame } from "../../core/tilePacks";
 import { SolHeredit } from "./mobs/SolHeredit";
 import { WallMan } from "./entities/WallMan";
 import { colosseumSettings } from "./ColosseumSettings";
@@ -42,6 +43,11 @@ export class ColosseumRegion extends Region {
 
   getName() {
     return "Fortis Colosseum";
+  }
+
+  /** The grid is region 7216's tiles, shifted as ColosseumScene draws them (x - 6, y = 60 - local y). */
+  get tileFrame(): TileFrame {
+    return { region: 7216, planes: [0], dx: -6, top: 60 };
   }
 
   get width(): number {

@@ -166,6 +166,7 @@ src/bosses/<key>/
   gear.ts     export const GEAR: GearSetup[]  optional: setups by budget, shown on the homescreen and picked in the sim
   targets.ts  export const TARGETS: DpsTarget[] optional: wiki combat stats the loadout builder's DPS uses
   sounds.ts   export const SOUNDS: SimSounds  optional: sounds for animations the cache leaves silent (see Sounds)
+  tiles.ts    export const TILE_PACKS: TilePack[] optional: community tile marker packs (see Tile packs)
 ```
 
 - `card.ts` (`src/site/card.ts` documents every field): name, kind (`boss`/`raid`), area, a one-line blurb,
@@ -781,3 +782,18 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   upstream recorded them as .ogg files with no cache id, and Jagex's sound list has no name for them.
   Zuk's healers' sparks use the Tekton meteor spotanims, as upstream does. The wiki gives the pillar collapse
   as half the player's hitpoints; monsters next to it take the same half (the wiki only says they are hit).
+
+## Tile packs
+
+Settings > Overlays > Tile packs lists switchable tile marker packs for the fight, all off by default. A pack is a
+RuneLite Ground Markers export (`regionId`, `regionX`, `regionY`, `z`, `color` as `#AARRGGBB`, `label`) kept
+verbatim in `src/bosses/<key>/tiles/*.json` and listed in that boss's `tiles.ts` with a name, a one-line hint,
+its source and, for CoX/ToA, the room it belongs to. Markers land through the fight region's `tileFrame` (which map
+region its grid is, and how its tiles shift: `RoomRegion` takes it from `SCENES`, the Inferno and Colosseum shift
+x - 6 and y = 60 - local y), so they are drawn RuneLite-style (border in the marker's colour and alpha, a 50/255
+fill, the label) and never join the player's own saved markers. Players can also paste their own export
+(World Map orb > Export Ground Markers), saved per fight.
+
+The packs come from the OSRS Wiki's tile marker modules (`Module:Tile markers/<name>.json`, linked from the
+strategy pages; Olm's from the Perfect Olm (Solo) page), written by wiki contributors under CC BY-NC-SA 3.0. Each
+pack's panel entry links its source page.

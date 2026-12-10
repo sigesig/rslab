@@ -5,6 +5,7 @@ import type { Loadout, Location, RegionCamera } from "osrs-sdk";
 
 import { shuffle } from "lodash";
 import { chat } from "../../app/chat";
+import type { TileFrame } from "../../core/tilePacks";
 import { InfernoMobDeathStore } from "./InfernoMobDeathStore";
 import { InfernoPillar } from "./InfernoPillar";
 import { InfernoScene } from "./InfernoScene";
@@ -79,6 +80,11 @@ export class InfernoRegion extends Region {
 
   getName() {
     return "Inferno";
+  }
+
+  /** The grid is region 9043's tiles, shifted as InfernoScene draws them (x - 6, y = 60 - local y). */
+  get tileFrame(): TileFrame {
+    return { region: 9043, planes: [0], dx: -6, top: 60 };
   }
 
   get width(): number {
