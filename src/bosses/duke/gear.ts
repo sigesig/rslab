@@ -9,14 +9,12 @@ const EQUIPMENT = "Duke Sucellus/Strategies#Equipment";
  * The wiki's normal-mode inventory: a special weapon, an anglerfish to overheal, moonlight antelope,
  * a brew, prayer regeneration and restores, divine super combats, a stamina, the book, the ring of
  * shadows to come back, a pickaxe for the salt, the rune pouch for Arceuus spells and a house teleport.
- * The page has you drop 4-5 supplies on entering to make room for the pestle, mushrooms, salt and poison;
- * the sim has no drop, so those five antelope are left out and their slots start empty.
  */
 function inventory(special: string): (string | null)[] {
     return [
         special,
         "Anglerfish",
-        ...Array.from({ length: 8 }, () => "Cooked moonlight antelope"),
+        ...Array.from({ length: 13 }, () => "Cooked moonlight antelope"),
         "Saradomin brew(4)",
         "Prayer regeneration potion(4)",
         "Super restore(4)",
@@ -30,7 +28,6 @@ function inventory(special: string): (string | null)[] {
         "Crystal pickaxe",
         "Divine rune pouch",
         "Teleport to house",
-        ...Array.from({ length: 5 }, () => null),
     ];
 }
 
