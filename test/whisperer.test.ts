@@ -106,6 +106,24 @@ test("tentacles converge on the player's tile: staying hurts 20 and 20% sanity, 
         assert.ok(fight.tentacles.length > 0 || fight.ticks > 20);
         assert.equal(fight.taken.tentacle, 0);
     }
+    {
+        const { fight, player, run, start } = setup();
+        start();
+        player.tile = tile(32, 40);
+        const seen = new Set<number>();
+        let crossed = 0;
+        run(25, () => {
+            const fresh = fight.tentacles.filter((t) => !seen.has(t.id));
+            for (const t of fresh) seen.add(t.id);
+            if (fresh.length > 0) {
+                const c = fresh[0].npc.tile;
+                player.tile = translate(fresh[0].faces, Math.sign(c.x + 1 - fresh[0].faces.x), Math.sign(c.z + 1 - fresh[0].faces.z));
+                crossed++;
+            }
+        });
+        assert.ok(crossed > 0);
+        assert.equal(fight.taken.tentacle, 0, "standing on a tentacle's ink trail, off the target tile, is safe");
+    }
 });
 
 test("sanity regenerates 1 every 4 ticks outside the Shadow Realm and drains 3 (plus 3 prayer) inside", () => {
@@ -199,6 +217,21 @@ test("Corrupted Seeds: letting the timer run out hits 75 and takes 75% sanity", 
     s.player.tile = tile(ARENA.minX, ARENA.maxZ);
     s.run(60);
     assert.equal(s.fight.taken.seed, 75);
+});
+
+test("Corrupted Seeds: a dark seed only hurts inside the Shadow Realm", () => {
+    const s = seedsFirst();
+    s.start();
+    toSpecial(s, 720);
+    s.run(8);
+    const dark = s.fight.seeds.filter((x) => !x.safe).map((x) => x.tile);
+    s.player.tile = dark[0];
+    s.run(1);
+    assert.equal(s.fight.taken.seed, 0, "stepping on it in the real realm does nothing");
+    assert.equal(s.fight.seeds.length > 0 && s.fight.seeds.some((x) => sameTile(x.tile, dark[0])), true, "the seed stays");
+    s.fight.inShadow = true;
+    s.run(1);
+    assert.ok(s.fight.taken.seed >= 15 && s.fight.taken.seed <= 25, `took ${s.fight.taken.seed}`);
 });
 
 /** A fight whose next special is [special] (Soul Siphon never comes first: it is second in both rotations). */

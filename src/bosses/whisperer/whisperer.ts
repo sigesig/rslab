@@ -651,7 +651,7 @@ export class WhispererFight {
         });
         this.fx.later(TENTACLE_STRIKE, () => {
             if (this.dead || this.phase === "enraging") return;
-            if (!lines.some((t) => sameTile(t, this.player.tile))) return;
+            if (!sameTile(anchor, this.player.tile)) return;
             this.hurt(this.rules.tentacleDamage, "tentacle", 1);
             this.changeSanity(-this.rules.tentacleDamage);
         });
@@ -730,8 +730,12 @@ export class WhispererFight {
             this.fx.spot(this.inShadow ? SPOT.seedSquashShadow : SPOT.seedSquash, at);
             return;
         }
+        if (!this.inShadow) {
+            this.seeds.splice(index, 0, seed);
+            return;
+        }
         this.seedFailed = true;
-        this.fx.spot(SPOT.seedVanish, at);
+        this.fx.spot(SPOT.seedVanishShadow, at);
         const damage = this.fx.roll(this.rules.seedDanger);
         this.hurt(damage, "seed", 1);
         this.changeSanity(-damage);
