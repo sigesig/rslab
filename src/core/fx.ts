@@ -18,8 +18,10 @@ export type FxEvent =
     | { kind: "sound"; name: string; at?: SimNpc | Tile };
 
 /**
- * Projectile shape like the client's: start and end heights in cache units (128 a tile) above the floor,
- * the client cycles (20 ms) before it shows, and how far in front of an npc it leaves. Without a start height an npc throws from 3/4 of its size up.
+ * Projectile shape like the client's: start and end heights in full cache units (128 a tile) above the floor
+ * (old protocol/Kronos heights are quarter units: 43 there is 172 here), the client cycles (20 ms) before it shows,
+ * and how far in front of an npc it leaves. Without a start height an npc throws from 3/4 of its size up.
+ * With [angle] or [progress] it flies the client's curve instead of a straight line.
  */
 export interface ProjectileHeights {
     readonly start?: number;
@@ -27,6 +29,10 @@ export interface ProjectileHeights {
     readonly delay?: number;
     /** Tiles from an npc's centre towards its target where it lets go (a mouth out in front of a big body). */
     readonly forward?: number;
+    /** The client's slope: launch angle in 1/256ths of a turn (16 is about 22 degrees up, 254 slightly down). */
+    readonly angle?: number;
+    /** The client's start distance: cache units (128 a tile) the projectile starts out along its path. */
+    readonly progress?: number;
 }
 
 export interface SimLoc {
