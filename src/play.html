@@ -175,6 +175,14 @@
       .ovl-spacer { width: 44px; }
       .ovl-colour { width: 34px; height: 20px; padding: 0; border: 1px solid #000; background: #3e3529; }
       .ovl-colour:disabled { opacity: 0.4; }
+      .ovl-pack { align-items: start; }
+      .ovl-pack > span { display: grid; gap: 1px; }
+      .ovl-pack-hint { color: #9f9f9f; font-size: 13px; line-height: 1.2; }
+      .ovl-pack-source { color: #9f9f9f; font-size: 12px; text-decoration: underline; width: fit-content; }
+      .ovl-pack-source:hover { color: #ffff00; }
+      .ovl-pack-count { color: #ff981f; font-size: 14px; min-width: 24px; text-align: right; cursor: default; }
+      .ovl-import { font: 12px monospace; color: #ffffff; background: #1a1510; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; resize: vertical; }
+      .ovl-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
       .ovl-select { font: inherit; font-size: 14px; padding: 0 2px; height: 22px; color: #ffffff; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; }
       .practice-banner {
         position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none;
@@ -294,33 +302,7 @@
   </head>
   <body>
     <div id="root"></div>
-    <script>
-      // The SDK's prebuilt bundle loads two projectile models (dragon dart and arrow) from its old asset
-      // host. When that host can't be reached the game would hang at "Loading: 0%", so a failed fetch
-      // there answers with an empty model instead.
-      (() => {
-        const realFetch = window.fetch.bind(window);
-        const EMPTY_GLB = "Z2xURgIAAABYAAAARAAAAEpTT057ImFzc2V0IjogeyJ2ZXJzaW9uIjogIjIuMCJ9LCAic2NlbmVzIjogW3sibm9kZXMiOiBbXX1dLCAic2NlbmUiOiAwfQ==";
-        window.fetch = (input, init) =>
-          realFetch(input, init).catch((error) => {
-            const url = typeof input === "string" ? input : input.url;
-            if (!url.includes("assets-soltrainer.netlify.app")) throw error;
-            const bytes = Uint8Array.from(atob(EMPTY_GLB), (c) => c.charCodeAt(0));
-            return new Response(bytes, { headers: { "content-type": "model/gltf-binary" } });
-          });
-      })();
-      if (!window.OffscreenCanvas) {
-        window.OffscreenCanvas = class OffscreenCanvas {
-          constructor(width, height) {
-            this.canvas = document.createElement("canvas");
-            this.canvas.width = width;
-            this.canvas.height = height;
-            this.canvas.convertToBlob = () => new Promise((resolve) => this.canvas.toBlob(resolve));
-            return this.canvas;
-          }
-        };
-      }
-    </script>
+    <script src="./polyfills.js"></script>
     <script src="./play.js"></script>
   </body>
 </html>

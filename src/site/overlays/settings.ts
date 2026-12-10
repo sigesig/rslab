@@ -1,5 +1,6 @@
 import { EntityNames, Location, Settings, TileMarker, Trainer } from "osrs-sdk";
 import { OverlaySettings, parseOverlays, serializeOverlays } from "../../core/overlays";
+import { installTilePacks } from "./tilePacks";
 
 const STORAGE_KEY = "rs-lab-overlays";
 const MARKERS_PREFIX = "rs-lab-tile-markers:";
@@ -106,7 +107,9 @@ export function installOverlaySettings(simKey: string, params: URLSearchParams) 
     if (installed) return;
     installed = true;
     const room = params.get("room");
-    keepMarkersPerSim(room ? `${simKey}:${room}` : simKey);
+    const key = room ? `${simKey}:${room}` : simKey;
+    keepMarkersPerSim(key);
+    installTilePacks(simKey, key);
     Settings.readFromStorage();
     Settings.set({ metronome: current.metronomeSound });
 }

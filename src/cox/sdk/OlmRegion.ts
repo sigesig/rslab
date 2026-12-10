@@ -4,6 +4,7 @@ import type { Loadout } from "osrs-sdk";
 import { OLM_ARENA } from "../olm/olm";
 import { OLM_ROOM_REGION } from "../../assets";
 import { chat } from "../../app/chat";
+import type { TileFrame } from "../../core/tilePacks";
 import { toTrainer } from "./coords";
 import { OlmController } from "./OlmController";
 import { RegionScene } from "./RegionScene";
@@ -23,6 +24,12 @@ export class OlmRegion extends Region {
 
     getName() {
         return "Chambers of Xeric: Great Olm";
+    }
+
+    readonly room = "olm";
+
+    get tileFrame(): TileFrame {
+        return { region: OLM_ROOM_REGION, planes: [0] };
     }
 
     get width() {

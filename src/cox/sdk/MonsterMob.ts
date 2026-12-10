@@ -103,6 +103,8 @@ export class MonsterMob extends Mob {
     private shown: Gameval | null = null;
     /** Ticks it stays where it is, not walking or attacking (a shaman mid-leap). */
     busy = 0;
+    /** Set once the fight is won: it never attacks again. */
+    calm = false;
 
     constructor(
         region: Region,
@@ -199,6 +201,10 @@ export class MonsterMob extends Mob {
             this.setHasLOS();
             return;
         }
+        if (this.calm) {
+            this.aggro = undefined;
+            return;
+        }
         if (this.spec?.hitsUnder && this.aggro && this.canAttack() !== false && this.attackDelay <= 0 && this.covers(this.aggro)) {
             this.setHasLOS();
             this.attack() && this.didAttack();
@@ -215,7 +221,7 @@ export class MonsterMob extends Mob {
     }
 
     override attack() {
-        if (!this.aggro || this.aggro.dying >= 0) return false;
+        if (this.calm || !this.aggro || this.aggro.dying >= 0) return false;
         return this.spec.attack(this);
     }
 

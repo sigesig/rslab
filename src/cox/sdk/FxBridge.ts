@@ -65,6 +65,8 @@ export class FxBridge {
     readonly sim: SimPlayer;
     readonly poison = new Poison();
     private prayerLock = 0;
+    /** Set once the room is won: attacks the fight still makes don't reach the player. */
+    holdFire = false;
 
     constructor(
         private readonly region: Region,
@@ -99,6 +101,7 @@ export class FxBridge {
      * (plus the page's prayer leak, see [prayerRules]).
      */
     npcHit(from: Unit, weapon: Weapon, style: string, protection: Protection, protectedFactor: number, delay = 0): number {
+        if (this.holdFire) return 0;
         const bonuses = {
             attackStyle: style,
             styleBonus: 0,

@@ -138,6 +138,7 @@ export default bossSim({
         });
     },
     loadouts: INFERNO_LOADOUTS,
+    kills: (region) => (region.won ? 1 : 0),
     Panel,
     live,
     Overlay: Hud,

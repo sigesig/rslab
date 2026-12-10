@@ -6,5 +6,5 @@
 export const SHRINE_REGION = (35 << 8) | (128 + 47);
 
 export const ROOMS = {
-    zulrah: { id: SHRINE_REGION, plane: 0, x: 4, y: 8, width: 52, height: 46 },
+    zulrah: { id: SHRINE_REGION, plane: 0, x: 4, y: 8, width: 52, height: 46, stitched: true },
 } as const;

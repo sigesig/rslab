@@ -5,6 +5,8 @@ import type { Loadout, Location, RegionCamera } from "osrs-sdk";
 
 import { shuffle } from "lodash";
 import { chat } from "../../app/chat";
+import { dropIncomingHits } from "../../boss-kit/win";
+import type { TileFrame } from "../../core/tilePacks";
 import { InfernoMobDeathStore } from "./InfernoMobDeathStore";
 import { InfernoPillar } from "./InfernoPillar";
 import { InfernoScene } from "./InfernoScene";
@@ -81,6 +83,11 @@ export class InfernoRegion extends Region {
     return "Inferno";
   }
 
+  /** The grid is region 9043's tiles, shifted as InfernoScene draws them (x - 6, y = 60 - local y). */
+  get tileFrame(): TileFrame {
+    return { region: 9043, planes: [0], dx: -6, top: 60 };
+  }
+
   get width(): number {
     return 51;
   }
@@ -155,6 +162,8 @@ export class InfernoRegion extends Region {
       const zuk = this.zuk;
       if (!this.won && (!zuk || zuk.dying >= 0 || zuk.currentStats.hitpoint <= 0)) {
         this.won = true;
+        for (const mob of this.mobs) if (mob !== zuk) mob.dying = 0;
+        dropIncomingHits(this.player);
         this.splits.push({ wave: this.wave, ticks: this.waveTicks });
         chat.push("You have defeated TzKal-Zuk!", "ff981f");
       }

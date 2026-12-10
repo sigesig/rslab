@@ -1,6 +1,7 @@
 import { CardinalDirection, Player, Region, Settings } from "osrs-sdk";
 import type { Loadout, Location } from "osrs-sdk";
 import { Tile } from "../../core/tile";
+import type { TileFrame } from "../../core/tilePacks";
 import { randomSeed } from "../../core/rng";
 import { SCENES } from "../../site/scenes";
 import { chat } from "../../app/chat";
@@ -62,6 +63,12 @@ export abstract class RoomRegion extends Region {
 
     getName() {
         return this.title;
+    }
+
+    /** Where this room's grid sits on the map, for RuneLite tile marker packs. */
+    get tileFrame(): TileFrame {
+        const scene = SCENES[this.groundRoom];
+        return { region: scene.id, planes: scene.planes ?? [scene.plane], stitched: scene.stitched };
     }
 
     /** The room whose floor the 3D view stands units on (a region that swaps scenes in place overrides it). */

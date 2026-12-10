@@ -3,6 +3,7 @@ import { SimNpc } from "../../core/actors";
 import { Fx } from "../../core/fx";
 import { Rng } from "../../core/rng";
 import { chat } from "../../app/chat";
+import { dropIncomingHits } from "../../boss-kit/win";
 import { raidEvents } from "../../app/raidEvents";
 import { toSim, toTrainer } from "./coords";
 import { FxBridge } from "./FxBridge";
@@ -27,6 +28,7 @@ export abstract class MonsterRoomController extends Entity {
     readonly mobs = new Map<SimNpc, MonsterMob>();
     protected ticks = 0;
     private done = false;
+    private stoodDown = false;
 
     constructor(
         region: RoomRegion,
@@ -40,6 +42,47 @@ export abstract class MonsterRoomController extends Entity {
     }
 
     protected abstract get cleared(): boolean;
+
+    /** Whether the fight is over and won; the room stands down the tick it turns true. A cleared room is won. */
+    protected get won(): boolean {
+        return this.cleared;
+    }
+
+    /**
+     * The fight is won: nothing left in the room may hurt the player. Every mob stops attacking and
+     * forgets its target, hits still on their way are dropped. Rooms whose adds die with the boss in
+     * the game (Jad's healers, Zuk's minions) kill them in [onWon].
+     */
+    private standDown() {
+        this.stoodDown = true;
+        this.onWon();
+        for (const mob of this.mobs.values()) {
+            mob.calm = true;
+            mob.aggro = undefined;
+        }
+        this.fx.cancelHits();
+        this.fx.holdFire = true;
+        this.bridge.holdFire = true;
+        dropIncomingHits(this.player);
+    }
+
+    /** A room that runs again after a win (a new Barrows trip) fights again. */
+    private rearm() {
+        this.stoodDown = false;
+        this.fx.holdFire = false;
+        this.bridge.holdFire = false;
+        for (const mob of this.mobs.values()) mob.calm = false;
+    }
+
+    /** Runs once when the fight is won, before everything left stands down. */
+    protected onWon() {}
+
+    /** Kills [npc] where it stands, death animation and all (an add dying with its boss). */
+    protected dismiss(npc: SimNpc) {
+        if (!npc.alive) return;
+        npc.hp = 0;
+        this.mobs.get(npc)?.syncHitpoints();
+    }
 
     /** The room's own step between syncing positions in and pushing effects out. */
     protected abstract step(): void;
@@ -93,6 +136,7 @@ export abstract class MonsterRoomController extends Entity {
         this.ticks++;
         for (const [npc, mob] of this.mobs) npc.tile = toSim(mob.location);
         this.bridge.pull();
+        if (!this.stoodDown && this.won) this.standDown();
         this.fx.tick();
         this.step();
         for (const [npc, mob] of this.mobs) {
@@ -105,13 +149,15 @@ export abstract class MonsterRoomController extends Entity {
                 this.region.setTileCollisionFlags(at.x, at.y, mob.size);
             }
             mob.syncHitpoints();
-            if (!npc.alive) continue;
+            if (!npc.alive || this.stoodDown) continue;
             if (!this.awake(mob)) {
                 mob.aggro = undefined;
                 continue;
             }
             if (!mob.aggro && (this.distanceTo(mob) <= HUNT_RANGE || this.player.aggro === mob)) mob.aggro = this.player;
         }
+        if (!this.stoodDown && this.won) this.standDown();
+        else if (this.stoodDown && !this.won) this.rearm();
         this.bridge.apply(this.fx.drain());
         if (this.cleared) {
             this.done = true;

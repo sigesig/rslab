@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeKit, emptyKit, encodeKit, swapSlots, wear } from "../src/core/kit.js";
+import { MAX_KIT_NAME, decodeKit, emptyKit, encodeKit, swapSlots, wear } from "../src/core/kit.js";
 
 test("a kit survives the address round trip, repeats and gaps included", () => {
     const kit = emptyKit("Vork max");
@@ -35,4 +35,10 @@ test("dragging swaps two inventory slots and nothing else", () => {
     const moved = swapSlots(kit, 0, 5);
     assert.deepEqual(moved.inventory.slice(0, 6), [null, 2, 3, null, null, 1]);
     assert.equal(moved.inventory.filter((id) => id !== null).length, 3);
+});
+
+test("a shared kit's name is capped and loses control and direction characters", () => {
+    const kit = decodeKit(`${"a".repeat(60)}‮\u0007~~`)!;
+    assert.equal(kit.name, "a".repeat(MAX_KIT_NAME));
+    assert.equal(decodeKit("‮​  ~~")!.name, "Custom");
 });

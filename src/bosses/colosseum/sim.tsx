@@ -185,6 +185,7 @@ export default bossSim({
         return new ColosseumRunRegion(loadouts ?? [wavesLoadout, colosseumLoadout], intParam(params, "wave", 1, FINAL_WAVE) ?? 1, decodeLevels(params.get("mods")));
     },
     loadouts: [wavesLoadout, colosseumLoadout],
+    kills: (region) => (region.run?.phase === "won" ? 1 : 0),
     Panel,
     live,
     Overlay,

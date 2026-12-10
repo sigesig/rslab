@@ -868,6 +868,7 @@ export class DukeFight {
     private die() {
         this.phase = "dying";
         this.kills++;
+        this.fx.cancelHits();
         this.lastKillTicks = this.ticks - this.startedAt;
         this.vents.length = 0;
         this.orbs.length = 0;
