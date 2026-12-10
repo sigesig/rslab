@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { toaSettings } from "../src/toa/sdk/ToaSettings.js";
 import assert from "node:assert/strict";
 import {
     CATEGORY_NAMES,
@@ -38,6 +39,14 @@ test("links: unknown keys are skipped and prerequisites apply in any order", () 
     const inv = new Invocations(["insanity", "bogus", "overclocked_2", "overclocked"]);
     assert.deepEqual(inv.keys, ["overclocked", "overclocked_2", "insanity"]);
     assert.equal(invocationParam(["insanity", "overclocked", "overclocked_2", "nope"]), "overclocked,overclocked_2,insanity");
+});
+
+test("links: a hand-made inv=/path= can't break the lobby rules or the path cap", () => {
+    const { invocations, scaling } = toaSettings("?inv=__proto__,<img>,try_again,hardcore_run,arterial_spray,pathseeker,pathmaster&path=99");
+    assert.deepEqual(invocations.keys, ["hardcore_run", "pathmaster"]);
+    assert.equal(scaling.pathLevel, 6);
+    assert.equal(toaSettings("?path=-3&inv=").scaling.pathLevel, 0);
+    assert.equal(toaSettings("?path=abc").scaling.pathLevel, 0);
 });
 
 test("attempts and time limits follow ToaRaid and the wiki", () => {

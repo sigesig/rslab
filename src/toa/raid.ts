@@ -28,8 +28,8 @@ export interface ToaStep {
 
 /**
  * A solo raid's rooms in order: the four paths in a random order (a raider picks one in the Nexus,
- * each puzzle before its boss), then the Wardens. Path levels follow the server's Nexus: every visit
- * raises each unfinished path by the Pathseeker/finder/master base, and Walk the Path adds one to
+ * each puzzle before its boss), then the Wardens. Path levels follow the wiki: Pathseeker/finder/master
+ * raise every path once, twice or three times on entering the raid, and Walk the Path adds one to
  * two random unfinished paths after the first path and one after the second and third.
  */
 export function planToa(rng: Rng, invocations: Invocations): ToaStep[] {
@@ -40,8 +40,7 @@ export function planToa(rng: Rng, invocations: Invocations): ToaStep[] {
     }
     const base = invocations.pathLevelStep;
     const walk = invocations.has("walk_the_path");
-    const increases = Object.fromEntries(PATHS.map((p) => [p, base])) as Record<ToaPathName, number>;
-    const levels = Object.fromEntries(PATHS.map((p) => [p, 0])) as Record<ToaPathName, number>;
+    const levels = Object.fromEntries(PATHS.map((p) => [p, base])) as Record<ToaPathName, number>;
     const steps: ToaStep[] = [];
     const done: ToaPathName[] = [];
     const nexus = () => {
@@ -52,9 +51,8 @@ export function planToa(rng: Rng, invocations: Invocations): ToaStep[] {
                 const j = rng.nextInt(i + 1);
                 [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
             }
-            for (const p of remaining.slice(0, rolls)) increases[p]++;
+            for (const p of remaining.slice(0, rolls)) levels[p]++;
         }
-        for (const p of PATHS) levels[p] += increases[p];
     };
     for (const path of order) {
         nexus();

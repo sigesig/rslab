@@ -107,9 +107,9 @@ export const INVOCATION_EFFECTS: Record<string, string> = {
     need_less_help: "The Helpful Spirit offers 33% of its supplies.",
     no_help_needed: "The Helpful Spirit offers 10% of its supplies.",
     walk_the_path: "Finishing a path levels up other paths: two after the first, one after the second and third.",
-    pathseeker: "Every path levels up once each time you enter the Nexus.",
-    pathfinder: "Every path levels up twice each time you enter the Nexus.",
-    pathmaster: "Every path levels up three times each time you enter the Nexus.",
+    pathseeker: "All paths level up once upon entering the raid.",
+    pathfinder: "All paths level up twice upon entering the raid.",
+    pathmaster: "All paths level up three times upon entering the raid.",
     quiet_prayers: "Protection prayers are 10% less effective.",
     deadly_prayers: "Damage taken drains prayer by 20% of the damage.",
     on_a_diet: "No food in the raid; the spirit offers no silk dressings.",
@@ -194,7 +194,7 @@ export class Invocations {
         return true;
     }
 
-    /** The path level every path starts at and gains per completed path (Pathseeker/finder/master). */
+    /** The path level every path starts the raid at (Pathseeker/finder/master). */
     get pathLevelStep(): number {
         if (this.has("pathmaster")) return 3;
         if (this.has("pathfinder")) return 2;

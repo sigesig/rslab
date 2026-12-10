@@ -23,20 +23,21 @@ test("path levels stay 0 without path invocations", () => {
     assert.ok(steps.every((s) => s.level === 0));
 });
 
-test("pathmaster raises each unfinished path by 3 per Nexus visit", () => {
+test("pathmaster raises every path three times once, on entering the raid (wiki)", () => {
     const steps = planToa(new Rng(3), new Invocations(["pathmaster"]));
-    assert.deepEqual(steps.slice(0, 8).filter((_, i) => i % 2 === 0).map((s) => s.level), [3, 6, 9, 12]);
+    assert.deepEqual(steps.slice(0, 8).map((s) => s.level), [3, 3, 3, 3, 3, 3, 3, 3]);
     assert.equal(steps[8].level, 0);
 });
 
-test("walk the path rolls extra increases that keep applying on later Nexus visits", () => {
+test("walk the path gives four level ups a raid to unfinished paths (wiki)", () => {
     for (let seed = 1; seed <= 30; seed++) {
         const plain = planToa(new Rng(seed), new Invocations(["pathseeker"]));
         const walked = planToa(new Rng(seed), new Invocations(["pathseeker", "walk_the_path"]));
-        const extra = walked.slice(0, 8).filter((_, i) => i % 2 === 0).map((s, i) => s.level - (i + 1));
+        assert.ok(plain.slice(0, 8).every((s) => s.level === 1));
+        const extra = walked.slice(0, 8).filter((_, i) => i % 2 === 0).map((s) => s.level - 1);
         assert.equal(extra[0], 0);
-        assert.ok(plain.slice(0, 8).every((s, i) => s.level === Math.floor(i / 2) + 1));
-        assert.ok(extra[1] <= 1 && extra[2] <= 3 && extra[3] <= 6, `seed ${seed}: ${extra}`);
+        assert.equal(extra.reduce((a, b) => a + b, 0), 4, `seed ${seed}: ${extra}`);
+        assert.ok(extra[1] <= 1 && extra[2] <= 2 && extra[3] <= 3, `seed ${seed}: ${extra}`);
         assert.ok(extra[3] >= 1, `the last path always gains: ${extra}`);
     }
 });

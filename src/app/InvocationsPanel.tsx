@@ -41,7 +41,8 @@ const CATEGORIES = [...new Set(INVOCATIONS.map((i) => i.category))];
 function savedMine(): string[] | null {
     try {
         const saved = window.localStorage.getItem(MINE_KEY);
-        return saved === null ? null : (JSON.parse(saved) as string[]);
+        const parsed: unknown = saved === null ? null : JSON.parse(saved);
+        return Array.isArray(parsed) ? new Invocations(parsed.filter((k): k is string => typeof k === "string")).keys : null;
     } catch {
         return null;
     }

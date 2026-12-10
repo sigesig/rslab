@@ -1,5 +1,5 @@
-import { Invocations } from "../invocations";
-import { QUIET_PRAYERS_LEAK, ToaScaling } from "../scaling";
+import { Invocations } from "../invocations.js";
+import { QUIET_PRAYERS_LEAK, ToaScaling } from "../scaling.js";
 
 /**
  * The raid's invocations and the room's path level, from the page address: `inv=` a comma list of

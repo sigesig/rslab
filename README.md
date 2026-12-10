@@ -309,8 +309,9 @@ nectar or ambrosia) and Overly Draining (specials cost 100%, 50% on liquid adren
 Mud does nothing solo, as on the wiki.
 
 `?toa=<seed>` (or "Solo raid" under Tombs of Amascut) runs a whole solo raid: the four paths in a
-seeded order, each puzzle then its boss, then the Wardens. Every path you finish raises the path
-level of the ones left (`src/toa/raid.ts`, the server's Nexus rule, including Walk the Path), and
+seeded order, each puzzle then its boss, then the Wardens. Pathseeker/finder/master raise every path
+once, twice or three times on entering the raid, and Walk the Path's four level ups go to the paths
+left as you finish them (`src/toa/raid.ts`, as on the wiki), and
 `&inv=` applies to every room. Before the third path and before the Wardens a helpful spirit offers
 three supply bundles (life, chaos, power; sizes from the server, cut by the "help" invocations and
 On a Diet). The bundle goes in a supplies bag: Open shows its 28 slots (click to withdraw,
@@ -642,9 +643,9 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   its damage instead of 2x) or Penetration's Defence drain (5 levels an obelisk strike). Lively
   Larvae lays exactly 4 dark eggs a raider (wiki; the server rolls 3-5). Medic! swarms crawl one
   tile a tick, half a shield swarm's two (wiki "50% slower"). Quiet Prayers adds 10% to whatever
-  a prayer already lets through (server penetration +10). Path Level invocations raise every
-  unfinished path at each Nexus visit, as the lab server does; the wiki words it as "upon entering
-  the raid".
+  a prayer already lets through (server penetration +10). Path Level invocations raise every path
+  once on entering the raid, as on the wiki (the lab server raises unfinished paths again at each
+  Nexus visit).
 - Path of Apmeken: wave order and pacing (first wave 16 ticks in, next when 2 or fewer non-thralls
   are left, 3 before the last), Sight timing (first issue 30 ticks in, 20 to fix it, then every 26-30),
   failure and wrong-fix damage 22, explosion 14-16, venom pools 6-8 for 30 ticks and shamans' 4-5
