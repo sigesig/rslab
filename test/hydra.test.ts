@@ -201,11 +201,14 @@ test("flame: walks to the middle, stuns you, breathes both walls and a trail tha
     fight.nextSpecial = 0;
     run(FIRST_TICK);
     assert.equal(fight.flame?.stage, "walking");
+    assert.ok(!fight.solid, "walked under while it walks to the middle");
     run(1, false);
     assert.equal(fight.flame?.stage, "breathing");
+    assert.ok(fight.solid, "solid while the side fires burn");
     assert.equal(player.frozenTicks, FLAME_STUN);
     assert.ok(messages().includes(MESSAGES.stunned));
     run(6, false);
+    assert.ok(!fight.solid, "walkable again once the tracking fire goes");
     assert.ok(fight.fires.size > 20, `walls burn: ${fight.fires.size}`);
     assert.ok(!fight.onFire(player.tile));
     player.frozenTicks = 0;

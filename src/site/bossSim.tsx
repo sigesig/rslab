@@ -1,5 +1,5 @@
 import React, { useState, useSyncExternalStore } from "react";
-import { CacheRender, ControlPanelController, Settings, SoundCache, Trainer, TrainerInstance, TrainerLoadingState, Viewport } from "osrs-sdk";
+import { CacheRender, ControlPanelController, Pathing, Settings, SoundCache, Trainer, TrainerInstance, TrainerLoadingState, Viewport } from "osrs-sdk";
 import type { Loadout, Region } from "osrs-sdk";
 import { DefaultSidebar, GameOverlay, LoadoutManager, RuneScapeButton, TrainerApp } from "osrs-sdk-react";
 import { chat } from "../app/chat";
@@ -71,7 +71,7 @@ export function startTrainer(region: Region) {
     showFpsMeter();
     const trainer = new TrainerInstance(region, { readyTimer: 5 });
     const debug = window as unknown as { simDebug?: Record<string, unknown> };
-    debug.simDebug = { ...debug.simDebug, trainer, Trainer, Viewport, ControlPanelController, Settings, SoundCache, practice };
+    debug.simDebug = { ...debug.simDebug, trainer, Trainer, Viewport, ControlPanelController, Settings, SoundCache, practice, Pathing };
     return trainer;
 }
 
