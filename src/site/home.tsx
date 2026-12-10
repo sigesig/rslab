@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { CATALOG, playUrl } from "./catalog";
 import type { BossCard } from "./card";
@@ -7,6 +7,7 @@ import type { GearSetup } from "./gear";
 import { gearOf } from "./gearCatalog";
 import { GearPanel } from "./GearPanel";
 import { installAccelNotice } from "./accelNotice";
+import { formatTicks, type AttemptSummary, type Bests } from "../core/attempts";
 
 type Tab = "all" | "raid" | "boss";
 
@@ -60,9 +61,15 @@ function selectedFromHash(): BossCard {
 
 function Home() {
     const [tab, setTab] = useState<Tab>("all");
+    const [search, setSearch] = useState("");
     const [selected, setSelected] = useState(selectedFromHash);
     const [gearFor, chooseGear] = useGearChoice();
-    const shown = useMemo(() => CATALOG.filter((card) => tab === "all" || card.kind === tab), [tab]);
+    const searchBox = useRef<HTMLInputElement>(null);
+    const shown = useMemo(() => {
+        const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+        const text = (card: BossCard) => `${card.name} ${card.area} ${card.rooms?.map((room) => room.name).join(" ") ?? ""}`.toLowerCase();
+        return CATALOG.filter((card) => (tab === "all" || card.kind === tab) && words.every((word) => text(card).includes(word)));
+    }, [tab, search]);
     useEffect(() => {
         if (shown.length > 0 && !shown.includes(selected)) setSelected(shown[0]);
     }, [shown]);
@@ -79,11 +86,19 @@ function Home() {
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
             const at = shown.indexOf(selected);
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            const typing = event.target instanceof HTMLInputElement;
+            if (!typing && event.key.length === 1 && /\S/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                searchBox.current?.focus();
+                return;
+            }
+            if (typing && event.key === "Escape") {
+                setSearch("");
+                searchBox.current?.blur();
+            } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
                 const next = shown[(at + (event.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length];
                 if (next) setSelected(next);
-            } else if (event.key === "Enter" && selected.status === "ready") {
+            } else if (event.key === "Enter" && shown.includes(selected) && selected.status === "ready") {
                 window.location.href = playUrl(selected, selected.query, gearFor(selected)?.key);
             }
         };
@@ -119,22 +134,34 @@ function Home() {
                     ))}
                 </nav>
                 <div className="window-body">
-                    <ul className="boss-list well" role="listbox" aria-label="Bosses">
-                        {shown.map((card) => (
-                            <li
-                                key={card.key}
-                                role="option"
-                                aria-selected={card === selected}
-                                className={`boss-row ${card === selected ? "boss-row-on" : ""} ${card.status === "building" ? "boss-row-soon" : ""}`}
-                                onClick={() => setSelected(card)}
-                                onDoubleClick={() => card.status === "ready" && (window.location.href = playUrl(card))}
-                            >
-                                <Img className="boss-row-icon" src={bossIcon(card)} />
-                                <span className="boss-row-name">{card.name}</span>
-                                {card.status === "building" ? <span className="boss-row-tag">soon</span> : null}
-                            </li>
-                        ))}
-                    </ul>
+                    <div className="picker">
+                        <input
+                            ref={searchBox}
+                            className="search well"
+                            type="search"
+                            placeholder="Search bosses..."
+                            aria-label="Search bosses"
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                        />
+                        <ul className="boss-list well" role="listbox" aria-label="Bosses">
+                            {shown.map((card) => (
+                                <li
+                                    key={card.key}
+                                    role="option"
+                                    aria-selected={card === selected}
+                                    className={`boss-row ${card === selected ? "boss-row-on" : ""} ${card.status === "building" ? "boss-row-soon" : ""}`}
+                                    onClick={() => setSelected(card)}
+                                    onDoubleClick={() => card.status === "ready" && (window.location.href = playUrl(card))}
+                                >
+                                    <Img className="boss-row-icon" src={bossIcon(card)} />
+                                    <span className="boss-row-name">{card.name}</span>
+                                    {card.status === "building" ? <span className="boss-row-tag">soon</span> : null}
+                                </li>
+                            ))}
+                            {shown.length === 0 ? <li className="boss-none">No boss matches "{search}"</li> : null}
+                        </ul>
+                    </div>
                     <Dossier card={selected} gear={gearFor(selected)} onGear={(setup) => chooseGear(selected, setup)} />
                 </div>
             </main>
@@ -159,57 +186,131 @@ function Dossier({ card, gear, onGear }: { card: BossCard; gear?: GearSetup; onG
     const setups = gearOf(card.key);
     return (
         <section className="dossier" aria-live="polite">
-            <div className="art well">
-                {soon ? null : <Img className="art-shot" src={art(card)} key={card.key} />}
-                <Img className="art-icon" src={bossIcon(card)} />
-                <div className="art-name">
-                    <h1>{card.name}</h1>
-                    <p>{card.area}</p>
+            <div className="dossier-main">
+                <div className="art well">
+                    {soon ? null : <Img className="art-shot" src={art(card)} key={card.key} />}
+                    <Img className="art-icon" src={bossIcon(card)} />
+                    <div className="art-name">
+                        <h1>{card.name}</h1>
+                        <p>{card.area}</p>
+                    </div>
                 </div>
-                {soon ? null : (
-                    <a className="stone-button art-fight" href={playUrl(card, card.query, gear?.key)}>
+                <div className="facts">
+                    <Fact label="Pray against">
+                        {card.styles.length ? (
+                            card.styles.map((style) => <Img key={style} className="overhead" src={sprite(`overhead-${style}`)} title={STYLE_NAMES[style]} />)
+                        ) : (
+                            <span className="muted">-</span>
+                        )}
+                    </Fact>
+                    <Fact label="Hardest tasks">
+                        {card.tier ? (
+                            <>
+                                <Img className="tier" src={sprite(`tier-${card.tier}`)} />
+                                <span>{TIERS[card.tier]}</span>
+                            </>
+                        ) : (
+                            <span className="muted">-</span>
+                        )}
+                    </Fact>
+                    <Fact label={card.kind === "raid" ? "Mode" : "Status"}>
+                        <span className={soon ? "muted" : "good"}>{soon ? "In the works" : card.kind === "raid" ? "Solo" : "Ready"}</span>
+                    </Fact>
+                </div>
+                {soon ? null : <p className="blurb">{card.blurb}</p>}
+                {card.loop.length ? (
+                    <LoopDiagram steps={card.loop} chain={card.kind === "raid"} icon={bossIcon(card)} />
+                ) : (
+                    <div className="loop-empty well">The fight loop shows here once the sim is built.</div>
+                )}
+                {card.rooms?.length ? <RoomChips card={card} gear={gear?.key} /> : null}
+            </div>
+            <div className="dossier-side">
+                {gear && !soon ? <GearPanel setups={setups} chosen={gear} onChoose={onGear} builder={`builder.html?boss=${card.key}&gear=${gear.key}`} /> : null}
+                {soon ? null : <RecordPanel card={card} />}
+                {soon ? (
+                    <span className="stone-button stone-button-off fight">In the works</span>
+                ) : (
+                    <a className="stone-button fight" href={playUrl(card, card.query, gear?.key)}>
                         {card.kind === "raid" ? "Start a solo raid" : "Fight"}
                     </a>
                 )}
             </div>
-            <div className="facts">
-                <Fact label="Pray against">
-                    {card.styles.length ? (
-                        card.styles.map((style) => <Img key={style} className="overhead" src={sprite(`overhead-${style}`)} title={STYLE_NAMES[style]} />)
-                    ) : (
-                        <span className="muted">-</span>
-                    )}
-                </Fact>
-                <Fact label="Hardest tasks">
-                    {card.tier ? (
-                        <>
-                            <Img className="tier" src={sprite(`tier-${card.tier}`)} />
-                            <span>{TIERS[card.tier]}</span>
-                        </>
-                    ) : (
-                        <span className="muted">-</span>
-                    )}
-                </Fact>
-                <Fact label={card.kind === "raid" ? "Mode" : "Status"}>
-                    <span className={soon ? "muted" : "good"}>{soon ? "In the works" : card.kind === "raid" ? "Solo" : "Ready"}</span>
-                </Fact>
-            </div>
-            {soon ? null : <p className="blurb">{card.blurb}</p>}
-            {card.loop.length ? (
-                <LoopDiagram steps={card.loop} chain={card.kind === "raid"} icon={bossIcon(card)} />
-            ) : (
-                <div className="loop-empty well">The fight loop shows here once the sim is built.</div>
-            )}
-            {gear && !soon ? <GearPanel setups={setups} chosen={gear} onChoose={onGear} builder={`builder.html?boss=${card.key}&gear=${gear.key}`} /> : null}
-            {card.rooms?.length ? <RoomGrid card={card} gear={gear?.key} /> : null}
-            {soon ? (
-                <span className="stone-button stone-button-off">In the works</span>
-            ) : (
-                <a className="stone-button" href={playUrl(card, card.query, gear?.key)}>
-                    {card.kind === "raid" ? "Start a solo raid" : "Fight"}
-                </a>
-            )}
         </section>
+    );
+}
+
+function readJson<T>(key: string, fallback: T): T {
+    try {
+        return JSON.parse(window.localStorage.getItem(key) ?? "") ?? fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+const ago = (at: number) => {
+    const minutes = Math.round((Date.now() - at) / 60_000);
+    if (minutes < 60) return `${Math.max(1, minutes)} min ago`;
+    if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h ago`;
+    return `${Math.round(minutes / 1440)} days ago`;
+};
+
+/** The player's own runs at [card] from the fight pages' local history: best kill, kill and death counts, the last tries. */
+function RecordPanel({ card }: { card: BossCard }) {
+    const bests = readJson<Bests>("rs-lab-bests", {});
+    const best = bests[card.key];
+    const history = readJson<Record<string, AttemptSummary[]>>("rs-lab-attempts", {});
+    const rooms = new Map(card.rooms?.map((room) => [`${card.key}-${room.query.replace(/^room=/, "")}`, room.name]) ?? []);
+    const tries = Object.entries(history)
+        .filter(([key]) => key === card.key || rooms.has(key))
+        .flatMap(([key, list]) => list.map((entry) => ({ ...entry, room: rooms.get(key) })))
+        .filter((entry) => entry.outcome !== "restart")
+        .sort((a, b) => b.at - a.at);
+    const kills = tries.filter((entry) => entry.outcome === "kill").length;
+    const raid = card.kind === "raid";
+    const roomsBeaten = [...rooms.keys()].filter((key) => bests[key]).length;
+    return (
+        <div className="record well">
+            <span className="record-label">Your record</span>
+            {tries.length === 0 && !best && roomsBeaten === 0 ? (
+                <p className="record-empty">No tries yet. Your best kill time and your last tries show here after a fight.</p>
+            ) : (
+                <>
+                    <dl className="record-stats">
+                        {raid ? (
+                            <div>
+                                <dt>Rooms beaten</dt>
+                                <dd className="record-best">
+                                    {roomsBeaten} / {rooms.size}
+                                </dd>
+                            </div>
+                        ) : (
+                            <div>
+                                <dt>Personal best</dt>
+                                <dd className="record-best">{best ? formatTicks(best.ticks) : "-"}</dd>
+                            </div>
+                        )}
+                        <div>
+                            <dt>{raid ? "Room clears / deaths" : "Kills / deaths"}</dt>
+                            <dd>
+                                {kills} / {tries.length - kills}
+                            </dd>
+                        </div>
+                    </dl>
+                    <ul className="record-tries">
+                        {tries.slice(0, 3).map((entry) => (
+                            <li key={entry.at} className={entry.outcome === "kill" ? "good" : "bad"}>
+                                <span>
+                                    {entry.outcome === "kill" ? (raid ? "Cleared" : "Kill") : "Died"} {formatTicks(entry.ticks)}
+                                    {entry.room ? <span className="muted"> {entry.room}</span> : null}
+                                </span>
+                                <span className="muted">{ago(entry.at)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
+        </div>
     );
 }
 
@@ -222,16 +323,21 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
     );
 }
 
-function RoomGrid({ card, gear }: { card: BossCard; gear?: string }) {
+/** Rooms a raid page can start at, as chips with the room's own monster (model-sprites/room-<raid>-<room>.png). */
+function RoomChips({ card, gear }: { card: BossCard; gear?: string }) {
     return (
         <div className="rooms">
             <span className="rooms-label">Practice one room</span>
             <div className="rooms-grid">
-                {card.rooms!.map((room) => (
-                    <a key={room.query} className={`room ${room.query.startsWith("room=") ? "" : "room-raid"}`} href={playUrl(card, room.query, gear)}>
-                        {room.name}
-                    </a>
-                ))}
+                {card.rooms!.map((room) => {
+                    const key = room.query.replace(/^room=/, "");
+                    return (
+                        <a key={room.query} className="room" href={playUrl(card, room.query, gear)} title={room.name}>
+                            <Img className="room-icon" src={`model-sprites/room-${card.key}-${key.toLowerCase()}.png`} />
+                            <span>{room.name}</span>
+                        </a>
+                    );
+                })}
             </div>
         </div>
     );
