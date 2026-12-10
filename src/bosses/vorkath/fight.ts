@@ -531,7 +531,10 @@ export class VorkathFight {
         });
     }
 
-    /** A floor tile ten tiles from the player, or the farthest one closer than that. */
+    /**
+     * A floor tile ten tiles from the player, or the farthest one closer than that, from which the spawn's
+     * walk reaches the frozen player: one behind Vorkath would leave it stuck against him for good.
+     */
     spawnLanding(): Tile {
         const p = this.player.tile;
         for (let reach = SPAWN_DISTANCE; reach > 1; reach--) {
@@ -539,11 +542,32 @@ export class VorkathFight {
             for (let x = p.x - reach; x <= p.x + reach; x++)
                 for (let z = p.z - reach; z <= p.z + reach; z++) {
                     const t = tile(x, z);
-                    if (chebyshev(t, p) === reach && this.floor(t)) ring.push(t);
+                    if (chebyshev(t, p) === reach && this.floor(t) && this.spawnReaches(t)) ring.push(t);
                 }
             if (ring.length > 0) return this.fx.random.pick(ring);
         }
         return p;
+    }
+
+    /** Whether a spawn walking from [from] (stepSpawn's steps) ends up beside the player. */
+    private spawnReaches(from: Tile): boolean {
+        const p = this.player.tile;
+        let at = from;
+        for (let steps = 0; steps <= SPAWN_DISTANCE * 2; steps++) {
+            if (chebyshev(at, p) <= 1) return true;
+            const next = this.spawnStep(at, p);
+            if (!next) return false;
+            at = next;
+        }
+        return false;
+    }
+
+    /** The spawn's next tile from [at] towards [p]: diagonal first, then either straight step; null when blocked. */
+    private spawnStep(at: Tile, p: Tile): Tile | null {
+        const dx = Math.sign(p.x - at.x);
+        const dz = Math.sign(p.z - at.z);
+        const options = [tile(at.x + dx, at.z + dz), tile(at.x + dx, at.z), tile(at.x, at.z + dz)];
+        return options.find((t) => !sameTile(t, at) && !sameTile(t, p) && this.floor(t)) ?? null;
     }
 
     /** The spawn walks a tile a tick at the frozen player and explodes once beside them. */
@@ -556,10 +580,7 @@ export class VorkathFight {
         }
         const p = this.player.tile;
         if (chebyshev(spawn.tile, p) > 1) {
-            const dx = Math.sign(p.x - spawn.tile.x);
-            const dz = Math.sign(p.z - spawn.tile.z);
-            const options = [tile(spawn.tile.x + dx, spawn.tile.z + dz), tile(spawn.tile.x + dx, spawn.tile.z), tile(spawn.tile.x, spawn.tile.z + dz)];
-            const next = options.find((t) => !sameTile(t, spawn.tile) && !sameTile(t, p) && this.floor(t));
+            const next = this.spawnStep(spawn.tile, p);
             if (next) spawn.tile = next;
         }
         if (chebyshev(spawn.tile, p) > 1) return;

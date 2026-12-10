@@ -2,7 +2,7 @@ import { CacheRenderModel, CacheRenderReferences, Location, Mob, Pathing, Projec
 import { CombatStyle, SimNpc } from "../../core/actors";
 import { Tile } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
-import { gv, npcLevel } from "../../assets";
+import { gv, npcLevel, npcTurnRate } from "../../assets";
 
 export interface RoomMobSpec {
     name: string | (() => string);
@@ -65,6 +65,11 @@ export class RoomMob extends Mob {
 
     override get bonuses(): UnitBonuses {
         return this.spec ? this.spec.bonuses() : super.bonuses;
+    }
+
+    /** The npc's cache turn speed (jewelled crabs never turn). */
+    override get turnRate() {
+        return this.spec ? npcTurnRate(this.spec.npc) : super.turnRate;
     }
 
     override get size() {

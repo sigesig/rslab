@@ -231,6 +231,21 @@ test("the freezing breath freezes the player; the spawn lands ten tiles away and
     assert.equal(spawnExplosion(0), 0);
 });
 
+test("a spawn thrown while the player stands against Vorkath lands where its walk reaches them", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+        const s = setup(seed);
+        s.fight.nextSpecial = "spawn";
+        s.wake();
+        s.player.tile = tile(32, 29);
+        untilSpecial(s);
+        s.run(5);
+        const spawn = s.fight.spawn!;
+        assert.ok(spawn, `seed ${seed}: no spawn`);
+        s.run(SPAWN_DISTANCE * 2 + 2);
+        assert.equal(spawn.alive, false, `seed ${seed}: spawn from ${tileKey(spawn.tile)} never reached the player`);
+    }
+});
+
 test("Crumble Undead kills the spawn outright, which unfreezes the player and ends his immunity", () => {
     const s = setup(4);
     s.fight.nextSpecial = "spawn";

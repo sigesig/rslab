@@ -2,7 +2,7 @@ import { CacheRenderModel, CacheRenderReferences, Location, MagicWeapon, MeleeWe
 import type { IncomingAttackRoll, IncomingAttackRollModifiers } from "osrs-sdk";
 import { CombatStyle, SimNpc } from "../../core/actors";
 import type { Gameval } from "../../generated/gamevals";
-import { gv, npcLevel } from "../../assets";
+import { gv, npcLevel, npcTurnRate } from "../../assets";
 import { styleOf } from "./RoomMob";
 
 /** Makes [weapon] roll 0..[max] on a hit, as the server does for CoX npcs whatever their strength. */
@@ -121,6 +121,11 @@ export class MonsterMob extends Mob {
 
     override get combatLevel() {
         return this.spec ? npcLevel(this.spec.npc) : 0;
+    }
+
+    /** The cache turn speed of the npc it shows now (Duke and the Hueycoatl never turn, the Leviathan turns slowly). */
+    override get turnRate() {
+        return this.spec ? npcTurnRate(this.spec.model?.() ?? this.spec.npc) : super.turnRate;
     }
 
     override setStats() {
