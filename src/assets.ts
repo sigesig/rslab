@@ -734,6 +734,7 @@ export const SCABARAS_LOCS = [
     "loc.toa_scabaras_totaltiles_tablet",
     "loc.toa_scabaras_lightsout_tile_off",
     "loc.toa_scabaras_stepping_stone",
+    "loc.toa_scabaras_spawn_hole",
     "loc.toa_scabaras_totaltiles_tile1",
     "loc.toa_scabaras_totaltiles_tile2",
     "loc.toa_scabaras_totaltiles_tile3",
@@ -875,7 +876,14 @@ export const COX_ASSETS = {
         tightrope: { ...ROOMS.tightrope, swaps: { [gv("loc.raids_tightrope_keystone_loc")]: -1 } },
         vespula: { ...ROOMS.vespula, swaps: { [gv("loc.raids_vespula_herb_empty")]: -1 } },
         akkha: ROOMS.akkha,
-        scabaras: ROOMS.scabaras,
+        scabaras: {
+            ...ROOMS.scabaras,
+            swaps: {
+                [gv("loc.toa_path_barrier")]: -1,
+                [gv("loc.toa_scabaras_spawn_hole")]: -1,
+                [gv("loc.toa_scabaras_stepping_stone")]: -1,
+            },
+        },
         kephri: ROOMS.kephri,
         apmeken: {
             ...ROOMS.apmeken,
