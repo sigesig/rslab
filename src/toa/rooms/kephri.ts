@@ -547,7 +547,7 @@ export class KephriFight {
 
     private layLine(start: Tile, landing: Tile, sx: number, sz: number) {
         this.linePath(start, landing, sx, sz).forEach((t, i) => {
-            this.later(Math.floor((DROP_GFX_START + DROP_GFX_STEP * i) / CYCLES_PER_TICK), () => this.fx.spot("spotanim.kephri_dung_drop", t));
+            this.fx.spot("spotanim.kephri_dung_drop", t, 0, DROP_GFX_START + DROP_GFX_STEP * i);
             this.later(i < FIRST_BATCH ? PILE_DELAY : PILE_DELAY + 1, () => {
                 if (this.open(t)) this.dung.set(tileKey(t), this.fx.addLoc("loc.kephri_dung", t));
             });

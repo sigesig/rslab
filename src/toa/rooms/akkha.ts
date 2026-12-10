@@ -433,7 +433,7 @@ export class AkkhaFight {
         });
     }
 
-    /** Ticks after the call each cell's blast lands, by its distance from the quadrant's origin. */
+    /** Ticks after the call each cell's blast lands, by its distance from the quadrant's origin; its graphic starts on the exact cycle. */
     static landing(base: number, step: number, distance: number): number {
         return Math.max(0, Math.ceil((base + step * distance) / CYCLES_PER_TICK));
     }
@@ -442,6 +442,8 @@ export class AkkhaFight {
         let struck = false;
         const byLanding = new Map<number, Tile[]>();
         for (const cell of this.cells[q]) {
+            const delay = base + step * cell.distance;
+            this.fx.spot(QUADRANT_FX[q].spot, cell.at, 0, Math.max(0, delay));
             const landing = AkkhaFight.landing(base, step, cell.distance);
             const list = byLanding.get(landing) ?? [];
             list.push(cell.at);
@@ -449,7 +451,6 @@ export class AkkhaFight {
         }
         for (const [landing, tiles] of byLanding) {
             this.fx.later(landing, () => {
-                for (const at of tiles) this.fx.spot(QUADRANT_FX[q].spot, at);
                 if (struck || !tiles.some((at) => sameTile(at, this.player.tile))) return;
                 struck = true;
                 this.hazard(BLAST_DAMAGE, BLAST_SPREAD);
