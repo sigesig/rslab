@@ -318,7 +318,7 @@ export function SiteHeader({ card }: { card: BossCard }) {
 }
 
 export function Disclaimer() {
-    return <div id="disclaimer_panel">RS Lab boss practice. Local only.<br />All game assets are property of Jagex.</div>;
+    return <div id="disclaimer_panel">RS Lab boss practice. Not affiliated with Jagex.<br />Game assets © Jagex.</div>;
 }
 
 export function Chatbox() {
