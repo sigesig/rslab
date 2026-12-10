@@ -38,6 +38,9 @@ const STAT_NAMES: Record<Stat, "attack" | "strength" | "defence" | "range" | "ma
     prayer: "prayer",
 };
 
+/** A launch delay never eats the whole flight: a short throw still shows for this many client cycles. */
+const MIN_FLIGHT_CYCLES = 10;
+
 /** Raid-wide prayer rules for the page: [leak] is the share of a prayed npc hit that still lands (ToA Quiet Prayers). */
 export const prayerRules = { leak: 0 };
 
@@ -217,7 +220,7 @@ export class FxBridge {
                 spotAnim: { id: gv(spot as Gameval) },
                 verticalOffset: source === unit && unit && start !== undefined ? start / 128 - unit.height * 0.75 : 0,
                 motionInterpolator: flight(heights, to instanceof SimPlayer && end !== undefined ? end / 128 - this.player.height * 0.5 : 0),
-                startCycleOffset: heights?.delay,
+                startCycleOffset: heights?.delay === undefined ? undefined : Math.min(heights.delay, Math.max(1, ticks) * 30 - MIN_FLIGHT_CYCLES),
             },
         });
         this.region.addProjectileGraphic(visual.graphic);
