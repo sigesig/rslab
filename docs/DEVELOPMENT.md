@@ -660,7 +660,7 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   large raids hold five combat rooms and three puzzles). Jagex says regular raids are small or medium
   equally often without defining them; here a medium raid has four combat rooms and two puzzles, and a
   small one trades a combat room or a puzzle for a second scavenger room.
-- Path of Scabaras: puzzle rules, rock damage and scarab top-ups (one a side every 10 ticks) come from the server port; the stepping stone between the second rooms is not in the rev 236 map, so the sim places it where the server expects it.
+- Path of Scabaras: puzzle rules, rock damage and scarab top-ups (one a side every 10 ticks) come from the server port; the entry barriers, crawl holes and stepping stone are drawn by the sim in place of the map's own (map scenery can't be clicked), each crawl hole is used from its own side of the wall and the stone from the near ledge.
 - Path of Het: the four mirror and barrier drafts, beam timing (first shot 10 ticks in, then every 9), orb waves (2 every 7 ticks) and seal damage come from the server port; the wiki gives the solo seal hitpoints and the 15-tick weak window (8 swings, one every 2 ticks).
 - Kephri: server numbers for timings the wiki doesn't give (autos every 6 ticks, 3 autos before the
   first special and 4-5 after, dung 5 ticks after the warning, eggs land in 4 and burst after 15,

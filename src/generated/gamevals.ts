@@ -271,6 +271,7 @@ export const GAMEVALS = {
     "loc.toa_scabaras_simonsays_tile_down": 45341,
     "loc.toa_scabaras_simonsays_tile_down_player": 45342,
     "loc.toa_scabaras_simonsays_tile_up": 45340,
+    "loc.toa_scabaras_spawn_hole": 45343,
     "loc.toa_scabaras_stepping_stone": 45396,
     "loc.toa_scabaras_totaltiles_tablet": 45339,
     "loc.toa_scabaras_totaltiles_tile1": 45345,
