@@ -41,8 +41,11 @@ export const ZULRAH_SPOTANIMS = [
 
 const animationsOf = (seqs: readonly Gameval[]) => Object.fromEntries(seqs.map((name, i) => [`s${i}`, gv(name)]));
 
+/** osrs-sdk-assets rejects room options it does not know; scripts/reader finds the stitched window by itself. */
+const { stitched: _stitched, ...SHRINE } = ROOMS.zulrah;
+
 export const ASSETS = {
-    rooms: { zulrah: ROOMS.zulrah },
+    rooms: { zulrah: SHRINE },
     npcs: {
         zulrahSerpentine: { id: gv("npc.snakeboss_boss_ranged"), animations: animationsOf(ZULRAH_SEQS) },
         zulrahMagma: { id: gv("npc.snakeboss_boss_melee"), animations: animationsOf(ZULRAH_SEQS) },
