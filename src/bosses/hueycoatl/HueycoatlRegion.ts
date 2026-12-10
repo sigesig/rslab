@@ -2,7 +2,7 @@ import { Player, Region, Unit } from "osrs-sdk";
 import type { IncomingAttackRoll, IncomingAttackRollModifiers, Loadout } from "osrs-sdk";
 import { SimNpc } from "../../core/actors";
 import { Tile } from "../../core/tile";
-import { toTrainer } from "../../cox/sdk/coords";
+import { locFacing, toTrainer } from "../../cox/sdk/coords";
 import { MonsterMob, MonsterSpec } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
@@ -20,9 +20,9 @@ const BONUSES = {
 };
 const STATS = { attack: 150, strength: 50, defence: DEFENCE, range: 50, magic: 50 };
 
-const facing = (ori: number) => (-ori * Math.PI) / 2;
 /** Unit rotations (the engine's: 0 faces east, -PI/2 south): the head looks down the summit, each tail out of its cave. */
 const FACE_SOUTH = -Math.PI / 2;
+const facing = locFacing;
 const tailFacing = (side: string) => (side === "west" ? 0 : Math.PI);
 
 /** Every part of her is a dragon to dragonbane weapons (wiki: "vulnerable to the effects of dragonbane weapons"). */
@@ -126,6 +126,7 @@ export class HueyController extends MonsterRoomController {
             option: () => null,
             use: () => {},
             model: () => this.barrierModel,
+            rotation: facing(BARRIER.ori),
             shift: { x: -(BARRIER.height - BARRIER.width) / 2, y: 0 },
             noOutline: true,
             passable: true,
@@ -242,7 +243,9 @@ export class HueyController extends MonsterRoomController {
     }
 
     private addRubble(body: Body) {
-        this.region.addMob(new PropMob(this.region, toTrainer(body.npc.tile), { name: "Rubble", npc: "npc.huey_body_part_broken", seqs: [], size: 1 }));
+        const rubble = new PropMob(this.region, toTrainer(body.npc.tile), { name: "Rubble", npc: "npc.huey_body_part_broken", seqs: [], size: 1 });
+        rubble.setRotationImmediate(FACE_SOUTH);
+        this.region.addMob(rubble);
     }
 
     private animLoc(part: string, seq: string) {

@@ -6,12 +6,15 @@ import { chat } from "../../app/chat";
 import { Chest, GRUB_STACK, ThievingFight } from "../rooms/thieving";
 import { CoxScaling } from "../scaling";
 import { thievingLoadout } from "./CoxLoadout";
-import { toSim, toTrainer } from "./coords";
+import { toSim, toTrainer, locFacing, locFront } from "./coords";
 import { Errands } from "./Errand";
 import { MonsterRoomController } from "./MonsterRoom";
 import { addBats, addGrubs, grubCount, takeGrubs } from "./RaidItems";
 import { RoomRegion } from "./RoomRegion";
 import { UseMob } from "./UseMob";
+
+/** The trough's map orientation (2x1, facing west). */
+const TROUGH_ORI = 2;
 
 /** A solo maxed raider; the trainer player has no Thieving stat. */
 const THIEVING = 99;
@@ -41,9 +44,9 @@ class ThievingController extends MonsterRoomController {
                     name: "Chest",
                     size: 1,
                     option: () => (fight.isOpen(chest) ? null : "Open"),
-                    use: () => this.goOpen(chest),
+                    use: () => this.goOpen(chest, spot.ori),
                     model: () => (fight.isOpen(chest) ? "loc.raids_thievingchest_open" : "loc.raids_thievingchest_closed"),
-                    rotation: (-spot.ori * Math.PI) / 2,
+                    rotation: locFacing(spot.ori),
                 }),
             );
         });
@@ -55,6 +58,7 @@ class ThievingController extends MonsterRoomController {
                 option: () => (fight.asleep ? null : "Deposit"),
                 use: () => this.goDeposit(trough),
                 model: () => (fight.trough > 0 ? "loc.raids_thievingchest_foodtrough_full" : "loc.raids_thievingchest_foodtrough_empty"),
+                rotation: locFacing(TROUGH_ORI),
                 shift: { x: 0.5, y: 0 },
             }),
         );
@@ -84,11 +88,12 @@ class ThievingController extends MonsterRoomController {
         this.bridge.apply(this.fx.drain());
     }
 
-    /** Picks at the lock every tick until it gives, as the game does. */
-    private goOpen(chest: Chest) {
+    /** Picks at the lock every tick until it gives, as the game does; only from the chest's front (cache access flags). */
+    private goOpen(chest: Chest, ori: number) {
         this.errands.start({
             at: toTrainer(chest.tile),
             size: 1,
+            from: locFront(ori),
             act: () => {
                 const fight = this.fight;
                 if (fight.isOpen(chest)) return 0;

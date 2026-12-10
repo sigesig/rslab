@@ -5,7 +5,7 @@ import { chat } from "../../app/chat";
 import { Tile } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
 import { raidLoadout } from "../../cox/sdk/CoxLoadout";
-import { toSim, toTrainer } from "../../cox/sdk/coords";
+import { toSim, toTrainer, locFacing } from "../../cox/sdk/coords";
 import { Errands } from "../../cox/sdk/Errand";
 import { stepMob } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
@@ -32,12 +32,10 @@ const GLOW_PERIOD = 3;
 const STATUE_SIZE = 3;
 /** Pose of an npc asset with one animation: 2 + its place in the list. */
 const ORB_POSE = 2;
-/** A diagonal (shape 11) loc is drawn a further eighth of a turn round. */
-const DIAGONAL = Math.PI / 4;
 
 export const hetLoadout: Loadout = { ...raidLoadout, name: "Path of Het / Max" };
 
-const facing = (angle: number) => (-angle * Math.PI) / 2;
+const facing = locFacing;
 
 class HetController extends MonsterRoomController {
     readonly puzzle: HetPuzzle;
@@ -122,7 +120,7 @@ class HetController extends MonsterRoomController {
                 }),
             );
         }
-        for (const at of this.puzzle.broken)
+        for (const { at, rotation } of this.puzzle.broken)
             add(
                 new UseMob(this.region, toTrainer(at), {
                     name: "Rubble",
@@ -130,6 +128,7 @@ class HetController extends MonsterRoomController {
                     option: () => null,
                     use: () => {},
                     model: () => "loc.toa_het_barrier_destroyed",
+                    rotation: facing(rotation),
                     noOutline: true,
                     passable: true,
                 }),
@@ -152,7 +151,7 @@ class HetController extends MonsterRoomController {
                               ]
                             : [],
                     model: () => model,
-                    rotation: facing(mirror.rotation) + DIAGONAL,
+                    rotation: locFacing(mirror.rotation, true),
                     noOutline: true,
                 }),
             );

@@ -5,7 +5,7 @@ import { Tile } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
 import { chat } from "../../app/chat";
 import { olmLoadout } from "../../cox/sdk/CoxLoadout";
-import { toSim, toTrainer } from "../../cox/sdk/coords";
+import { toSim, toTrainer, locFacing } from "../../cox/sdk/coords";
 import { Errands } from "../../cox/sdk/Errand";
 import { MonsterMob, MonsterSpec, fixedMax, stepMob } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
@@ -26,7 +26,7 @@ export const WARDENS_GOD_KEY = "toa-wardens-god";
 
 const ENTOMB_LOOP_TICKS = 2;
 const NEXT_PAGE_MS = 3000;
-const facing = (ori: number) => (-ori * Math.PI) / 2;
+const facing = locFacing;
 const PLATFORM_ORI: Record<God, number> = { elidinis: 3, tumeken: 1 };
 const PYRAMID_POSE: Record<Pyramid["stage"], number> = { appear: 1, load: 2, attack: 3, leave: 4 };
 

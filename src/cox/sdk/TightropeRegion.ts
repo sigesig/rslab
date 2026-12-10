@@ -8,13 +8,16 @@ import { chat } from "../../app/chat";
 import { TightropeFight, landingDelay } from "../rooms/tightrope";
 import { CoxScaling } from "../scaling";
 import { tightropeLoadout } from "./CoxLoadout";
-import { toTrainer } from "./coords";
+import { locFacing, toTrainer } from "./coords";
 import { Errands } from "./Errand";
 import { MonsterMob, MonsterSpec, fixedMax } from "./MonsterMob";
 import { MonsterRoomController, magicDelay, thrownDelay } from "./MonsterRoom";
 import { addKeystone, takeKeystone } from "./RaidItems";
 import { RoomRegion } from "./RoomRegion";
 import { UseMob } from "./UseMob";
+
+/** The keystone's map orientation. */
+const KEYSTONE_ORI = 2;
 
 /** Wiki max hits, scaled for a maxed solo raider. */
 const RANGER_MAX = 70;
@@ -118,6 +121,7 @@ class TightropeController extends MonsterRoomController {
                 option: () => (fight.keystone === "ledge" ? "Take" : null),
                 use: () => this.goTakeKeystone(toTrainer(spots.keystone)),
                 model: () => (fight.keystone === "ledge" ? "loc.raids_tightrope_keystone_loc" : null),
+                rotation: locFacing(KEYSTONE_ORI),
             }),
         );
         /** The barrier is one tile wide and two long, across the way out. */
