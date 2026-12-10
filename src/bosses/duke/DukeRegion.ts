@@ -129,6 +129,8 @@ const SHOWN: Record<Phase, Gameval> = {
 };
 
 const ROT = (orientation: number) => (-orientation * Math.PI) / 2;
+/** His npcs have turnspeed 0 (cache): he keeps his spawn's south facing in every phase, whoever he hits. */
+const FACE_SOUTH = -Math.PI / 2;
 /** A 3x2 extremity turned to the wall (r3 west, r1 east) covers 2x3: its model sits half a tile north of a 2x2. */
 const EYE_SHIFT = { x: 0, y: -0.5 };
 const CONE_SIZE = 5;
@@ -156,6 +158,12 @@ class DukeMob extends MonsterMob {
         spec: MonsterSpec,
     ) {
         super(region, location, fight.boss, spec);
+        this.setRotationImmediate(FACE_SOUTH);
+    }
+
+    override clientTick(tickPercent: number, tickTimestamp?: number) {
+        super.clientTick(tickPercent, tickTimestamp);
+        if (this.getPerceivedRotation(0) !== FACE_SOUTH) this.setRotationImmediate(FACE_SOUTH);
     }
 
     override detectDeath() {}
@@ -489,6 +497,7 @@ class DukeController extends MonsterRoomController {
                 use: () => {},
                 model: () => `model:${EYE_MODEL}`,
                 pose: () => 0,
+                rotation: FACE_SOUTH,
                 noOutline: true,
                 passable: true,
             });
