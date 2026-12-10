@@ -7,21 +7,21 @@ import type { BossCard } from "./card";
 import { GEAR_TIERS } from "./gear";
 import { DeathScreen } from "./DeathScreen";
 import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
-import { KeysButton } from "./KeysPanel";
+import { LiveCard, LiveInfo } from "./LiveCard";
 import { OverlayHud } from "./overlays/OverlayHud";
-import { OverlaysButton } from "./overlays/OverlaysPanel";
+import { showFpsMeter } from "./overlays/settings";
+import { SettingsButtons } from "./SettingsWindow";
 import { encodeKit } from "../core/kit";
 import { kitFromAddress, kitLoadout, kitTitle, savedKits } from "./kits";
 import { fightLog } from "./replay/fightLog";
 import { KillCard, ReplaysButton } from "./replay/ReplayPanels";
 import { RunePouchPanel } from "./RunePouchPanel";
 import { AppliedToast, ChoiceButton, LoadingSplash, usePickedOptions } from "./ui";
-import { SetupChoice, choiceValue, startLabel } from "./practice/choices";
+import { SetupChoice, choiceValue, pickChoice, startLabel } from "./practice/choices";
 import { PracticeBanner, PracticeToggles, SetupChoices, ShareLink } from "./practice/PracticePanel";
 import { installPractice, practice, rollSeed } from "./practice/state";
 import { applyEachFight } from "./practice/start";
 import { installSound } from "./sound";
-import { SoundPanel } from "./SoundPanel";
 
 /** Hash of the asset manifest this build was made with (webpack.config.cjs). */
 declare const __ASSETS_VERSION__: string;
@@ -56,6 +56,10 @@ export interface BossSimOptions<R extends Region> {
      * returns true, again after every reset); [start] is the "phase" choice's value.
      */
     applyStart?: (region: R, start: string) => boolean;
+    /** The live card at the top of the sidebar: phase, hitpoints, what to pray and what comes next. */
+    live?: (region: R) => LiveInfo | null;
+    /** The "phase" choice's value for where the fight is now, so the death screen can offer to retry from there. */
+    phaseNow?: (region: R) => string | null;
 }
 
 /** Starts the engine on [region]: cache assets, saved settings, practice options, and window.simDebug for headless shots. */
@@ -64,6 +68,7 @@ export function startTrainer(region: Region) {
     Settings.readFromStorage();
     installPractice(region, new URLSearchParams(window.location.search));
     installSound();
+    showFpsMeter();
     const trainer = new TrainerInstance(region, { readyTimer: 5 });
     const debug = window as unknown as { simDebug?: Record<string, unknown> };
     debug.simDebug = { ...debug.simDebug, trainer, Trainer, Viewport, ControlPanelController, Settings, SoundCache, practice };
@@ -188,7 +193,6 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
         const [loadoutOpen, setLoadoutOpen] = useState(false);
         const region = trainer.region as R;
         useState(() => fightLog.follow(card.key, card.name, region, options.kills as ((region: Region) => number) | undefined, options.sourceNames, () => practice.active));
-        const seeded = "seed" in region;
         return (
             <TrainerApp trainer={trainer} onLoadingStateChange={setLoading}>
                 <GameOverlay>
@@ -199,7 +203,12 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <OverlayHud />
                     <PracticeBanner />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
-                    <DeathScreen region={region} beforeRetry={() => rollSeed(region)} notes={options.deathNotes as ((region: Region) => string[]) | undefined} />
+                    <DeathScreen
+                        region={region}
+                        beforeRetry={() => rollSeed(region)}
+                        notes={options.deathNotes as ((region: Region) => string[]) | undefined}
+                        retryFrom={() => retryFrom(options.setup ?? [], options.phaseNow ? options.phaseNow(region) : null)}
+                    />
                     <KillCard />
                     <RunePouchPanel />
                     <LoadoutManager
@@ -213,52 +222,72 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                 </GameOverlay>
                 <DefaultSidebar>
                     <SiteHeader card={card} />
-                    <div className={seeded ? "sidebar-row" : undefined}>
-                        <RuneScapeButton
-                            type="button"
-                            style={{ width: "100%" }}
-                            onClick={() => {
-                                rollSeed(region);
-                                Trainer.reset();
-                            }}
-                        >
-                            Restart
-                        </RuneScapeButton>
-                        {seeded ? (
-                            <RuneScapeButton type="button" title="Replay this exact fight again" onClick={() => Trainer.reset()}>
-                                Same seed
-                            </RuneScapeButton>
-                        ) : null}
-                    </div>
+                    {options.live ? <LiveCard region={region} live={options.live} /> : null}
+                    <FightButtons region={region} />
+                    {options.Panel ? (
+                        <div className="boss-panel">
+                            <options.Panel region={region} />
+                        </div>
+                    ) : null}
                     <hr />
-                    <div className="practice">
-                        <SetupChoices choices={options.setup ?? []} />
-                        <PracticeToggles />
-                        <ShareLink region={region} />
-                    </div>
-                    <hr />
-                    <div className="sidebar-row">
-                        <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>Settings</RuneScapeButton>
-                        <KeysButton />
-                    </div>
-                    <OverlaysButton />
-                    <ReplaysButton />
-                    <SoundPanel />
                     <GearPicker boss={card.key} />
                     <ChoiceButton on={loadoutOpen} onClick={() => setLoadoutOpen((open) => !open)}>
                         Loadout
                     </ChoiceButton>
-                    {options.Panel ? (
-                        <>
-                            <hr />
-                            <options.Panel region={region} />
-                        </>
-                    ) : null}
+                    <SettingsButtons
+                        practice={
+                            <>
+                                <SetupChoices choices={options.setup ?? []} />
+                                <PracticeToggles />
+                                <ShareLink region={region} />
+                            </>
+                        }
+                    />
+                    <ReplaysButton />
                 </DefaultSidebar>
             </TrainerApp>
         );
     }
     return { App };
+}
+
+/**
+ * "New fight" rolls a new seed (where the fight has one) and starts again; "Same again" replays the exact
+ * same fight. [newLabel] lets the raids say "Retry room".
+ */
+export function FightButtons({ region, newLabel = "New fight", other }: { region: Region; newLabel?: string; other?: React.ReactNode }) {
+    const seeded = "seed" in region;
+    const second = other ?? (seeded ? (
+        <RuneScapeButton type="button" title="Replay this exact fight again (same seed)" onClick={() => Trainer.reset()}>
+            Same again
+        </RuneScapeButton>
+    ) : null);
+    return (
+        <div className={second ? "sidebar-row fight-buttons" : "fight-buttons"}>
+            <RuneScapeButton
+                type="button"
+                style={{ width: "100%" }}
+                title={seeded ? "Start again with a new seed" : "Start again"}
+                onClick={() => {
+                    rollSeed(region);
+                    Trainer.reset();
+                }}
+            >
+                {newLabel}
+            </RuneScapeButton>
+            {second}
+        </div>
+    );
+}
+
+/** The death screen's "Retry from <phase>" when the fight died past its start phase, else null. */
+function retryFrom(choices: SetupChoice[], now: string | null): { label: string; go: () => void } | null {
+    const phase = choices.find((choice) => choice.start);
+    if (!phase || now === null) return null;
+    const option = phase.options.find((o) => o.value === now);
+    if (!option || option.value === phase.options[0].value) return null;
+    if (option.value === choiceValue(phase, new URLSearchParams(window.location.search))) return null;
+    return { label: `Retry from ${option.label.toLowerCase()}`, go: () => pickChoice(phase, option.value) };
 }
 
 /** Top of every sim's sidebar: the way back to the homescreen and the fight's name. */

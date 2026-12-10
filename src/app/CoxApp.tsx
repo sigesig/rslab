@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ControlPanelController, Trainer, TrainerLoadingState } from "osrs-sdk";
+import { Trainer, TrainerLoadingState } from "osrs-sdk";
 import {
     DefaultSidebar,
     GameOverlay,
@@ -47,18 +47,16 @@ import { SpiritOffer, SupplyBagPanel } from "./SupplyPanels";
 import { Entity } from "osrs-sdk";
 import type { Loadout } from "osrs-sdk";
 import type { BossCard } from "../site/card";
-import { Chatbox, Disclaimer, GearPicker, SimModule, SiteHeader, startTrainer, withGear } from "../site/bossSim";
+import { Chatbox, Disclaimer, FightButtons, GearPicker, SimModule, SiteHeader, startTrainer, withGear } from "../site/bossSim";
+import { SettingsButtons } from "../site/SettingsWindow";
 import { DeathScreen } from "../site/DeathScreen";
 import { fightLog } from "../site/replay/fightLog";
 import { KillCard, ReplaysButton } from "../site/replay/ReplayPanels";
-import { KeysButton } from "../site/KeysPanel";
 import { OverlayHud } from "../site/overlays/OverlayHud";
-import { OverlaysButton } from "../site/overlays/OverlaysPanel";
 import { PracticeBanner, PracticeToggles, ShareLink } from "../site/practice/PracticePanel";
 import { practice, rollSeed } from "../site/practice/state";
 import { RunePouchPanel } from "../site/RunePouchPanel";
 import { AppliedToast, ChoiceButton, LoadingSplash } from "../site/ui";
-import { SoundPanel } from "../site/SoundPanel";
 import { GEAR_ITEMS } from "../generated/gear-items";
 import { gv } from "../assets";
 import type { Gameval } from "../generated/gamevals";
@@ -312,41 +310,20 @@ function Sidebar({ card, region, loadoutOpen, onLoadoutToggle }: { card: BossCar
     return (
         <div>
             <SiteHeader card={card} />
-            <p style={{ color: "#ffffff" }}>{ROOMS[room].title} (solo)</p>
-            <p style={{ color: "#9f9f9f", fontSize: 13 }}>Seed {RAID ? RAID.seed : region.seed}</p>
-            <div className="sidebar-row">
-                <RuneScapeButton
-                    type="button"
-                    onClick={() => {
-                        rollSeed(region);
-                        Trainer.reset();
-                    }}
-                >
-                    {RAID ? "Retry room" : "Restart"}
-                </RuneScapeButton>
-                {RAID ? (
-                    <RuneScapeButton type="button" onClick={() => newRaid(RAID.kind, RAID.large)}>New raid</RuneScapeButton>
-                ) : (
-                    <RuneScapeButton type="button" title="Replay this exact fight again" onClick={() => Trainer.reset()}>
-                        Same seed
-                    </RuneScapeButton>
-                )}
-            </div>
+            <p style={{ color: "#ffffff", margin: "6px 0 0" }}>{ROOMS[room].title} (solo)</p>
+            <p style={{ color: "#9f9f9f", fontSize: 13, margin: "0 0 4px" }}>Seed {RAID ? RAID.seed : region.seed}</p>
+            <FightButtons
+                region={region}
+                newLabel={RAID ? "Retry room" : "New fight"}
+                other={RAID ? <RuneScapeButton type="button" onClick={() => newRaid(RAID.kind, RAID.large)}>New raid</RuneScapeButton> : undefined}
+            />
+            {RAID ? (
+                <>
+                    <hr />
+                    <RaidPanel run={RAID} />
+                </>
+            ) : null}
             <hr />
-            <div className="practice">
-                <PracticeToggles />
-                <ShareLink region={region} seeded={!RAID} />
-            </div>
-            <hr />
-            <div className="sidebar-row">
-                <RuneScapeButton type="button" onClick={() => ControlPanelController.controller.setActiveControl("SETTINGS")}>
-                    Settings
-                </RuneScapeButton>
-                <KeysButton />
-            </div>
-            <OverlaysButton />
-            <ReplaysButton />
-            <SoundPanel />
             {RAID && RAID.step > 0 ? null : (
                 <>
                     <GearPicker boss={site.raid} />
@@ -355,20 +332,25 @@ function Sidebar({ card, region, loadoutOpen, onLoadoutToggle }: { card: BossCar
                     </ChoiceButton>
                 </>
             )}
+            <SettingsButtons
+                practice={
+                    <>
+                        <PracticeToggles />
+                        <ShareLink region={region} seeded={!RAID} />
+                    </>
+                }
+            />
+            <ReplaysButton />
             <hr />
-            {RAID ? (
-                <>
-                    <RaidPanel run={RAID} />
-                    <hr />
-                </>
-            ) : null}
-            <p style={{ color: "#ff981f" }}>{site.raid === "cox" ? "Chambers of Xeric" : "Tombs of Amascut"}</p>
+            <p style={{ color: "#ff981f", margin: "4px 0" }}>{site.raid === "cox" ? "Chambers of Xeric" : "Tombs of Amascut"}</p>
             <RuneScapeButton type="button" onClick={() => newRaid(site.raid)}>Solo raid</RuneScapeButton>
-            {(Object.keys(ROOMS) as RoomKey[]).filter((key) => TOA_ROOMS.includes(key) === (site.raid === "toa")).map((key) => (
-                <ChoiceButton key={key} on={!RAID && key === room} onClick={() => openRoom(key)}>
-                    {ROOMS[key].title}
-                </ChoiceButton>
-            ))}
+            <div className="room-grid">
+                {(Object.keys(ROOMS) as RoomKey[]).filter((key) => TOA_ROOMS.includes(key) === (site.raid === "toa")).map((key) => (
+                    <ChoiceButton key={key} on={!RAID && key === room} onClick={() => openRoom(key)}>
+                        {ROOMS[key].title}
+                    </ChoiceButton>
+                ))}
+            </div>
         </div>
     );
 }

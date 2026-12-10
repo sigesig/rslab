@@ -1,6 +1,7 @@
 import React from "react";
 import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
+import type { LiveInfo } from "../../site/LiveCard";
 import { setParam, usePoll } from "../../boss-kit/hooks";
 import { InfernoRegion, formatTicks } from "./InfernoRegion";
 import { InfernoSettings } from "./InfernoSettings";
@@ -35,6 +36,15 @@ const PILLARS: { key: "south" | "west" | "north"; text: string }[] = [
 ];
 const SHIELDS: ShieldDirection[] = ["random", "west", "east"];
 
+/** The wave, what's in it and what comes next. */
+function live(region: InfernoRegion): LiveInfo | null {
+    return {
+        title: `Wave ${region.wave} / ${ZUK_WAVE}`,
+        alert: region.won ? "Inferno complete!" : undefined,
+        next: region.wave < REGULAR_WAVES ? `${waveName(region.wave)}. Next: ${waveName(region.wave + 1)}` : waveName(region.wave),
+    };
+}
+
 function Panel({ region }: { region: InfernoRegion }) {
     usePoll(300);
     const total = region.splits.reduce((sum, split) => sum + split.ticks, 0);
@@ -46,9 +56,6 @@ function Panel({ region }: { region: InfernoRegion }) {
     };
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>Wave {region.wave} / {ZUK_WAVE}</p>
-            <p style={{ color: "#ffffff", margin: "2px 0" }}>{waveName(region.wave)}</p>
-            {region.wave < REGULAR_WAVES ? <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Next: {waveName(region.wave + 1)}</p> : null}
             {region.splits.length ? (
                 <p style={{ color: "#9f9f9f", margin: "6px 0 2px" }}>
                     {region.splits.length} waves, {formatTicks(total)}. Last: {region.splits.slice(-5).map((split) => `${split.wave} ${formatTicks(split.ticks)}`).join(", ")}
@@ -132,6 +139,7 @@ export default bossSim({
     },
     loadouts: INFERNO_LOADOUTS,
     Panel,
+    live,
     Overlay: Hud,
     deathNotes: (region) => [
         `You fell on wave ${region.wave}${region.wave > REGULAR_WAVES ? ` (${waveName(region.wave)})` : ""}.`,

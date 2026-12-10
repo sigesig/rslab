@@ -1,5 +1,6 @@
 import React from "react";
 import { bossSim } from "../../site/bossSim";
+import type { LiveInfo } from "../../site/LiveCard";
 import { SetupChoice } from "../../site/practice/choices";
 import { usePoll, setParam } from "../../boss-kit/hooks";
 import { FightCavesRegion } from "./FightCavesRegion";
@@ -22,12 +23,7 @@ const POINT_NAMES = { NW: "north-west", C: "centre", SE: "south-east", S: "south
 
 function Panel({ region }: { region: FightCavesRegion }) {
     usePoll(300);
-    const controller = region.controller;
-    const run = controller?.run;
-    const wave = run?.wave ?? region.startWave;
     const jadPoint = SPAWN_CYCLE[(ROTATION_STARTS[region.rotation - 1] + JAD_WAVE - 1) % SPAWN_CYCLE.length];
-    const next = wave < WAVES ? waveSpawns(region.rotation, wave + 1) : [];
-    const jad = controller?.jad;
     return (
         <div style={{ fontSize: 13 }}>
             <label className="panel-select">
@@ -41,26 +37,28 @@ function Panel({ region }: { region: FightCavesRegion }) {
                     ))}
                 </select>
             </label>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>Wave</p>
-            <p style={{ color: "#ffffff", margin: "2px 0" }}>
-                {run?.won ? "Complete" : `${wave} / ${WAVES}`}
-                {run && run.countdown > 0 && !run.won ? ` (in ${run.countdown})` : ""}
-                {controller && run && run.countdown < 0 ? ` · ${controller.alive} left` : ""}
-            </p>
             <p style={{ color: "#ff981f", margin: "6px 0 2px" }}>Rotation {region.rotation}</p>
             <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Jad spawns {POINT_NAMES[jadPoint]} (where wave 3's Tz-Kek did).</p>
-            {next.length ? (
-                <p style={{ color: "#9f9f9f", margin: "2px 0" }}>
-                    Next: {next.map((s) => `${s.kind === "kek" ? "45" : s.kind === "kih" ? "22" : s.kind === "xil" ? "90" : s.kind === "mejkot" ? "180" : s.kind === "ketzek" ? "360" : "Jad"} ${s.point}`).join(", ")}
-                </p>
-            ) : null}
-            {jad ? (
-                <p style={{ color: "#ffffff", margin: "6px 0 2px" }}>
-                    Jad {jad.npc.hp} / {jad.npc.maxHp} · healers {controller.healersUp}
-                </p>
-            ) : null}
         </div>
     );
+}
+
+const LEVELS = { kek: "45", kih: "22", xil: "90", mejkot: "180", ketzek: "360", jad: "Jad" } as const;
+
+/** The wave, how many are left in it, and what the next one brings; Jad's hitpoints once he's up. */
+function live(region: FightCavesRegion): LiveInfo | null {
+    const controller = region.controller;
+    const run = controller?.run;
+    if (!controller || !run) return null;
+    const wave = run.wave;
+    const next = wave < WAVES ? waveSpawns(region.rotation, wave + 1) : [];
+    const jad = controller.jad;
+    return {
+        title: run.won ? "Complete" : `Wave ${wave} / ${WAVES}`,
+        hp: jad ? { now: jad.npc.hp, max: jad.npc.maxHp, label: "Jad " } : undefined,
+        alert: run.won ? undefined : run.countdown > 0 ? `Next wave in ${run.countdown}` : jad ? `Healers up: ${controller.healersUp}` : `${controller.alive} left`,
+        next: next.length ? `Next: ${next.map((s) => `${LEVELS[s.kind as keyof typeof LEVELS] ?? s.kind} ${s.point}`).join(", ")}` : undefined,
+    };
 }
 
 export default bossSim({
@@ -73,6 +71,13 @@ export default bossSim({
         ),
     loadouts: caveLoadouts,
     Panel,
+    live,
+    phaseNow: (region) => {
+        const wave = region.controller?.run.wave;
+        if (!wave) return null;
+        const reached = START.options.filter((o) => Number(o.value) <= wave);
+        return reached[reached.length - 1]?.value ?? null;
+    },
     kills: (region) => region.controller?.run.won ? 1 : 0,
     setup: [START],
 });

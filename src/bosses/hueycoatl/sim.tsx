@@ -1,5 +1,6 @@
 import React from "react";
 import { bossSim } from "../../site/bossSim";
+import type { LiveInfo } from "../../site/LiveCard";
 import { usePoll } from "../../boss-kit/hooks";
 import { choiceValue, startChoice } from "../../site/practice/choices";
 import { HueyRegion, formatSeconds } from "./HueycoatlRegion";
@@ -26,7 +27,6 @@ function Panel({ region }: { region: HueyRegion }) {
     const tail = fight.tail;
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>{fight.dead ? "Knocked out" : PHASES[fight.phase]}</p>
             {fight.phase === "body" ? (
                 <p style={{ color: "#ffffff", margin: "2px 0" }}>
                     Body parts: {fight.bodies.map((b) => (b.dead ? "x" : `${Math.round((100 * b.npc.hp) / BODY_HITPOINTS)}%`)).join(" ")}
@@ -50,6 +50,23 @@ function Panel({ region }: { region: HueyRegion }) {
     );
 }
 
+/** Which phase, and the hitpoints of what you're hitting: the body's parts, then the tail. */
+function live(region: HueyRegion): LiveInfo | null {
+    const fight = region.controller?.fight;
+    if (!fight) return null;
+    const tail = fight.tail && !fight.tail.broken ? fight.tail : null;
+    const parts = fight.phase === "body" ? fight.bodies.filter((b) => !b.dead) : [];
+    return {
+        title: fight.dead ? "Knocked out" : PHASES[fight.phase],
+        hp: tail
+            ? { now: tail.npc.hp, max: TAIL_HITPOINTS, label: "Tail " }
+            : parts.length
+              ? { now: parts.reduce((sum, b) => sum + b.npc.hp, 0), max: fight.bodies.length * BODY_HITPOINTS, label: "Body " }
+              : undefined,
+        tip: fight.dead ? undefined : "Rain of fire: switch prayer to its colour before it lands.",
+    };
+}
+
 export default bossSim({
     create: (loadouts, params) => {
         const region = new HueyRegion(loadouts ?? [], phaseOf(params));
@@ -59,6 +76,8 @@ export default bossSim({
     },
     loadouts: [],
     Panel,
+    live,
+    phaseNow: (region) => (region.controller && !region.controller.fight.dead ? region.controller.fight.phase : null),
     kills: (region) => region.controller?.fight.dead ? 1 : 0,
     setup: [START],
 });

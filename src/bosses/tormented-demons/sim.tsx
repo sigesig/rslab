@@ -1,5 +1,6 @@
 import React from "react";
 import { bossSim } from "../../site/bossSim";
+import type { LiveInfo } from "../../site/LiveCard";
 import { ChoiceGroup } from "../../site/ui";
 import { setParam, usePoll } from "../../boss-kit/hooks";
 import { TormentedRegion, formatSeconds } from "./TormentedRegion";
@@ -39,6 +40,23 @@ function Panel({ region }: { region: TormentedRegion }) {
     );
 }
 
+const PROTECT = { melee: "Melee", ranged: "Missiles", magic: "Magic" } as const;
+
+/** The demon fighting you: its hitpoints, the style it attacks with (what to pray) and the one it prays against. */
+function live(region: TormentedRegion): LiveInfo | null {
+    const fight = region.controller?.fight;
+    const demon = fight?.demons.find((d) => d.alive && d.engaged) ?? fight?.demons.find((d) => d.alive);
+    if (!fight || !demon) return null;
+    const others = fight.demons.filter((d) => d.alive && d !== demon).length;
+    return {
+        title: `Demon ${demon.index + 1}${others ? ` (+${others} more)` : ""}`,
+        hp: { now: demon.npc.hp, max: demon.npc.maxHp },
+        pray: demon.engaged ? demon.style : undefined,
+        next: `It prays Protect from ${PROTECT[demon.prayer]}: hit it with another style`,
+        alert: fight.boundFor > 0 ? "Bound: fire bombs are coming, walk off them" : undefined,
+    };
+}
+
 export default bossSim({
     create: (loadouts, params) => {
         const region = new TormentedRegion(loadouts ?? [tormentedLoadouts[0]], countOf(params));
@@ -48,5 +66,6 @@ export default bossSim({
     },
     loadouts: tormentedLoadouts,
     Panel,
+    live,
     kills: (region) => region.controller?.kills.length ?? 0,
 });

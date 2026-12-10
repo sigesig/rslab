@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { bossSim } from "../../site/bossSim";
+import type { LiveInfo } from "../../site/LiveCard";
 import { ChoiceButton } from "../../site/ui";
 import { usePoll } from "../../boss-kit/hooks";
 import { SetupChoice } from "../../site/practice/choices";
@@ -33,10 +34,6 @@ function Panel({ region }: { region: BarrowsRegion }) {
     const run = c.run;
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>{WHERE[c.area]}</p>
-            <p style={{ color: "#9f9f9f", margin: "2px 0" }}>
-                {c.area === "surface" ? "Stand on a mound and Dig with the spade." : c.area === "crypt" ? "Search the sarcophagus; one hides the tunnel." : "Find the chest in the middle room."}
-            </p>
             <p style={{ color: "#ff981f", margin: "6px 0 2px" }}>Brothers</p>
             {BROTHER_KEYS.map((key) => (
                 <p key={key} style={{ color: run.slain.has(key) ? "#00ff00" : "#ffffff", margin: "1px 0" }}>
@@ -58,6 +55,20 @@ function Panel({ region }: { region: BarrowsRegion }) {
             </ChoiceButton>
         </div>
     );
+}
+
+/** Where you are and what to do there; the brother who's up, with the prayer his style needs. */
+function live(region: BarrowsRegion): LiveInfo | null {
+    const c = region.controller;
+    if (!c) return null;
+    const out = c.brotherOut;
+    const brother = out ? BROTHERS[out] : null;
+    return {
+        title: brother ? brother.name : WHERE[c.area],
+        pray: brother ? brother.style : undefined,
+        next: brother ? `${c.run.slain.size} of 6 slain` : undefined,
+        tip: brother ? undefined : c.area === "surface" ? "Stand on a mound and Dig with the spade." : c.area === "crypt" ? "Search the sarcophagus; one hides the tunnel." : "Find the chest in the middle room.",
+    };
 }
 
 /** The in-game barrows_overlay: brothers with a tick once slain, and the rewards potential. */
@@ -208,6 +219,7 @@ export default bossSim({
     create: (loadouts, params) => new BarrowsRegion(loadouts ?? [barrowsLoadouts[0]], intParam(params, "seed"), params.get("at") ?? undefined),
     loadouts: barrowsLoadouts,
     Panel,
+    live,
     Overlay,
     kills: (region) => region.controller?.run.looted ? 1 : 0,
     setup: [START],

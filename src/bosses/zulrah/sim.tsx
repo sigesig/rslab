@@ -3,7 +3,8 @@ import { RuneScapeButton } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
 import { SetupChoice } from "../../site/practice/choices";
 import { ChoiceButton } from "../../site/ui";
-import { ROTATIONS, type Form, type Phase, type Spot } from "./logic/rotations";
+import { ROTATIONS, type Act, type Form, type Phase, type Spot } from "./logic/rotations";
+import type { LiveInfo, PrayStyle } from "../../site/LiveCard";
 import type { ZulrahFight } from "./logic/fight";
 import { ZULRAH_LOADOUTS } from "./sdk/loadouts";
 import { ZulrahRegion } from "./sdk/ZulrahRegion";
@@ -63,15 +64,7 @@ function ZulrahPanel({ region }: { region: ZulrahRegion }) {
         <div>
             <Line label="Time" value={`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`} />
             <Line label="Rotation" value={rotation ? `${rotation.number} (${rotation.name})` : `${known.join(" or ")}?`} />
-            <Line label={`Phase ${fight.phaseNumber}`} value={describe(fight.phase)} colour={FORMS[fight.form].colour} />
-            {region.hints ? (
-                <>
-                    <Line label="Next" value={next ? describe(next) : "unknown yet"} colour={next ? FORMS[next.form].colour : "#9f9f9f"} />
-                    <p style={{ color: "#9f9f9f", fontSize: 12, margin: "2px 0 6px" }}>
-                        {fight.phase.jad ? `Starts with ${fight.phase.acts[0]}, then swaps every attack` : FORMS[fight.form].pray}
-                    </p>
-                </>
-            ) : null}
+            {region.hints ? <Line label="Next phase" value={next ? describe(next) : "unknown yet"} colour={next ? FORMS[next.form].colour : "#9f9f9f"} /> : null}
             <Line label="Prayed" value={`${s.prayed} / ${s.attacks}`} />
             <Line label="Whips dodged" value={`${s.whipsDodged} / ${s.whipsDodged + s.whipsTaken}`} />
             <Line label="Cloud damage" value={String(s.cloudDamage)} />
@@ -84,10 +77,29 @@ function ZulrahPanel({ region }: { region: ZulrahRegion }) {
     );
 }
 
+const ACT_PRAYER: Record<Act, PrayStyle | null | "form"> = { ranged: "ranged", magic: "magic", mixed: "magic", random: "form", melee: null, cloud: "form", snakeling: "form" };
+const FORM_PRAYER: Record<Form, PrayStyle | null> = { serpentine: "ranged", magma: null, tanzanite: "magic" };
+
+/** The phase it's in and, with hints on, the prayer its next act needs. */
+function live(region: ZulrahRegion): LiveInfo | null {
+    const fight = region.controller?.fight;
+    if (!fight) return null;
+    const act = fight.phase.acts[Math.min(fight.act, fight.phase.acts.length - 1)];
+    const prayer = act ? ACT_PRAYER[act] : "form";
+    return {
+        title: fight.dead ? "Dead" : `Phase ${fight.phaseNumber}: ${describe(fight.phase)}`,
+        colour: FORMS[fight.form].colour,
+        hp: { now: fight.zulrah.hp, max: fight.zulrah.maxHp },
+        pray: fight.dead || !region.hints ? undefined : prayer === "form" ? FORM_PRAYER[fight.form] : prayer,
+        next: fight.dead || !region.hints ? undefined : fight.phase.jad ? "Jad phase: swaps style every attack" : act === "melee" ? "Tail whip: step off the tile it stares at" : FORMS[fight.form].pray,
+    };
+}
+
 export default bossSim<ZulrahRegion>({
     create: (loadouts, params) => new ZulrahRegion(loadouts, rotationOf(params)),
     loadouts: ZULRAH_LOADOUTS,
     Panel: ZulrahPanel,
+    live,
     kills: (region) => region.controller?.fight.dead ? 1 : 0,
     setup: [ROTATION],
 });

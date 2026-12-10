@@ -106,6 +106,7 @@ function Builder() {
     const [targetIndex, setTargetIndex] = useState(0);
     const target = targets[Math.min(targetIndex, targets.length - 1)];
     const [options, setOptions] = useState<DpsOptions>({ prayer: "best", boost: "potion", onTask: false, defenceDrain: 0 });
+    const [hovered, setHovered] = useState<number | null>(null);
 
     const worn = useMemo(() => wornItems(kit), [kit]);
     const result = useMemo(() => (target ? dps(worn, target, options) : undefined), [worn, target, options]);
@@ -199,6 +200,16 @@ function Builder() {
         setCopied(true);
         window.setTimeout(() => setCopied(false), 1600);
     };
+
+    /** What wearing the hovered item instead would do to the DPS, as "+0.42" (nothing for items already worn or not wearable). */
+    const delta = useMemo(() => {
+        const item = hovered === null ? undefined : ITEM_BY_ID.get(hovered);
+        const slot = item && slotOf(item);
+        if (!item || !slot || !target || !result || kit.worn[slot] === item.id) return null;
+        const next = dps(wornItems(wear(kit, slot, item.id, twoHanded)), target, options).dps;
+        if (next === 0) return "none" as const;
+        return Math.abs(next - result.dps) < 0.005 ? null : next - result.dps;
+    }, [hovered, kit, target, options, result]);
 
     const shown = ITEMS.filter((item) => {
         const slot = slotOf(item);
@@ -339,15 +350,33 @@ function Builder() {
                                 const slot = slotOf(item);
                                 const on = slot ? kit.worn[slot] === item.id : false;
                                 return (
-                                    <li key={item.id} className={`item ${on ? "item-on" : ""}`}>
+                                    <li
+                                        key={item.id}
+                                        className={`item ${on ? "item-on" : ""}`}
+                                        onMouseEnter={() => setHovered(item.id)}
+                                        onMouseLeave={() => setHovered((id) => (id === item.id ? null : id))}
+                                    >
                                         <button type="button" className="item-main" onClick={() => pick(item)} title={slot && cell === null ? `Wear ${item.name}` : `Add ${item.name} to the inventory`}>
                                             <img src={iconOf(item.id)} alt="" />
                                             <span className="item-name">{item.name}</span>
-                                            <span className="item-hint">{hintOf(item)}</span>
+                                            <span className="item-hint">
+                                                {hovered === item.id && delta === "none" ? (
+                                                    <span className="item-delta" title="With the rest of this kit it can't attack (no ammo for it, or no spell)">
+                                                        Can't attack with this kit
+                                                    </span>
+                                                ) : hovered === item.id && typeof delta === "number" ? (
+                                                    <span className={`item-delta ${delta > 0 ? "up" : "down"}`} title="DPS change if you wear it">
+                                                        {delta > 0 ? "+" : ""}
+                                                        {delta.toFixed(2)} DPS
+                                                    </span>
+                                                ) : (
+                                                    hintOf(item)
+                                                )}
+                                            </span>
                                         </button>
                                         {slot ? (
                                             <button type="button" className="item-inv" title="Put in the inventory (for switches)" onClick={() => toInventory(item)}>
-                                                +inv
+                                                + Inv
                                             </button>
                                         ) : null}
                                     </li>

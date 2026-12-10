@@ -12,6 +12,8 @@ export interface OverlaySettings {
     offPrayerMarkers: boolean;
     /** Fight timer in ticks and seconds. */
     fightTimer: boolean;
+    /** The engine's frames-per-second meter in the top-left corner. */
+    fpsMeter: boolean;
 }
 
 export const OVERLAY_DEFAULTS: OverlaySettings = {
@@ -21,6 +23,7 @@ export const OVERLAY_DEFAULTS: OverlaySettings = {
     prayerStrip: false,
     offPrayerMarkers: true,
     fightTimer: true,
+    fpsMeter: false,
 };
 
 /**

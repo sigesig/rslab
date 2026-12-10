@@ -34,9 +34,16 @@ export const overlaySettings = {
         current = { ...current, ...patch };
         write(STORAGE_KEY, serializeOverlays(current));
         if (patch.metronomeSound !== undefined) Settings.set({ metronome: current.metronomeSound });
+        showFpsMeter();
         listeners.forEach((listener) => listener());
     },
 };
+
+/** The engine always adds its FPS meter to the page; play.html hides it unless the body has .show-fps. */
+export function showFpsMeter() {
+    if (typeof document !== "undefined") document.body?.classList.toggle("show-fps", current.fpsMeter);
+}
+showFpsMeter();
 
 let markersKey = "";
 

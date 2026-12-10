@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { bossSim } from "../../site/bossSim";
+import type { LiveInfo } from "../../site/LiveCard";
 import { usePoll } from "../../boss-kit/hooks";
 import { DT2_MODE, startChoice } from "../../site/practice/choices";
 import { ModelStrip, spriteNamed } from "../../boss-kit/ModelStrip";
@@ -99,21 +100,30 @@ function Panel({ region }: { region: VardorvisRegion }) {
     const fight = region.controller?.fight;
     const mode = region.mode;
     const rules = MODES[mode];
-    const hp = fight?.boss.hp ?? rules.hitpoints;
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ffffff", margin: "2px 0" }}>
-                {hp} / {rules.hitpoints} hp{fight?.enraged ? <span style={{ color: "#ff0000" }}> (enraged)</span> : null}
-            </p>
             <p style={{ color: "#9f9f9f", margin: "2px 0" }}>
                 Strength {fight?.strength ?? rules.strength[0]}, defence {fight?.defence ?? rules.defence[0]}
             </p>
             {region.controller && region.controller.killSeconds > 0 ? (
                 <p style={{ color: "#ffffff", margin: "2px 0" }}>{fight?.dead ? "Kill" : "Time"} {formatSeconds(region.controller.killSeconds)}</p>
             ) : null}
-            {fight?.bleeding ? <p style={{ color: "#ff0000", margin: "2px 0" }}>Bleeding: stand still</p> : null}
         </div>
     );
+}
+
+/** Hitpoints, Protect from Melee for his axes and swings, and the bleed as an alert. */
+function live(region: VardorvisRegion): LiveInfo | null {
+    const fight = region.controller?.fight;
+    const rules = MODES[region.mode];
+    if (!fight) return null;
+    return {
+        title: fight.dead ? "Dead" : fight.enraged ? "Enraged" : "Fighting",
+        colour: fight.enraged ? "#ff0000" : undefined,
+        hp: { now: fight.boss.hp, max: rules.hitpoints },
+        pray: fight.dead ? undefined : "melee",
+        alert: fight.bleeding ? "Bleeding: stand still" : undefined,
+    };
 }
 
 function formatSeconds(s: number) {
@@ -124,6 +134,8 @@ export default bossSim({
     create: (loadouts, params) => new VardorvisRegion(loadouts ?? [vardorvisLoadout], modeOf(params)),
     loadouts: [vardorvisLoadout, vardorvisScytheLoadout],
     Panel,
+    live,
+    phaseNow: (region) => (region.controller?.fight.enraged ? "enrage" : null),
     Overlay: Strangle,
     kills: (region) => region.controller?.fight.dead ? 1 : 0,
     setup: [

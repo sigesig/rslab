@@ -1,9 +1,10 @@
 import React from "react";
 import { bossSim } from "../../site/bossSim";
+import type { LiveInfo } from "../../site/LiveCard";
 import { usePoll } from "../../boss-kit/hooks";
 import { SetupChoice, startChoice } from "../../site/practice/choices";
 import { AraxxorRegion, formatSeconds } from "./AraxxorRegion";
-import { EGG_CYCLE, ENRAGE_HP, SPECIAL_OF } from "./araxxor";
+import { EGG_CYCLE, ENRAGE_HP, HITPOINTS, SPECIAL_EVERY, SPECIAL_OF } from "./araxxor";
 
 const SPECIAL: SetupChoice = {
     param: "special",
@@ -57,6 +58,21 @@ function Panel({ region }: { region: AraxxorRegion }) {
     );
 }
 
+/** Hitpoints, the acid special this kill rolls and how many attacks until it; melee to pray while you're beside him. */
+function live(region: AraxxorRegion): LiveInfo | null {
+    const fight = region.controller?.fight;
+    if (!fight) return null;
+    if (!fight.spawned) return { title: "Araxxor is coming..." };
+    const left = SPECIAL_EVERY - fight.sinceSpecial;
+    return {
+        title: fight.dead ? "Dead" : fight.enraged ? "Enraged" : `Acid ${fight.special}`,
+        colour: fight.enraged ? "#ff0000" : undefined,
+        hp: { now: fight.boss.hp, max: HITPOINTS },
+        pray: fight.dead || fight.enraged || fight.distance() > 1 ? undefined : "melee",
+        next: fight.dead || fight.enraged ? undefined : left <= 0 ? `Next: acid ${fight.special}` : `Acid ${fight.special} in ${left} attack${left === 1 ? "" : "s"}`,
+    };
+}
+
 export default bossSim({
     create: (loadouts, params) => {
         const region = new AraxxorRegion(loadouts ?? [], patternOf(params));
@@ -66,6 +82,8 @@ export default bossSim({
     },
     loadouts: [],
     Panel,
+    live,
+    phaseNow: (region) => (region.controller?.fight.enraged ? "enrage" : null),
     kills: (region) => region.controller?.fight.dead ? 1 : 0,
     setup: [SPECIAL, START],
     /** Near enrage: once he's out, one hitpoint above 255, so the next hit enrages him. */

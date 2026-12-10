@@ -100,3 +100,9 @@ test("metronome beats run 1..cycle and timers read like the game's", () => {
     assert.equal(tickClock(100), "1:00.0");
     assert.equal(tickClock(171), "1:42.6");
 });
+
+test("the FPS meter is off by default, also for settings saved before it existed", () => {
+    assert.equal(OVERLAY_DEFAULTS.fpsMeter, false);
+    assert.equal(parseOverlays(JSON.stringify({ metronome: true, version: 2 })).fpsMeter, false);
+    assert.equal(parseOverlays(JSON.stringify({ fpsMeter: true, version: 2 })).fpsMeter, true);
+});

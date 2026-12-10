@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { bossSim } from "../../site/bossSim";
+import type { LiveInfo } from "../../site/LiveCard";
 import { startChoice } from "../../site/practice/choices";
 import { DamageSource, KillRecord, STANDARD_BEFORE_SPECIAL, Special, THE_WALK_HITS } from "./fight";
 import { AntiDragonShield, DragonfireWard, PLAYER_ANTIFIRE } from "./sdk/VorkathItems";
@@ -71,26 +72,11 @@ function Panel({ region }: { region: VorkathRegion }) {
     const antifire = player ? PLAYER_ANTIFIRE.get(player) : undefined;
     const offhand = player?.equipment.offhand;
     const shielded = offhand instanceof DragonfireWard || offhand instanceof AntiDragonShield;
-    const special = fight.nextSpecial === "acid" ? "acid walk" : "zombified spawn";
-    const status =
-        fight.phase === "asleep"
-            ? "Asleep: poke him to start."
-            : fight.phase === "waking"
-              ? "Waking up."
-              : fight.phase === "dying"
-                ? "Dead."
-                : fight.acid
-                  ? "Acid! Keep walking on clean tiles."
-                  : fight.spawnPhase
-                    ? "Frozen: kill the spawn with Crumble Undead."
-                    : `${controller.attacksUntilSpecial} attacks, then ${special}.`;
     const kills = fight.record;
     const best = kills.length > 0 ? Math.min(...kills.map((k) => k.ticks)) : 0;
     const shown = fight.phase === "asleep" && kills.length > 0 ? kills[kills.length - 1] : fight.current;
     return (
         <div>
-            <p style={label}>Vorkath {fight.phase === "fighting" ? `${fight.vorkath.hp}/${fight.vorkath.maxHp}` : ""}</p>
-            <p style={{ ...line, color: "#ffff00" }}>{status}</p>
             <Row name="Antifire" value={antifire && antifire.ticks > 0 ? clock(antifire.ticks) : "none"} good={!!antifire && antifire.ticks > 0} />
             {player && !shielded ? <p style={{ ...dim, color: "#ff981f" }}>No dragonfire shield: pray Protect from Magic, or his dragonfire hits up to 60 through antifire.</p> : null}
             {controller.venom.active ? <Row name="Venom" value={`next hit ${controller.venom.damage}`} good={false} /> : null}
@@ -103,9 +89,32 @@ function Panel({ region }: { region: VorkathRegion }) {
                     <Row name="Best time" value={seconds(best)} />
                 </>
             ) : null}
-            <p style={{ ...dim, marginTop: 8 }}>Practice the woox walk: during acid, step one tile beside your last, attack, step back.</p>
         </div>
     );
+}
+
+/** His state, hitpoints and how many attacks until which special; acid and the spawn as alerts. */
+function live(region: VorkathRegion): LiveInfo | null {
+    const controller = region.controller;
+    if (!controller) return null;
+    const fight = controller.fight;
+    const special = fight.nextSpecial === "acid" ? "acid walk" : "zombified spawn";
+    const title = fight.phase === "asleep" ? "Asleep" : fight.phase === "waking" ? "Waking up" : fight.phase === "dying" ? "Dead" : "Fighting";
+    const n = controller.attacksUntilSpecial;
+    return {
+        title,
+        hp: fight.phase === "asleep" ? undefined : { now: fight.vorkath.hp, max: fight.vorkath.maxHp },
+        alert:
+            fight.phase === "asleep"
+                ? "Poke him to start."
+                : fight.acid
+                  ? "Acid! Keep walking on clean tiles."
+                  : fight.spawnPhase
+                    ? "Frozen: kill the spawn with Crumble Undead."
+                    : undefined,
+        next: fight.phase !== "fighting" || fight.acid || fight.spawnPhase ? undefined : n === 0 ? `Next: ${special}` : `${n} attack${n === 1 ? "" : "s"}, then ${special}`,
+        tip: "Woox walk the acid: step one tile beside your last, attack, step back.",
+    };
 }
 
 /** For the death screen: how long you lasted, his hitpoints left and what hurt most. */
@@ -124,6 +133,7 @@ export default bossSim<VorkathRegion>({
     create: (loadouts, params) => new VorkathRegion(loadouts ?? VORKATH_LOADOUTS, params),
     loadouts: VORKATH_LOADOUTS,
     Panel,
+    live,
     deathNotes,
     sourceNames: SOURCE_NAMES,
     kills: (region) => region.controller?.fight.record.length ?? 0,

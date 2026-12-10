@@ -1,5 +1,6 @@
 import React from "react";
 import { bossSim } from "../../site/bossSim";
+import type { LiveInfo, PrayStyle } from "../../site/LiveCard";
 import { usePoll } from "../../boss-kit/hooks";
 import { SetupChoice, startChoice } from "../../site/practice/choices";
 import { MuspahRegion, muspahBowfaLoadout, muspahLoadout } from "./MuspahRegion";
@@ -37,15 +38,8 @@ function Panel({ region }: { region: MuspahRegion }) {
     usePoll(300);
     const controller = region.controller;
     const fight = controller?.fight;
-    const form = fight?.form ?? region.spawn ?? "ranged";
-    const info = FORM_TEXT[form];
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: info.colour, margin: "2px 0" }}>{info.text}</p>
-            <p style={{ color: "#ffffff", margin: "2px 0" }}>
-                {fight?.form === "shield" ? `Shield ${fight.shield} / ${SHIELD_POINTS}` : `${fight?.boss.hp ?? MAX_HP} / ${MAX_HP} hp`}
-            </p>
-            <p style={{ color: "#9f9f9f", margin: "2px 0" }}>{info.tip}</p>
             {fight && fight.form === "melee" ? <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Standing still: {Math.min(controller!.stillTicks, 20)} ticks</p> : null}
             {fight && fight.corruptionLeft > 0 ? (
                 <p style={{ color: "#ff0000", margin: "2px 0" }}>Corrupted: {fight.corruptionLeft} prayer still to drain</p>
@@ -57,6 +51,22 @@ function Panel({ region }: { region: MuspahRegion }) {
     );
 }
 
+const FORM_PRAYER: Partial<Record<Form, PrayStyle>> = { ranged: "ranged", melee: "melee" };
+
+/** Its form (what to pray), hitpoints or shield, and the form's own tip. */
+function live(region: MuspahRegion): LiveInfo | null {
+    const fight = region.controller?.fight;
+    const form = fight?.form ?? region.spawn ?? "ranged";
+    const info = FORM_TEXT[form];
+    return {
+        title: fight?.dead ? "Dead" : info.text,
+        colour: info.colour,
+        hp: fight?.form === "shield" ? { now: fight.shield, max: SHIELD_POINTS, label: "Shield " } : { now: fight?.boss.hp ?? MAX_HP, max: MAX_HP },
+        pray: fight?.dead ? undefined : FORM_PRAYER[form],
+        tip: fight?.dead ? undefined : info.tip,
+    };
+}
+
 function formatSeconds(s: number) {
     return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 }
@@ -65,6 +75,8 @@ export default bossSim({
     create: (loadouts, params) => new MuspahRegion(loadouts ?? [muspahLoadout], spawnOf(params)),
     loadouts: [muspahLoadout, muspahBowfaLoadout],
     Panel,
+    live,
+    phaseNow: (region) => (region.controller?.fight.form === "shield" || region.controller?.fight.form === "final" ? "shield" : null),
     kills: (region) => region.controller?.fight.dead ? 1 : 0,
     setup: [FORM, START],
     applyStart: (region) => {

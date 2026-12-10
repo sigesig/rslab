@@ -31,12 +31,15 @@ export function DeathScreen({
     notes,
     retry = "Try again",
     beforeRetry,
+    retryFrom,
 }: {
     region: Region;
     notes?: (region: Region) => string[];
     retry?: string;
     /** Runs just before the reset (the boss pages roll a new seed, so a retry isn't the same fight again). */
     beforeRetry?: () => void;
+    /** A second way back in: start again from the phase the fight died in (reloads into that practice start). */
+    retryFrom?: (region: Region) => { label: string; go: () => void } | null;
 }) {
     const [over, clear] = useGameOver(region);
     // Enter on the focused button fires both the key and the click: only the first one resets.
@@ -58,6 +61,8 @@ export function DeathScreen({
         return () => window.removeEventListener("keydown", onKey);
     }, [over]);
     const lines = over ? (notes?.(region) ?? []) : [];
+    const [from, setFrom] = useState<{ label: string; go: () => void } | null>(null);
+    useEffect(() => setFrom(over ? (retryFrom?.(region) ?? null) : null), [over]);
     const attempt = useLastDeath();
     return (
         <Modal open={over} style={{ backgroundColor: "rgba(60, 0, 0, 0.55)" }}>
@@ -73,6 +78,11 @@ export function DeathScreen({
                     <RuneScapeButton type="button" autoFocus onClick={retryFight}>
                         {retry}
                     </RuneScapeButton>
+                    {from ? (
+                        <RuneScapeButton type="button" onClick={from.go}>
+                            {from.label}
+                        </RuneScapeButton>
+                    ) : null}
                     {attempt ? <WatchButton attempt={attempt} /> : null}
                 </div>
                 <p className="death-hint">Enter or Space also starts again. Gear and settings stay as they are.</p>

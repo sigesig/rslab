@@ -1,6 +1,7 @@
 import React from "react";
 import { Settings } from "osrs-sdk";
 import { bossSim } from "../../site/bossSim";
+import type { LiveInfo } from "../../site/LiveCard";
 import { setParam, usePoll } from "../../boss-kit/hooks";
 import { SetupChoice } from "../../site/practice/choices";
 import type { Carry } from "../../cox/sdk/RaidCarry";
@@ -64,24 +65,8 @@ function FightPanel({ region }: { region: HunllefRegion }) {
     usePoll(300);
     const controller = region.controller;
     const fight = controller?.fight;
-    const rules = MODES[region.mode];
-    const style = STYLE_TEXT[fight?.style ?? "ranged"];
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ffffff", margin: "2px 0" }}>
-                {fight?.boss.hp ?? rules.hitpoints} / {rules.hitpoints} hp, stage {fight?.stage ?? 1}
-            </p>
-            {fight && !fight.dead ? (
-                <>
-                    <p style={{ color: style.colour, margin: "2px 0" }}>
-                        {style.text}: {ATTACKS_PER_STYLE - fight.attacksInStyle} left, then {fight.style === "ranged" ? "magic" : "ranged"}
-                    </p>
-                    <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Pray {style.pray}.</p>
-                    <p style={{ color: "#ff981f", margin: "2px 0" }}>
-                        It prays {PROTECT_TEXT[fight.protect]}: {OFF_PRAYER_SWITCH - fight.offPrayer} more hits in another style and it switches.
-                    </p>
-                </>
-            ) : null}
             {region.prepped ? <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Fighting with the kit you made. Restart keeps it.</p> : null}
             {controller && controller.killSeconds > 0 ? (
                 <p style={{ color: "#ffffff", margin: "2px 0" }}>{fight?.dead ? "Kill" : "Time"} {formatSeconds(controller.killSeconds)}</p>
@@ -92,6 +77,24 @@ function FightPanel({ region }: { region: HunllefRegion }) {
 
 function formatSeconds(s: number) {
     return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+}
+
+/** Its hitpoints and stage, the style it attacks with (what to pray), and what its own prayer blocks. */
+function live(region: HunllefRegion | PrepRegion): LiveInfo | null {
+    if (region instanceof PrepRegion) return null;
+    const fight = region.controller?.fight;
+    const rules = MODES[region.mode];
+    if (!fight) return null;
+    const style = STYLE_TEXT[fight.style];
+    const left = ATTACKS_PER_STYLE - fight.attacksInStyle;
+    return {
+        title: fight.dead ? "Dead" : `Stage ${fight.stage}: ${style.text}`,
+        colour: style.colour,
+        hp: { now: fight.boss.hp, max: rules.hitpoints },
+        pray: fight.dead ? undefined : fight.style,
+        next: fight.dead ? undefined : `${left} left, then ${fight.style === "ranged" ? "magic" : "ranged"}`,
+        alert: fight.dead ? undefined : `It prays ${PROTECT_TEXT[fight.protect]}: ${OFF_PRAYER_SWITCH - fight.offPrayer} more hits in another style`,
+    };
 }
 
 const LOADOUTS = { corrupted: hunllefLoadouts("corrupted"), normal: hunllefLoadouts("normal") };
@@ -114,6 +117,7 @@ export default bossSim<HunllefRegion | PrepRegion>({
     loadouts: [...LOADOUTS.corrupted, ...LOADOUTS.normal],
     Panel,
     Overlay,
+    live,
     kills: (region) => region instanceof HunllefRegion && region.controller?.fight.dead ? 1 : 0,
     setup: [MODE, PREP],
 });

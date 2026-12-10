@@ -1,5 +1,6 @@
 import React from "react";
 import { bossSim } from "../../site/bossSim";
+import type { LiveInfo } from "../../site/LiveCard";
 import { usePoll } from "../../boss-kit/hooks";
 import { DT2_MODE, choiceValue, startChoice } from "../../site/practice/choices";
 import { ModelStrip, spriteNamed } from "../../boss-kit/ModelStrip";
@@ -71,32 +72,45 @@ const PREP_LABELS = [
     ["poison", "Poisons"],
 ] as const;
 
+type Fight = NonNullable<DukeRegion["controller"]>["fight"];
+
+/** What the fight is doing now, in words. */
+function stateOf(fight: Fight | undefined): string {
+    return !fight
+    ? ""
+    : fight.phase === "asleep"
+      ? `Asleep: feed him ${fight.feedsNeeded} more poison${fight.feedsNeeded === 1 ? "" : "s"}`
+      : fight.phase === "waking"
+        ? "Waking up..."
+        : fight.phase === "dying"
+          ? "Dead: he falls back asleep soon"
+          : fight.gaze && !fight.gaze.resolved
+            ? "Freezing Gaze: get behind a pillar!"
+            : fight.enraged
+              ? "Enraged: attacks every 4 ticks"
+              : "Fight";
+}
+
+/** The poison meter while he sleeps, then his hitpoints, with the gaze and the enrage as alerts. */
+function live(region: DukeRegion): LiveInfo | null {
+    const fight = region.controller?.fight;
+    if (!fight) return null;
+    const rules = MODES[region.mode];
+    const asleep = fight.phase === "asleep";
+    return {
+        title: asleep ? "Asleep" : fight.phase === "waking" ? "Waking up" : fight.dead ? "Dead" : fight.enraged ? "Enraged" : "Fighting",
+        hp: asleep ? { now: fight.meter, max: rules.meter, label: "Poison " } : { now: fight.boss.hp, max: rules.hitpoints },
+        alert: fight.dead ? undefined : stateOf(fight),
+    };
+}
+
 function Panel({ region }: { region: DukeRegion }) {
     usePoll(300);
     const controller = region.controller;
     const fight = controller?.fight;
-    const mode = region.mode;
-    const rules = MODES[mode];
-    const state = !fight
-        ? ""
-        : fight.phase === "asleep"
-          ? `Asleep: feed him ${fight.feedsNeeded} more poison${fight.feedsNeeded === 1 ? "" : "s"}`
-          : fight.phase === "waking"
-            ? "Waking up..."
-            : fight.phase === "dying"
-              ? "Dead: he falls back asleep soon"
-              : fight.gaze && !fight.gaze.resolved
-                ? "Freezing Gaze: get behind a pillar!"
-                : fight.enraged
-                  ? "Enraged: attacks every 4 ticks"
-                  : "Fight";
     const taken = fight ? SOURCES.filter((s) => fight.taken[s.key] > 0) : [];
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ffffff", margin: "2px 0" }}>
-                {fight && fight.phase !== "asleep" ? `${fight.boss.hp} / ${rules.hitpoints} hp` : `Poison ${fight?.meter ?? 0} / ${rules.meter}`}
-            </p>
-            <p style={{ color: fight?.gaze || fight?.enraged ? "#ffff00" : "#ffffff", margin: "2px 0" }}>{state}</p>
             {fight && fight.phase === "asleep" ? (
                 <>
                     {PREP_LABELS.filter(([key]) => fight.stock[key] > 0).map(([key, label]) => (
@@ -147,6 +161,11 @@ export default bossSim({
     create: (loadouts, params) => new DukeRegion(loadouts ?? DUKE_LOADOUTS(), modeOf(params), skipsPrep(params)),
     loadouts: DUKE_LOADOUTS(),
     Panel,
+    live,
+    phaseNow: (region) => {
+        const fight = region.controller?.fight;
+        return !fight || fight.phase === "asleep" ? null : fight.enraged ? "enrage" : "fight";
+    },
     Overlay: Gaze,
     sourceNames: Object.fromEntries(SOURCES.map((s) => [s.key, s.label])),
     kills: (region) => region.controller?.fight.kills ?? 0,

@@ -1,5 +1,7 @@
 import React from "react";
 import { bossSim } from "../../site/bossSim";
+
+import type { LiveInfo } from "../../site/LiveCard";
 import { usePoll } from "../../boss-kit/hooks";
 import { DT2_MODE, startChoice } from "../../site/practice/choices";
 import { LEVIATHAN_LOADOUTS, LeviathanRegion } from "./LeviathanRegion";
@@ -17,42 +19,51 @@ const SOURCES: { key: DamageSource; label: string }[] = [
     { key: "chip", label: "Roar (chip)" },
 ];
 
+type Fight = NonNullable<LeviathanRegion["controller"]>["fight"];
+
+/** What the fight is doing now, in words. */
+function stateOf(fight: Fight | undefined): string {
+    return !fight
+    ? ""
+    : fight.dead
+      ? "Dead"
+      : fight.phase === "submerged"
+        ? "Rising..."
+        : fight.phase === "enraged"
+          ? fight.inAura()
+              ? "Enraged: you're in the pathfinder's aura"
+              : "Enraged: get in the pathfinder's aura!"
+          : fight.stunned
+            ? fight.behind()
+                ? "Stunned: hit its weak spot now"
+                : "Stunned: run round to its back"
+            : fight.special === "lightning"
+              ? "Lightning Barrage: keep ahead of the beam"
+              : fight.special === "smoke"
+                ? "Smoke Blast: keep moving, then hide behind rubble"
+                : `Volley ${fight.stage + 1} of ${VOLLEYS.length}`;
+}
+
+/** Hitpoints, what it's doing (an alert when there's something to do) and its next special. */
+function live(region: LeviathanRegion): LiveInfo | null {
+    const fight = region.controller?.fight;
+    if (!fight) return null;
+    const rules = MODES[region.mode];
+    return {
+        title: fight.phase === "enraged" ? "Enraged" : fight.phase === "fight" ? "Fighting" : fight.phase === "dead" ? "Dead" : "Rising",
+        hp: { now: fight.boss.hp, max: rules.hitpoints },
+        alert: fight.dead ? undefined : stateOf(fight),
+        next: fight.started && !fight.dead && fight.nextSpecial && !fight.special ? `Next special: ${fight.nextSpecial === "lightning" ? "Lightning Barrage" : "Smoke Blast"}` : undefined,
+    };
+}
+
 function Panel({ region }: { region: LeviathanRegion }) {
     usePoll(300);
     const controller = region.controller;
     const fight = controller?.fight;
-    const mode = region.mode;
-    const rules = MODES[mode];
-    const hp = fight?.boss.hp ?? rules.hitpoints;
-    const state = !fight
-        ? ""
-        : fight.dead
-          ? "Dead"
-          : fight.phase === "submerged"
-            ? "Rising..."
-            : fight.phase === "enraged"
-              ? fight.inAura()
-                  ? "Enraged: you're in the pathfinder's aura"
-                  : "Enraged: get in the pathfinder's aura!"
-              : fight.stunned
-                ? fight.behind()
-                    ? "Stunned: hit its weak spot now"
-                    : "Stunned: run round to its back"
-                : fight.special === "lightning"
-                  ? "Lightning Barrage: keep ahead of the beam"
-                  : fight.special === "smoke"
-                    ? "Smoke Blast: keep moving, then hide behind rubble"
-                    : `Volley ${fight.stage + 1} of ${VOLLEYS.length}`;
     const taken = fight ? SOURCES.filter((s) => fight.taken[s.key] > 0) : [];
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ffffff", margin: "2px 0" }}>
-                {hp} / {rules.hitpoints} hp
-            </p>
-            <p style={{ color: fight?.stunned || fight?.phase === "enraged" ? "#ffff00" : "#ffffff", margin: "2px 0" }}>{state}</p>
-            {fight && fight.started && !fight.dead && fight.nextSpecial && !fight.special ? (
-                <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Next special: {fight.nextSpecial === "lightning" ? "Lightning Barrage" : "Smoke Blast"}</p>
-            ) : null}
             {controller && controller.killSeconds > 0 ? (
                 <p style={{ color: "#ffffff", margin: "2px 0" }}>
                     {fight?.dead ? "Kill" : "Time"} {formatSeconds(controller.killSeconds)}
@@ -83,6 +94,8 @@ export default bossSim({
     create: (loadouts, params) => new LeviathanRegion(loadouts ?? [LEVIATHAN_LOADOUTS[0]], modeOf(params)),
     loadouts: LEVIATHAN_LOADOUTS,
     Panel,
+    phaseNow: (region) => (region.controller?.fight.phase === "enraged" ? "enrage" : null),
+    live,
     sourceNames: Object.fromEntries(SOURCES.map((s) => [s.key, s.label])),
     kills: (region) => region.controller?.fight.dead ? 1 : 0,
     setup: [

@@ -1,24 +1,12 @@
 import React, { useEffect, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
 import { Settings, TileMarker } from "osrs-sdk";
 import type { SettingsSnapshot } from "osrs-sdk";
-import { Modal, RuneScapeButton, RuneScapePanel, useSettingsSnapshot } from "osrs-sdk-react";
+import { RuneScapeButton, useSettingsSnapshot } from "osrs-sdk-react";
 import { METRONOME_CYCLES, OverlaySettings } from "../../core/overlays";
 import { clearTileMarkers, overlaySettings, tileMarkerCount } from "./settings";
 
 type Flag = { [K in keyof OverlaySettings]: OverlaySettings[K] extends boolean ? K : never }[keyof OverlaySettings];
 type TileSetting = "entityIndicator" | "trueTile" | "hoveredTile" | "targetTile";
-
-/** Sidebar button that opens the overlay settings. */
-export function OverlaysButton() {
-    const [open, setOpen] = useState(false);
-    return (
-        <>
-            <RuneScapeButton type="button" onClick={() => setOpen(true)}>Overlays</RuneScapeButton>
-            {open ? createPortal(<OverlaysDialog onClose={() => setOpen(false)} />, document.body) : null}
-        </>
-    );
-}
 
 /** An On/Off switch that is lit green while on, so the state reads at a glance. */
 function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
@@ -62,22 +50,14 @@ function TileToggle({ setting, label, hint }: { setting: TileSetting; label: str
     );
 }
 
-function OverlaysDialog({ onClose }: { onClose: () => void }) {
+/** Every overlay switch: ticks and prayer, tile indicators, the FPS meter. */
+export function OverlaysBody() {
     const settings = useSyncExternalStore(overlaySettings.subscribe, overlaySettings.get, overlaySettings.get);
     const snapshot = useSettingsSnapshot();
     const [markers, setMarkers] = useState(tileMarkerCount);
-    useEffect(() => {
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === "Escape") onClose();
-        };
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, [onClose]);
     useEffect(() => setMarkers(tileMarkerCount()), [snapshot]);
     return (
-        <Modal open style={{ position: "fixed" }} onClick={(event) => event.currentTarget === event.target && onClose()}>
-            <RuneScapePanel className="ovl-panel">
-                <h2 className="tab-keys-title">Overlays</h2>
+        <>
                 <fieldset className="ovl-section">
                     <legend>Ticks and prayer</legend>
                     <div className={`ovl-row${settings.metronome ? " on" : ""}`} title="Tick counter in the corner of the game view">
@@ -131,9 +111,11 @@ function OverlaysDialog({ onClose }: { onClose: () => void }) {
                         Clear {markers} {markers === 1 ? "marker" : "markers"}
                     </RuneScapeButton>
                 </fieldset>
+                <fieldset className="ovl-section">
+                    <legend>Screen</legend>
+                    <Toggle flag="fpsMeter" label="FPS meter" hint="Frames per second in the top-left corner" />
+                </fieldset>
                 <p className="tab-keys-note">Saved in this browser for every boss.</p>
-                <RuneScapeButton type="button" onClick={onClose}>Close</RuneScapeButton>
-            </RuneScapePanel>
-        </Modal>
+        </>
     );
 }

@@ -1,5 +1,6 @@
 import React from "react";
 import { bossSim } from "../../site/bossSim";
+import type { LiveInfo } from "../../site/LiveCard";
 import { usePoll } from "../../boss-kit/hooks";
 import { SetupChoice, startChoice } from "../../site/practice/choices";
 import { HydraRegion, hydraLoadout } from "./HydraRegion";
@@ -41,16 +42,9 @@ function Panel({ region }: { region: HydraRegion }) {
     const controller = region.controller;
     const fight = controller?.fight;
     const phase = fight?.phase ?? 1;
-    const info = PHASE_TEXT[phase];
     const vent = fight?.rules.vent ?? "red";
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: info.colour, margin: "2px 0" }}>
-                Phase {phase}: {info.text}
-            </p>
-            <p style={{ color: "#ffffff", margin: "2px 0" }}>
-                {fight?.boss.hp ?? MAX_HP} / {MAX_HP} hp
-            </p>
             {fight && phase < 4 ? (
                 fight.weakened ? (
                     <p style={{ color: "#00ff00", margin: "2px 0" }}>Shield down: full damage</p>
@@ -65,20 +59,28 @@ function Panel({ region }: { region: HydraRegion }) {
                     Empowered {fight.empowered}/{EMPOWER_STACKS}: hits up to {fight.max}
                 </p>
             ) : null}
-            {fight && !fight.dead ? (
-                <p style={{ color: "#9f9f9f", margin: "2px 0" }}>
-                    {fight.untilSpecial === 0
-                        ? "Next: its special"
-                        : `Next: ${fight.style}, special in ${fight.untilSpecial} attack${fight.untilSpecial === 1 ? "" : "s"}`}
-                </p>
-            ) : null}
-            <p style={{ color: "#9f9f9f", margin: "2px 0" }}>{info.tip}</p>
             {fight?.burning ? <p style={{ color: "#ff0000", margin: "2px 0" }}>Burning</p> : null}
             {controller && controller.killSeconds > 0 ? (
                 <p style={{ color: "#ffffff", margin: "2px 0" }}>{fight?.dead ? "Kill" : "Time"} {formatSeconds(controller.killSeconds)}</p>
             ) : null}
         </div>
     );
+}
+
+/** Phase and hitpoints, the style it attacks with next (what to pray) and how far off its special is. */
+function live(region: HydraRegion): LiveInfo | null {
+    const fight = region.controller?.fight;
+    if (!fight) return null;
+    const info = PHASE_TEXT[fight.phase];
+    const next = fight.untilSpecial === 0 ? "Its special is next" : `Special in ${fight.untilSpecial} attack${fight.untilSpecial === 1 ? "" : "s"}`;
+    return {
+        title: fight.dead ? "Dead" : `Phase ${fight.phase}: ${info.text}`,
+        colour: info.colour,
+        hp: { now: fight.boss.hp, max: MAX_HP },
+        pray: fight.dead ? undefined : fight.style,
+        next: fight.dead ? undefined : fight.phase === 4 ? `Switches style every attack. ${next}` : next,
+        tip: fight.dead ? undefined : info.tip,
+    };
 }
 
 function formatSeconds(s: number) {
@@ -89,6 +91,8 @@ export default bossSim({
     create: (loadouts, params) => new HydraRegion(loadouts ?? [hydraLoadout], styleOf(params)),
     loadouts: [hydraLoadout],
     Panel,
+    live,
+    phaseNow: (region) => (region.controller ? String(region.controller.fight.phase) : null),
     kills: (region) => region.controller?.fight.dead ? 1 : 0,
     setup: [STYLE, START],
     applyStart: (region, start) => {

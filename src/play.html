@@ -227,6 +227,33 @@
       .sidebar-row { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 3px 0; }
       .sidebar-row > button { margin: 0; }
       .sidebar-row-3 { grid-template-columns: 1fr 1fr 1fr; }
+      body:not(.show-fps) > div[style*="z-index: 10000"] { display: none; }
+      .live-card { margin: 6px 0 4px; padding: 6px 8px 7px; background: #1e1a15; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c, inset -1px -1px 0 #0e0c09; text-shadow: 1px 1px 0 #000; }
+      .live-title { margin: 0 0 4px; color: #ff981f; font-size: 16px; }
+      .live-hp { position: relative; height: 16px; background: #a00000; border: 1px solid #000; }
+      .live-hp i { position: absolute; inset: 0 auto 0 0; background: #00a000; }
+      .live-hp span { position: relative; display: block; text-align: center; color: #ffffff; font: 16px 'Stats_11', monospace; line-height: 15px; }
+      .live-alert { margin: 5px 0 0; color: #ffff00; font-size: 15px; }
+      .live-next { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+      .live-pray { flex: none; width: 34px; height: 34px; display: grid; place-items: center; background: #2b241b; box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #5a4d3c; color: #9f9f9f; font-size: 18px; }
+      .live-pray img { image-rendering: pixelated; max-width: 30px; max-height: 30px; }
+      .live-next-text { display: grid; gap: 1px; min-width: 0; }
+      .live-pray-name { color: #ffffff; font-size: 14px; }
+      .live-next-line { color: #ffff00; font-size: 14px; }
+      .live-tip { margin: 5px 0 0; color: #9f9f9f; font-size: 13px; }
+      .fight-buttons { margin: 4px 0; }
+      .fight-buttons .osrs-ui-button, .fight-buttons button { margin: 0; white-space: nowrap; padding-left: 0; padding-right: 0; }
+      .boss-panel { margin: 2px 0; }
+      .settings-window { width: min(380px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow-y: auto; }
+      .settings-tabs { display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid #5a4d3c; }
+      .settings-tab { flex: 1; width: auto; margin: 0; padding: 5px 2px 4px; font-size: 15px; color: #ff981f; background: #3e3529; border: 1px solid #000; border-bottom: 0; box-shadow: inset 1px 1px 0 #5a4d3c; text-shadow: 1px 1px 0 #000; }
+      .settings-tab:hover { color: #ffff00; }
+      .settings-tab.on { color: #ffff00; background: #5a4d3c; box-shadow: inset 1px 1px 0 #7a6a52; }
+      .settings-body { height: min(540px, calc(100vh - 170px)); overflow-y: auto; margin-bottom: 8px; padding-right: 2px; }
+      .settings-body .sound-panel { margin: 6px 0; }
+      .room-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; margin: 4px 0; }
+      .room-grid .choice-button { margin: 0; min-width: 0; font-size: 13px; }
+      .room-grid .choice-text { padding: 4px 2px 3px; }
     </style>
   </head>
   <body>

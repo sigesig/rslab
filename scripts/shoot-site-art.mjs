@@ -108,6 +108,14 @@ async function shoot(card) {
             console.log(`${card.key}: ${Math.round(msPerTick)} ms a tick, shooting the rest one at a time`);
         }
         await page.evaluate((fps) => window.simDebug.Settings.set({ renderFps: fps }), SHOT_FPS);
+        // A banner shows the boss and its arena: no hitpoints bars over anyone, and no idle player in the way.
+        await page.evaluate(() => {
+            const player = window.simDebug.Trainer.player;
+            for (let proto = Object.getPrototypeOf(player); proto; proto = Object.getPrototypeOf(proto)) {
+                if (Object.prototype.hasOwnProperty.call(proto, "drawHPBar")) proto.drawHPBar = () => {};
+            }
+            player.visible = () => false;
+        });
         if (art.yaw !== undefined) {
             await page.evaluate(({ yaw, pitch, distance }) => {
                 const view = window.simDebug.Viewport.viewport.delegate;

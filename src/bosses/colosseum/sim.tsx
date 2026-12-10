@@ -1,6 +1,7 @@
 import React from "react";
 import { Modal, RuneScapeButton, RuneScapePanel, useSettingsStore } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
+import type { LiveInfo } from "../../site/LiveCard";
 import { setParam, usePoll } from "../../boss-kit/hooks";
 import { colosseumLoadout, wavesLoadout } from "./ColosseumLoadout";
 import { colosseumSettings, ColosseumSettingsState } from "./ColosseumSettings";
@@ -103,13 +104,24 @@ function AttackCheckbox({ text, setting }: { text: string; setting: AttackSettin
 
 const PRACTICE = [1, 4, 7, 10, 11, FINAL_WAVE];
 
+/** The wave, what's in it and its reinforcements. */
+function live(region: ColosseumRunRegion): LiveInfo | null {
+    const run = region.run;
+    if (!run) return null;
+    const next = run.wave < FINAL_WAVE ? reinforcementsOf(run.wave) : [];
+    return {
+        title: `Wave ${run.wave} / ${FINAL_WAVE}`,
+        alert: run.phase === "won" ? "Run complete!" : undefined,
+        next: `${waveText(run.wave)}${next.length ? `. Reinforcements at 0:40: ${next.join(" + ")}` : ""}`,
+    };
+}
+
 function Panel({ region }: { region: ColosseumRunRegion }) {
     usePoll(300);
     const run = region.run;
     const settings = useSettingsStore(colosseumSettings) as ColosseumSettingsState;
     if (!run) return null;
     const active = MODIFIER_KEYS.filter((key) => level(run.levels, key) > 0);
-    const next = run.wave < FINAL_WAVE ? reinforcementsOf(run.wave) : [];
     const share = () => {
         const url = new URL(window.location.href);
         url.searchParams.set("wave", String(run.wave));
@@ -120,10 +132,6 @@ function Panel({ region }: { region: ColosseumRunRegion }) {
     };
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ff981f", margin: "2px 0" }}>Wave {run.wave} / {FINAL_WAVE}</p>
-            <p style={{ color: "#ffffff", margin: "2px 0" }}>{waveText(run.wave)}</p>
-            {next.length ? <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Reinforcements at 0:40: {next.join(" + ")}</p> : null}
-            {run.phase === "won" ? <p style={{ color: "#00ff00", margin: "4px 0" }}>Run complete!</p> : null}
             <p style={{ color: "#ff981f", margin: "8px 0 2px" }}>Modifiers ({modifierGlory(run.levels)} glory a wave)</p>
             {active.length === 0 ? <p style={{ color: "#9f9f9f", margin: "2px 0" }}>None yet.</p> : null}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
@@ -178,6 +186,7 @@ export default bossSim({
     },
     loadouts: [wavesLoadout, colosseumLoadout],
     Panel,
+    live,
     Overlay,
     deathNotes: (region) => {
         const run = region.run;

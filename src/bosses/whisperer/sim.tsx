@@ -1,5 +1,7 @@
 import React from "react";
 import { bossSim } from "../../site/bossSim";
+
+import type { LiveInfo } from "../../site/LiveCard";
 import { usePoll } from "../../boss-kit/hooks";
 import { DT2_MODE, choiceValue, startChoice } from "../../site/practice/choices";
 import { WHISPERER_LOADOUTS, WhispererRegion } from "./WhispererRegion";
@@ -78,38 +80,48 @@ function Sanity({ region }: { region: WhispererRegion }) {
     );
 }
 
+type Fight = NonNullable<WhispererRegion["controller"]>["fight"];
+
+/** What the fight is doing now, in words. */
+function stateOf(fight: Fight | undefined): string {
+    return !fight
+    ? ""
+    : fight.dead
+      ? "Dead"
+      : fight.phase === "dormant"
+        ? "Disturb the Odd Figure to start"
+        : fight.phase === "waking"
+          ? "Rising..."
+          : fight.phase === "enraging" || fight.phase === "enraged"
+            ? "Enraged: pray and dodge, she attacks every 2 ticks"
+            : fight.special
+              ? `${SPECIAL_NAMES[fight.special]}${fight.canSwitch ? ": the fragment pulses" : ""}`
+              : fight.chasing
+                ? "Bound: freeze her or keep away"
+                : "Volleys";
+}
+
+/** Hitpoints, what it's doing (an alert when there's something to do) and its next special. */
+function live(region: WhispererRegion): LiveInfo | null {
+    const fight = region.controller?.fight;
+    if (!fight) return null;
+    const rules = MODES[region.mode];
+    return {
+        title: fight.dead ? "Dead" : fight.phase === "enraged" || fight.phase === "enraging" ? "Enraged" : fight.phase === "fight" ? "Fighting" : "Not started",
+        hp: { now: fight.boss.hp, max: rules.hitpoints },
+        alert: fight.dead ? undefined : stateOf(fight),
+        next: fight.started && !fight.dead && !fight.special && fight.phase === "fight" && fight.rotation[fight.specialsDone] ? `Next special: ${SPECIAL_NAMES[fight.rotation[fight.specialsDone]]}` : undefined,
+    };
+}
+
 function Panel({ region }: { region: WhispererRegion }) {
     usePoll(300);
     const controller = region.controller;
     const fight = controller?.fight;
-    const mode = region.mode;
-    const rules = MODES[mode];
-    const hp = fight?.boss.hp ?? rules.hitpoints;
-    const state = !fight
-        ? ""
-        : fight.dead
-          ? "Dead"
-          : fight.phase === "dormant"
-            ? "Disturb the Odd Figure to start"
-            : fight.phase === "waking"
-              ? "Rising..."
-              : fight.phase === "enraging" || fight.phase === "enraged"
-                ? "Enraged: pray and dodge, she attacks every 2 ticks"
-                : fight.special
-                  ? `${SPECIAL_NAMES[fight.special]}${fight.canSwitch ? ": the fragment pulses" : ""}`
-                  : fight.chasing
-                    ? "Bound: freeze her or keep away"
-                    : "Volleys";
     const taken = fight ? SOURCES.filter((s) => fight.taken[s.key] > 0) : [];
-    const next = fight && fight.started && !fight.dead ? fight.rotation[fight.specialsDone] : undefined;
     return (
         <div style={{ fontSize: 13 }}>
-            <p style={{ color: "#ffffff", margin: "2px 0" }}>
-                {hp} / {rules.hitpoints} hp
-            </p>
-            <p style={{ color: fight?.special || fight?.chasing ? "#ffff00" : "#ffffff", margin: "2px 0" }}>{state}</p>
             <p style={{ color: fight?.inShadow ? "#a53fff" : "#9f9f9f", margin: "2px 0" }}>{fight?.inShadow ? "In the Shadow Realm" : "In the real realm"}</p>
-            {next && !fight?.special && fight?.phase === "fight" ? <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Next special: {SPECIAL_NAMES[next]}</p> : null}
             {controller && controller.killSeconds > 0 ? (
                 <p style={{ color: "#ffffff", margin: "2px 0" }}>
                     {fight?.dead ? "Kill" : "Time"} {formatSeconds(controller.killSeconds)}
@@ -140,6 +152,8 @@ export default bossSim({
     create: (loadouts, params) => new WhispererRegion(loadouts ?? WHISPERER_LOADOUTS(), modeOf(params), choiceValue(START, params) !== "dormant"),
     loadouts: WHISPERER_LOADOUTS(),
     Panel,
+    phaseNow: (region) => (region.controller?.fight.phase === "enraged" || region.controller?.fight.phase === "enraging" ? "enrage" : null),
+    live,
     Overlay: Sanity,
     sourceNames: Object.fromEntries(SOURCES.map((s) => [s.key, s.label])),
     kills: (region) => region.controller?.fight.dead ? 1 : 0,
