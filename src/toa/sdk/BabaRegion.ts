@@ -71,7 +71,7 @@ class BabaController extends MonsterRoomController {
             regenTicks: 1000,
             stationary: () => !fight.canMove,
             model: () => fight.form,
-            attack: (mob) => fight.attackTurn(beside(mob, this.player)) !== null,
+            attack: (mob) => this.drained(fight.attackTurn(beside(mob, this.player)) !== null),
             hit: (rolled, style, by) => fight.hitBaba(rolled, style, toSim(by.location)),
         });
         this.add(this.babaMob);
@@ -90,6 +90,12 @@ class BabaController extends MonsterRoomController {
                 }),
             ),
         );
+    }
+
+    /** An attack's throw starts drawing on the tick it is thrown, so it lands with its hit. */
+    private drained(attacked: boolean): boolean {
+        if (attacked) this.bridge.apply(this.fx.drain());
+        return attacked;
     }
 
     protected get cleared() {
@@ -174,7 +180,7 @@ class BabaController extends MonsterRoomController {
                         walk: "seq.npc_mandrill_walk02",
                         death: "seq.npc_mandrill_despawn02",
                         stationary: () => this.fight.isRaiding(b.npc),
-                        attack: () => this.fight.baboonShot(b.npc),
+                        attack: () => this.drained(this.fight.baboonShot(b.npc)),
                         hit: () => this.fight.hitBaboon(b.npc),
                     }),
                 ),

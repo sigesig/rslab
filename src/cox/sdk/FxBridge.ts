@@ -21,6 +21,7 @@ import type { Gameval } from "../../generated/gamevals";
 import { chat } from "../../app/chat";
 import { toSim, toTrainer } from "./coords";
 import { sfx } from "../../boss-kit/sfx";
+import { ClientFlight } from "../../boss-kit/clientFlight";
 
 const PROTECTIONS: Record<Protection, string> = {
     melee: "Protect from Melee",
@@ -36,6 +37,9 @@ const STAT_NAMES: Record<Stat, "attack" | "strength" | "defence" | "range" | "ma
     magic: "magic",
     prayer: "prayer",
 };
+
+/** A launch delay never eats the whole flight: a short throw still shows for this many client cycles. */
+const MIN_FLIGHT_CYCLES = 10;
 
 /** Raid-wide prayer rules for the page: [leak] is the share of a prayed npc hit that still lands (ToA Quiet Prayers). */
 export const prayerRules = { leak: 0 };
@@ -215,8 +219,9 @@ export class FxBridge {
             visuals: {
                 spotAnim: { id: gv(spot as Gameval) },
                 verticalOffset: source === unit && unit && start !== undefined ? start / 128 - unit.height * 0.75 : 0,
-                motionInterpolator: to instanceof SimPlayer && end !== undefined ? landAt(end / 128 - this.player.height * 0.5) : undefined,
-                startCycleOffset: heights?.delay,
+                motionInterpolator: flight(heights, to instanceof SimPlayer && end !== undefined ? end / 128 - this.player.height * 0.5 : 0),
+                startCycleOffset: heights?.delay === undefined ? undefined : heights.travel !== undefined ? heights.delay : Math.min(heights.delay, Math.max(1, ticks) * 30 - MIN_FLIGHT_CYCLES),
+                endCycleOffset: heights?.travel === undefined ? undefined : (heights.delay ?? 0) + heights.travel,
             },
         });
         this.region.addProjectileGraphic(visual.graphic);
@@ -261,8 +266,13 @@ export class FxBridge {
     }
 }
 
-/** Straight flight that lands [rise] tiles above where the engine aims at a unit (half its height). */
-function landAt(rise: number): ProjectileMotionInterpolator {
+/**
+ * How a projectile flies to [rise] tiles above where the engine aims (half a unit's height, or the target tile's
+ * end height): a straight line, or with an angle or progress the client's own curve.
+ */
+function flight(heights: ProjectileHeights | undefined, rise: number): ProjectileMotionInterpolator | undefined {
+    if (heights?.angle !== undefined || heights?.progress !== undefined) return new ClientFlight(heights.angle ?? 0, heights.progress ?? 0, rise);
+    if (rise === 0) return undefined;
     const line = new LinearProjectileMotionInterpolator();
     const lift = (to: Location3) => ({ ...to, z: (to.z ?? 0) + rise });
     return {
