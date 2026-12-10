@@ -30,7 +30,7 @@ import { raidEvents } from "../../app/raidEvents";
 import { LARGE_SIZE, MuttadileFight, SMALL_SIZE, TREE_SIZE } from "../rooms/muttadiles";
 import { CoxScaling } from "../scaling";
 import { muttadilesLoadout } from "./CoxLoadout";
-import { toSim, toTrainer } from "./coords";
+import { locFacing, toSim, toTrainer } from "./coords";
 import { Errands } from "./Errand";
 import { FxBridge } from "./FxBridge";
 import { routeStep } from "./RoomMob";
@@ -468,7 +468,7 @@ export class MuttadilesRegion extends RoomRegion {
 
     protected setup(player: Player) {
         const spots = { tree: this.roomTile(4, 8), small: this.roomTile(12, 19), large: this.roomTile(18, 19) };
-        this.controller = new MuttadilesController(this, player, spots, 0, this.seed);
+        this.controller = new MuttadilesController(this, player, spots, locFacing(0), this.seed);
         this.addEntity(this.controller);
     }
 }

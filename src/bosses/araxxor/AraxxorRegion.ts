@@ -2,6 +2,7 @@ import { MagicWeapon, MeleeWeapon, Player, Projectile, RangedWeapon, Region, Uni
 import type { IncomingAttackRoll, IncomingAttackRollModifiers, Loadout, Weapon } from "osrs-sdk";
 import { Protection, SimNpc } from "../../core/actors";
 import { Tile } from "../../core/tile";
+import { ClientFlight } from "../../boss-kit/clientFlight";
 import { toTrainer } from "../../cox/sdk/coords";
 import { MonsterMob, MonsterSpec, fixedMax } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController, thrownDelay } from "../../cox/sdk/MonsterRoom";
@@ -50,18 +51,23 @@ const HEAVY_RANGED = /crossbow|ballista/i;
 
 interface Launch {
     readonly start: number;
+    readonly end: number;
     readonly progress: number;
     readonly launch: number;
+    readonly angle: number;
+    /** Client cycles of flight after [launch]; per tile when [perTile]. */
+    readonly travel: number;
+    readonly perTile?: boolean;
 }
 /**
- * His ranged and magic throws as the server's capture sends them: start height, offset from his middle, and the
- * 30 cycles before they show; both then fly 90 cycles, so they land 4 ticks after the throw.
+ * His ranged and magic throws as the server's capture sends them: start and end height, offset from his middle, the
+ * 30 cycles before they show and the slope; both then fly 90 cycles, so they land 4 ticks after the throw.
  */
-const RANGED_PROJECTILE: Launch = { start: 296, progress: 0, launch: 30 };
-const MAGIC_PROJECTILE: Launch = { start: 69, progress: 62, launch: 30 };
+const RANGED_PROJECTILE: Launch = { start: 296, end: 50, progress: 0, launch: 30, angle: 35, travel: 90 };
+const MAGIC_PROJECTILE: Launch = { start: 69, end: 50, progress: 62, launch: 30, angle: 35, travel: 90 };
 const PROJECTILE_TICKS = 4;
 /** The acidic araxyte's spit leaves low from its mouth, 39 cycles after the throw. */
-const ACIDIC_PROJECTILE: Launch = { start: 32, progress: 40, launch: 39 };
+const ACIDIC_PROJECTILE: Launch = { start: 32, end: 64, progress: 40, launch: 39, angle: 16, travel: 10, perTile: true };
 const NO_GEAR_BONUS = { styleBonus: 0, voidMultiplier: 1, gearMeleeMultiplier: 1, gearMageMultiplier: 1, gearRangeMultiplier: 1, overallMultiplier: 1 };
 
 class AraxxorMob extends MonsterMob {
@@ -342,10 +348,11 @@ export class AraxxorController extends MonsterRoomController {
 
     /**
      * Shows a thrown projectile the way the game sends it: from the thrower's middle, [progress] cache units (128 a
-     * tile) on towards you, [start] units above the floor, appearing [launch] client cycles after the throw. Left to
+     * tile) on towards you, [start] units above the floor, appearing [launch] client cycles after the throw and flying the
+     * client's curve onto [end] units above your feet. Left to
      * the SDK it would leave from three quarters of the npc's size up, over five tiles above Araxxor's back.
      */
-    private launch(from: Unit, spot: Gameval, ticks: number, { start, progress, launch }: Launch) {
+    private launch(from: Unit, spot: Gameval, ticks: number, { start, end, progress, launch, angle, travel, perTile }: Launch) {
         const centre = { x: from.location.x + (from.size - 1) / 2, y: from.location.y - (from.size - 1) / 2 };
         const to = this.player.location;
         const length = Math.hypot(to.x - centre.x, to.y - centre.y);
@@ -362,7 +369,12 @@ export class AraxxorController extends MonsterRoomController {
         };
         const visual = new Projectile(null, 0, source as unknown as Unit, this.player, "magic", {
             setDelay: Math.max(1, ticks),
-            visuals: { spotAnim: { id: gv(spot) }, startCycleOffset: Math.min(launch, Math.max(1, ticks) * 30 - 1) },
+            visuals: {
+                spotAnim: { id: gv(spot) },
+                startCycleOffset: launch,
+                endCycleOffset: launch + (perTile ? travel * Math.max(1, Math.round(length)) : travel),
+                motionInterpolator: new ClientFlight(angle, 0, end / 128 - this.player.height * 0.5),
+            },
         });
         this.region.addProjectileGraphic(visual.graphic);
     }
@@ -379,7 +391,7 @@ export class AraxxorController extends MonsterRoomController {
             this.attacks++;
             if (onPrayer) this.prayed++;
         }
-        this.player.addProjectile(new Projectile(weapon, damage, from, this.player, style, { setDelay: delay, visuals: { hidden: true } }));
+        this.player.addProjectile(new Projectile(weapon, damage, from, this.player, style, { setDelay: delay + 1, visuals: { hidden: true } }));
         if (venoms && damage > 0 && this.fx.random.nextInt(VENOM_ODDS) === 0) this.fx.later(Math.max(1, delay), () => this.bridge.poison.envenom());
         return damage;
     }

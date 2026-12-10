@@ -363,7 +363,7 @@ export class WardensFinalFight {
             live(() => {
                 for (const t of tiles) {
                     this.fx.spot("spotanim.gargboss_debris_shadow_120", t);
-                    this.fx.projectile(SIPHON_SOURCE, t, "spotanim.fx_wardens_bomb03", 4, { start: 350, end: 80 });
+                    this.fx.projectile(SIPHON_SOURCE, t, "spotanim.fx_wardens_bomb03", 4, { start: 350, end: 80, delay: 30, angle: 40, progress: 64 });
                 }
             }),
         );
@@ -385,7 +385,7 @@ export class WardensFinalFight {
     }
 
     private beams(gen: number) {
-        for (const s of this.siphons) this.fx.projectile(BEAM_SOURCE, s.npc.tile, "spotanim.fx_wardens_charging01", 3, { start: 400, end: 20 });
+        for (const s of this.siphons) this.fx.projectile(BEAM_SOURCE, s.npc.tile, "spotanim.fx_wardens_charging01", 3, { start: 400, end: 20, angle: 12, progress: 70 });
         this.after(BEAM_STEP, () => gen === this.token && this.pending && this.beams(gen));
     }
 
@@ -404,7 +404,7 @@ export class WardensFinalFight {
         this.succeeded = success;
         this.token++;
         if (success) {
-            for (const s of this.siphons) this.fx.projectile(s.npc.tile, SIPHON_SOURCE, "spotanim.fx_wardens_bomb03", 2, { start: 80, end: 350 });
+            for (const s of this.siphons) this.fx.projectile(s.npc.tile, SIPHON_SOURCE, "spotanim.fx_wardens_bomb03", 2, { start: 80, end: 350, angle: 40, progress: 64 });
         } else {
             this.fx.anim(this.warden, "seq.npc_wardens_release01");
             this.floorBurst(this.unreversed * FAIL_DAMAGE * (this.insanity ? INSANITY_FAIL_FACTOR : 1));
@@ -473,10 +473,10 @@ export class WardensFinalFight {
         if (this.fx.random.nextInt(3) === 0) p.ranged = !p.ranged;
         const ranged = p.ranged;
         this.fx.anim(p.npc, "seq.npc_zebak01_attack_ranged_enraged");
-        this.fx.projectile(ZEBAK_SOURCE, ZEBAK_APEX, ranged ? "spotanim.zebak_range_projanim_initial" : "spotanim.zebak_mage_projanim_initial", ZEBAK_SPLIT_DELAY, { start: 200, end: 500 });
+        this.fx.projectile(ZEBAK_SOURCE, ZEBAK_APEX, ranged ? "spotanim.zebak_range_projanim_initial" : "spotanim.zebak_mage_projanim_initial", ZEBAK_SPLIT_DELAY, { start: 200, end: 500, delay: 30, angle: 20 });
         this.after(ZEBAK_SPLIT_DELAY, () => {
             this.fx.spot(ranged ? "spotanim.zebak_ranged_split" : "spotanim.zebak_mage_split", ZEBAK_SPLIT, 535);
-            this.fx.projectile(ZEBAK_APEX, this.player, ranged ? "spotanim.zebak_ranged_fragment01" : "spotanim.zebak_mage_projanim_split", 3, { start: 500, end: 90 });
+            this.fx.projectile(ZEBAK_APEX, this.player, ranged ? "spotanim.zebak_ranged_fragment01" : "spotanim.zebak_mage_projanim_split", 3, { start: 500, end: 90, angle: 127 });
             this.after(ZEBAK_HIT_DELAY, () => {
                 this.fx.spot(ranged ? "spotanim.darkbow_smoke_arrow_impact" : "spotanim.fireblast_impact", this.player);
                 this.hooks.zebakMissile(ranged ? "ranged" : "magic", this.scaling.maxHit(ZEBAK_MAX, false));
@@ -518,14 +518,14 @@ export class WardensFinalFight {
 
     private kephri(p: Phantom) {
         this.fx.anim(p.npc, "seq.npc_kephri_attack_magic_radial");
-        this.fx.projectile(KEPHRI_SOURCE, KEPHRI_APEX, "spotanim.vorkath_area_travel", KEPHRI_DROP_DELAY, { start: 700, end: 1000 });
+        this.fx.projectile(KEPHRI_SOURCE, KEPHRI_APEX, "spotanim.vorkath_area_travel", KEPHRI_DROP_DELAY, { start: 700, end: 1000, delay: 39, angle: 50 });
         const aimed = this.player.tile;
         const blast: Tile[] = [];
         if (this.invocation("aerial_assault")) for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) blast.push(translate(aimed, dx, dz));
         else blast.push(aimed);
         const explosion = this.fx.random.pick(KEPHRI_EXPLOSIONS);
         this.after(KEPHRI_DROP_DELAY, () => {
-            this.fx.projectile(KEPHRI_APEX, aimed, "spotanim.vorkath_area_travel_small", KEPHRI_BLAST_DELAY, { start: 1000, end: 38 });
+            this.fx.projectile(KEPHRI_APEX, aimed, "spotanim.vorkath_area_travel_small", KEPHRI_BLAST_DELAY, { start: 1000, end: 38, angle: 115 });
             for (const t of blast) this.fx.spot("spotanim.gargboss_debris_shadow_90", t);
         });
         this.after(KEPHRI_DROP_DELAY + KEPHRI_BLAST_DELAY, () => {
@@ -611,7 +611,7 @@ export class WardensFinalFight {
         for (const piece of COLLAPSE[index]) {
             this.broken.push(piece);
             this.brokenKeys.add(tileKey(piece.tile));
-            if (piece.tile.z === currentRow) this.fx.projectile(piece.tile, VOID, "spotanim.spotanim_wardens_tiles01", 3, { start: 0, end: 800 });
+            if (piece.tile.z === currentRow) this.fx.projectile(piece.tile, VOID, "spotanim.spotanim_wardens_tiles01", 3, { start: 0, end: 800, angle: 20 });
             if (sameTile(piece.tile, this.player.tile)) pushed = true;
         }
         this.batches = index + 1;

@@ -190,6 +190,7 @@ export const GAMEVALS = {
     "loc.raids_meat_tree_empty": 30013,
     "loc.raids_meat_tree_full": 30012,
     "loc.raids_thievingchest_closed": 29742,
+    "loc.raids_thievingchest_creaturekeeper": 29875,
     "loc.raids_thievingchest_foodtrough_empty": 29746,
     "loc.raids_thievingchest_foodtrough_full": 29874,
     "loc.raids_thievingchest_open": 29743,

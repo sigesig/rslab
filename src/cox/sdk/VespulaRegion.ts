@@ -29,7 +29,7 @@ import { raidEvents } from "../../app/raidEvents";
 import { GRUB_METER, GRUB_SIZE, Grub, PORTAL_SIZE, SOLDIER_SIZE, VESPULA_SIZE, VespulaFight } from "../rooms/vespula";
 import { CoxScaling } from "../scaling";
 import { vespulaLoadout } from "./CoxLoadout";
-import { toSim, toTrainer } from "./coords";
+import { toSim, toTrainer, locFacing } from "./coords";
 import { Errands } from "./Errand";
 import { FxBridge } from "./FxBridge";
 import { LocEntity } from "./LocEntity";
@@ -463,7 +463,7 @@ class VespulaController extends Entity {
             this.grubMobs.set(grub, mob);
         }
         for (const spot of roots) {
-            const root: Root = { at: toTrainer(spot.tile), rotation: (-spot.ori * Math.PI) / 2, regrowAt: 0 };
+            const root: Root = { at: toTrainer(spot.tile), rotation: locFacing(spot.ori), regrowAt: 0 };
             region.addMob(
                 new UseMob(region, root.at, {
                     name: "Medivaemia root",

@@ -319,7 +319,7 @@ class VardorvisController extends MonsterRoomController {
             return true;
         }
         mob.play("seq.npc_vardorvis_01_melee_01");
-        const damage = this.bridge.npcHit(mob, this.weapon, "slash", "melee", MELEE_PRAYED, 1);
+        const damage = this.bridge.npcHit(mob, this.weapon, "slash", "melee", MELEE_PRAYED);
         this.fight.meleeLanded(damage, 1);
         this.bridge.apply(this.playProps(this.fx.drain()));
         return true;

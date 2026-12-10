@@ -10,7 +10,7 @@ import { MonsterMob, MonsterSpec, beside, fixedMax, stepMob } from "../../cox/sd
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
 import { UseMob } from "../../cox/sdk/UseMob";
-import { BLAST_PENETRATION, GUARDIAN_SIZE, Guardian, KEPHRI_SIZE, KephriFight, PLAYER_START } from "../rooms/kephri";
+import { BLAST_PENETRATION, GUARDIAN_SIZE, Guardian, KEPHRI_SIZE, KephriFight, PLAYER_START, SCARAB_SHOT } from "../rooms/kephri";
 import { Invocations } from "../invocations";
 import { ToaScaling } from "../scaling";
 import { toaSettings } from "./ToaSettings";
@@ -241,7 +241,7 @@ class KephriController extends MonsterRoomController {
 
     private agileShot(mob: MonsterMob): boolean {
         mob.play("seq.npc_scarab_flying_attack");
-        this.fx.projectile(mob.npc, this.bridge.sim, "spotanim.toa_scarab_ranged_projectile01", AGILE_FLIGHT);
+        this.fx.projectile(mob.npc, this.bridge.sim, "spotanim.toa_scarab_ranged_projectile01", AGILE_FLIGHT, SCARAB_SHOT);
         this.bridge.npcHit(mob, this.agileShots, "range", "missiles", 0, AGILE_FLIGHT);
         this.bridge.apply(this.fx.drain());
         return true;
@@ -281,7 +281,7 @@ class KephriController extends MonsterRoomController {
     private soldierSwing(mob: MonsterMob): boolean {
         if (!beside(mob, this.player)) return false;
         mob.play("seq.npc_scarab_attack");
-        this.bridge.npcHit(mob, this.soldierClaws, "slash", "melee", 0, 1);
+        this.bridge.npcHit(mob, this.soldierClaws, "slash", "melee", 0);
         return true;
     }
 }

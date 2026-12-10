@@ -246,7 +246,7 @@ export class HetPuzzle {
     readonly seal: SimNpc;
     readonly barriers = new Map<string, { at: Tile; barrier: Barrier }>();
     readonly mirrors = new Map<string, { at: Tile; mirror: Mirror }>();
-    readonly broken: Tile[] = [];
+    readonly broken: { at: Tile; rotation: number }[] = [];
     readonly orbs: HetOrb[] = [];
     weakened = false;
     started = false;
@@ -364,8 +364,9 @@ export class HetPuzzle {
 
     breakBarrier(t: Tile): boolean {
         if (!this.isBreakable(t)) return false;
+        const { rotation } = this.barriers.get(tileKey(t))!.barrier;
         this.barriers.delete(tileKey(t));
-        this.broken.push(t);
+        this.broken.push({ at: t, rotation });
         this.version++;
         return true;
     }

@@ -50,10 +50,12 @@ const SPECIAL_THRESHOLDS = [0.85, 0.7, 0.55, 0.4];
 const ENRAGE_THRESHOLD = 0.25;
 
 export const MELEE_MAX = 38;
-const MELEE_HIT_DELAY = 2;
+const MELEE_HIT_DELAY = 1;
 export const MISSILE_MAX = 16;
 export const SPLIT_DELAY = 4;
 export const SPLIT_HIT_DELAY = 5;
+/** Where his split orb bursts above the arena, in cache units. */
+const SPLIT_HEIGHT = 700;
 const BLEED_CHANCE = 4;
 const BLEED_TICKS = 10;
 const BLEED_APPLY = [5, 10] as const;
@@ -417,11 +419,11 @@ export class ZebakFight {
     private split(style: "ranged" | "magic") {
         const mage = style === "magic";
         this.anim(this.enraged ? "seq.npc_zebak01_attack_ranged_enraged" : "seq.npc_zebak01_attack_ranged");
-        this.fx.projectile(MOUTH, BASE, mage ? "spotanim.zebak_mage_projanim_initial" : "spotanim.zebak_range_projanim_initial", SPLIT_DELAY, { start: 300, end: 600 });
+        this.fx.projectile(MOUTH, BASE, mage ? "spotanim.zebak_mage_projanim_initial" : "spotanim.zebak_range_projanim_initial", SPLIT_DELAY, { start: 200, end: SPLIT_HEIGHT, delay: 60, angle: 30 });
         this.after(SPLIT_DELAY, () => {
             if (!this.fighting) return;
-            this.fx.spot(mage ? "spotanim.zebak_mage_split" : "spotanim.zebak_ranged_split", SPLIT_HELPER, 750);
-            this.fx.projectile(BASE, this.player, mage ? "spotanim.zebak_mage_projanim_split" : "spotanim.zebak_ranged_fragment01", SPLIT_HIT_DELAY, { start: 600 });
+            this.fx.spot(mage ? "spotanim.zebak_mage_split" : "spotanim.zebak_ranged_split", SPLIT_HELPER, SPLIT_HEIGHT);
+            this.fx.projectile(BASE, this.player, mage ? "spotanim.zebak_mage_projanim_split" : "spotanim.zebak_ranged_fragment01", SPLIT_HIT_DELAY, { start: SPLIT_HEIGHT, end: 90, angle: 127 });
             this.after(SPLIT_HIT_DELAY, () => {
                 if (!this.fighting) return;
                 this.fx.spot(mage ? "spotanim.fireblast_impact" : "spotanim.darkbow_smoke_arrow_impact", this.player, 90);
@@ -502,7 +504,7 @@ export class ZebakFight {
     /** A lob from his mouth: lands after 1 + distance (at most 4) ticks. */
     private lob(spot: string, to: Tile, landed: () => void) {
         const ticks = 1 + Math.min(chebyshev(MOUTH, to), LOB_MAX_TILES);
-        this.fx.projectile(MOUTH, to, spot, ticks, { start: 300, end: 0 });
+        this.fx.projectile(MOUTH, to, spot, ticks, { start: 250, end: 0, delay: 30, angle: 35, progress: 100 });
         const id = this.specialId;
         this.after(ticks, () => {
             if (id === this.specialId && this.fighting) landed();
@@ -821,7 +823,7 @@ export class ZebakFight {
                 const t = translate(centre, dx, dz);
                 if (!this.poison.has(tileKey(t))) continue;
                 cleared.push(t);
-                this.fx.projectile(centre, t, "spotanim.zebak_waterjug_splash_travel", 1);
+                this.fx.projectile(centre, t, "spotanim.zebak_waterjug_splash_travel", 1, { start: 30, end: 0, angle: 20 });
             }
         if (cleared.length === 0) return;
         this.after(1, () => {
@@ -852,7 +854,7 @@ export class ZebakFight {
                 if ((!guaranteed || dz !== 0) && this.fx.random.nextInt(3) !== 0) continue;
                 const next = translate(t, dx, dz);
                 if (this.poison.has(tileKey(next)) || !this.isOpenFloor(next)) continue;
-                this.fx.projectile(t, next, "spotanim.zebak_vomit_projectile0", 1);
+                this.fx.projectile(t, next, "spotanim.zebak_vomit_projectile0", 1, { start: 0, end: 0, angle: 20, progress: 10 });
                 spreadTo.push(next);
             }
         if (spreadTo.length > 0) this.after(1, () => spreadTo.forEach((n) => this.addPoison(n, false, false)));

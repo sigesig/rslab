@@ -622,7 +622,7 @@ export class VardorvisFight {
             this.player,
             style === "magic" ? "spotanim.vfx_vardorvis_head_projectile_magic_01" : "spotanim.vfx_vardorvis_head_projectile_ranged_01",
             HEAD_FLIGHT,
-            { start: 124, end: 96 },
+            { start: 124, end: 96, delay: 15, travel: 75, angle: 8 },
         );
         this.fx.later(HEAD_FLIGHT, () => {
             if (this.dead || !this.player.alive) return;

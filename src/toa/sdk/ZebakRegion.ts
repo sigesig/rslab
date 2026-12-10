@@ -99,7 +99,7 @@ class ZebakController extends MonsterRoomController {
                 stationary: false,
                 attack: (mob) => {
                     if (!fight.crocodilesHunt) return false;
-                    this.bridge.npcHit(mob, fixedMax(new MeleeWeapon(), CROC_MAX), "crush", "melee", CROC_PROTECTED, 1);
+                    this.bridge.npcHit(mob, fixedMax(new MeleeWeapon(), CROC_MAX), "crush", "melee", CROC_PROTECTED);
                     return true;
                 },
             });

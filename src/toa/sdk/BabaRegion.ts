@@ -5,7 +5,7 @@ import { SimNpc } from "../../core/actors";
 import { Tile } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
 import { olmLoadout } from "../../cox/sdk/CoxLoadout";
-import { toSim, toTrainer } from "../../cox/sdk/coords";
+import { toSim, toTrainer, locFacing } from "../../cox/sdk/coords";
 import { MonsterMob, MonsterSpec, beside, fixedMax } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
@@ -27,7 +27,7 @@ const NO_BONUSES: UnitBonuses = {
     other: { meleeStrength: 0, rangedStrength: 0, magicDamage: 1, prayer: 0 },
 };
 
-const facing = (ori: number) => (-ori * Math.PI) / 2;
+const facing = locFacing;
 
 class BabaController extends MonsterRoomController {
     readonly fight: BabaFight;
@@ -45,7 +45,7 @@ class BabaController extends MonsterRoomController {
         super(region, player, seed, "Ba-Ba");
         const floor = (t: Tile) => !(region.mapFlags(t.x, 63 - t.z) & Region.MAP_FULL);
         this.fight = new BabaFight(this.fx, scaling, (key) => invocations.has(key), floor, this.bridge.sim, {
-            melee: (max) => this.bridge.npcHit(this.babaMob, fixedMax(new MeleeWeapon(), max), "crush", "melee", 0, 1),
+            melee: (max) => this.bridge.npcHit(this.babaMob, fixedMax(new MeleeWeapon(), max), "crush", "melee", 0),
             knock: (seq) => {
                 player.interruptCombat();
                 player.playAnimation(gv(seq as Gameval));
@@ -71,7 +71,7 @@ class BabaController extends MonsterRoomController {
             regenTicks: 1000,
             stationary: () => !fight.canMove,
             model: () => fight.form,
-            attack: (mob) => fight.attackTurn(beside(mob, this.player)) !== null,
+            attack: (mob) => this.drained(fight.attackTurn(beside(mob, this.player)) !== null),
             hit: (rolled, style, by) => fight.hitBaba(rolled, style, toSim(by.location)),
         });
         this.add(this.babaMob);
@@ -90,6 +90,12 @@ class BabaController extends MonsterRoomController {
                 }),
             ),
         );
+    }
+
+    /** An attack's throw starts drawing on the tick it is thrown, so it lands with its hit. */
+    private drained(attacked: boolean): boolean {
+        if (attacked) this.bridge.apply(this.fx.drain());
+        return attacked;
     }
 
     protected get cleared() {
@@ -174,7 +180,7 @@ class BabaController extends MonsterRoomController {
                         walk: "seq.npc_mandrill_walk02",
                         death: "seq.npc_mandrill_despawn02",
                         stationary: () => this.fight.isRaiding(b.npc),
-                        attack: () => this.fight.baboonShot(b.npc),
+                        attack: () => this.drained(this.fight.baboonShot(b.npc)),
                         hit: () => this.fight.hitBaboon(b.npc),
                     }),
                 ),
