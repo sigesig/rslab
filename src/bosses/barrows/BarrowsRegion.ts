@@ -556,7 +556,7 @@ export class BarrowsController extends MonsterRoomController {
                 attack: () => {
                     if (!beside(mob, this.player)) return false;
                     mob.play(seqs[3]);
-                    this.bridge.npcHit(mob, fixedMax(this.weapons.melee, spec.maxHit), style, "melee", 0, 1);
+                    this.bridge.npcHit(mob, fixedMax(this.weapons.melee, spec.maxHit), style, "melee", 0);
                     this.bridge.apply(this.fx.drain());
                     return true;
                 },
@@ -677,7 +677,7 @@ export class BarrowsController extends MonsterRoomController {
             } else {
                 const max = key === "dharok" ? dharokMax(mob.npc.hp, mob.npc.maxHp, b.maxHit) : b.maxHit;
                 const weapon = fixedMax(this.weapons.melee, max);
-                const dealt = this.bridge.npcHit(mob, weapon, b.melee ?? "crush", "melee", 0, 1);
+                const dealt = this.bridge.npcHit(mob, weapon, b.melee ?? "crush", "melee", 0);
                 if (effect && key === "guthan" && dealt > 0) {
                     this.fx.spot("spotanim.barrows_guthan_effect", sim);
                     this.fx.later(1, () => {

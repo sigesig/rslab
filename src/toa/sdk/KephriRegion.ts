@@ -281,7 +281,7 @@ class KephriController extends MonsterRoomController {
     private soldierSwing(mob: MonsterMob): boolean {
         if (!beside(mob, this.player)) return false;
         mob.play("seq.npc_scarab_attack");
-        this.bridge.npcHit(mob, this.soldierClaws, "slash", "melee", 0, 1);
+        this.bridge.npcHit(mob, this.soldierClaws, "slash", "melee", 0);
         return true;
     }
 }

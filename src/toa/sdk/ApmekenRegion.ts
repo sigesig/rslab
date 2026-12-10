@@ -247,7 +247,7 @@ class ApmekenController extends MonsterRoomController {
         if (kind === "brawler" || kind === "thrall") {
             if (!beside(mob, this.player)) return false;
             mob.play("seq.npc_mandrill_attack_melee");
-            const damage = this.bridge.npcHit(mob, fixedMax(new MeleeWeapon(), max), "crush", "melee", 0, 1);
+            const damage = this.bridge.npcHit(mob, fixedMax(new MeleeWeapon(), max), "crush", "melee", 0);
             if (kind === "thrall") this.fx.later(1, () => this.puzzle.drainOnHit(b, damage));
             return true;
         }
