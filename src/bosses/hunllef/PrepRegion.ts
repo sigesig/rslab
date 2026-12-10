@@ -316,7 +316,6 @@ class PrepController extends MonsterRoomController {
                 if (drop.item === "crystal_shard" && bag.add("crystal_shard", drop.count)) continue;
                 const item = makePrepItem(drop.item, this.mode, drop.count);
                 this.region.addGroundItem(this.player, item, mob.location.x, mob.location.y);
-                item.groundLocation = { x: mob.location.x, y: mob.location.y };
             }
         }
     }

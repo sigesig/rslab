@@ -1,5 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+import { Player } from "osrs-sdk";
+import { chat } from "../app/chat";
 import { cardOf } from "./catalog";
 import type { BossCard } from "./card";
 import type { SimModule } from "./bossSim";
@@ -50,6 +52,7 @@ async function main() {
     installTabKeys();
     installOverlaySettings(key, params);
     installOverlayFeed();
+    Player.gameMessage = (text) => chat.push(text);
     const view = createRoot(root);
     view.render(<LoadingSplash title={card.name} />);
     try {
