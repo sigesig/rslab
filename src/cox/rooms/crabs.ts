@@ -27,6 +27,9 @@ const SOLO_CRABS = 4;
 const ORB_PERCENT_MIN = 10;
 const ORB_PERCENT_MAX = 20;
 
+const same = (a: Tile, b: Tile) => a.x === b.x && a.z === b.z;
+const chebyshev = (a: Tile, b: Tile) => Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z));
+
 /** Mod Ash: a smashed crab stays stunned 50-60 ticks solo, 30-40 for 2-3, 20-30 for 4-5, 10-20 beyond. */
 export function stunTicks(fx: Fx, partySize: number): number {
     const low = partySize <= 1 ? 50 : partySize <= 3 ? 30 : partySize <= 5 ? 20 : 10;
@@ -37,12 +40,24 @@ export function crabCount(partySize: number, spots: number): number {
     return Math.min(spots, SOLO_CRABS + Math.max(0, partySize - 1));
 }
 
-/** The tile a crab at [from] steps to on its way to [to] (longer axis first), or null once beside it. */
-export function followStep(from: Tile, to: Tile): Tile | null {
-    const dx = to.x - from.x;
-    const dz = to.z - from.z;
-    if (Math.abs(dx) + Math.abs(dz) <= 1 || (Math.abs(dx) === 1 && Math.abs(dz) === 1)) return null;
-    return Math.abs(dx) >= Math.abs(dz) ? { x: from.x + Math.sign(dx), z: from.z } : { x: from.x, z: from.z + Math.sign(dz) };
+/**
+ * The tile a crab at [from] steps to on its way to [to], the way npcs follow in game: diagonally
+ * while both axes differ, else straight, sliding along x then z when blocked. A crab diagonal to its
+ * target steps round to a side, since it only bites from one. Null once beside it or when stuck.
+ */
+export function followStep(from: Tile, to: Tile, free: (tile: Tile) => boolean = () => true): Tile | null {
+    const dx = Math.sign(to.x - from.x);
+    const dz = Math.sign(to.z - from.z);
+    if (Math.abs(to.x - from.x) + Math.abs(to.z - from.z) <= 1) return null;
+    const alongX = { x: from.x + dx, z: from.z };
+    const alongZ = { x: from.x, z: from.z + dz };
+    const tries: Tile[] = [];
+    if (dx && dz) {
+        const diagonal = { x: from.x + dx, z: from.z + dz };
+        if (!same(diagonal, to) && free(alongX) && free(alongZ)) tries.push(diagonal);
+        tries.push(alongX, alongZ);
+    } else tries.push(dx ? alongX : alongZ);
+    return tries.find((t) => !same(t, to) && free(t)) ?? null;
 }
 
 export class Crab {
@@ -61,8 +76,6 @@ export interface Crystal {
     lit: boolean;
 }
 
-const same = (a: Tile, b: Tile) => a.x === b.x && a.z === b.z;
-const chebyshev = (a: Tile, b: Tile) => Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z));
 
 /**
  * The jewelled crab puzzle. A focus of energy leaves the carving one tile a tick; a crab in its way
@@ -121,23 +134,28 @@ export class CrabsFight {
     }
 
     /**
-     * One tick: colours fade, crabs chase a raider within reach and bite one beside them, the orb
-     * moves. Returns the crab that bites this tick, if any.
+     * One tick: colours fade, crabs chase a raider within reach and bite them from beside, the orb
+     * moves. Returns the crabs that bite this tick.
      */
-    tick(player: SimPlayer): Crab | null {
+    tick(player: SimPlayer): Crab[] {
         this.cycle++;
-        if (this.cleared) return null;
-        let biter: Crab | null = null;
+        if (this.cleared) return [];
+        const biters: Crab[] = [];
         for (const crab of this.crabs) {
             if (crab.colour !== "white" && this.cycle >= crab.until) crab.colour = "white";
             this.chase(crab, player.tile);
-            if (!biter && this.cycle >= crab.nextAttack && Math.abs(crab.npc.tile.x - player.tile.x) + Math.abs(crab.npc.tile.z - player.tile.z) === 1) {
+            if (this.cycle >= crab.nextAttack && Math.abs(crab.npc.tile.x - player.tile.x) + Math.abs(crab.npc.tile.z - player.tile.z) === 1) {
                 crab.nextAttack = this.cycle + CRAB_ATTACK_TICKS;
-                biter = crab;
+                biters.push(crab);
             }
         }
         this.moveOrb(player);
-        return biter;
+        return biters;
+    }
+
+    /** Whether [crab] has turned to face the raider: it is after them, or one is in biting reach. */
+    facesRaider(crab: Crab, player: Tile): boolean {
+        return crab.chasing || chebyshev(crab.npc.tile, player) <= 1;
     }
 
     private chase(crab: Crab, target: Tile) {
@@ -145,9 +163,17 @@ export class CrabsFight {
         if (distance > CRAB_AGGRO_RANGE) crab.chasing = false;
         else if (distance > 0) crab.chasing = true;
         if (!crab.chasing || this.stunned(crab)) return;
-        const next = followStep(crab.npc.tile, target);
-        if (!next || !this.walkable(next) || same(next, this.orb.tile) || this.crabAt(next)) return;
-        crab.npc.tile = next;
+        const free = (t: Tile) => this.walkable(t) && !same(t, this.orb.tile) && !this.crabAt(t);
+        const next = distance === 0 ? this.stepOut(crab.npc.tile, free) : followStep(crab.npc.tile, target, free);
+        if (next) crab.npc.tile = next;
+    }
+
+    /** A crab under its raider steps off to a random free side, as npcs do in game. */
+    private stepOut(from: Tile, free: (tile: Tile) => boolean): Tile | null {
+        const sides = Object.values(STEP)
+            .map((s) => ({ x: from.x + s.x, z: from.z + s.z }))
+            .filter(free);
+        return sides.length ? sides[this.fx.random.nextInt(sides.length)] : null;
     }
 
     private moveOrb(player: SimPlayer) {
