@@ -15,7 +15,7 @@ export interface SpecSpot {
 
 const WHIP: SpecSpot = { target: "spotanim.sp_attack_abyssal_whip", targetHeight: 100 };
 const SHOVE: SpecSpot = { target: "spotanim.sp_attack_shove_spotanim", targetHeight: 100 };
-const BALLISTA: SpecSpot = { target: "spotanim.ballista_special", targetHeight: 96 };
+const BALLISTA: SpecSpot = { target: "spotanim.ballista_special", targetHeight: 146 };
 const SNAPSHOT: SpecSpot = { player: "spotanim.sp_attack_snapshot_spotanim", playerHeight: 92, projectile: "spotanim.sp_attack_glow_arrow_travel" };
 
 export const SPEC_SPOTS: Record<string, SpecSpot> = {
