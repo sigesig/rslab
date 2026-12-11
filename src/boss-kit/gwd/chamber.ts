@@ -26,6 +26,8 @@ export interface GwdMember extends Omit<MonsterSpec, "attack" | "regenTicks"> {
     spawn: Tile;
     /** Ticks its death animation runs (cache seq length); the engine default is 4. */
     deathTicks?: number;
+    /** Counts as a demon for demonbane weapons (K'ril and his bodyguards). */
+    demon?: boolean;
     attack: (chamber: GwdController, mob: GwdMob) => boolean;
 }
 
@@ -67,6 +69,8 @@ export interface GwdChamber {
     door: GwdDoor;
     /** Where a "next kill" starts: inside, waiting for the respawn (defaults to the door's inside tile). */
     waitTile?: Tile;
+    /** Runs once the controller is built, for a chamber's own rules (Kree'arra's flyers refuse melee). */
+    setup?: (chamber: GwdController) => void;
 }
 
 export interface GwdRules {
@@ -98,6 +102,10 @@ export class GwdMob extends MonsterMob {
 
     override get deathAnimationLength() {
         return this.member?.deathTicks ?? 4;
+    }
+
+    get isDemon() {
+        return this.member?.demon === true;
     }
 }
 
@@ -163,6 +171,7 @@ export class GwdController extends MonsterRoomController {
         if (rules.spawnDelay > 0) this.respawnAt = rules.spawnDelay;
         else this.spawnAll(false);
         this.placeAltar(region);
+        chamber.setup?.(this);
     }
 
     get general(): Slot {
