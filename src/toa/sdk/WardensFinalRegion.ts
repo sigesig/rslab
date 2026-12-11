@@ -5,7 +5,7 @@ import { Tile } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
 import { chat } from "../../app/chat";
 import { olmLoadout } from "../../cox/sdk/CoxLoadout";
-import { toSim, toTrainer } from "../../cox/sdk/coords";
+import { toSim, toTrainer, locFacing } from "../../cox/sdk/coords";
 import { MonsterMob, MonsterSpec, fixedMax } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
 import { Carry, restore } from "../../cox/sdk/RaidCarry";
@@ -23,7 +23,7 @@ export const wardensFinalLoadout: Loadout = { ...olmLoadout, name: "Wardens P3 /
 const ENRAGED_DEFENCE = 180;
 const AMASCUT_SIZE = 8;
 const PHANTOM_SIZE = 5;
-const facing = (ori: number) => (-ori * Math.PI) / 2;
+const facing = locFacing;
 /** Engine rotations: 0 faces east, PI/2 north. The warden, its phantoms and Amascut look over the floor to the north. */
 const FACE_NORTH = Math.PI / 2;
 

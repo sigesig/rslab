@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Rng } from "../src/core/rng.js";
 import {
@@ -19,6 +20,7 @@ import {
     doorSide,
     doorSpawn,
     keepsChasing,
+    moundAt,
     notices,
     rollChest,
     rollPuzzle,
@@ -207,4 +209,16 @@ test("a tunnel monster notices a player 5 tiles off and gives up once they are 9
     assert.ok(!keepsChasing(home, { x: 39, z: 30 }));
     assert.ok(strayed(home, { x: 36, z: 30 }));
     assert.ok(!strayed(home, { x: 35, z: 25 }));
+});
+
+test("every wiki dig spot breaks into the crypt it is labelled with, and the hills between don't", () => {
+    const markers: { regionX: number; regionY: number; label?: string }[] = JSON.parse(readFileSync("src/bosses/barrows/tiles/barrows.json", "utf8"));
+    const spots = markers.filter((marker) => marker.label);
+    assert.equal(spots.length, 11);
+    for (const spot of spots) {
+        const brother = spot.label!.split(" ")[0].toLowerCase();
+        assert.equal(moundAt({ x: spot.regionX, z: spot.regionY }), brother, spot.label);
+    }
+    assert.equal(moundAt({ x: 45, z: 31 }), null);
+    for (const key of BROTHER_KEYS) assert.equal(moundAt(BROTHERS[key].mound), key);
 });

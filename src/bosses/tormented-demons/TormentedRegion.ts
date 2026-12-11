@@ -48,9 +48,9 @@ function rangedDefenceOf(name: string): number {
 
 const nameOf = (weapon: unknown) => String((weapon as { itemName?: string } | null)?.itemName ?? "");
 /** Projectile heights from the server's capture (cache units above the floor). */
-const MAGIC_HEIGHTS = { start: 344, end: 120 };
-const RANGED_HEIGHTS = { start: 400, end: 120 };
-const BOMB_HEIGHTS = { start: 344, end: 0 };
+const MAGIC_HEIGHTS = { start: 344, end: 120, angle: 0, progress: 160 };
+const RANGED_HEIGHTS = { start: 400, end: 120, angle: 10, progress: 200 };
+const BOMB_HEIGHTS = { start: 344, end: 0, delay: 45, angle: 30, progress: 128 };
 
 const PRAYER_NAMES = { melee: "Protect from Melee", ranged: "Protect from Range", magic: "Protect from Magic" } as const;
 /** The two looks the temple's demons come in; spawns alternate between them. */
@@ -274,7 +274,7 @@ class TormentedController extends MonsterRoomController {
                 const lands = attack.kind === "bomb" ? BOMB_LANDS : SINGLE_BOMB_LANDS;
                 for (const t of attack.tiles) {
                     this.fx.spot("spotanim.gargboss_debris_shadow_90", t, 0, 30);
-                    this.fx.projectile(npc, t, "spotanim.luc2_undead_demon_fireball_large_proj", lands, BOMB_HEIGHTS);
+                    this.fx.projectile(npc, t, "spotanim.luc2_undead_demon_fireball_large_proj", lands, { ...BOMB_HEIGHTS, travel: Math.min(70, lands * 30 - BOMB_HEIGHTS.delay) });
                 }
                 if (attack.kind === "bomb") {
                     this.player.addSpotAnim({ id: gv("spotanim.entangle_impact"), channel: "room" });

@@ -6,12 +6,18 @@ import { chat } from "../../app/chat";
 import { Chest, GRUB_STACK, ThievingFight } from "../rooms/thieving";
 import { CoxScaling } from "../scaling";
 import { thievingLoadout } from "./CoxLoadout";
-import { toSim, toTrainer } from "./coords";
+import { toSim, toTrainer, locFacing, locFront } from "./coords";
 import { Errands } from "./Errand";
 import { MonsterRoomController } from "./MonsterRoom";
 import { addBats, addGrubs, grubCount, takeGrubs } from "./RaidItems";
 import { RoomRegion } from "./RoomRegion";
 import { UseMob } from "./UseMob";
+
+/** The trough's map orientation (2x1, facing west). */
+const TROUGH_ORI = 2;
+
+/** The creature keeper's body (2x2, diagonal shape): drawn by the room so it plays its dead pose. */
+const KEEPER = { x: 11, z: 14, ori: 3 };
 
 /** A solo maxed raider; the trainer player has no Thieving stat. */
 const THIEVING = 99;
@@ -30,7 +36,12 @@ class ThievingController extends MonsterRoomController {
     private readonly scavenger: UseMob;
     private readonly hay: Tile;
 
-    constructor(region: RoomRegion, player: Player, spots: { chests: { tile: Tile; ori: number }[]; scavenger: Tile; hay: Tile; trough: Tile }, seed: number) {
+    constructor(
+        region: RoomRegion,
+        player: Player,
+        spots: { chests: { tile: Tile; ori: number }[]; scavenger: Tile; hay: Tile; trough: Tile; keeper: Tile },
+        seed: number,
+    ) {
         super(region, player, seed, "Thieving");
         this.errands = new Errands(region, player);
         const fight = (this.fight = new ThievingFight(this.fx, CoxScaling.SOLO_MAXED, spots.chests.map((c) => c.tile)));
@@ -41,9 +52,9 @@ class ThievingController extends MonsterRoomController {
                     name: "Chest",
                     size: 1,
                     option: () => (fight.isOpen(chest) ? null : "Open"),
-                    use: () => this.goOpen(chest),
+                    use: () => this.goOpen(chest, spot.ori),
                     model: () => (fight.isOpen(chest) ? "loc.raids_thievingchest_open" : "loc.raids_thievingchest_closed"),
-                    rotation: (-spot.ori * Math.PI) / 2,
+                    rotation: locFacing(spot.ori),
                 }),
             );
         });
@@ -55,7 +66,19 @@ class ThievingController extends MonsterRoomController {
                 option: () => (fight.asleep ? null : "Deposit"),
                 use: () => this.goDeposit(trough),
                 model: () => (fight.trough > 0 ? "loc.raids_thievingchest_foodtrough_full" : "loc.raids_thievingchest_foodtrough_empty"),
+                rotation: locFacing(TROUGH_ORI),
                 shift: { x: 0.5, y: 0 },
+            }),
+        );
+        region.addMob(
+            new UseMob(region, toTrainer(spots.keeper), {
+                name: "Creature keeper",
+                size: 2,
+                option: () => null,
+                use: () => {},
+                model: () => "loc.raids_thievingchest_creaturekeeper",
+                rotation: locFacing(KEEPER.ori, true),
+                noOutline: true,
             }),
         );
         this.hay = spots.hay;
@@ -84,11 +107,12 @@ class ThievingController extends MonsterRoomController {
         this.bridge.apply(this.fx.drain());
     }
 
-    /** Picks at the lock every tick until it gives, as the game does. */
-    private goOpen(chest: Chest) {
+    /** Picks at the lock every tick until it gives, as the game does; only from the chest's front (cache access flags). */
+    private goOpen(chest: Chest, ori: number) {
         this.errands.start({
             at: toTrainer(chest.tile),
             size: 1,
+            from: locFront(ori),
             act: () => {
                 const fight = this.fight;
                 if (fight.isOpen(chest)) return 0;
@@ -151,7 +175,7 @@ export class ThievingRegion extends RoomRegion {
         this.controller = new ThievingController(
             this,
             player,
-            { chests: CHESTS.map(([x, z, ori]) => ({ tile: t(x, z), ori })), scavenger: t(7, 14), hay: t(7, 17), trough: t(7, 13) },
+            { chests: CHESTS.map(([x, z, ori]) => ({ tile: t(x, z), ori })), scavenger: t(7, 14), hay: t(7, 17), trough: t(7, 13), keeper: t(KEEPER.x, KEEPER.z) },
             this.seed,
         );
         this.addEntity(this.controller);

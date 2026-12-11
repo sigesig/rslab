@@ -30,13 +30,14 @@ import { raidEvents } from "../../app/raidEvents";
 import { LARGE_SIZE, MuttadileFight, SMALL_SIZE, TREE_SIZE } from "../rooms/muttadiles";
 import { CoxScaling } from "../scaling";
 import { muttadilesLoadout } from "./CoxLoadout";
-import { toSim, toTrainer } from "./coords";
+import { locFacing, toSim, toTrainer } from "./coords";
 import { Errands } from "./Errand";
 import { FxBridge } from "./FxBridge";
 import { routeStep } from "./RoomMob";
 import { Axe } from "./RaidItems";
 import { RoomRegion } from "./RoomRegion";
 import { UseMob } from "./UseMob";
+import { MUTTADILE } from "../projectiles";
 
 /** Ranged and magic Muttadile missiles go through protection prayers at a quarter (guess, docs/quirks.md). */
 const MISSILE_FACTOR = 0.25;
@@ -448,7 +449,7 @@ class MuttadilesController extends Entity {
             this.bridge.npcHit(mob, weapon, spec.style, spec.protection, spec.factor);
             return;
         }
-        this.fx.projectile(mob.npc, this.bridge.sim, spec.spot, TRAVEL_TICKS);
+        this.fx.projectile(mob.npc, this.bridge.sim, spec.spot, TRAVEL_TICKS, MUTTADILE);
         this.bridge.npcHit(mob, weapon, spec.style, spec.protection, spec.factor, TRAVEL_TICKS);
         this.bridge.apply(this.fx.drain());
     }
@@ -468,7 +469,7 @@ export class MuttadilesRegion extends RoomRegion {
 
     protected setup(player: Player) {
         const spots = { tree: this.roomTile(4, 8), small: this.roomTile(12, 19), large: this.roomTile(18, 19) };
-        this.controller = new MuttadilesController(this, player, spots, 0, this.seed);
+        this.controller = new MuttadilesController(this, player, spots, locFacing(0), this.seed);
         this.addEntity(this.controller);
     }
 }

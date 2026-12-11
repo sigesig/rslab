@@ -20,6 +20,7 @@ import {
 import type { ItemName, Loadout } from "osrs-sdk";
 import { SimNpc } from "../../core/actors";
 import { Fx } from "../../core/fx";
+import { VESPULA_FLYING } from "../projectiles";
 import { Rng } from "../../core/rng";
 import { Tile } from "../../core/tile";
 import { GRUB_SEQS, SOLDIER_SEQS, VESPULA_SEQS, gv } from "../../assets";
@@ -29,7 +30,7 @@ import { raidEvents } from "../../app/raidEvents";
 import { GRUB_METER, GRUB_SIZE, Grub, PORTAL_SIZE, SOLDIER_SIZE, VESPULA_SIZE, VespulaFight } from "../rooms/vespula";
 import { CoxScaling } from "../scaling";
 import { vespulaLoadout } from "./CoxLoadout";
-import { toSim, toTrainer } from "./coords";
+import { toSim, toTrainer, locFacing } from "./coords";
 import { Errands } from "./Errand";
 import { FxBridge } from "./FxBridge";
 import { LocEntity } from "./LocEntity";
@@ -463,7 +464,7 @@ class VespulaController extends Entity {
             this.grubMobs.set(grub, mob);
         }
         for (const spot of roots) {
-            const root: Root = { at: toTrainer(spot.tile), rotation: (-spot.ori * Math.PI) / 2, regrowAt: 0 };
+            const root: Root = { at: toTrainer(spot.tile), rotation: locFacing(spot.ori), regrowAt: 0 };
             region.addMob(
                 new UseMob(region, root.at, {
                     name: "Medivaemia root",
@@ -579,7 +580,7 @@ class VespulaController extends Entity {
     }
 
     private spit(mob: VespulaMob) {
-        this.fx.projectile(this.fight.vespula, this.bridge.sim, "spotanim.raids_vespula_poison", SPIT_TRAVEL);
+        this.fx.projectile(this.fight.vespula, this.bridge.sim, "spotanim.raids_vespula_poison", SPIT_TRAVEL, VESPULA_FLYING);
         const damage = this.bridge.npcHit(mob, this.spitWeapon, "range", "missiles", 0, SPIT_TRAVEL);
         if (damage > 0) this.bridge.poison.apply(SPIT_POISON);
         this.bridge.apply(this.fx.drain());

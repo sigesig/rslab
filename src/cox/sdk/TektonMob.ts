@@ -1,4 +1,4 @@
-import { CacheRenderModel, CacheRenderReferences, Location, MeleeWeapon, Mob, Pathing, Projectile, Region, UnitBonuses } from "osrs-sdk";
+import { CacheRenderModel, CacheRenderReferences, Location, MeleeWeapon, Mob, Pathing, Projectile, Region, Unit, UnitBonuses } from "osrs-sdk";
 import { CombatStyle, SimPlayer } from "../../core/actors";
 import { TEKTON_SEQS, gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
@@ -41,7 +41,7 @@ export class TektonMob extends Mob {
     }
 
     override setStats() {
-        this.weapons = { stab: new MeleeWeapon(), slash: new MeleeWeapon(), crush: new MeleeWeapon() };
+        this.weapons = { stab: new TektonSwing(), slash: new TektonSwing(), crush: new TektonSwing() };
         if (!this.scaling) {
             super.setStats();
             return;
@@ -172,6 +172,17 @@ export class TektonMob extends Mob {
 
     override create3dModel() {
         return CacheRenderModel.forRenderable(this, CacheRenderReferences.npc(gv("npc.raids_tekton_fighting_standard")));
+    }
+}
+
+/** Npc melee uses level + 9 (wiki max hits 52 / 59 enraged); the engine's player formula adds 8. */
+class TektonSwing extends MeleeWeapon {
+    override _strengthLevel(from: Unit) {
+        return from.currentStats.strength + 9;
+    }
+
+    override _attackLevel(from: Unit) {
+        return from.currentStats.attack + 9;
     }
 }
 

@@ -18,7 +18,7 @@ export interface Footprint {
 export interface Brother {
     key: BrotherKey;
     name: string;
-    /** The middle of his mound on the hills (region 14131); digging within 3 tiles of it opens his crypt. */
+    /** The middle of his mound on the hills (region 14131); digging within MOUND_RADIUS tiles of it opens his crypt. */
     mound: Tile;
     level: number;
     hp: number;
@@ -681,8 +681,11 @@ export function rollChest(rng: Rng, slain: readonly BrotherKey[], potential: num
 /** Rocks fall on the way out once the chest is looted (server: 0-6 every crypt tick). */
 export const ROCKFALL_MAX = 6;
 
-/** Digging within this many tiles of a mound's middle breaks into its crypt (server MOUND_RADIUS). */
-export const MOUND_RADIUS = 3;
+/**
+ * Digging within this many tiles of a mound's middle breaks into its crypt. The OSRS Wiki's dig spots (the tile pack)
+ * sit up to 4 tiles out on Ahrim's and Karil's mounds, where the cache terrain is still the mound's slope.
+ */
+export const MOUND_RADIUS = 4;
 
 /** The brother whose mound [at] (a surface tile) stands on, if any. */
 export function moundAt(at: Tile): BrotherKey | null {

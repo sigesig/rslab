@@ -3,9 +3,12 @@ import { Fx } from "../../core/fx.js";
 import { range } from "../../core/rng.js";
 import { Tile, chebyshev } from "../../core/tile.js";
 import { CoxScaling } from "../scaling.js";
+import { TEKTON_SPARK } from "../projectiles.js";
 
 export const TEKTON_SIZE = 4;
 export const TEKTON_BASE_HP = 300;
+/** Share of a blow that still lands through Protect from Melee. */
+export const TEKTON_THROUGH_PRAYER = 0.5;
 
 export type TektonMode = "asleep" | "approach" | "stance" | "return" | "anvil" | "dead";
 export type MeleeStyle = "stab" | "slash" | "crush";
@@ -35,6 +38,8 @@ const SPARK_IMPACT = "spotanim.wild_falloff_meteor_blast";
 const WAKE_RANGE = 8;
 const LEASH = 14;
 const ATTACK_TICKS = 3;
+/** The hammer comes down about a tick into the swing (impact sound at client frame 27-42 of 60-90). */
+const SWING_LANDS = 1;
 const ATTACKS = range(10, 14);
 const EMPTY_SWINGS = 2;
 const HOME_REACH = 0;
@@ -46,7 +51,6 @@ const SPARK_TICKS = 3;
 const SPARKS_PER_PLAYER = 2;
 const SPARK_FLIGHT = 3;
 const SPARK_REACH = 8;
-const SPARK_ARC = { start: 40, end: 0 } as const;
 /** Lava floor tiles of the Tekton chamber (region 13138 plane 1, loc raids_floor_lava_plane1). */
 const LAVA: readonly Tile[] = ([[6,54], [7,41], [8,38], [8,43], [8,49], [8,50], [8,56], [11,59], [12,58], [12,59], [13,59], [14,59], [15,59], [20,37], [21,37], [21,38], [21,58], [22,37], [22,58], [23,58], [24,38], [25,38], [25,39], [25,44], [26,38], [26,44], [26,45], [26,46], [26,52], [27,37], [27,38], [27,51], [27,52], [27,53], [28,52]] as const).map(([x, z]) => ({ x, z }));
 const SPARK_RADIUS = 1;
@@ -106,11 +110,13 @@ export function swingStrips(origin: Tile, size: number, target: Tile): Rect[] {
 
 /**
  * Tekton hammers at his anvil until someone comes within eight tiles, then walks up to them and
- * plants himself: every three ticks he swings at the side he faces and the side to its right. After
+ * plants himself: every three ticks he swings at the side he faces and the side to its right, and the
+ * blow lands a tick later on whoever still stands there, so stepping round to his left dodges it. After
  * 10-14 swings, or two swings with nobody in melee range, he walks back, stomping anyone under him.
  * At the anvil he repairs about 1.33% of his hitpoints every three ticks while two sparks fly at
  * each raider, and leaves enraged (higher max hit and defence bonuses) for five swings.
- * Ranged deals nothing and magic a fifth. Port of TektonRoom in content/raids/cox, wiki-checked.
+ * Protect from Melee blocks only half of a blow (wiki: 50% prayer penetration). Ranged deals
+ * nothing and magic a fifth. Port of TektonRoom in content/raids/cox, wiki-checked.
  */
 export class TektonFight {
     readonly npc: SimNpc;
@@ -247,7 +253,10 @@ export class TektonFight {
         const enraged = this.enraged;
         this.fx.anim(this.npc, enraged ? swing.enragedSeq : swing.seq);
         const strips = swingStrips(this.npc.tile, TEKTON_SIZE, target.tile);
-        for (const p of players) if (strips.some((r) => inside(r, p.tile))) this.strike(p, swing.style, enraged);
+        this.fx.later(SWING_LANDS, () => {
+            if (this.mode === "dead" || !this.npc.alive) return;
+            for (const p of players) if (p.alive && strips.some((r) => inside(r, p.tile))) this.strike(p, swing.style, enraged);
+        });
         if (this.enragedAttacks > 0) this.enragedAttacks--;
     }
 
@@ -255,7 +264,7 @@ export class TektonFight {
         for (const player of players) {
             for (let i = 0; i < SPARKS_PER_PLAYER; i++) {
                 const t = { x: player.tile.x + this.fx.roll(range(-1, 1)), z: player.tile.z + this.fx.roll(range(-1, 1)) };
-                this.fx.projectile(this.lavaNear(t), t, SPARK, SPARK_FLIGHT, SPARK_ARC);
+                this.fx.projectile(this.lavaNear(t), t, SPARK, SPARK_FLIGHT, TEKTON_SPARK);
                 this.fx.later(SPARK_FLIGHT, () => {
                     this.fx.spot(SPARK_IMPACT, t);
                     for (const victim of players)

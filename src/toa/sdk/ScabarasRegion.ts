@@ -1,4 +1,4 @@
-import { Player, RangedWeapon, Region } from "osrs-sdk";
+import { Location, Player, RangedWeapon, Region } from "osrs-sdk";
 import type { Loadout } from "osrs-sdk";
 import { SCARAB_SEQS, gv } from "../../assets";
 import { chat } from "../../app/chat";
@@ -6,7 +6,7 @@ import { SimNpc } from "../../core/actors";
 import { Tile, sameTile, tile, tileKey } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
 import { olmLoadout } from "../../cox/sdk/CoxLoadout";
-import { toSim, toTrainer } from "../../cox/sdk/coords";
+import { Side, toSim, toTrainer, locFacing } from "../../cox/sdk/coords";
 import { Errands } from "../../cox/sdk/Errand";
 import { MonsterMob, fixedMax } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
@@ -28,6 +28,7 @@ import {
     ScabarasPuzzle,
     plate,
 } from "../rooms/scabaras";
+import { SCARAB_SHOT } from "../rooms/kephri";
 import { toaSettings } from "./ToaSettings";
 
 export const scabarasLoadout: Loadout = { ...olmLoadout, name: "Path of Scabaras / Max" };
@@ -39,9 +40,16 @@ const SCARAB_REACH = 6;
 const SCARAB_FLIGHT = 2;
 /** Pose of a loc asset with one animation: 1 + its place in the list. */
 const LOC_POSE = 1;
+/** LocAngle as the server spawns them: plates west (0), symbol and number tiles and glows north (1), gates south (3). */
+const NORTH = 1;
 const SOUTH = 3;
+/** Map orientations of the locs the sim draws in place of the map's (a map loc can't be clicked). */
+const ENTRANCE_ORI = 3;
+const HOLE_ORI = [3, 1];
+/** The side of its wall each crawl hole is used from. */
+const HOLE_SIDE: readonly Side[] = ["south", "north"];
 
-const facing = (angle: number) => (-angle * Math.PI) / 2;
+const facing = locFacing;
 /** Glow overlay locs by the server's fx index. */
 const GLOWS: Record<number, Gameval> = {
     1: "loc.toa_scabaras_fx01",
@@ -103,6 +111,7 @@ class ScabarasController extends MonsterRoomController {
     private readonly errands: Errands;
     private readonly shots = fixedMax(new RangedWeapon(), SCARAB_MAX);
     private last: Tile | null = null;
+    private hopping: { from: Tile; walk: Location } | null = null;
     private busyUntil = 0;
     private readonly gates = new Map<string, UseMob>();
     private readonly obeliskMobs: MonsterMob[] = [];
@@ -126,28 +135,32 @@ class ScabarasController extends MonsterRoomController {
                 size: 1,
                 option: () => "Pass",
                 use: () => this.go(at, () => this.pass(at)),
-                model: () => null,
+                model: () => "loc.toa_path_barrier",
+                rotation: facing(ENTRANCE_ORI),
                 noOutline: true,
             });
         }
         GATES.forEach((at, slot) => this.addGate(at, () => puzzle.gateOpen(slot)));
         for (const at of EXIT_BARRIER) this.addGate(at, () => puzzle.complete);
-        for (const hole of HOLES)
+        HOLES.forEach((hole, i) =>
             this.place(hole.at, {
                 name: "Passage",
                 size: 1,
                 option: () => "Crawl-through",
-                use: () => this.go(hole.at, () => this.crawl(hole.exit)),
-                model: () => null,
+                use: () => this.go(hole.at, () => this.crawl(hole.exit), HOLE_SIDE[i]),
+                model: () => "loc.toa_scabaras_spawn_hole",
+                rotation: facing(HOLE_ORI[i]),
                 noOutline: true,
                 passable: true,
-            });
+            }),
+        );
         this.place(STONE, {
             name: "Platform",
             size: 1,
             option: () => "Jump-to",
             use: () => this.jump(),
             model: () => "loc.toa_scabaras_stepping_stone",
+            rotation: facing(0),
             noOutline: true,
         });
     }
@@ -176,6 +189,7 @@ class ScabarasController extends MonsterRoomController {
                 return i === null ? null : GLOWS[i];
             },
             pose: () => LOC_POSE,
+            rotation: facing(NORTH),
             noOutline: true,
             passable: true,
             options,
@@ -230,7 +244,7 @@ class ScabarasController extends MonsterRoomController {
             noOutline: true,
         });
         for (const { at, value } of p.sumPlates.values()) {
-            this.place(at, { name: "Tile", size: 1, ...NO_OP, model: () => SUM_TILES[value - 1], noOutline: true, passable: true });
+            this.place(at, { name: "Tile", size: 1, ...NO_OP, model: () => SUM_TILES[value - 1], rotation: facing(NORTH), noOutline: true, passable: true });
             this.glow(at, () => (p.sumGlowing.has(tileKey(at)) ? SUM_GLOW[value] : null));
         }
         p.ring.forEach((at, i) => {
@@ -300,6 +314,7 @@ class ScabarasController extends MonsterRoomController {
                     ...NO_OP,
                     options,
                     model: () => (p.shown(grid, index) ? MATCH_SHOWN : MATCH_HIDDEN)[symbol() - 1],
+                    rotation: facing(NORTH),
                     noOutline: true,
                     passable: true,
                 });
@@ -308,10 +323,11 @@ class ScabarasController extends MonsterRoomController {
     }
 
     /** Walks beside [at] and runs [act] once. */
-    private go(at: Tile, act: () => void) {
+    private go(at: Tile, act: () => void, from?: Side) {
         if (this.ticks < this.busyUntil) return;
         this.errands.start({
             at: toTrainer(at),
+            from,
             size: 1,
             act: () => {
                 this.bridge.sim.tile = toSim(this.player.location);
@@ -322,10 +338,17 @@ class ScabarasController extends MonsterRoomController {
         });
     }
 
+    /** Puts the player on [to] and keeps them there: the walk that brought them here is over. */
+    private teleport(to: Tile) {
+        const at = toTrainer(to);
+        this.player.setLocation(at);
+        this.player.destinationLocation = { ...at };
+    }
+
     private pass(at: Tile) {
         const here = toSim(this.player.location);
         const to = tile(here.x < at.x ? at.x + 1 : at.x - 1, at.z);
-        this.player.setLocation(toTrainer(to));
+        this.teleport(to);
         this.puzzle.start();
     }
 
@@ -333,36 +356,44 @@ class ScabarasController extends MonsterRoomController {
         if (!this.puzzle.started) return;
         this.busyUntil = this.ticks + CRAWL_TICKS;
         this.player.playAnimation(gv("seq.human_longcrawl"));
-        this.fx.later(CRAWL_TICKS, () => this.player.setLocation(toTrainer(exit)));
+        this.fx.later(CRAWL_TICKS, () => this.teleport(exit));
     }
 
     private jump() {
-        if (!this.puzzle.started) return;
+        if (!this.puzzle.started || this.ticks < this.busyUntil) return;
         const here = toSim(this.player.location);
-        const south = here.z < STONE.z;
-        const near = south ? STONE_SIDES.south : STONE_SIDES.north;
-        const far = south ? STONE_SIDES.north : STONE_SIDES.south;
-        const hop = () => {
-            if (!sameTile(toSim(this.player.location), near)) return 0;
-            this.busyUntil = this.ticks + HOP_TICKS * 2;
+        const near = here.z < STONE.z ? STONE_SIDES.south : STONE_SIDES.north;
+        if (sameTile(here, near)) return this.hop(near);
+        this.errands.cancel();
+        const to = toTrainer(near);
+        this.player.moveTo(to.x, to.y);
+        this.hopping = { from: near, walk: { ...(this.player.destinationLocation ?? to) } };
+    }
+
+    /** The jump waits for the walk to the ledge; clicking elsewhere drops it. */
+    private hopWhenThere() {
+        const pending = this.hopping;
+        if (!pending) return;
+        const dest = this.player.destinationLocation;
+        if (!dest || dest.x !== pending.walk.x || dest.y !== pending.walk.y) this.hopping = null;
+        else if (sameTile(toSim(this.player.location), pending.from)) this.hop(pending.from);
+    }
+
+    private hop(near: Tile) {
+        this.hopping = null;
+        const far = sameTile(near, STONE_SIDES.south) ? STONE_SIDES.north : STONE_SIDES.south;
+        this.busyUntil = this.ticks + HOP_TICKS * 2;
+        this.player.playAnimation(gv("seq.human_spot_jump"));
+        this.teleport(STONE);
+        this.fx.later(HOP_TICKS, () => {
             this.player.playAnimation(gv("seq.human_spot_jump"));
-            this.player.setLocation(toTrainer(STONE));
-            this.fx.later(HOP_TICKS, () => {
-                this.player.playAnimation(gv("seq.human_spot_jump"));
-                this.player.setLocation(toTrainer(far));
-            });
-            return 0;
-        };
-        if (sameTile(here, near)) {
-            hop();
-            return;
-        }
-        this.player.moveTo(toTrainer(near).x, toTrainer(near).y);
-        this.errands.start({ at: toTrainer(STONE), size: 1, act: hop });
+            this.teleport(far);
+        });
     }
 
     protected step() {
         this.errands.tick();
+        this.hopWhenThere();
         const here = toSim(this.player.location);
         this.bridge.sim.tile = here;
         if (!this.last || !sameTile(this.last, here)) this.puzzle.stepped(here);
@@ -403,7 +434,7 @@ class ScabarasController extends MonsterRoomController {
 
     private shoot(mob: MonsterMob): boolean {
         mob.play("seq.npc_scarab_ranged_attack");
-        this.fx.projectile(mob.npc, this.bridge.sim, "spotanim.toa_scarab_ranged_projectile01", SCARAB_FLIGHT);
+        this.fx.projectile(mob.npc, this.bridge.sim, "spotanim.toa_scarab_ranged_projectile01", SCARAB_FLIGHT, SCARAB_SHOT);
         this.bridge.npcHit(mob, fixedMax(this.shots, this.settings.scaling.maxHit(SCARAB_MAX)), "range", "missiles", 0, SCARAB_FLIGHT);
         this.bridge.apply(this.fx.drain());
         return true;

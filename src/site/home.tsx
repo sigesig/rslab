@@ -26,8 +26,8 @@ const bossIcon = (card: BossCard) => sprite(`boss-${card.icon.toLowerCase()}`);
 const shot = (card: BossCard) => `site-art/${card.key}.jpg`;
 const cover = (card: BossCard) =>
     card.cover && `site-art/${card.key}-cover${card.cover.file.slice(card.cover.file.lastIndexOf(".")).toLowerCase()}`;
-/** The wiki cover when it was fetched, else the sim's own shot. */
-const backdrop = (card: BossCard) => [cover(card), shot(card)].filter(Boolean).map((src) => `url(${src})`).join(", ");
+/** The wiki cover when the sim has one, else the sim's own shot. */
+const backdrop = (card: BossCard) => `url(${cover(card) || shot(card)})`;
 const wikiFile = (file: string) => `https://oldschool.runescape.wiki/w/File:${encodeURIComponent(file.replace(/ /g, "_"))}`;
 
 /** An image that removes itself when the file isn't there (sprites and art are built locally, not committed). */

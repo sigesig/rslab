@@ -49,6 +49,11 @@ scripts keep it as is.
   (see "Standing under a boss").
   `patches/osrs-sdk-spotcap.patch` drops a spot animation when the renderer's instance pool is full instead of
   throwing every frame.
+  `patches/osrs-sdk-world-items.patch` puts items on the floor in the 3D view (the engine only drew them in its 2D
+  view): a dropped item shows as its inventory icon standing on its tile, hovering or left-clicking it gives "Take",
+  right-click lists Take for each item there, and the player walks over and picks it up on arrival. A stackable joins
+  the stack already carried, even with a full pack; anything else needs a free slot or stays on the floor with the
+  game's "You don't have enough inventory space to hold that item." (`Player.gameMessage`, wired to the chat box).
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
@@ -60,6 +65,14 @@ scripts keep it as is.
   recolours and retextures, which the reader decodes but never applied (pillars and rocks kept their
   model's own colours).
 - `src/cox/sdk` and `src/toa/sdk` run that logic inside the engine: units, projectiles, graphics, hits, prayers.
+- Projectiles (`fx.projectile(from, to, spot, ticks, heights)`) take the client's own numbers: start and end height in
+  full cache units (128 a tile; old-protocol and Kronos heights are quarter units, 43 there is 172 here), `delay` and
+  `travel` in 20 ms client cycles (the server's startTime and endTime - startTime), the slope `angle` (1/256ths of a turn)
+  and `progress` (cache units it starts out along its path). With an angle or progress it flies the client's curve
+  (`src/boss-kit/clientFlight.ts`): leave at the angle, fall at a constant rate onto the target, model pitched along it,
+  so angle 0 still drops onto you rather than flying straight. With `travel` it lands when the client's would, which
+  is often a tick before the hit (the server hits 1 + endTime/30 ticks after launch). Numbers come from the server
+  ports' captures or the cache projanims (`magic_spell`, `bolt`, `crystal_*`), listed per boss under its own notes.
 - Item icons (`scripts/gen-item-icons.mjs`, run by `npm run assets`) are rendered from each
   item's inventory model the way the game client draws its 36x32 sprites.
 - Gameval names (`npc.olm_head`, `seq.olm_head_idle_front`, ...) are the same names the server
@@ -262,6 +275,18 @@ one (`STAND_INS` in `scripts/gen-gear.mjs`: necklace of rupture as anguish, seek
 arrows, dragon shortsword as dragon sword). A boss that registers its own class for an item id (as the
 engine's items, `RaidItems` and a boss's items do) wins over the generic one. In CoX, a gear setup gets the
 tools a room needs (pickaxe, axe, tinderbox) in free slots, or over its last slots when full.
+
+## Player projectiles
+
+Every arrow, bolt, dart, thrown weapon and spell a player fires flies the client's way (`src/site/playerFlight.ts`):
+the server's projanim for that kind of attack (`src/core/projanims.ts`, copied from the OpenRune server's table:
+arrows leave 163 units up, bolts 155, spells 172 from the raised hand, powered staves 92) sets the launch height,
+the launch delay after the attack, the slope and the start distance (`src/boss-kit/clientFlight.ts`), and the
+projectile lands its projanim's end height above the target's floor, not half way up a big boss. It lands no later
+than the engine's hit. Weapons that name no projectile of their own (the gear setups' classes, the engine's bow of
+faerdhinen, chinchompas, kodai) get their cache spotanim from `src/core/playerSpots.ts`: bows and crossbows show the
+ammo they fire, staves the Surge they autocast, tridents and the sanguinesti staff their own orb. Their spotanims are
+extracted by `osrs-assets.config.ts` with every sim's.
 
 ## Special attacks
 
@@ -632,6 +657,10 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   pouch, with a water staff, Kodai wand or Tome of water paying the water runes; the spellbook isn't
   checked. The sim's Olm kit carries two gourd vials of water (the raid's geysers fill them); the wiki's
   CoX setups carry no water runes, so they can't douse.
+- Tekton: Protect from Melee lets half of a blow through (wiki: 50% prayer penetration). A swing picks its
+  two sides (front and right) when it starts and lands one tick later on whoever is still there, so a step
+  round to his left or out of melee range dodges it; the wiki only says there is "a small delay", the tick
+  comes from the attack animations' impact sounds (client frames 27-42).
 - Muttadiles: the submerged magic and the big one's ranged and magic go through prayer at 25%. The
   magic projectile is a stand-in (Zulrah's fireball). No exit tendrils.
 - Vespine soldiers: fly like Vespula (no melee, 1 hp floor) until 20%, then land: ranged-immune, they
@@ -656,12 +685,17 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   orb the Path of Het orb. The awakened slam (36-81, 60 prayed) and gaze (72-121) minimums scale the
   wiki's maxima. Grinding is a left-click on the mushroom instead of using the pestle on it.
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
+- Guardians: the cache map has no npc spawns, so they stand on the floor either side of the passage mouth
+  (layout 0's doorway at x 8-10, z 19-20), facing the room as in the wiki's screenshot. Combat follows the
+  wiki's flinching rules (a hit out of combat holds the reply 2 ticks, 8 ticks out of reach ends combat),
+  so stepping in, hitting and stepping back is never hit. The shove out of the passage hits 5-15 (the wiki
+  says "moderate damage"); stomp numbers as in the server port.
 - Raid layout (`?raid=`): built from the wiki's rules (regular raids hold five rooms a floor, large raids
   six; a resource and a scavenger room on every floor, the first scavenger room before the first puzzle;
   large raids hold five combat rooms and three puzzles). Jagex says regular raids are small or medium
   equally often without defining them; here a medium raid has four combat rooms and two puzzles, and a
   small one trades a combat room or a puzzle for a second scavenger room.
-- Path of Scabaras: puzzle rules, rock damage and scarab top-ups (one a side every 10 ticks) come from the server port; the stepping stone between the second rooms is not in the rev 236 map, so the sim places it where the server expects it.
+- Path of Scabaras: puzzle rules, rock damage and scarab top-ups (one a side every 10 ticks) come from the server port; the entry barriers, crawl holes and stepping stone are drawn by the sim in place of the map's own (map scenery can't be clicked), each crawl hole is used from its own side of the wall and the stone from the near ledge.
 - Path of Het: the four mirror and barrier drafts, beam timing (first shot 10 ticks in, then every 9), orb waves (2 every 7 ticks) and seal damage come from the server port; the wiki gives the solo seal hitpoints and the 15-tick weak window (8 swings, one every 2 ticks).
 - Kephri: server numbers for timings the wiki doesn't give (autos every 6 ticks, 3 autos before the
   first special and 4-5 after, dung 5 ticks after the warning, eggs land in 4 and burst after 15,

@@ -340,7 +340,7 @@ export class VorkathFight {
         switch (kind) {
             case "melee": {
                 fx.anim(v, "seq.ds2_vorkath_attack_melee");
-                this.take("melee", this.hooks.attack("melee", MELEE_MAX, 1));
+                this.take("melee", this.hooks.attack("melee", MELEE_MAX, 0));
                 return;
             }
             case "ranged": {

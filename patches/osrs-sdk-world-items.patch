@@ -1,0 +1,242 @@
+diff --git a/src/sdk/Player.ts b/src/sdk/Player.ts
+index aa8f75b..9b72f53 100644
+--- a/src/sdk/Player.ts
++++ b/src/sdk/Player.ts
+@@ -51,6 +51,9 @@ const ROTATION_RADIANS_PER_CLIENT_TICK = PLAYER_ROTATION_RATE_JAU / JAU_PER_RADI
+ 
+ const ENABLE_POSITION_DEBUG = false;
+ 
++/** The most one inventory stack holds (2^31 - 1). */
++const MAX_STACK = 2147483647;
++
+ export class Player extends Unit {
+   manualSpellCastSelection: Weapon;
+ 
+@@ -705,21 +708,50 @@ export class Player extends Unit {
+     this.nextAngle = this.getTargetAngle();
+   }
+ 
++  /** Where the player's game messages go ("You don't have enough inventory space..."); set by the page. */
++  static gameMessage: (text: string) => void = () => {};
++
++  /**
++   * Picks up the item the player went for once they stand on its tile, as the client does: a stackable joins
++   * the stack already carried (even with a full pack), anything else needs a free slot or stays on the floor.
++   */
+   takeSeekingItem() {
+-    if (this.seekingItem) {
+-      if (this.seekingItem.groundLocation.x === this.location.x) {
+-        if (this.seekingItem.groundLocation.y === this.location.y) {
+-          // Verify player is close. Apparently we need to have the player keep track of this item
+-          this.region.removeGroundItem(this.seekingItem, this.location.x, this.location.y);
+-          const slots = this.openInventorySlots();
+-          if (slots.length) {
+-            const slot = slots[0];
+-            this.inventory[slot] = this.seekingItem;
+-          }
+-          this.seekingItem = null;
+-        }
++    const item = this.seekingItem;
++    if (!item) return;
++    const { x, y } = item.groundLocation;
++    if (!this.region.groundItemsAtLocation(x, y).includes(item)) {
++      this.seekingItem = null;
++      return;
++    }
++    if (x !== this.location.x || y !== this.location.y) return;
++    this.seekingItem = null;
++    if (!this.addToInventory(item)) {
++      Player.gameMessage("You don't have enough inventory space to hold that item.");
++      return;
++    }
++    this.region.removeGroundItem(item, x, y);
++  }
++
++  /** Puts [item] in the pack: onto a carried stack of the same item, else into the first free slot. */
++  addToInventory(item: Item): boolean {
++    if (item.quantity !== undefined) {
++      const stack = this.inventory.find(
++        (held) =>
++          held &&
++          held !== item &&
++          held.quantity !== undefined &&
++          held.constructor === item.constructor &&
++          held.itemName === item.itemName,
++      );
++      if (stack && stack.quantity + item.quantity <= MAX_STACK) {
++        stack.quantity += item.quantity;
++        return true;
+       }
+     }
++    const slots = this.openInventorySlots();
++    if (!slots.length) return false;
++    this.inventory[slots[0]] = item;
++    return true;
+   }
+ 
+   dead() {
+@@ -791,6 +823,7 @@ export class Player extends Unit {
+     if (!this.isFrozen()) {
+       this.determineDestination();
+       this.moveTowardsDestination();
++      this.takeSeekingItem();
+     }
+ 
+     this.updatePathMarker();
+diff --git a/src/sdk/Region.ts b/src/sdk/Region.ts
+index ce74988..6b4cf4a 100644
+--- a/src/sdk/Region.ts
++++ b/src/sdk/Region.ts
+@@ -325,7 +325,7 @@ export abstract class Region {
+       this.groundItems[x][y] = [];
+     }
+ 
+-    item.groundLocation = { x: player.location.x, y: player.location.y };
++    item.groundLocation = { x, y };
+     this.groundItems[x][y].push(item);
+   }
+ 
+diff --git a/src/sdk/Viewport3d.ts b/src/sdk/Viewport3d.ts
+index 922b4b8..4d7527c 100644
+--- a/src/sdk/Viewport3d.ts
++++ b/src/sdk/Viewport3d.ts
+@@ -10,6 +10,7 @@ import { Settings } from "./Settings";
+ import { Mob } from "./Mob";
+ import { Renderable, UILayerProjector } from "./Renderable";
+ import { Location } from "./Location";
++import { Item } from "./Item";
+ import { Actor } from "./rendering/Actor";
+ import _ from "lodash";
+ import { Unit } from "./Unit";
+@@ -80,6 +81,8 @@ export class Viewport3d implements ViewportDelegate {
+   private stats = new Stats();
+ 
+   private knownActors: Map<Renderable, Actor> = new Map();
++  /** One sprite per item lying on the floor, kept in step with the region's ground items every frame. */
++  private groundItemSprites = new Map<Item, THREE.Sprite>();
+   private projectedClickboxes = new Map<Mob, {
+     model: Model;
+     worldBounds?: THREE.Box3;
+@@ -464,6 +467,8 @@ export class Viewport3d implements ViewportDelegate {
+   reset() {
+     this.knownActors.forEach((actor) => actor.destroy(this.scene));
+     this.knownActors = new Map();
++    this.groundItemSprites.forEach((sprite) => this.removeGroundItemSprite(sprite));
++    this.groundItemSprites.clear();
+     this.projectedClickboxes.clear();
+     this.pickingPointer = null;
+     this.cameraFocalPoint.reset();
+@@ -552,6 +557,7 @@ export class Viewport3d implements ViewportDelegate {
+     }
+ 
+     this.knownActors.forEach((actor) => actor.draw(this.scene, delta, world.tickPercent, world.clientTickPercent ?? 0));
++    this.drawGroundItems(region);
+     this.refreshProjectedClickboxes();
+ 
+     // highlight selected tile
+@@ -662,6 +668,70 @@ export class Viewport3d implements ViewportDelegate {
+     return points;
+   }
+ 
++  /**
++   * Items on the floor, drawn as their inventory icon standing on the tile (the engine has no ground models).
++   * Up to three piles share a tile the way the client stacks them; the newest is drawn in front.
++   */
++  private drawGroundItems(region: Region) {
++    const seen = new Set<Item>();
++    Object.entries(region.groundItems).forEach(([xKey, column]) => {
++      Object.entries(column).forEach(([yKey, items]) => {
++        const x = Number(xKey);
++        const y = Number(yKey);
++        const shown = (items as Item[]).filter((item) => item.inventorySprite).slice(-3);
++        shown.forEach((item, index) => {
++          seen.add(item);
++          let sprite = this.groundItemSprites.get(item);
++          if (!sprite || (sprite.material.map?.image as unknown) !== item.inventorySprite) {
++            if (sprite) this.removeGroundItemSprite(sprite);
++            sprite = this.createGroundItemSprite(item);
++            this.groundItemSprites.set(item, sprite);
++            this.scene.add(sprite);
++          }
++          const offset = (index - (shown.length - 1) / 2) * 0.22;
++          const cx = x + 0.5 + offset;
++          const cz = y - 0.5 + offset * 0.5;
++          sprite.position.set(cx, FLOOR_Y_POS + region.groundHeight(cx, cz) + 0.02, cz);
++          sprite.renderOrder = index;
++        });
++      });
++    });
++    this.groundItemSprites.forEach((sprite, item) => {
++      if (!seen.has(item)) {
++        this.removeGroundItemSprite(sprite);
++        this.groundItemSprites.delete(item);
++      }
++    });
++  }
++
++  private createGroundItemSprite(item: Item) {
++    const image = item.inventorySprite;
++    const texture = new THREE.Texture(image);
++    texture.colorSpace = THREE.LinearSRGBColorSpace;
++    texture.magFilter = THREE.NearestFilter;
++    texture.minFilter = THREE.NearestFilter;
++    texture.generateMipmaps = false;
++    const material = new THREE.SpriteMaterial({ map: texture, transparent: true, alphaTest: 0.1 });
++    const sprite = new THREE.Sprite(material);
++    sprite.center.set(0.5, 0);
++    const refresh = () => {
++      texture.needsUpdate = true;
++      const aspect = image.naturalWidth && image.naturalHeight ? image.naturalWidth / image.naturalHeight : 36 / 32;
++      sprite.scale.set(0.55 * aspect, 0.55, 1);
++    };
++    if (image.complete && image.naturalWidth) refresh();
++    else image.addEventListener("load", refresh, { once: true });
++    sprite.scale.set(0.62, 0.55, 1);
++    sprite.userData.groundItem = item;
++    return sprite;
++  }
++
++  private removeGroundItemSprite(sprite: THREE.Sprite) {
++    this.scene.remove(sprite);
++    sprite.material.map?.dispose();
++    sprite.material.dispose();
++  }
++
+   private reconcileActors(region: Region) {
+     const activeRenderables = new Set(region.getRenderables());
+ 
+@@ -909,14 +979,14 @@ export class Viewport3d implements ViewportDelegate {
+       .filter((i) => i.object.userData.unit instanceof Mob)
+       .map((i) => i.object.userData.unit as Mob);
+     const mobs = _.uniq(projectedMobs.concat(raycastMobs));
++    const groundItems = this.groundItemsUnder(Trainer.player?.region);
+ 
+-    // Note: we currently only handle clicking on mobs
+-    if (mobs.length > 0) {
++    if (mobs.length > 0 || groundItems.length > 0) {
+       return {
+         type: "entities" as const,
+         mobs,
+         players: [],
+-        groundItems: [],
++        groundItems,
+         location: {
+           x: this.selectedTile.x,
+           y: this.selectedTile.y,
+@@ -932,6 +1002,16 @@ export class Viewport3d implements ViewportDelegate {
+     };
+   }
+ 
++  /** The items on the hovered tile or under the mouse's icon, newest first (the client lists the top pile first). */
++  private groundItemsUnder(region: Region | undefined): Item[] {
++    if (!region || !this.selectedTile) return [];
++    const items = new Set<Item>(region.groundItemsAtLocation(Math.floor(this.selectedTile.x), Math.floor(this.selectedTile.y)));
++    this.raycaster
++      .intersectObjects(Array.from(this.groundItemSprites.values()), false)
++      .forEach((hit) => items.add(hit.object.userData.groundItem as Item));
++    return Array.from(items).filter((item) => region.groundItemsAtLocation(item.groundLocation.x, item.groundLocation.y).includes(item)).reverse();
++  }
++
+   setMapRotation(direction: CardinalDirection) {
+     if (direction === CardinalDirection.SOUTH) {
+       this.yaw.rotation.y = Math.PI;

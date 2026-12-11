@@ -10,6 +10,7 @@ import { toSim, toTrainer } from "./coords";
 import { MonsterMob, beside, fixedMax } from "./MonsterMob";
 import { MonsterRoomController, thrownDelay } from "./MonsterRoom";
 import { RoomRegion } from "./RoomRegion";
+import { SHAMAN_SPIT } from "../projectiles";
 
 const SPIT_MAX = 21;
 const TAIL_MAX = 31;
@@ -122,7 +123,7 @@ class ShamansController extends MonsterRoomController {
             default: {
                 const delay = thrownDelay(this.distanceTo(mob));
                 mob.play(SHAMAN_SEQ.spit);
-                this.fx.projectile(shaman, sim, "spotanim.lizardman_spit", delay);
+                this.fx.projectile(shaman, sim, "spotanim.lizardman_spit", delay, SHAMAN_SPIT);
                 const damage = this.bridge.npcHit(mob, this.spitWeapon, "range", "missiles", 0, delay);
                 if (damage > 0) this.fx.later(delay, () => this.bridge.poison.apply(SPIT_POISON));
             }

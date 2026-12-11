@@ -7,13 +7,14 @@ import { chat } from "../../app/chat";
 import { Brazier, DEMON_SIZE, IceDemonFight, KINDLING_STACK, kindlingYield, saplingDepleteOdds } from "../rooms/icedemon";
 import { CoxScaling } from "../scaling";
 import { iceDemonLoadout } from "./CoxLoadout";
-import { toSim, toTrainer } from "./coords";
+import { toSim, toTrainer, locFacing } from "./coords";
 import { Errands } from "./Errand";
 import { MonsterMob, fixedMax } from "./MonsterMob";
 import { MonsterRoomController, magicDelay, thrownDelay } from "./MonsterRoom";
 import { Axe, Tinderbox, addKindling, kindlingCount, takeKindling } from "./RaidItems";
 import { RoomRegion } from "./RoomRegion";
 import { UseMob } from "./UseMob";
+import { ICE_DEMON } from "../projectiles";
 
 const ATTACK_MAX = 30;
 const REACH = 10;
@@ -24,8 +25,6 @@ const SAPLING_RESPAWN = 30;
 /** A solo maxed raider; the trainer player has no woodcutting or firemaking stats. */
 const SKILL = 99;
 
-/** A loc's facing in radians: a quarter turn per orientation, an eighth more for diagonal (type 11) locs. */
-const facing = (ori: number, diagonal = false) => (-ori * Math.PI) / 2 - (diagonal ? Math.PI / 4 : 0);
 
 interface Sapling {
     at: Tile;
@@ -84,7 +83,7 @@ class IceDemonController extends MonsterRoomController {
                     option: () => (fight.thawed || brazier.lit ? null : "Light"),
                     use: () => this.goLight(brazier),
                     model: () => (brazier.lit ? "loc.raids_icedemon_brazier_lit" : "loc.raids_icedemon_brazier_unlit"),
-                    rotation: facing(spot.ori, spot.diagonal),
+                    rotation: locFacing(spot.ori, spot.diagonal),
                 }),
             );
         });
@@ -107,7 +106,7 @@ class IceDemonController extends MonsterRoomController {
                     option: () => (this.ticks >= sapling.regrowAt ? "Chop" : null),
                     use: () => this.goChop(sapling),
                     model: () => (this.ticks >= sapling.regrowAt ? "loc.raids_woodsource_roots" : "loc.raids_woodsource_roots_depleted"),
-                    rotation: facing(sapling.ori),
+                    rotation: locFacing(sapling.ori),
                 }),
             );
         }
@@ -197,7 +196,7 @@ class IceDemonController extends MonsterRoomController {
         const travel: Gameval = snowball ? "spotanim.raids_icedemon_iceball_travel" : "spotanim.ice_burst_travel";
         const impact: Gameval = snowball ? "spotanim.raids_icedemon_iceball_hit" : "spotanim.ice_burst_impact";
         mob.play(snowball ? "seq.demon_attack" : "seq.demon_casting");
-        this.fx.projectile(mob.npc, at, travel, delay);
+        this.fx.projectile(mob.npc, at, travel, delay, ICE_DEMON);
         this.fx.later(delay, () => {
             this.fx.spot(impact, at);
             const p = toSim(this.player.location);

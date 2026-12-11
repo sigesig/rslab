@@ -170,7 +170,7 @@ const PROJECTILE_DELAY = 2;
 export const MISSILE_FLIGHT = 3;
 const DIVINE_FLIGHT = 4;
 const ENTOMB_FLIGHT = 4;
-const MELEE_HIT_DELAY = 1;
+const MELEE_HIT_DELAY = 0;
 export const PRAYER_PENETRATION = 0.15;
 const DIVINE_MIN = 22;
 const DIVINE_MAX = 32;
@@ -632,7 +632,7 @@ export class WardensFight {
         this.after(SHOT_LAUNCH, () => {
             if (this.phase !== "one") return;
             this.fx.message("A large ball of energy is shot your way...", GOD[god].colour);
-            this.fx.projectile(centreOf(warden.tile), this.player, GOD[god].ball, SHOT_FLIGHT, { start: 348, end: 80 });
+            this.fx.projectile(centreOf(warden.tile), this.player, GOD[god].ball, SHOT_FLIGHT, { start: 348, end: 80, delay: 30, angle: 40, progress: 64 });
         });
         this.after(SHOT_DAMAGE_TICK, () => {
             const solo = god === "elidinis" ? Math.min(ELIDINIS_SHOT_CAP, this.hazard(ELIDINIS_SHOT, 0)) : Math.min(TUMEKEN_SHOT_CAP, this.hazard(TUMEKEN_SHOT, 0));
@@ -732,7 +732,7 @@ export class WardensFight {
         this.fx.anim(w, style === "ranged" ? "seq.npc_wardens_ranged01" : "seq.npc_wardens_magic01");
         this.after(PROJECTILE_DELAY, () => {
             if (this.coreState !== "shield") return;
-            this.fx.projectile(w, this.player, style === "ranged" ? "spotanim.projectile_warden_ranged01" : "spotanim.fx_wardens_bomb01", MISSILE_FLIGHT, { start: 400, end: 100 });
+            this.fx.projectile(w, this.player, style === "ranged" ? "spotanim.projectile_warden_ranged01" : "spotanim.fx_wardens_bomb01", MISSILE_FLIGHT, { start: 400, end: 100, angle: 12, progress: 128 });
             this.after(MISSILE_FLIGHT, () => this.hooks.missile(style, this.maxHit));
         });
     }
@@ -753,7 +753,7 @@ export class WardensFight {
             this.fx.message(text, colour);
             this.player.overhead = null;
             this.fx.message(MESSAGES.prayersOff, "ff3045");
-            this.fx.projectile(w, this.player, travel, DIVINE_FLIGHT, { start: 100, end: 25 });
+            this.fx.projectile(w, this.player, travel, DIVINE_FLIGHT, { start: 100, end: 25, angle: 12, progress: 64 });
             this.after(DIVINE_FLIGHT, () => {
                 this.fx.spot(impact, this.player);
                 const prayed = this.player.protects(protection);
@@ -771,7 +771,7 @@ export class WardensFight {
         this.after(PROJECTILE_DELAY, () => {
             const cell = this.player.tile;
             this.fx.spot(SHADOW, cell);
-            this.fx.projectile(w, cell, "spotanim.toa_wardens_entomb_travel", ENTOMB_FLIGHT, { start: 400, end: 40 });
+            this.fx.projectile(w, cell, "spotanim.toa_wardens_entomb_travel", ENTOMB_FLIGHT, { start: 400, end: 40, angle: 12, progress: 64 });
             this.after(ENTOMB_FLIGHT, () => {
                 if (!sameTile(this.player.tile, cell)) {
                     this.fx.spot("spotanim.toa_wardens_entomb_miss", cell);
@@ -819,7 +819,7 @@ export class WardensFight {
         this.form[god] = GOD[god].forms.exposed;
         const centre = centreOf(w.tile);
         const at = translate(centre, -GOD[god].orbSide * CORE_OFFSET, CORE_OFFSET);
-        this.fx.projectile(centre, at, GOD[god].coreProjectile, CORE_SPAWN_DELAY, { start: 380, end: 50 });
+        this.fx.projectile(centre, at, GOD[god].coreProjectile, CORE_SPAWN_DELAY, { start: 380, end: 50, angle: 127, progress: 124 });
         const exposure = EXPOSURE.find((e) => this.realFraction > e.above)!.ticks;
         this.after(CORE_SPAWN_DELAY, () => {
             if (this.coreState !== "down") return;
@@ -834,7 +834,7 @@ export class WardensFight {
 
     private revive(god: God, at: Tile, centre: Tile) {
         this.coreState = "reviving";
-        this.fx.projectile(at, centre, GOD[god].coreProjectile, 3, { start: 80, end: 250 });
+        this.fx.projectile(at, centre, GOD[god].coreProjectile, 3, { start: 80, end: 250, angle: 20, progress: 64 });
         this.after(CORE_REMOVE_DELAY, () => (this.core = null));
         this.after(STAND_UP_DELAY, () => {
             if (this.coreState !== "reviving") return;
@@ -986,7 +986,7 @@ export class WardensFight {
     private launchSkull() {
         const target = this.skullTarget();
         this.fx.spot(SHADOW, target);
-        this.fx.projectile(OBELISK_CENTRE, target, "spotanim.fx_wardens_bomb02", SKULL_IMPACT, { start: 400, end: 3 });
+        this.fx.projectile(OBELISK_CENTRE, target, "spotanim.fx_wardens_bomb02", SKULL_IMPACT, { start: 400, end: 3, delay: 23, angle: 40, progress: 64 });
         this.after(SKULL_IMPACT, () => this.strike([...skullTiles(target).values()], LIGHTNING_WARN));
     }
 

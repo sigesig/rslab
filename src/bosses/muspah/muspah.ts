@@ -68,9 +68,9 @@ export const RANGED_FLIGHT = 3;
  * Projectile launch points from the server's projectile configs (heights x4 into cache units, 128 a
  * tile): the spit leaves its mouth 1 tile up and 244 units in front of its middle, the orb 400 up over it.
  */
-export const RANGED_PROJECTILE = { start: 128, end: 100 } as const;
+export const RANGED_PROJECTILE = { start: 128, end: 100, delay: 26, travel: 34, angle: 5 } as const;
 export const SPIT_FORWARD = 244;
-export const MAGIC_PROJECTILE = { start: 400, end: 96 } as const;
+export const MAGIC_PROJECTILE = { start: 400, end: 96, delay: 24, travel: 30, angle: 5 } as const;
 /** Magic: the orb leaves 2 ticks into the cast and lands 2 later; Protect from Magic counts on tick 3 (wiki shield cycle). */
 export const MAGIC_LAUNCH = 2;
 export const MAGIC_CHECK = 3;

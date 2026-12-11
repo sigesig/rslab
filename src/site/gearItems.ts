@@ -45,6 +45,7 @@ import { POUCH_CAPACITY } from "../core/runes";
 import { armourPiercing, bloodForfeit } from "../core/specials";
 import { Element, FIRE_SURGE, Surge, Weakness, autocastSurge, elementalAttackRoll, elementalMaxHit, surgeMaxHit, weaknessOf } from "../core/weakness";
 import { activeStrike } from "./specials";
+import { SURGE_SPOTS } from "../core/playerSpots";
 import { defaultButton, MeleeCategory, MeleeType, meleeCategory, MELEE_STYLES, StyleButton, StyleKind, styleLevels } from "../core/weaponStyles";
 import { GEAR_ITEMS, GearItem } from "../generated/gear-items";
 import { iconOf } from "./gearCatalog";
@@ -145,9 +146,6 @@ export const PICKAXE_LEVELS: Record<string, number> = {
     "3rd age pickaxe": 61,
     "crystal pickaxe": 71,
 };
-
-/** Projectile colour of each Surge. */
-const SURGE_COLORS: Record<Element, string> = { air: "#e8e8e8", water: "#3f7fff", earth: "#6fbf3f", fire: "#ff7a1f" };
 
 const weaknessCache = new Map<string, Weakness | undefined>();
 /** The wiki's elemental weakness of [unit], by its in-game name; none for players. */
@@ -510,7 +508,7 @@ function spellClass(item: GearItem) {
 
         override attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}) {
             this.surge = autocastSurge(weaknessOfUnit(to));
-            const cast = { ...options, visuals: { ...options.visuals, color: SURGE_COLORS[this.surge.element] } };
+            const cast = { ...options, visuals: { ...options.visuals, spotAnim: { id: gv(SURGE_SPOTS[this.surge.element]) } } };
             const max = surgeMaxHit(from.stats.magic);
             return super.attack(from, to, { ...bonuses, attackStyle: "magic", magicBaseSpellDamage: max }, cast);
         }
