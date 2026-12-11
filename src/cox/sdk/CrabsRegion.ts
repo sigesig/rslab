@@ -170,7 +170,8 @@ class CrabsController extends MonsterRoomController {
         }
         const sim = this.bridge.sim;
         sim.tile = toSim(this.player.location);
-        for (const biter of this.fight.tick(sim)) {
+        const biters = this.region.world.getReadyTimer > 0 ? [] : this.fight.tick(sim);
+        for (const biter of biters) {
             const mob = this.crabMobs.get(biter)!;
             mob.play("seq.horror_crab_attack");
             this.bridge.npcHit(mob, this.bite, "crush", "melee", 0);

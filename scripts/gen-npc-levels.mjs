@@ -1,5 +1,6 @@
 // Combat level of every "npc.x" the sim names, from its cache definition, for hover text, and its turn
-// speed where it isn't the default 32 (JAU per client cycle; 0 for npcs that never turn).
+// speed where it isn't the default 32 (JAU per client cycle; 0 for npcs that never turn). Walk
+// smoothing (rotationFlag, off on the CoX crabs) only slows a turning walk, it never stops the turn.
 // Output: src/generated/npc-levels.ts. Run gen-gamevals first.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -19,7 +20,7 @@ const turns = {};
 for (const [name, id] of npcs) {
   const def = await cache.getDef(IndexType.CONFIGS.id, ConfigType.NPC.id, id);
   if (def?.combatLevel > 0) levels[name] = def.combatLevel;
-  const turn = def?.rotationFlag === false ? 0 : def?.rotationSpeed;
+  const turn = def?.rotationSpeed;
   if (turn !== undefined && turn !== DEFAULT_TURN) turns[name] = turn;
 }
 
