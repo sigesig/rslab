@@ -129,16 +129,14 @@ export class ZukShield extends Mob {
     return false;
   }
   movementStep() {
-    this.processIncomingAttacks();
-
-    this.perceivedLocation = { x: this.location.x, y: this.location.y };
-
     if (this.frozen <= 0) {
       if (this.movementDirection) {
         this.location.x++;
       } else {
         this.location.x--;
       }
+      // Glide a tile per tick on the client's 20 ms cycles, like a walking npc, instead of jumping each tick.
+      this.visualPath.push({ ...this.location, run: false });
       if (this.location.x < 11) {
         this.freeze(5);
         this.movementDirection = !this.movementDirection;

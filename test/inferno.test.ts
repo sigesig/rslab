@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { REGULAR_WAVES, SPAWN_POINTS, WAVES, decodeSpawns, encodeSpawns, waveName } from "../src/bosses/inferno/waves.js";
+import { landOnHit } from "../src/bosses/inferno/landOnHit.js";
 
 const total = (wave: number) => WAVES[wave - 1].reduce((a, b) => a + b, 0);
 
@@ -35,4 +36,11 @@ test("spawn order link round trip", () => {
     assert.equal(decodeSpawns("40712856"), undefined);
     assert.equal(decodeSpawns("400128563"), undefined);
     assert.equal(decodeSpawns(null), undefined);
+});
+
+test("inferno shots arrive on their hitsplat tick, launching earlier at the same speed", () => {
+    assert.deepEqual(landOnHit({ start: 60, end: 120 }, 4, true), { start: 30, end: 90 }, "Zuk at the player: hit after 3 ticks, same 2-tick flight");
+    assert.deepEqual(landOnHit({ start: 60, end: 150 }, 4, false), { start: 30, end: 120 }, "at the wall the hit counts from the next tick");
+    assert.deepEqual(landOnHit({ start: 0, end: 60 }, 2, true), { start: 0, end: 30 }, "never before the attack");
+    assert.equal(landOnHit({ start: 0, end: 30 }, 1, true), null, "a hit on the launch tick leaves the shot as it is");
 });

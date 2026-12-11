@@ -35,6 +35,20 @@ class JadMagicWeapon extends MagicWeapon {
         super.attack(from, to, bonuses);
       }, JAD_PROJECTILE_DELAY),
     );
+    // The fireball leaves a tick before the hit is registered, so it flies its two ticks and lands with the hitsplat.
+    DelayedAction.registerDelayedAction(
+      new DelayedAction(() => {
+        const fireball = new Projectile(this, 0, from, to, "magic", {
+          setDelay: 2,
+          visuals: {
+            spotAnim: { id: INFERNO_ASSETS.spotAnims.jadMage.id },
+            motionInterpolator: new ArcProjectileMotionInterpolator(1),
+            projectileSound: MageProjectileSound,
+          },
+        });
+        from.region.addProjectileGraphic(fireball.graphic);
+      }, JAD_PROJECTILE_DELAY - 1),
+    );
     if (MageStartSound) SoundCache.play(MageStartSound);
     return true;
   }
@@ -43,12 +57,7 @@ class JadMagicWeapon extends MagicWeapon {
     to.addProjectile(
       new Projectile(this, this.damage, from, to, "magic", {
         reduceDelay: JAD_PROJECTILE_DELAY,
-        visuals: {
-          spotAnim: { id: INFERNO_ASSETS.spotAnims.jadMage.id },
-          motionInterpolator: new ArcProjectileMotionInterpolator(1),
-          visualHitEarlyTicks: -1,
-          projectileSound: MageProjectileSound,
-        },
+        visuals: { hidden: true },
       }),
     );
   }
