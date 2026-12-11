@@ -4638,6 +4638,32 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 2
  },
+ "granite hammer": {
+  "id": 21742,
+  "name": "Granite hammer",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 4,
+  "attack": [
+   0,
+   0,
+   57,
+   -3,
+   -1
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 56,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "granite maul": {
   "id": 4153,
   "name": "Granite maul",
@@ -7249,6 +7275,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 4
  },
+ "rock hammer": {
+  "id": 4162,
+  "name": "Rock hammer",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "rosewood blowpipe": {
   "id": 31583,
   "name": "Rosewood blowpipe",
@@ -8096,6 +8147,56 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    27,
    10,
    30
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "slayer ring (8)": {
+  "id": 11866,
+  "name": "Slayer ring (8)",
+  "slot": 12,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "slayer ring (eternal)": {
+  "id": 21268,
+  "name": "Slayer ring (eternal)",
+  "slot": 12,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
   ],
   "meleeStrength": 0,
   "rangedStrength": 0,
