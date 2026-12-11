@@ -28,8 +28,10 @@ class InfernoSparkWeapon extends Weapon {
   // dummy weapon for the projectile (that this needs to exist means we need to fix the Projectile api)
 }
 
+/** The splats are placed [SPLAT_DELAY] ticks after the throw and show and burn the tick after, as the sparks land. */
+const SPLAT_DELAY = 2;
 const AOE_PROJECTILE_SETTINGS: ProjectileOptions = {
-  setDelay: 4,
+  setDelay: SPLAT_DELAY + 1,
   visuals: { spotAnim: Spark, motionInterpolator: new ArcProjectileMotionInterpolator(3), visualDelayTicks: 0 },
 }
 
@@ -74,7 +76,7 @@ class AoeWeapon extends Weapon {
         from.region.addEntity(spark2);
         const spark3 = new InfernoHealerSpark(from.region, spark3Location, from, to);
         from.region.addEntity(spark3);
-      }, 2),
+      }, SPLAT_DELAY),
         );
     return true;
   }

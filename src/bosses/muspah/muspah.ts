@@ -554,7 +554,7 @@ export class MuspahFight {
         const clear = DIRECTIONS.map(([dx, dz]) => translate(at, dx, dz)).filter(
             (t) => this.open(t) && !this.hasSpike(t, ["warning", "rising", "solid", "homing"]) && !under(this.boss.tile, t),
         );
-        if (clear.length) this.fx.teleport(this.player, this.fx.random.pick(clear));
+        if (clear.length) this.fx.teleport(this.player, this.fx.random.pick(clear), true);
     }
 
     private ranged(): void {
