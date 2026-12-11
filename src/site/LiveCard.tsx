@@ -9,7 +9,7 @@ export interface LiveInfo {
     /** Phase, form or state, e.g. "Phase 2: Electric". */
     title: string;
     colour?: string;
-    hp?: { now: number; max: number; label?: string };
+    hp?: { now: number; max: number; label?: string; fill?: string };
     /** The protection prayer to be on now; null says none helps. */
     pray?: PrayStyle | null;
     /** What comes next, e.g. "Special in 2 attacks". */
@@ -34,7 +34,7 @@ export function LiveCard<R extends Region>({ region, live }: { region: R; live: 
             </p>
             {info.hp && hp !== null ? (
                 <div className="live-hp" title="Boss hitpoints">
-                    <i style={{ width: `${hp * 100}%` }} />
+                    <i style={{ width: `${hp * 100}%`, ...(info.hp.fill ? { background: info.hp.fill } : {}) }} />
                     <span>
                         {info.hp.label ?? ""}
                         {info.hp.now} / {info.hp.max}

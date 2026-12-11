@@ -2564,6 +2564,33 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "crystal halberd": {
+  "id": 23987,
+  "name": "Crystal halberd",
+  "slot": 3,
+  "twoHanded": true,
+  "stackable": false,
+  "speed": 7,
+  "range": 2,
+  "attack": [
+   85,
+   110,
+   5,
+   -4,
+   0
+  ],
+  "defence": [
+   -1,
+   4,
+   5,
+   0,
+   0
+  ],
+  "meleeStrength": 118,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "crystal helm": {
   "id": 23971,
   "name": "Crystal helm",
@@ -2713,6 +2740,32 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0
   ],
   "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "darklight": {
+  "id": 6746,
+  "name": "Darklight",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 5,
+  "attack": [
+   10,
+   16,
+   -2,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   3,
+   2,
+   2,
+   0
+  ],
+  "meleeStrength": 13,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0
@@ -6721,6 +6774,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "pendant of ates": {
+  "id": 29893,
+  "name": "Pendant of ates",
+  "slot": 2,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   3,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 2
+ },
  "prayer potion(4)": {
   "id": 2434,
   "name": "Prayer potion(4)",
@@ -7170,6 +7248,33 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 4
+ },
+ "rosewood blowpipe": {
+  "id": 31583,
+  "name": "Rosewood blowpipe",
+  "slot": 3,
+  "twoHanded": true,
+  "stackable": false,
+  "speed": 3,
+  "range": 5,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   22
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 6,
+  "magicDamage": 0,
+  "prayer": 0
  },
  "ruby bolts (e)": {
   "id": 9242,
@@ -7993,6 +8098,32 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    30
   ],
   "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "slayer's staff (e)": {
+  "id": 21255,
+  "name": "Slayer's staff (e)",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 4,
+  "attack": [
+   7,
+   -1,
+   25,
+   12,
+   0
+  ],
+  "defence": [
+   2,
+   3,
+   1,
+   10,
+   0
+  ],
+  "meleeStrength": 35,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0

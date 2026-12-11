@@ -177,6 +177,9 @@ export const DEFENCE_DRAIN_CAPS: Record<string, number> = {
     Obelisk: 40,
     "Elidinis' Warden": 30,
     "Tumeken's Warden": 30,
+    "Doom of Mokhaiotl": 30,
+    "Doom of Mokhaiotl (Shielded)": 30,
+    "Doom of Mokhaiotl (Burrowed)": 30,
 };
 
 /**
