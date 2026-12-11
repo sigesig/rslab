@@ -623,6 +623,27 @@ Rocky support in its four 25% damage stages; a collapsing pillar takes half the 
 within one tile, and any left standing collapse when wave 66 is cleared (wiki). Nibblers go for the player
 once every pillar is down.
 
+### God Wars Dungeon generals (Commander Zilyana, General Graardor)
+
+`play.html?sim=zilyana` and `play.html?sim=graardor`: the general's chamber from the cache (regions 11602 and
+11347) with the general and her or his three bodyguards where the OpenRune instance spawns them. The shared code
+is `src/boss-kit/gwd/` (`chamber.ts`: bodyguards, altar, door, kill count and respawn; `sim.tsx`: the panel and
+options), so Kree'arra and K'ril use the same. Each chamber starts at the door, inside. **Pray** at the altar
+(once per 10 minutes, not within 17 ticks of combat) restores prayer; **Open** on the door says it only opens
+from outside, as in game (wiki: no way out but the altar teleport or a teleport out).
+
+Options: First kill (door) or Next kill (respawn: everything comes back 150 ticks, 1:30, after the general
+dies, as the wiki gives for the whole room); finish on the general's death, on the whole room or keep going
+(trip mode, kill count and best kill time in the panel). Hits land on the tick the projectile arrives
+(`gwd/timing.ts`, server projanim maths, `test/gwd.test.ts`).
+
+- Zilyana (255 hp, attack speed 2): melee up to 27, magic 10-20 that ignores prayer (Mod Ash), both only from
+  melee distance, so moving her off you skips attacks. Starlight melee 15, Growler magic 16, Bree ranged 16
+  (speed 5). Packs: the wiki's bow of faerdhinen no-stamina route.
+- Graardor (255 hp, attack speed 6): melee up to 60 crush, 1 in 3 attacks a ranged slam of 15-35 that hits
+  everyone in the room, both only from melee distance (Mod Ash). Strongstack melee 15, Steelwill magic 15,
+  Grimspike ranged 21. Packs: the wiki's altar-door (flinch) route.
+
 ## Standing under a boss
 
 The engine holds a monster's attack while its target stands on one of its tiles and walks it off (OSRS:
@@ -866,6 +887,13 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   upstream recorded them as .ogg files with no cache id, and Jagex's sound list has no name for them.
   Zuk's healers' sparks use the Tekton meteor spotanims, as upstream does. The wiki gives the pillar collapse
   as half the player's hitpoints; monsters next to it take the same half (the wiki only says they are hit).
+- God Wars generals: the wiki gives no split between Zilyana's melee and magic; the OpenRune port's 3:2 is used.
+  Her magic graphic shows on you at once and the hit lands a tick later (no source). Out of combat for the altar
+  means 17 ticks without being hit or hitting (guess). The respawn option waits 8 ticks before the chamber
+  fills. Sounds the cache gives no sequence sound for are mapped by name (Zilyana's swipe, the lion's cast,
+  Bree's shortbow, the goblins' mace and axe throw). The engine has one ranged defence, the infobox's
+  light/standard value. Spotanims 1196 and 1203 (a second Zilyana graphic, a Bandos spot) are left out: nothing
+  says when they play.
 
 ## Tile packs
 
