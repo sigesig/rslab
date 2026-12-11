@@ -44,7 +44,7 @@ function live(region: DoomRegion): LiveInfo | null {
     return {
         title,
         colour: fight.form === "shielded" ? "#5f9fff" : undefined,
-        hp: fight.present ? { ...fight.shownHp, label: fight.form === "shielded" ? "Shield" : undefined } : undefined,
+        hp: fight.present ? { ...fight.shownHp, ...(fight.form === "shielded" ? { label: "Shield ", fill: "#2f7dff" } : {}) } : undefined,
         alert: alertOf(fight),
         next: fight.charges > 0 ? `Demonic Charge: ${fight.charges} (larvae heal and hit harder)` : undefined,
         tip: fight.level < 3 ? "Orbs: magic or ranged, pray each as it lands" : fight.level < 5 ? "From delve 3: acid blood on every hit, a shield at 75%" : "From delve 5: the car phase after each shield",

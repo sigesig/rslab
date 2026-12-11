@@ -82,6 +82,8 @@ function trackIncoming(mob: { current: Incoming | null }, projectile: Projectile
 }
 
 /** The Doom: moved only by the fight (its car-phase zooms), turns slowly at the player, and swaps its npc bundle with its form. */
+const SHIELD_BLUE = "#2f7dff";
+
 class DoomMob extends MonsterMob {
     /** Which npc bundle is drawn: the one holding the sequence it last started (see DOOM_GROUPS). */
     bundle: DoomNpc = "npc.dom_boss";
@@ -98,6 +100,22 @@ class DoomMob extends MonsterMob {
     override mobName() {
         const form = this.fight?.form;
         return form === "shielded" ? "Doom of Mokhaiotl (Shielded)" : form === "burrowed" ? "Doom of Mokhaiotl (Burrowed)" : "Doom of Mokhaiotl";
+    }
+
+    /** Shielded, the boss health overlay turns blue and shows the shield (wiki). */
+    bossBar() {
+        return this.fight?.form === "shielded" ? { ...this.fight.shownHp, fill: SHIELD_BLUE } : null;
+    }
+
+    override drawHPBar(context: OffscreenCanvasRenderingContext2D, scale: number, verticalOffset?: number) {
+        if (this.fight?.form !== "shielded" || !this.fight.present) return super.drawHPBar(context, scale, verticalOffset);
+        const { now, max } = this.fight.shownHp;
+        const width = this.healthBarWidth;
+        const y = verticalOffset ?? -(this.size / 2) * scale;
+        context.fillStyle = "red";
+        context.fillRect(-width / 2, y, width, 5);
+        context.fillStyle = SHIELD_BLUE;
+        context.fillRect(-width / 2, y, (Math.max(0, now) / max) * width, 5);
     }
 
     override get combatLevel() {

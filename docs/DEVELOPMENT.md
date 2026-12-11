@@ -54,6 +54,8 @@ scripts keep it as is.
   right-click lists Take for each item there, and the player walks over and picks it up on arrival. A stackable joins
   the stack already carried, even with a full pack; anything else needs a free slot or stays on the floor with the
   game's "You don't have enough inventory space to hold that item." (`Player.gameMessage`, wired to the chat box).
+  `patches/osrs-sdk-boss-bar.patch` lets a boss show something else in the top boss bar, in its own colours
+  (`bossBar()` on the mob): the Doom of Mokhaiotl's shield, in blue, while it is shielded.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
@@ -887,7 +889,8 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   you. Car phase: 5 ticks' grace, 20-tick charge, zooms 4 tiles past you in one of 8 directions, slams 25-39 within
   about 15.8 tiles not shadowed by a rock, rocks within 15 crumble. Holy water drops 7 droplets within 4 tiles and
   restores 28 hitpoints, 14 prayer and 25% special once. The wiki's stored shield damage (up to 50, "citation needed")
-  isn't modelled. The rock model's facing is picked from its tile (no capture of the server's).
+  isn't modelled. The rock model's facing is picked from its tile (no capture of the server's). The shielded
+  boss bar's exact blue is a guess (the wiki only says it turns from green to blue).
 - Fortis Colosseum (wiki, upstream trainer): Volatility explosions hit up to 15 (no wiki number). An offer
   prefers upgrades of modifiers you hold twice over new ones. Totems heal every 5 ticks after the first.
   Sol Heredit's numbers are upstream's.
