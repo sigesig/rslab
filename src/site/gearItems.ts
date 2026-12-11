@@ -466,6 +466,14 @@ function poweredClass(item: GearItem, maxHit: (magic: number) => number) {
     };
 }
 
+/**
+ * Staves that autocast Dark Demonbane at demons (Arceuus spellbook, wiki): base max hit 30, and with Mark of
+ * Darkness up, as the wiki's setups keep it, a purging staff makes the demonbane bonus +80% accuracy and +50% damage,
+ * scaled by how vulnerable the demon is (Yama 120%, void flares 200%). Surges at anything else.
+ */
+const DARK_DEMONBANE_STAVES = new Set(["purging staff"]);
+const DARK_DEMONBANE = { maxHit: 30, accuracy: 0.8, damage: 0.5 };
+
 function spellClass(item: GearItem) {
     const bane = baneOf(item);
     const look = lookOf(item, "staff");
@@ -505,8 +513,21 @@ function spellClass(item: GearItem) {
 
         /** The Surge being cast: Fire Surge, or the one of the target's weakness, as a player sets autocast. */
         private surge: Surge = FIRE_SURGE;
+        /** Dark Demonbane under Mark of Darkness instead, from a purging staff at a demon. */
+        private demonbane = false;
 
         override attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}) {
+            this.demonbane = DARK_DEMONBANE_STAVES.has(nameOf(item)) && isDemon(to);
+            if (this.demonbane) {
+                const hit = { ...options, visuals: { ...options.visuals, hidden: true } };
+                const done = super.attack(from, to, { ...bonuses, attackStyle: "magic", magicBaseSpellDamage: DARK_DEMONBANE.maxHit }, hit);
+                if (done) {
+                    from.addSpotAnim({ id: gv("spotanim.dark_demonbane_cast_spotanim"), channel: "cast" });
+                    const flight = this.calculateHitDelay(Math.max(1, Math.round(Math.hypot(to.location.x - from.location.x, to.location.y - from.location.y))));
+                    to.addSpotAnim({ id: gv("spotanim.dark_demonbane_hit_spotanim"), channel: "demonbane-hit", delay: flight * Math.max(1, Math.round(Settings.tickMs / 20)) });
+                }
+                return done;
+            }
             this.surge = autocastSurge(weaknessOfUnit(to));
             const cast = { ...options, visuals: { ...options.visuals, spotAnim: { id: gv(SURGE_SPOTS[this.surge.element]) } } };
             const max = surgeMaxHit(from.stats.magic);
@@ -515,6 +536,7 @@ function spellClass(item: GearItem) {
 
         override _attackRoll(from: Unit, to: Unit, bonuses: AttackBonuses) {
             let roll = super._attackRoll(from, to, bonuses);
+            if (this.demonbane) return Math.floor(roll * (1 + DARK_DEMONBANE.accuracy * demonbaneShare(to)));
             if (bane?.applies(to)) roll = Math.floor(roll * baneMultiplier(bane, to, "accuracy"));
             const base = this._magicLevel(from, to, bonuses) * (this._equipmentBonus(from, to, bonuses) + 64);
             return elementalAttackRoll(roll, base, weaknessOfUnit(to), this.surge.element);
@@ -522,6 +544,7 @@ function spellClass(item: GearItem) {
 
         override _maxHit(from: Unit, to: Unit, bonuses: AttackBonuses) {
             let max = super._maxHit(from, to, bonuses);
+            if (this.demonbane) return Math.floor(max * (1 + DARK_DEMONBANE.damage * demonbaneShare(to)));
             if (bane?.applies(to)) max = Math.floor(max * baneMultiplier(bane, to, "damage"));
             return elementalMaxHit(max, bonuses.magicBaseSpellDamage ?? 0, weaknessOfUnit(to), this.surge.element);
         }

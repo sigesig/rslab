@@ -1,0 +1,33 @@
+--- a/src/sdk/Unit.ts
++++ b/src/sdk/Unit.ts
+@@ -747,8 +747,13 @@
+     return isWithinMeleeRange;
+   }
+ 
++  /** Whether the unit is walking somewhere it was sent: auto retaliate leaves a walking player alone, as in game. */
++  walkingAway() {
++    return false;
++  }
++
+   addProjectile(projectile: Projectile) {
+-    if (this.age > 0 && this.autoRetaliate && !this.aggro) {
++    if (this.age > 0 && this.autoRetaliate && !this.aggro && !this.walkingAway()) {
+       this.setAggro(projectile.from);
+     }
+     this.incomingProjectiles.push(projectile);
+--- a/src/sdk/Player.ts
++++ b/src/sdk/Player.ts
+@@ -601,6 +601,13 @@
+     }
+   }
+ 
++  walkingAway() {
++    return (
++      !!this.destinationLocation &&
++      (this.location.x !== this.destinationLocation.x || this.location.y !== this.destinationLocation.y)
++    );
++  }
++
+   moveTowardsDestination() {
+     this.nextAngle = this.getTargetAngle();
+ 
