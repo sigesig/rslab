@@ -7,11 +7,17 @@ import { FightCavesRegion } from "./FightCavesRegion";
 import { JAD_WAVE, ROTATIONS, SPAWN_CYCLE, ROTATION_STARTS, WAVES, waveSpawns } from "./caves";
 import { caveLoadouts } from "./loadouts";
 
+/** Jad already below half health with his four healers out. */
+const HEALERS_START = "healers";
+
 const START: SetupChoice = {
     param: "wave",
     label: "Start at wave",
     start: true,
-    options: [1, 15, 31, 62, JAD_WAVE].map((wave) => ({ value: String(wave), label: wave === JAD_WAVE ? "Jad" : String(wave) })),
+    options: [
+        ...[1, 15, 31, 62, JAD_WAVE].map((wave) => ({ value: String(wave), label: wave === JAD_WAVE ? "Jad" : String(wave) })),
+        { value: HEALERS_START, label: "Jad healers" },
+    ],
 };
 
 const intParam = (params: URLSearchParams, key: string, min: number, max: number) => {
@@ -65,9 +71,10 @@ export default bossSim({
     create: (loadouts, params) =>
         new FightCavesRegion(
             loadouts ?? [caveLoadouts[0]],
-            intParam(params, "wave", 1, WAVES) ?? 1,
+            params.get("wave") === HEALERS_START ? JAD_WAVE : intParam(params, "wave", 1, WAVES) ?? 1,
             intParam(params, "rotation", 1, ROTATIONS),
             intParam(params, "seed", 0, 2 ** 32 - 1),
+            params.get("wave") === HEALERS_START,
         ),
     loadouts: caveLoadouts,
     Panel,

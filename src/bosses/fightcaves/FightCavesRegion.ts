@@ -16,6 +16,7 @@ import {
     HEALER_LEASH,
     HEALER_POINTS,
     HEALER_REACH_TAGGED,
+    JAD_HEALER_HP,
     JAD_LAND_TICKS,
     JAD_MELEE_SPEED,
     JAD_PRAYER_TICKS,
@@ -117,6 +118,8 @@ class CavesController extends MonsterRoomController {
         seed: number,
         rotation: number,
         startWave: number,
+        /** Jad comes out already below his healer threshold, healers and all (practice). */
+        private readonly atHealers = false,
     ) {
         super(region, player, seed, "TzHaar Fight Cave");
         this.rng = this.fx.random;
@@ -161,6 +164,10 @@ class CavesController extends MonsterRoomController {
             const mob = this.spawn(spawn.kind, at, spawn.marked);
             this.wave.add(mob.npc);
             if (spawn.kind === "jad") this.jad = mob;
+        }
+        if (this.jad && this.atHealers) {
+            this.jad.npc.hp = JAD_HEALER_HP - 1;
+            this.callHealers();
         }
     }
 
@@ -418,6 +425,8 @@ export class FightCavesRegion extends RoomRegion {
         readonly startWave = 1,
         private readonly fixedRotation?: number,
         seed?: number,
+        /** Start at Jad below half health with his healers out (practice "Jad healers"). */
+        readonly atHealers = false,
     ) {
         super(loadouts, "fightcaves", "TzHaar Fight Cave");
         if (seed !== undefined) this.seed = seed >>> 0;
@@ -433,7 +442,7 @@ export class FightCavesRegion extends RoomRegion {
     }
 
     protected setup(player: Player) {
-        this.controller = new CavesController(this, player, this.seed, this.rotation, this.startWave);
+        this.controller = new CavesController(this, player, this.seed, this.rotation, this.startWave, this.atHealers);
         this.addEntity(this.controller);
     }
 }
