@@ -5,7 +5,7 @@ import { Rng } from "../../core/rng";
 import { Tile } from "../../core/tile";
 import { chat } from "../../app/chat";
 import { raidEvents } from "../../app/raidEvents";
-import { MeleeStyle, TektonFight } from "../rooms/tekton";
+import { MeleeStyle, TEKTON_THROUGH_PRAYER, TektonFight } from "../rooms/tekton";
 import { CoxScaling } from "../scaling";
 import { tektonLoadout } from "./CoxLoadout";
 import { toSim, toTrainer } from "./coords";
@@ -73,7 +73,7 @@ class TektonController extends Entity {
     }
 
     private strike(style: MeleeStyle) {
-        this.mob.weapons[style].attack(this.mob, this.player, { attackStyle: style });
+        this.bridge.npcHit(this.mob, this.mob.weapons[style], style, "melee", TEKTON_THROUGH_PRAYER);
     }
 }
 
