@@ -39,7 +39,7 @@ export const guide: GuideStep[] = [
         see: "Below 25%: \"Skree!\"",
         act: "Keep Melee on, finish him",
         pray: "melee",
-        note: "He cleaves everything within 2 tiles every 4 ticks. Spec him down.",
+        note: "Every 4 ticks he cleaves a 1x3 area at you. Step 2 tiles aside when he shouts.",
         shot: { query: "seed=1&phase=enrage", tick: 29, attack: true, ...CAMERA },
     },
 ];
