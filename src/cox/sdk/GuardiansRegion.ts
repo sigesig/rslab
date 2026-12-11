@@ -7,6 +7,7 @@ import {
     Location,
     MeleeWeapon,
     Mob,
+    Pathing,
     Player,
     Projectile,
     Region,
@@ -22,7 +23,7 @@ import { GUARDIAN_SEQS, gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
 import { chat } from "../../app/chat";
 import { raidEvents } from "../../app/raidEvents";
-import { GUARDIAN_SIZE, GuardianFight } from "../rooms/guardians";
+import { GUARDIAN_ATTACK_SPEED, GUARDIAN_SIZE, GuardianClock, GuardianFight } from "../rooms/guardians";
 import { CoxScaling } from "../scaling";
 import { guardiansLoadout } from "./CoxLoadout";
 import { toSim, toTrainer } from "./coords";
@@ -36,6 +37,19 @@ const CLEAVE_MAX = 20;
 /** A solo maxed raider; the trainer player has no mining stat of its own. */
 const MINING = 99;
 const ATTACK_SEQ: Gameval = "seq.human_staff_pound";
+/** They look out of the passage, east into the room, until something fights them. */
+const FACING_ROOM = -Pathing.angle(0, 0, 1, 0);
+/**
+ * Layout 0's passage (RAIDS_DOORWAY and its invisible walls at x 8-10, z 19-20) opens east onto the
+ * room; the Guardians stand on the floor either side of its mouth, left (north) and right (south).
+ */
+const GUARDIAN_SPOTS: readonly Tile[] = [
+    { x: 14, z: 21 },
+    { x: 14, z: 17 },
+];
+/** The passage mouth in front of the doorway: walking in gets you shoved back to [SHOVE_TO_X]. */
+const PASSAGE = { x0: 11, x1: 13, z0: 19, z1: 20 };
+const SHOVE_TO_X = 17;
 
 const pose = (seq: Gameval) => 2 + GUARDIAN_SEQS.indexOf(seq as (typeof GUARDIAN_SEQS)[number]);
 
@@ -44,8 +58,11 @@ function fixedMax<T extends { _maxHit(from: Unit, to: Unit, bonuses: unknown): n
     return weapon;
 }
 
-/** A Guardian: stands where it was put, turns to whoever is beside it and cleaves or stomps. */
+/** A Guardian: stands where it was put, turns to whoever it fights and cleaves or stomps on its [clock]. */
 class GuardianMob extends Mob {
+    readonly clock = new GuardianClock();
+    target: Player | null = null;
+
     constructor(
         region: Region,
         location: Location,
@@ -57,6 +74,7 @@ class GuardianMob extends Mob {
         super(region, location);
         this.autoRetaliate = false;
         this.setStats();
+        this.setRotationImmediate(FACING_ROOM);
     }
 
     override mobName() {
@@ -91,7 +109,7 @@ class GuardianMob extends Mob {
     }
 
     override get attackSpeed() {
-        return 4;
+        return GUARDIAN_ATTACK_SPEED;
     }
 
     override get attackRange() {
@@ -106,12 +124,23 @@ class GuardianMob extends Mob {
         return false;
     }
 
+    override attackStep() {
+        super.attackStep();
+        if (!this.aggro) this.lastRotation = FACING_ROOM;
+    }
+
+    /** Its own clock decides, not the engine's: it swings only at a target beside it (wiki flinching rules). */
     override attackIfPossible() {
-        if (!this.aggro || !this.isWithinMeleeRange()) {
-            this.setHasLOS();
-            return;
+        this.setHasLOS();
+        const target = this.npc.alive && this.target && this.target.dying === -1 ? this.target : null;
+        this.aggro = target ?? undefined;
+        const inReach = !!target && this.isWithinMeleeRange();
+        const swing = this.clock.tick(inReach);
+        if (!this.clock.inCombat && !inReach) this.aggro = undefined;
+        if (swing && target) {
+            this.attackDelay = 0;
+            if (this.attack()) this.attackDelay = this.attackSpeed;
         }
-        super.attackIfPossible();
     }
 
     override attack() {
@@ -149,6 +178,7 @@ class GuardianMob extends Mob {
             const weapon = projectile.from?.equipment?.weapon;
             const pickaxe = weapon instanceof DragonPickaxe ? DRAGON_PICKAXE_LEVEL : ((weapon as { pickaxeLevel?: number } | null)?.pickaxeLevel ?? null);
             const dealt = this.fight.hit(this.npc, uncapped(projectile, this.currentStats.hitpoint), MINING, pickaxe);
+            if (projectile.from === this.target) this.clock.hit();
             projectile.damage = dealt;
             this.currentStats.hitpoint = this.npc.hp + dealt;
         };
@@ -179,6 +209,7 @@ class GuardiansController extends Entity {
     constructor(
         region: RoomRegion,
         private readonly player: Player,
+        private readonly origin: Tile,
         spots: Tile[],
         seed: number,
     ) {
@@ -216,8 +247,14 @@ class GuardiansController extends Entity {
         this.ticks++;
         this.bridge.pull();
         this.fx.tick();
+        this.fight.tick();
+        const at = { x: this.bridge.sim.tile.x - this.origin.x, z: this.bridge.sim.tile.z - this.origin.z };
+        const inPassage = at.x >= PASSAGE.x0 && at.x <= PASSAGE.x1 && at.z >= PASSAGE.z0 && at.z <= PASSAGE.z1;
+        if (inPassage && this.fight.shove(this.bridge.sim, { x: this.origin.x + SHOVE_TO_X, z: this.bridge.sim.tile.z })) {
+            chat.push("The Guardian shoves you away from the passage.");
+        }
         for (const mob of this.mobs) {
-            mob.aggro = mob.npc.alive ? this.player : undefined;
+            mob.target = mob.npc.alive ? this.player : null;
             mob.syncHitpoints();
             if (!mob.npc.alive && !this.rubble.has(mob.npc)) {
                 this.rubble.add(mob.npc);
@@ -233,7 +270,7 @@ class GuardiansController extends Entity {
         }
     }
 
-    /** Three cleaves to every stomp; the stomp's rock falls where the player stood. */
+    /** Three cleaves to every stomp; the stomp's rock falls where the player stood when it swung. */
     private attack(mob: GuardianMob): boolean {
         if (this.fight.chooseAttack() === "cleave") {
             this.bridge.npcHit(mob, this.cleave, "slash", "melee", 0);
@@ -245,7 +282,7 @@ class GuardiansController extends Entity {
     }
 }
 
-/** The Guardians' corridor (layout 0): two statues side by side, the way on behind them. */
+/** The Guardians' cave (layout 0): two statues either side of the passage on, facing the room. */
 export class GuardiansRegion extends RoomRegion {
     controller: GuardiansController | null = null;
 
@@ -258,8 +295,8 @@ export class GuardiansRegion extends RoomRegion {
     }
 
     protected setup(player: Player) {
-        const spots = [this.roomTile(12, 21), this.roomTile(12, 17)];
-        this.controller = new GuardiansController(this, player, spots, this.seed);
+        const spots = GUARDIAN_SPOTS.map((t) => this.roomTile(t.x, t.z));
+        this.controller = new GuardiansController(this, player, this.roomTile(0, 0), spots, this.seed);
         this.addEntity(this.controller);
     }
 }
