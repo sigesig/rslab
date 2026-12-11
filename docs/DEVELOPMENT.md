@@ -535,6 +535,26 @@ Kits: the wiki's melee setups by budget (`gear.ts`), with its 28-slot inventory:
 first, as the wiki says, to make room for the ingredients. Logic: `src/bosses/duke/duke.ts`
 (engine-neutral, `test/duke.test.ts`).
 
+### Doom of Mokhaiotl
+
+`play.html?sim=doom` (`&delve=1`..`8`, `9` for deep delves): its arena under the Tlati rainforest (region 14180,
+the same map as the lobby region 5269). It digs out in the middle and fights one delve at a time; each kill leaves a
+burrow hole, **Descend** from beside it for the next delve, harder and with more mechanics, up to delve 8 and then
+deep delves (delve 8 on 625 hitpoints). Orbs (magic and ranged, melee from delve 2) are prayer-checked as they land;
+the tongue (melee, beside a side) lets half through prayer. A rock throw splits over the midpoint, turns your overhead
+off, rains debris on and around you and leaves a solid rock where you stood; the debris then shoots orbs of
+alternating style (two throws from delve 8). After a rock throw it may charge its beam for 13 ticks while praying
+ranged and magic: a melee hit punishes it (a fifth of your melee strength bonus as an extra hit, holy water if it
+dies to the punish), else the Special Beam Cannon hits 60/80/99. Volatile earth on delves 1-4 (and after every car
+phase): the first one you pop picks where the earthen shield walks to, the second where it appears; stand in it for
+the shockwave's slams. Delve 3+: acid blood on every damaging hit (burns and envenoms) and a demonic shield at 75%
+that only demonbane hurts and that charges a beam unless demonbane keeps hitting it, while larvae drop. Delve 5+:
+the car phase after the shield (rocks fall, it zooms at you; from 6 it slams and breaks rocks that don't shadow
+you). Larvae crawl to it and heal it, and every one that arrives adds a Demonic Charge for good; kill them (2 hits,
+1 demonbane hit; the coloured ones pray two styles). Kits: the wiki's Max ranged and Budget setups (`gear.ts`).
+Logic: `src/bosses/doom/doom.ts` (engine-neutral, `test/doom.test.ts`); projectile shapes and timings from the lab
+server's port (content/bosses/doom-of-mokhaiotl), the wiki wins where they differ. No music: no sim plays music.
+
 ### Classic bosses (Fight Cave, Barrows)
 
 `?sim=fightcaves` is the TzHaar Fight Cave: 63 waves made the wiki's skew-binary way (tiers 1, 3, 7, 15,
@@ -858,6 +878,16 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   ticks and stops at vents; fire lasts 43 ticks (its spotanim) and hits every tick you stand in it.
   The phase 2 empowered max (52) copies phase 3; the infobox reads "26x2". The on-task slayer helmet
   bonus isn't modelled.
+- Doom of Mokhaiotl (wiki where it gives numbers; the lab server's port for the rest): the first attack 6 ticks
+  after it digs out (4 ticks after the delve starts), 40% of its attacks are rock throws, a rock throw's split 7 ticks
+  after the throw (6 from delve 5) and the rock 3 ticks after the split, debris 0-21 off your own tile and 10-21 when
+  the rock lands on you, the melee charge comes 2 ticks after half its rock throws, the shockwave 79 ticks into delves
+  1-4 with slams every 2 ticks from 4 ticks after the charge (30-42 each), larvae drop on 1 attack in 5 on a ring 8-12
+  tiles out on your side and crawl a tile every 2 ticks, a larva blast is 5-10 on the Doom (100 on its shield), 0-21 on
+  you. Car phase: 5 ticks' grace, 20-tick charge, zooms 4 tiles past you in one of 8 directions, slams 25-39 within
+  about 15.8 tiles not shadowed by a rock, rocks within 15 crumble. Holy water drops 7 droplets within 4 tiles and
+  restores 28 hitpoints, 14 prayer and 25% special once. The wiki's stored shield damage (up to 50, "citation needed")
+  isn't modelled. The rock model's facing is picked from its tile (no capture of the server's).
 - Fortis Colosseum (wiki, upstream trainer): Volatility explosions hit up to 15 (no wiki number). An offer
   prefers upgrades of modifiers you hold twice over new ones. Totems heal every 5 ticks after the first.
   Sol Heredit's numbers are upstream's.
