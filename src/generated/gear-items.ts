@@ -2406,6 +2406,33 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "crystal halberd": {
+  "id": 23987,
+  "name": "Crystal halberd",
+  "slot": 3,
+  "twoHanded": true,
+  "stackable": false,
+  "speed": 7,
+  "range": 2,
+  "attack": [
+   85,
+   110,
+   5,
+   -4,
+   0
+  ],
+  "defence": [
+   -1,
+   4,
+   5,
+   0,
+   0
+  ],
+  "meleeStrength": 118,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "crystal helm": {
   "id": 23971,
   "name": "Crystal helm",
@@ -4401,6 +4428,32 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 2
+ },
+ "granite hammer": {
+  "id": 21742,
+  "name": "Granite hammer",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 4,
+  "attack": [
+   0,
+   0,
+   57,
+   -3,
+   -1
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 56,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
  },
  "granite maul": {
   "id": 4153,
@@ -6963,6 +7016,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 4
  },
+ "rock hammer": {
+  "id": 4162,
+  "name": "Rock hammer",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "ruby bolts (e)": {
   "id": 9242,
   "name": "Ruby bolts (e)",
@@ -7783,6 +7861,56 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    27,
    10,
    30
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "slayer ring (8)": {
+  "id": 11866,
+  "name": "Slayer ring (8)",
+  "slot": 12,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "slayer ring (eternal)": {
+  "id": 21268,
+  "name": "Slayer ring (eternal)",
+  "slot": 12,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
   ],
   "meleeStrength": 0,
   "rangedStrength": 0,

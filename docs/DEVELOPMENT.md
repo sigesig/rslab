@@ -598,6 +598,23 @@ Trident of the swamp (floor(magic / 3) - 2, 4 ticks, 7 tiles; its venom does not
 of recoil (floor(damage / 10) + 1 back, 40 damage in all, then it shatters).
 The wiki's void hybrid isn't offered: the engine has no void set effect yet.
 
+### Grotesque Guardians
+
+`play.html?sim=grotesque-guardians` (`&phase=dawn|dusk|lightning|enraged` starts at a later phase, dawn ringing the bell for you;
+`&finish=hammer` turns the Gargoyle smasher off so a rock hammer has to finish each guardian): the Slayer
+Tower roof from the cache (region 6727, 16x16 floor). You start by the Cloister Bell (spawned at the wiki
+map's pin, it isn't in the map); ring it and the two statues wake, jump off their plinths and land in front
+of them. Four phases, as the wiki: Dawn first (ranged, magic or a halberd only; Dusk guarded but slashing),
+at half her hitpoints she flies off and Dusk fights alone (melee only, -1 flat armour, wing-glow blinding
+burst after each slash, Dawn's falling rocks), at half his both fly to the middle for 8 waves of lightning,
+then Dawn comes back with energy spheres that heal her 90 unless you step on them; below 10 she is smashed
+and Dusk absorbs her essence: 6x6, 300 attack, melee 26 or two orbs by Mod Ash's rule (the first 60% of his
+max, the second rolled under a roll, halved by prayer), and the prison of blue flames that drags you into a
+3x3 cell with one gap. Logic: `src/bosses/grotesque-guardians/fight.ts` (engine-neutral,
+`test/grotesque-guardians.test.ts`); the region (`GuardiansRegion.ts`) turns its attacks into engine hits
+through `FxBridge.npcHit`. Flames block your path while the cell holds. The Gear picker adds the wiki's four
+inventories (Atlatl only, Mid-game, Max, Melee only).
+
 ### Fortis Colosseum and the Inferno
 
 `play.html?sim=colosseum` and `play.html?sim=inferno` are full copies of the two open-source trainers the
@@ -858,6 +875,19 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   ticks and stops at vents; fire lasts 43 ticks (its spotanim) and hits every tick you stand in it.
   The phase 2 empowered max (52) copies phase 3; the infobox reads "26x2". The on-task slayer helmet
   bonus isn't modelled.
+- Grotesque Guardians (wiki where it gives a number; the rest guessed): Dawn's stone ball 1 attack in 5,
+  thrown at your tile and landing 2 ticks later; her kick half the time when you stand beside her; Protect
+  from Missiles blocks her orbs fully (the wiki only says to pray against them). Dusk charges his blinding
+  burst for 8 ticks after a slash and bursts 3 ticks into the animation for 22-33 (wiki: "high 20s",
+  infobox 33), knocking you 2 tiles back. Rocks: 9-10 a fall, one on your tile, landing after 3-6 ticks
+  (the four shadow graphics' lengths), first 8 ticks into phase two then every 20. Lightning: 8 waves a
+  tick apart, two bolts a wave, one on your tile, striking 2 ticks after the graphic appears (wiki: a one
+  second warning) for 5-10 a tick on it and the eight around it. Spheres: 3 (one time in four 2), every
+  40 ticks, each growing small, medium, large 8 ticks a stage before flying to Dawn. Prison: you are
+  dragged 4 ticks into his special, the cell shuts 5 ticks later for 45-65 (wiki: up to 65), again every
+  30 ticks. Where they land after waking and where they fly for the lightning are read off the wiki's
+  pictures. The sounds of the few silent animations (sounds.ts) are picked by name; the blinding burst's
+  white flash over the screen is a guess.
 - Fortis Colosseum (wiki, upstream trainer): Volatility explosions hit up to 15 (no wiki number). An offer
   prefers upgrades of modifiers you hold twice over new ones. Totems heal every 5 ticks after the first.
   Sol Heredit's numbers are upstream's.
