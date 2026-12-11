@@ -4,6 +4,8 @@ Practice OSRS boss fights in your browser, tick for tick, with real game models 
 
 **Play:** https://rs-lab-bosses.sigesig1.workers.dev
 
+[![The Boss Log homescreen](docs/homescreen.jpg)](https://rs-lab-bosses.sigesig1.workers.dev)
+
 ## What's in it
 
 - Raids: solo Chambers of Xeric and solo Tombs of Amascut (with invocations)
