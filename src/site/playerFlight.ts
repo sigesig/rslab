@@ -4,6 +4,7 @@ import { ClientFlight } from "../boss-kit/clientFlight";
 import { PROJANIMS, Projanim, projanimEnd } from "../core/projanims";
 import { gv } from "../assets";
 import { playerSpot } from "./playerSpots";
+import { specProjectile } from "./specials";
 
 /**
  * Player projectiles fly like the client's: launched from the server's projanim height (an arrow from the chest,
@@ -82,8 +83,9 @@ function wrap(proto: { registerProjectile: Register }) {
         const visuals = mergeProjectileOptions(own, options).visuals ?? {};
         if (!from.isPlayer || visuals.hidden || to === from || visuals.offsetsInterpolator) return original.call(this, from, to, bonuses, options);
         if (this instanceof BarrageSpell) return original.call(this, from, to, bonuses, mergeProjectileOptions(options, { visuals: { hidden: true } }));
-        const named = visuals.spotAnim ? null : playerSpot(this, from);
-        const spot = visuals.spotAnim?.id ?? (named ? gv(named) : undefined);
+        const special = bonuses?.isSpecialAttack ? specProjectile(this) : undefined;
+        const named = special ?? (visuals.spotAnim ? null : playerSpot(this, from));
+        const spot = special ? gv(special) : (visuals.spotAnim?.id ?? (named ? gv(named) : undefined));
         const flight = clientVisuals(this, from, to, landTicks(this, from, to, options), spot);
         if (named) Object.assign(flight!, { spotAnim: { id: gv(named) }, color: undefined, model: undefined });
         return original.call(this, from, to, bonuses, mergeProjectileOptions(options, { visuals: flight }));

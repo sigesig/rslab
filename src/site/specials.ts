@@ -1,4 +1,4 @@
-import { Equipment, Offhand, Player, PlayerRegenTimer, Projectile, Random, Weapon } from "osrs-sdk";
+import { Equipment, Offhand, Player, PlayerRegenTimer, Projectile, Random, Settings, Weapon } from "osrs-sdk";
 import type { AttackBonuses, Mob, ProjectileOptions, Unit } from "osrs-sdk";
 import { gv } from "../assets";
 import { chat } from "../app/chat";
@@ -29,6 +29,8 @@ import {
     swarmMax,
     weakened,
 } from "../core/specials";
+import { SPEC_SPOTS, SpecSpot, purgeSpots } from "../core/specSpots";
+import type { Gameval } from "../generated/gamevals";
 import { GEAR_SEQS } from "./gearLooks";
 
 /**
@@ -568,9 +570,39 @@ function fireInstant(player: Player) {
     player.currentStats.specialAttack -= energy;
     player.regenTimer.specUsed();
     if (special.seq) player.playAnimation(gv(GEAR_SEQS[special.seq]), false);
+    showSpecial(player, weapon, null);
 }
 
 const NOT_ENOUGH = "You do not have enough special attack energy left.";
+
+function specSpotsOf(weapon: Weapon, player: Player): SpecSpot | undefined {
+    const name = nameOf(weapon);
+    return name === "purging staff" ? purgeSpots(player.currentStats.magic) : SPEC_SPOTS[name];
+}
+
+/** The projectile [weapon]'s special flies instead of its usual one, if it has its own. */
+export function specProjectile(weapon: Weapon): Gameval | undefined {
+    return SPEC_SPOTS[nameOf(weapon)]?.projectile;
+}
+
+/** Client cycles in one tick at the current game speed (slow motion stretches them). */
+const cyclesPerTick = () => Math.max(1, Math.round(Settings.tickMs / 20));
+
+/** Plays [weapon]'s special attack graphics: on [player] as it starts, on [target] as the hit lands. */
+function showSpecial(player: Player, weapon: Weapon, target: Unit | null) {
+    const spots = specSpotsOf(weapon, player);
+    if (!spots) return;
+    if (spots.player) player.addSpotAnim({ id: gv(spots.player), channel: "special", height: (spots.playerHeight ?? 0) / 128 });
+    if (!spots.target || !target) return;
+    const flight = inMelee(player, target) && weapon.attackRange <= 2 ? 0 : weapon.calculateHitDelay(gap(player, target));
+    target.addSpotAnim({ id: gv(spots.target), channel: "special-hit", height: (spots.targetHeight ?? 0) / 128, delay: flight * cyclesPerTick() });
+}
+
+/** Tiles between [from] and the nearest tile of [to], as a flight counts them. */
+function gap(from: Unit, to: Unit) {
+    const [tx, ty] = to.getClosestTileTo(from.location.x, from.location.y);
+    return Math.max(Math.abs(tx - from.location.x), Math.abs(ty - from.location.y));
+}
 
 function installSpecials() {
     const attack = Player.prototype.attack;
@@ -585,8 +617,10 @@ function installSpecials() {
             }
         }
         const target = this.aggro as Unit | null;
+        const special = !!weapon && this.useSpecialAttack && weapon.hasSpecialAttack() && !this.manualSpellCastSelection;
         const done = attack.call(this);
         if (done && target) LAST_ATTACKER.set(target, this);
+        if (done && special && weapon) showSpecial(this, weapon, target);
         return done;
     };
 

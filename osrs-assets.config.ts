@@ -7,6 +7,7 @@ import { GAMEVALS } from "./src/generated/gamevals";
 import { WEAPON_SOUNDS } from "./src/generated/weapon-sounds";
 import { seqSoundTable, SimSounds } from "./src/core/sounds";
 import { PLAYER_SPOTS } from "./src/core/playerSpots";
+import { SPEC_SPOT_NAMES } from "./src/core/specSpots";
 
 /** Each src/bosses/<key>/assets.ts exports its npcs, spot anims, rooms, ... as ASSETS. */
 const bossDir = new URL("./src/bosses/", import.meta.url);
@@ -18,11 +19,12 @@ const GEAR_ASSETS = {
     items: Object.fromEntries(Object.values(GEAR_ITEMS).filter((item) => item.slot !== null).map((item) => [`gear${item.id}`, { id: item.id }])),
 } as CacheAssets;
 
-/** What player weapons shoot (src/site/playerSpots.ts, the shadow spells and crossbows of src/boss-kit/gear.ts). */
+/** What player weapons shoot and their specials show (src/core/playerSpots.ts, src/core/specSpots.ts, the shadow spells and crossbows of src/boss-kit/gear.ts). */
 const PLAYER_ASSETS = {
     spotAnims: Object.fromEntries(
         [
             ...PLAYER_SPOTS,
+            ...SPEC_SPOT_NAMES,
             "spotanim.acb_crossbowbolt_travel",
             "spotanim.dragon_crossbowbolt_travel",
             "spotanim.shadow_rush_travel",
