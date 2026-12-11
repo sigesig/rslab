@@ -174,6 +174,10 @@ export const NPC_LEVELS: Record<string, number> = {
     "npc.whisperer": 791,
     "npc.whisperer_melee": 791,
     "npc.whisperer_quest": 587,
+    "npc.yama": 1238,
+    "npc.yama_judge_of_yama": 168,
+    "npc.yama_meteor_npc": 1,
+    "npc.yama_voidflare": 130,
 };
 // Npc gameval to turn speed in JAU (2048 a circle) per 20 ms client cycle, where it isn't the default 32.
 export const NPC_TURN_DEFAULT = 32;
@@ -218,4 +222,5 @@ export const NPC_TURN: Record<string, number> = {
     "npc.toa_zebak_blood_cloud_small": 0,
     "npc.vardorvis_axe": 0,
     "npc.vardorvis_axe_static": 0,
+    "npc.yama_voidflare": 0,
 };

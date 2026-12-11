@@ -150,6 +150,33 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "accursed sceptre": {
+  "id": 27665,
+  "name": "Accursed sceptre",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 4,
+  "range": 7,
+  "attack": [
+   0,
+   0,
+   0,
+   22,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   20,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "aether rune": {
   "id": 30843,
   "name": "Aether rune",
@@ -908,6 +935,37 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    12917,
    12915,
    12913
+  ]
+ },
+ "antidote++(4)": {
+  "id": 5952,
+  "name": "Antidote++(4)",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0,
+  "doses": [
+   5958,
+   5956,
+   5954,
+   5952
   ]
  },
  "aranea boots": {
@@ -7890,6 +7948,32 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "soulflame horn": {
+  "id": 30759,
+  "name": "Soulflame horn",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 5,
+  "attack": [
+   2,
+   0,
+   21,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   7,
+   3,
+   11,
+   0
+  ],
+  "meleeStrength": 23,
+  "rangedStrength": 0,
+  "magicDamage": 0.01,
+  "prayer": 0
+ },
  "soulreaper axe": {
   "id": 25484,
   "name": "Soulreaper axe",
@@ -9359,5 +9443,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "rangedStrength": 2,
   "magicDamage": 0,
   "prayer": 1
+ },
+ "zombie axe": {
+  "id": 28810,
+  "name": "Zombie axe",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 5,
+  "attack": [
+   -3,
+   105,
+   90,
+   0,
+   0
+  ],
+  "defence": [
+   -1,
+   0,
+   0,
+   0,
+   -1
+  ],
+  "meleeStrength": 107,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
  }
 };
