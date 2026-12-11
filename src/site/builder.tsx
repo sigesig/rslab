@@ -7,6 +7,7 @@ import { CATALOG, cardOf, playUrl } from "./catalog";
 import type { BossCard } from "./card";
 import { GEAR_TIERS, GearSetup } from "./gear";
 import { gearOf, iconOf } from "./gearCatalog";
+import { installHoverTips } from "./hoverTip";
 import { ITEM_BY_ID, deleteKit, isTwoHanded, kitFromAddress, kitOf, saveKit, savedKits, slotOf, wornItems } from "./kits";
 
 const targetFiles = import.meta.webpackContext("../bosses", { recursive: true, regExp: /^\.\/[^/]+\/targets\.ts$/ });
@@ -303,7 +304,9 @@ function Builder() {
                                     <span
                                         key={i}
                                         className={`cell ${cell === i ? "cell-on" : ""} ${dragFrom === i ? "cell-drag" : ""}`}
-                                        title={item ? `${item.name}${slotOf(item) ? " (click to wear)" : ""} · right-click to remove` : "Empty: click, then pick an item"}
+                                        title={item ? undefined : "Empty: click, then pick an item"}
+                                        data-tip={item?.name}
+                                        data-tip-hint={item ? `${slotOf(item) ? "Click to wear, " : ""}right-click to remove` : undefined}
                                         draggable={!!item}
                                         onDragStart={() => setDragFrom(i)}
                                         onDragEnd={() => setDragFrom(null)}
@@ -455,7 +458,9 @@ function WornSlot({ slot, id, on, onClick, onClear }: { slot: GearSlot; id?: num
         <button
             type="button"
             className={`slot ${on ? "slot-on" : ""}`}
-            title={item ? `${item.name} (click to take off, right-click to remove)` : `${SLOT_NAMES[slot]}: click to list ${SLOT_NAMES[slot].toLowerCase()} items`}
+            title={item ? undefined : `${SLOT_NAMES[slot]}: click to list ${SLOT_NAMES[slot].toLowerCase()} items`}
+            data-tip={item?.name}
+            data-tip-hint={item ? "Click to take off, right-click to remove" : undefined}
             onClick={onClick}
             onContextMenu={(event) => {
                 event.preventDefault();
@@ -641,4 +646,5 @@ function StatsPanel({ worn }: { worn: ReturnType<typeof wornItems> }) {
     );
 }
 
+installHoverTips();
 createRoot(document.getElementById("root")!).render(<Builder />);

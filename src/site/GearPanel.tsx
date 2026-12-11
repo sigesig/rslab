@@ -34,6 +34,12 @@ function packLabel(setup: GearSetup, name: string): string {
     return `${label(name)}: ${runes.length > 0 ? runes.join(", ") : "empty"}`;
 }
 
+/** The hover box's text (src/site/hoverTip.ts): the item's name, then what the sim plays it as or what a rune pouch holds. */
+function tipOf(text: string): { "data-tip": string; "data-tip-hint"?: string } {
+    const split = text.match(/^(.*?)(?: \((sim: .*)\)|: (.*))$/);
+    return split ? { "data-tip": split[1], "data-tip-hint": split[2] ?? split[3] } : { "data-tip": text };
+}
+
 const wikiUrl = (source: string) => `https://oldschool.runescape.wiki/w/${encodeURI(source.replace(/ /g, "_"))}`;
 
 /** A boss's gear setups by budget: tier tabs, the setups of the tier, and the chosen one as the game's equipment and inventory. */
@@ -88,8 +94,8 @@ export function GearPanel({ setups, chosen, onChoose, builder }: { setups: GearS
                 </div>
                 <div className="gear-pack" aria-label="Inventory">
                     {Array.from({ length: 28 }, (_, i) => chosen.inventory[i] ?? null).map((name, i) => (
-                        <span key={i} className="gear-cell">
-                            {name ? <img src={iconOf(gearItem(name).id)} alt={name} title={packLabel(chosen, name)} /> : null}
+                        <span key={i} className="gear-cell" {...(name ? tipOf(packLabel(chosen, name)) : {})}>
+                            {name ? <img src={iconOf(gearItem(name).id)} alt={name} /> : null}
                         </span>
                     ))}
                 </div>
@@ -123,9 +129,9 @@ function WornStats({ setup }: { setup: GearSetup }) {
 function WornSlot({ slot, name }: { slot: GearSlot; name?: string }) {
     const item = name ? gearItem(name) : null;
     return (
-        <span className="gear-slot">
+        <span className="gear-slot" {...(item && name ? tipOf(label(name)) : {})}>
             {item && name ? (
-                <img src={iconOf(item.id)} alt={name} title={label(name)} />
+                <img src={iconOf(item.id)} alt={name} />
             ) : (
                 <img className="gear-empty" src={`site-sprites/worn-${SILHOUETTES[slot]}.png`} alt="" />
             )}

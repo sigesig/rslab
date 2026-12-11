@@ -1,0 +1,78 @@
+diff --git a/packages/osrs-sdk-assets/src/adapter.mts b/packages/osrs-sdk-assets/src/adapter.mts
+index d3c79cf..f87d672 100644
+--- a/packages/osrs-sdk-assets/src/adapter.mts
++++ b/packages/osrs-sdk-assets/src/adapter.mts
+@@ -676,6 +676,10 @@ export function createDecoder({ RSCache, IndexType, ConfigType, ModelGroup }) {
+       const sprite = definition?.sprites?.[0]?.def?.sprites?.[0];
+       if (!sprite) continue;
+       result.textures[id] = { width: sprite.width, height: sprite.height, pixels: sprite.pixels };
++      if (definition.animationSpeed > 0 && definition.animationDirection > 0) {
++        result.textures[id].animationDirection = definition.animationDirection;
++        result.textures[id].animationSpeed = definition.animationSpeed;
++      }
+     }
+     return result;
+   }
+diff --git a/src/cache-render-format/payload.ts b/src/cache-render-format/payload.ts
+index 7c7c987..db5d877 100644
+--- a/src/cache-render-format/payload.ts
++++ b/src/cache-render-format/payload.ts
+@@ -18,7 +18,8 @@ export type CacheRenderAnimation = {
+   frameSounds?: Record<string, CacheRenderFrameSound[]>;
+   soundsCrossWorldView?: boolean;
+ };
+-export type CacheRenderTexture = { width: number; height: number; pixels: number[] };
++/** animationDirection/animationSpeed: the cache texture's scroll (1 up, 2 left, 3 down, 4 right; texture pixels per 20 ms client cycle). */
++export type CacheRenderTexture = { width: number; height: number; pixels: number[]; animationDirection?: number; animationSpeed?: number };
+ export type CacheRenderPayload = {
+   version: typeof CACHE_RENDER_PAYLOAD_VERSION;
+   positions: number[];
+diff --git a/src/sdk/rendering/CacheRenderModel.ts b/src/sdk/rendering/CacheRenderModel.ts
+index d7caaf0..a21053f 100644
+--- a/src/sdk/rendering/CacheRenderModel.ts
++++ b/src/sdk/rendering/CacheRenderModel.ts
+@@ -14,6 +14,20 @@ import { cachedPayload, mergePayloads } from "./utils/payloadUtils";
+ import { CLIENT_CYCLES_PER_SECOND } from "../utils/constants";
+ import { cacheAlphaToOpacity, cacheColorsToRgb, cacheColorsToRgba, cacheColorToRgb, normalizeCacheAlpha, resolveCacheColor } from "./utils/colors";
+ 
++type AnimatedTexture = { image: THREE.DataTexture; direction: number; speed: number };
++
++/**
++ * Scrolls animated cache textures (the fire cape's lava, lava pools, water) the way the client does: each 20 ms client
++ * cycle moves the texture `speed` of its 128 pixels in its direction (RuneLite's GPU plugin: uv += cycle * anim / 128).
++ */
++function scrollTextures(textures: AnimatedTexture[]) {
++  const cycle = Math.floor(performance.now() / 20);
++  for (const { image, direction, speed } of textures) {
++    const shift = ((cycle * speed) % 128) / 128;
++    image.offset.set(direction === 2 ? -shift : direction === 4 ? shift : 0, direction === 1 ? -shift : direction === 3 ? shift : 0);
++  }
++}
++
+ const DRAW_CLICKBOX_DEBUG = false;
+ const DRAW_CACHE_MODEL_WIREFRAME = false;
+ 
+@@ -304,10 +318,15 @@ export class CacheRenderModel implements Model, RenderableListener {
+       const materials: THREE.Material[] = [new THREE.MeshBasicMaterial({ color: payload.color ?? 0xffffff, vertexColors: Boolean(payload.colors?.length), wireframe: DRAW_CACHE_MODEL_WIREFRAME })];
+       if (hasVertexAlpha && !DRAW_CACHE_MODEL_WIREFRAME) enableVertexAlpha(materials[0]);
+       const textureMaterial = new Map<number, number>();
++      const animatedTextures: AnimatedTexture[] = [];
+       Object.entries(payload.textures ?? {}).forEach(([id, texture]) => {
+         const rgba = new Uint8Array(texture.pixels.length * 4);
+         texture.pixels.forEach((pixel, index) => { const value = pixel >>> 0; rgba[index * 4] = value >> 16 & 255; rgba[index * 4 + 1] = value >> 8 & 255; rgba[index * 4 + 2] = value & 255; rgba[index * 4 + 3] = value >> 24 & 255; });
+         const image = new THREE.DataTexture(rgba, texture.width, texture.height, THREE.RGBAFormat); image.flipY = false; image.needsUpdate = true;
++        if (texture.animationSpeed && texture.animationDirection) {
++          image.wrapS = image.wrapT = THREE.RepeatWrapping;
++          animatedTextures.push({ image, direction: texture.animationDirection, speed: texture.animationSpeed });
++        }
+         textureMaterial.set(Number(id), materials.length);
+         const textureMaterialInstance = new THREE.MeshBasicMaterial({ map: image, vertexColors: Boolean(payload.colors?.length), wireframe: DRAW_CACHE_MODEL_WIREFRAME });
+         if (hasVertexAlpha && !DRAW_CACHE_MODEL_WIREFRAME) enableVertexAlpha(textureMaterialInstance);
+@@ -327,6 +346,7 @@ export class CacheRenderModel implements Model, RenderableListener {
+         }
+       }
+       const mesh = new THREE.Mesh(geometry, materials.length > 1 ? materials : materials[0]);
++      if (animatedTextures.length) mesh.onBeforeRender = () => scrollTextures(animatedTextures);
+       const modelScale = payload.scale ?? 1;
+       this.root.scale.set(modelScale, modelScale, modelScale);
+       this.updateLogicalHeight(geometry.getAttribute("position") as THREE.BufferAttribute);

@@ -56,6 +56,9 @@ scripts keep it as is.
   game's "You don't have enough inventory space to hold that item." (`Player.gameMessage`, wired to the chat box).
   `patches/osrs-sdk-boss-bar.patch` lets a boss show something else in the top boss bar, in its own colours
   (`bossBar()` on the mob): the Doom of Mokhaiotl's shield, in blue, while it is shielded.
+  `patches/osrs-sdk-texture-anim.patch` scrolls animated cache textures the way the client does (the fire and infernal
+  capes' lava, lava pools, waterfalls): the asset build keeps each texture's direction and speed, and the model moves
+  the texture `speed` of its 128 pixels each 20 ms client cycle.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
@@ -76,7 +79,8 @@ scripts keep it as is.
   is often a tick before the hit (the server hits 1 + endTime/30 ticks after launch). Numbers come from the server
   ports' captures or the cache projanims (`magic_spell`, `bolt`, `crystal_*`), listed per boss under its own notes.
 - Item icons (`scripts/gen-item-icons.mjs`, run by `npm run assets`) are rendered from each
-  item's inventory model the way the game client draws its 36x32 sprites.
+  item's inventory model the way the game client draws its 36x32 sprites, textured faces included (a fire cape is
+  its lava texture lit by the face's brightness, not the face's placeholder colour, which drew it white).
 - Gameval names (`npc.olm_head`, `seq.olm_head_idle_front`, ...) are the same names the server
   uses; `scripts/gen-gamevals.mjs` resolves them to cache ids.
 
