@@ -671,6 +671,11 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   orb the Path of Het orb. The awakened slam (36-81, 60 prayed) and gaze (72-121) minimums scale the
   wiki's maxima. Grinding is a left-click on the mushroom instead of using the pestle on it.
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
+- Guardians: the cache map has no npc spawns, so they stand on the floor either side of the passage mouth
+  (layout 0's doorway at x 8-10, z 19-20), facing the room as in the wiki's screenshot. Combat follows the
+  wiki's flinching rules (a hit out of combat holds the reply 2 ticks, 8 ticks out of reach ends combat),
+  so stepping in, hitting and stepping back is never hit. The shove out of the passage hits 5-15 (the wiki
+  says "moderate damage"); stomp numbers as in the server port.
 - Raid layout (`?raid=`): built from the wiki's rules (regular raids hold five rooms a floor, large raids
   six; a resource and a scavenger room on every floor, the first scavenger room before the first puzzle;
   large raids hold five combat rooms and three puzzles). Jagex says regular raids are small or medium
