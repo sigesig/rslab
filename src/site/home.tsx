@@ -143,7 +143,7 @@ function Home() {
                 <div className="tally">
                     <Tally value={ready.length} label="ready" />
                     <Tally value={rooms} label="raid rooms" />
-                    <Tally value={CATALOG.length - ready.length} label="in the works" />
+                    <Tally value={CATALOG.length - ready.length} label="in progress" />
                 </div>
             </header>
             <main className="window steel">
@@ -178,7 +178,7 @@ function Home() {
                                 >
                                     <Img className="boss-row-icon" src={bossIcon(card)} />
                                     <span className="boss-row-name">{card.name}</span>
-                                    {card.status === "building" ? <span className="boss-row-tag">soon</span> : null}
+                                    {card.status === "building" ? <span className="boss-row-tag">WIP</span> : null}
                                 </li>
                             ))}
                             {shown.length === 0 ? <li className="boss-none">No boss matches "{search}"</li> : null}
@@ -210,7 +210,7 @@ function Dossier({ card, gear, onGear }: { card: BossCard; gear?: GearSetup; onG
         <section className="dossier" aria-live="polite">
             <div className="dossier-main">
                 <div className="art well">
-                    {soon ? null : <Banner card={card} />}
+                    {soon && !card.cover ? null : <Banner card={card} />}
                     <Img className="art-icon" src={bossIcon(card)} />
                     <div className="art-name">
                         <h1>{card.name}</h1>
@@ -236,10 +236,10 @@ function Dossier({ card, gear, onGear }: { card: BossCard; gear?: GearSetup; onG
                         )}
                     </Fact>
                     <Fact label={card.kind === "raid" ? "Mode" : "Status"}>
-                        <span className={soon ? "muted" : "good"}>{soon ? "In the works" : card.kind === "raid" ? "Solo" : "Ready"}</span>
+                        <span className={soon ? "muted" : "good"}>{soon ? "Work in progress" : card.kind === "raid" ? "Solo" : "Ready"}</span>
                     </Fact>
                 </div>
-                {soon ? null : <p className="blurb">{card.blurb}</p>}
+                <p className="blurb">{card.blurb}</p>
                 {card.loop.length ? (
                     <LoopDiagram steps={card.loop} chain={card.kind === "raid"} icon={bossIcon(card)} />
                 ) : (
@@ -261,7 +261,7 @@ function Dossier({ card, gear, onGear }: { card: BossCard; gear?: GearSetup; onG
                     />
                 )}
                 {soon ? (
-                    <span className="stone-button stone-button-off fight">In the works</span>
+                    <span className="stone-button stone-button-off fight">Work in progress</span>
                 ) : (
                     <a className="stone-button fight" href={playUrl(card, card.query, gear?.key)}>
                         {card.kind === "raid" ? "Start a solo raid" : "Fight"}
