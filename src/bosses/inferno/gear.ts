@@ -1,4 +1,7 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/** The wiki's divine rune pouch in every setup: Ice and Blood Barrage, water for an eldritch staff. */
+const POUCH: PouchRune[] = [["Soul rune", 2000], ["Blood rune", 8000], ["Death rune", 8000], ["Water rune", 8000]];
 
 /** The wiki's Inferno/Strategies inventory setups (Max Twisted bow, Bowfa, Mage tank, On Task), slot for slot. */
 export const GEAR: GearSetup[] = [
@@ -29,6 +32,7 @@ export const GEAR: GearSetup[] = [
             "Saradomin brew(4)", "Bastion potion(4)", "Super restore(4)", "Prayer regeneration potion(4)",
             "Bastion potion(4)", "Stamina potion(4)", "Prayer regeneration potion(4)", "Prayer regeneration potion(4)",
         ],
+        pouch: POUCH,
     },
     {
         key: "bowfa",
@@ -57,6 +61,7 @@ export const GEAR: GearSetup[] = [
             "Saradomin brew(4)", "Bastion potion(4)", "Super restore(4)", "Prayer regeneration potion(4)",
             "Bastion potion(4)", "Stamina potion(4)", "Prayer regeneration potion(4)", "Prayer regeneration potion(4)",
         ],
+        pouch: POUCH,
     },
     {
         key: "ontask",
@@ -85,6 +90,7 @@ export const GEAR: GearSetup[] = [
             "Saradomin brew(4)", "Saradomin brew(4)", "Super restore(4)", "Prayer regeneration potion(4)",
             "Stamina potion(4)", "Divine bastion potion(4)", "Bastion potion(4)", "Bastion potion(4)",
         ],
+        pouch: POUCH,
     },
     {
         key: "magetank",
@@ -113,5 +119,6 @@ export const GEAR: GearSetup[] = [
             "Prayer regeneration potion(4)", "Super restore(4)", "Super restore(4)", "Saradomin brew(4)",
             "Divine rune pouch", "Super restore(4)", "Super restore(4)", "Saradomin brew(4)",
         ],
+        pouch: POUCH,
     },
 ];

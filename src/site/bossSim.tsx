@@ -6,7 +6,7 @@ import { chat } from "../app/chat";
 import type { BossCard } from "./card";
 import { GEAR_TIERS } from "./gear";
 import { DeathScreen } from "./DeathScreen";
-import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
+import { chosenSetup, gearOf, loadoutOf, pouchSetups, setupTitle } from "./gearCatalog";
 import { LiveCard, LiveInfo } from "./LiveCard";
 import { OverlayHud } from "./overlays/OverlayHud";
 import { showFpsMeter } from "./overlays/settings";
@@ -17,6 +17,7 @@ import { kitFromAddress, kitLoadout, kitTitle, savedKits } from "./kits";
 import { fightLog } from "./replay/fightLog";
 import { KillCard, ReplaysButton } from "./replay/ReplayPanels";
 import { RunePouchPanel } from "./RunePouchPanel";
+import { fillPouches } from "./runePouch";
 import { AppliedToast, ChoiceButton, LoadingSplash, usePickedOptions } from "./ui";
 import { SetupChoice, choiceValue, pickChoice, startLabel } from "./practice/choices";
 import { PracticeBanner, PracticeToggles, SetupChoices, ShareLink } from "./practice/PracticePanel";
@@ -95,7 +96,9 @@ export function withGear(boss: string, own: Loadout[], adapt: (loadout: Loadout)
     else if (chosen) Settings.set({ loadout: setupTitle(chosen), customLoadout: null });
     else if (picked) Settings.set({ loadout: picked.name, customLoadout: null });
     else if (!own.some((loadout) => loadout.name === Settings.loadout)) Settings.set({ loadout: (own[0] ?? gear[0])?.name ?? "", customLoadout: null });
-    return [...own, ...gear, ...(built ? [adapt(kitLoadout(built))] : [])];
+    const loadouts = [...own, ...gear, ...(built ? [adapt(kitLoadout(built))] : [])];
+    fillPouches(loadouts, pouchSetups(gearOf(boss)));
+    return loadouts;
 }
 
 /** Address key naming one of the sim's own kits (by name), so a shared link starts in the same kit. */

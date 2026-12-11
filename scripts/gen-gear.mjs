@@ -24,8 +24,9 @@ for (const boss of readdirSync(join(root, "src/bosses"))) {
     for (const setup of GEAR) {
         if (setup.inventory.length > 28) throw new Error(`${boss} ${setup.key}: ${setup.inventory.length} inventory slots`);
         for (const item of [...Object.values(setup.worn), ...setup.inventory]) if (item) names.set(item.toLowerCase(), `${boss}/${setup.key}`);
-        if (!setup.pouch) continue;
         const pouch = setup.inventory.find((item) => item && POUCH_KINDS[item.toLowerCase()]);
+        if (pouch && !setup.pouch) throw new Error(`${boss} ${setup.key}: a ${pouch} with no runes named (pouch: [] if the wiki's is empty)`);
+        if (!setup.pouch) continue;
         if (!pouch) throw new Error(`${boss} ${setup.key}: pouch runes without a rune pouch in the inventory`);
         if (setup.pouch.length > POUCH_KINDS[pouch.toLowerCase()]) throw new Error(`${boss} ${setup.key}: ${setup.pouch.length} kinds of rune in a ${pouch}`);
         for (const rune of setup.pouch) names.set((Array.isArray(rune) ? rune[0] : rune).toLowerCase(), `${boss}/${setup.key} pouch`);
