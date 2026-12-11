@@ -2,7 +2,8 @@ import { Player, Random, Unit, Weapon } from "osrs-sdk";
 import type { Loadout, Location } from "osrs-sdk";
 import { Protection, SimNpc } from "../../core/actors";
 import { Tile } from "../../core/tile";
-import { Projanim, projanimEnd } from "../../core/projanims";
+import { Projanim } from "../../core/projanims";
+import { shotTiming } from "./timing";
 import { gv } from "../../assets";
 import type { Gameval } from "../../generated/gamevals";
 import { toTrainer } from "../../cox/sdk/coords";
@@ -13,9 +14,6 @@ import { UseMob } from "../../cox/sdk/UseMob";
 import { LocOps, besideFootprint } from "../LocOp";
 import { chat } from "../../app/chat";
 import { sfx } from "../sfx";
-
-/** Client cycles (20 ms) in a game tick. */
-const CYCLES = 30;
 
 /**
  * One npc of a god's chamber: the general or a bodyguard, by its wiki infobox (stats, bonuses, attack speed) and
@@ -273,8 +271,7 @@ export class GwdController extends MonsterRoomController {
      * slope, start distance) and its flight time, the hit landing on the tick the projectile arrives.
      */
     shoot(mob: GwdMob, o: ShotOptions): boolean {
-        const end = projanimEnd(o.type, this.distanceTo(mob));
-        const ticks = Math.max(1, Math.ceil(end / CYCLES));
+        const { arrive: end, ticks } = shotTiming(o.type, this.distanceTo(mob));
         mob.play(o.seq);
         if (o.launch) mob.addSpotAnim({ id: gv(o.launch), channel: "gwd" });
         this.fx.projectile(mob.npc, this.bridge.sim, o.spot, ticks, {
