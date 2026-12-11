@@ -136,8 +136,8 @@ export const STONES: readonly Tile[] = [
 ];
 /** A stone, or the platform past it, within this many tiles can be jumped to. */
 export const JUMP_REACH = 3;
-/** Rows of the platform the Judge stands on start here. */
-export const PLATFORM_Z = 47;
+/** "Upon reaching the last stone" the Judge stops its surges and throws fireballs at your tile instead. */
+export const FIREBALL_Z = STONES[STONES.length - 1].z;
 /** Fire surges at stones ahead of you "up to 30"; the platform fireball "around 20" (infobox 18), 13-18 to the Judge under it. */
 export const SURGE_DAMAGE = { min: 15, max: 29 } as const;
 export const SURGE_FLIGHT = 3;
@@ -770,7 +770,7 @@ export class YamaFight {
             this.fx.hazard(this.player, this.fx.roll(SHAKE_DAMAGE), 1, "Cavern shake");
         }
         const p = this.player.tile;
-        if (p.z >= PLATFORM_Z) {
+        if (p.z >= FIREBALL_Z) {
             const aim = p;
             this.fx.projectile(this.judge, aim, "spotanim.firesurge_travel", FIREBALL_FLIGHT, { start: 140, end: 0, angle: 16, delay: 30, travel: FIREBALL_FLIGHT * 30 - 30 });
             this.after(FIREBALL_FLIGHT, () => {

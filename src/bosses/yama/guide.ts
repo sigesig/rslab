@@ -32,7 +32,7 @@ export const guide: GuideStep[] = [
     {
         see: "Phase 2: meteor shadow under you",
         act: "Run 4 tiles away, or a red glyph",
-        note: "2 tiles or less is death, 3 is 80 damage. Run is off till it lands.",
+        note: "1 tile or less from its centre is death, 2 is 80 damage, 3 is 40. Run is off till it lands.",
         shot: { query: "seed=1&glyphs=fire&phase=p2", tick: 16, ...CAMERA },
     },
     {

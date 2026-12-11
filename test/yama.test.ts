@@ -19,6 +19,7 @@ import {
     SLAM_TELEPORT,
     SNAP_DELAY,
     SPAWN_HOLD,
+    STONES,
     STANDARDS_PER_SPECIAL,
     YamaEvent,
     YamaFight,
@@ -171,6 +172,22 @@ test("the judge prays melee (and always ranged) first, then against whatever hit
     assert.equal(fight.hitJudge(40, "magic"), 40);
     assert.equal(fight.hitJudge(40, "magic"), 0);
     assert.equal(fight.hitJudge(40, "melee"), 40);
+});
+
+test("the judge surges stones ahead of you, and throws at your own tile once you reach the last stone", () => {
+    const { run, fight, player, fxEvents } = setup();
+    fight.skipTo("judge1");
+    run(SLAM_TELEPORT + 1);
+    const aims = () => fxEvents.filter((e) => e.kind === "projectile").map((e) => (e as { to: Tile }).to);
+    const stone = STONES[2];
+    player.tile = stone;
+    fxEvents.length = 0;
+    run(6);
+    assert.ok(aims().length > 0 && aims().every((t) => t.z > stone.z));
+    player.tile = STONES[STONES.length - 1];
+    fxEvents.length = 0;
+    run(6);
+    assert.ok(aims().length > 0 && aims().every((t) => sameTile(t, STONES[STONES.length - 1])));
 });
 
 test("killing the judge returns you to the throne for phase 2, Yama back in the middle", () => {
