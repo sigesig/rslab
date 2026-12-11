@@ -643,6 +643,10 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   pouch, with a water staff, Kodai wand or Tome of water paying the water runes; the spellbook isn't
   checked. The sim's Olm kit carries two gourd vials of water (the raid's geysers fill them); the wiki's
   CoX setups carry no water runes, so they can't douse.
+- Tekton: Protect from Melee lets half of a blow through (wiki: 50% prayer penetration). A swing picks its
+  two sides (front and right) when it starts and lands one tick later on whoever is still there, so a step
+  round to his left or out of melee range dodges it; the wiki only says there is "a small delay", the tick
+  comes from the attack animations' impact sounds (client frames 27-42).
 - Muttadiles: the submerged magic and the big one's ranged and magic go through prayer at 25%. The
   magic projectile is a stand-in (Zulrah's fireball). No exit tendrils.
 - Vespine soldiers: fly like Vespula (no melee, 1 hp floor) until 20%, then land: ranged-immune, they

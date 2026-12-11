@@ -48,13 +48,14 @@ test("wakes at eight tiles, plants himself in melee range and swings every three
         player.tile = { x: tekton.npc.tile.x + 1, z: Math.min(player.tile.z, tekton.npc.tile.z + TEKTON_SIZE) };
     }
     assert.equal(tekton.mode, "stance");
-    const swingTicks: number[] = [];
-    for (let tick = 1; tick <= 9; tick++) {
+    const landTicks: number[] = [];
+    for (let tick = 1; tick <= 10; tick++) {
         const before = strikes.length;
+        fx.tick();
         tekton.tick([player]);
-        if (strikes.length > before) swingTicks.push(tick);
+        if (strikes.length > before) landTicks.push(tick);
     }
-    assert.deepEqual(swingTicks, [3, 6, 9]);
+    assert.deepEqual(landTicks, [4, 7, 10]);
 });
 
 test("two empty swings send him back; the anvil repairs him and he leaves enraged for five swings", () => {
@@ -79,11 +80,50 @@ test("two empty swings send him back; the anvil repairs him and he leaves enrage
     tekton.tick([player]);
     assert.equal(tekton.enraged, true);
     for (let i = 0; i < 30 && strikes.length < 6; i++) {
+        fx.tick();
         tekton.tick([player]);
         player.tile = { x: tekton.npc.tile.x + 1, z: tekton.npc.tile.z + TEKTON_SIZE };
         walk(tekton);
     }
     assert.deepEqual(strikes.map((s) => s.enraged), [true, true, true, true, true, false]);
+});
+
+/** Plants Tekton at ORIGIN with the player south of him and runs ticks until his first swing starts. */
+function untilSwing(playerAt = { x: 101, z: 99 }) {
+    const ctx = setup(playerAt);
+    ctx.tekton.tick([ctx.player]);
+    ctx.tekton.tick([ctx.player]);
+    assert.equal(ctx.tekton.mode, "stance");
+    for (let i = 0; i < 3; i++) {
+        ctx.fx.tick();
+        ctx.tekton.tick([ctx.player]);
+    }
+    assert.deepEqual(ctx.tekton.facing, playerAt);
+    assert.equal(ctx.strikes.length, 0);
+    return ctx;
+}
+
+test("his blow lands a tick after the swing on whoever still stands in front or to his right", () => {
+    const { fx, tekton, player, strikes } = untilSwing();
+    fx.tick();
+    tekton.tick([player]);
+    assert.equal(strikes.length, 1);
+});
+
+test("stepping round to his left side before the blow lands dodges it", () => {
+    const { fx, tekton, player, strikes } = untilSwing();
+    player.tile = { x: 104, z: 101 };
+    fx.tick();
+    tekton.tick([player]);
+    assert.equal(strikes.length, 0);
+});
+
+test("stepping round to his right side does not", () => {
+    const { fx, tekton, player, strikes } = untilSwing();
+    player.tile = { x: 99, z: 101 };
+    fx.tick();
+    tekton.tick([player]);
+    assert.equal(strikes.length, 1);
 });
 
 test("ranged does nothing and magic a fifth", () => {
