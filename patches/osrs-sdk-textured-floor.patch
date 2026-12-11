@@ -1,0 +1,28 @@
+--- a/packages/osrs-sdk-assets/src/adapter.mts
++++ b/packages/osrs-sdk-assets/src/adapter.mts
+@@ -328,6 +328,15 @@
+         if (count && multiplier)
+           blendedUnderlays[x][y] = packHsl((hue * 256) / multiplier, saturation / count, lightness / count);
+       }
++    const textureAverages = new Map();
++    const textureAverage = async (id) => {
++      if (!textureAverages.has(id)) {
++        const definition = await cache.getDef(IndexType.TEXTURES.id, 0, id, { loadSprites: false });
++        const hsl = definition?.averageRGB ?? definition?.field1777;
++        textureAverages.set(id, Number.isInteger(hsl) && hsl > 0 ? hsl : null);
++      }
++      return textureAverages.get(id);
++    };
+     const colorsForTile = async (tile) => {
+       let underlay = null;
+       let overlay = null;
+@@ -336,6 +345,9 @@
+         const info = await overlayDefinition(tile.overlayId - 1);
+         transparentOverlay = info?.transparent === true;
+         if (info?.definition?.color >= 0 && !transparentOverlay) overlay = info.definition.color;
++        // A textured overlay (lava, water) draws its texture in the client; flat shading uses the texture's average colour, as the minimap does.
++        const texture = info?.definition?.texture ?? -1;
++        if (texture >= 0 && !transparentOverlay) overlay = (await textureAverage(texture)) ?? overlay;
+       }
+       return { underlay, overlay, transparentOverlay };
+     };
