@@ -1,0 +1,41 @@
+--- a/src/sdk/Viewport.ts
++++ b/src/sdk/Viewport.ts
+@@ -50,6 +50,14 @@
+ const BOSS_BAR_HORIZONTAL_OFFSET = -60;
+ const BOSS_BAR_INNER_PADDING = 2;
+ 
++/** What a boss shows in the top bar in place of its hitpoints (a shield), and the bar's colours. */
++export interface BossBar {
++  now: number;
++  max: number;
++  fill?: string;
++  empty?: string;
++}
++
+ export interface ViewportDelegate {
+   initialise(world: World, region: Region): Promise<void>;
+   reset();
+@@ -280,8 +288,9 @@
+     const centeredX = (viewportWidth - width) / 2 + BOSS_BAR_HORIZONTAL_OFFSET;
+     const x = Math.round(Math.max(8, Math.min(centeredX, viewportWidth - width - 8)));
+     const y = BOSS_BAR_TOP;
+-    const current = Math.max(0, boss.currentStats.hitpoint);
+-    const maximum = Math.max(1, boss.stats.hitpoint);
++    const shown = (boss as Mob & { bossBar?: () => BossBar | null }).bossBar?.() ?? null;
++    const current = Math.max(0, shown ? shown.now : boss.currentStats.hitpoint);
++    const maximum = Math.max(1, shown ? shown.max : boss.stats.hitpoint);
+     const healthRatio = Math.min(1, current / maximum);
+ 
+     this.context.save();
+@@ -303,9 +312,9 @@
+     const barHeight = 24;
+     this.context.fillStyle = "#050403";
+     this.context.fillRect(barX, barY, barWidth, barHeight);
+-    this.context.fillStyle = "#e00000";
++    this.context.fillStyle = shown?.empty ?? "#e00000";
+     this.context.fillRect(barX + BOSS_BAR_INNER_PADDING, barY + BOSS_BAR_INNER_PADDING, barWidth - BOSS_BAR_INNER_PADDING * 2, barHeight - BOSS_BAR_INNER_PADDING * 2);
+-    this.context.fillStyle = "#00d900";
++    this.context.fillStyle = shown?.fill ?? "#00d900";
+     this.context.fillRect(barX + BOSS_BAR_INNER_PADDING, barY + BOSS_BAR_INNER_PADDING, Math.round((barWidth - BOSS_BAR_INNER_PADDING * 2) * healthRatio), barHeight - BOSS_BAR_INNER_PADDING * 2);
+ 
+     const textX = x + width / 2;

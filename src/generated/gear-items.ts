@@ -2744,6 +2744,32 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "darklight": {
+  "id": 6746,
+  "name": "Darklight",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 5,
+  "attack": [
+   10,
+   16,
+   -2,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   3,
+   2,
+   2,
+   0
+  ],
+  "meleeStrength": 13,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "death rune": {
   "id": 560,
   "name": "Death rune",
@@ -6774,6 +6800,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "pendant of ates": {
+  "id": 29893,
+  "name": "Pendant of ates",
+  "slot": 2,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   3,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 2
+ },
  "prayer potion(4)": {
   "id": 2434,
   "name": "Prayer potion(4)",
@@ -7246,6 +7297,33 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   ],
   "meleeStrength": 0,
   "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "rosewood blowpipe": {
+  "id": 31583,
+  "name": "Rosewood blowpipe",
+  "slot": 3,
+  "twoHanded": true,
+  "stackable": false,
+  "speed": 3,
+  "range": 5,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   22
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 6,
   "magicDamage": 0,
   "prayer": 0
  },
@@ -8121,6 +8199,32 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    0
   ],
   "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "slayer's staff (e)": {
+  "id": 21255,
+  "name": "Slayer's staff (e)",
+  "slot": 3,
+  "twoHanded": false,
+  "stackable": false,
+  "speed": 4,
+  "attack": [
+   7,
+   -1,
+   25,
+   12,
+   0
+  ],
+  "defence": [
+   2,
+   3,
+   1,
+   10,
+   0
+  ],
+  "meleeStrength": 35,
   "rangedStrength": 0,
   "magicDamage": 0,
   "prayer": 0
@@ -9657,6 +9761,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "defence": [
    0,
    8,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
+ "water rune": {
+  "id": 555,
+  "name": "Water rune",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
    0,
    0,
    0

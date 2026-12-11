@@ -68,7 +68,7 @@ const FRAGMENT_IDS = new Set([gv("obj.blackstone_fragment"), gv("obj.blackstone_
 function simKit(): Loadout {
     const setup = gearOf("whisperer").find((s) => s.key === "max-shadow");
     if (!setup) throw new Error("whisperer gear.ts has no max-shadow setup");
-    return { ...loadoutOf(setup), name: "Tumeken's shadow + Ancestral" };
+    return loadoutOf(setup, "Tumeken's shadow + Ancestral");
 }
 
 export const WHISPERER_LOADOUTS = (): Loadout[] => [simKit()];
