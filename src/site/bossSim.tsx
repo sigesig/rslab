@@ -22,6 +22,7 @@ import { PracticeBanner, PracticeToggles, SetupChoices, ShareLink } from "./prac
 import { installPractice, practice, rollSeed } from "./practice/state";
 import { applyEachFight } from "./practice/start";
 import { installSound } from "./sound";
+import { installFaceBoss } from "./faceBoss";
 
 /** Hash of the asset manifest this build was made with (webpack.config.cjs). */
 declare const __ASSETS_VERSION__: string;
@@ -67,6 +68,7 @@ export function startTrainer(region: Region) {
     CacheRender.configure(new URL(`osrs-assets/manifest.json?v=${__ASSETS_VERSION__}`, window.location.href).href);
     Settings.readFromStorage();
     installPractice(region, new URLSearchParams(window.location.search));
+    installFaceBoss(region);
     installSound();
     showFpsMeter();
     const trainer = new TrainerInstance(region, { readyTimer: 5 });
