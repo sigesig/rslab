@@ -213,6 +213,13 @@ export class GwdController extends MonsterRoomController {
         return mob.npc.alive;
     }
 
+    /** The altar and door still answer once the run is over. */
+    override tick() {
+        if (!this.done) return super.tick();
+        this.ticks++;
+        this.ops.tick();
+    }
+
     protected step() {
         this.ops.tick();
         const hp = this.player.currentStats.hitpoint;
