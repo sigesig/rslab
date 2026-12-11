@@ -27,7 +27,7 @@ export abstract class MonsterRoomController extends Entity {
     readonly bridge: FxBridge;
     readonly mobs = new Map<SimNpc, MonsterMob>();
     protected ticks = 0;
-    private done = false;
+    protected done = false;
     private stoodDown = false;
 
     constructor(
