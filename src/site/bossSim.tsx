@@ -123,15 +123,15 @@ export function builderUrl(boss: string): string {
 }
 
 /**
- * The sidebar's gear choice: the sim's own kit, one of [boss]'s setups by tier, or a setup saved in the
- * loadout builder; picking reloads with &gear= or &kit=. "Build" opens the builder on what is worn now.
+ * The sidebar's gear choice: the sim's own kit (when it has one; otherwise its first setup is worn), one of
+ * [boss]'s setups by tier, or a setup saved in the loadout builder; picking reloads with &gear= or &kit=. "Build" opens the builder on what is worn now.
  */
-export function GearPicker({ boss }: { boss: string }) {
+export function GearPicker({ boss, ownKit = true }: { boss: string; ownKit?: boolean }) {
     const setups = gearOf(boss);
     const params = new URLSearchParams(window.location.search);
     const built = kitFromAddress(params);
     const saved = savedKits();
-    const current = built ? `kit:${built.name}` : params.get("gear") ?? "";
+    const current = built ? `kit:${built.name}` : params.get("gear") ?? (ownKit ? "" : (setups[0]?.key ?? ""));
     const pick = (value: string) => {
         const url = new URL(window.location.href);
         url.searchParams.delete("gear");
@@ -146,7 +146,7 @@ export function GearPicker({ boss }: { boss: string }) {
             <label>
                 <span>Gear</span>
                 <select value={current} onChange={(event) => pick(event.currentTarget.value)}>
-                    <option value="">Sim kit</option>
+                    {ownKit ? <option value="">Sim kit</option> : null}
                     {GEAR_TIERS.map(({ tier, label }) => {
                         const ofTier = setups.filter((setup) => setup.tier === tier);
                         return ofTier.length > 0 ? (
@@ -233,7 +233,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                         </div>
                     ) : null}
                     <hr />
-                    <GearPicker boss={card.key} />
+                    <GearPicker boss={card.key} ownKit={options.loadouts.length > 0} />
                     <ChoiceButton on={loadoutOpen} onClick={() => setLoadoutOpen((open) => !open)}>
                         Loadout
                     </ChoiceButton>

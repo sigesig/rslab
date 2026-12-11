@@ -674,10 +674,34 @@ dies, as the wiki gives for the whole room); finish on the general's death, on t
 
 - Zilyana (255 hp, attack speed 2): melee up to 27, magic 10-20 on a hit (Mod Ash) that Protect from
   Magic blocks (wiki strategy: always pray it), both only from melee distance, so moving her off you skips
-  attacks. Starlight melee 15, Growler magic 16, Bree ranged 16 (speed 5). Packs: the wiki's bow of faerdhinen no-stamina route.
+  attacks. Starlight melee 15, Growler magic 16, Bree ranged 16 (speed 5). Packs: the wiki's bow of faerdhinen
+  no-stamina route.
 - Graardor (255 hp, attack speed 6): melee up to 60 crush, 1 in 3 attacks a ranged slam of 15-35 that hits
   everyone in the room, both only from melee distance (Mod Ash). Strongstack melee 15, Steelwill magic 15,
   Grimspike ranged 21. Packs: the wiki's altar-door (flinch) route.
+
+### Kree'arra and K'ril Tsutsaroth
+
+Both run on the shared God Wars chamber (`src/boss-kit/gwd/`): the general and his three bodyguards from the
+wiki's spawn tiles, all after you from the start, hits landing on their projectile's arrival, the altar's Pray
+(once per 10 minutes, out of combat) and the door. Setup picks a first kill (in through the door) or a next kill
+(waiting inside for the respawn), and whether the run ends with the general, the whole room or never (a trip).
+
+- Kree'arra (`src/bosses/kreearra/`): grey (ranged, max 69) and blue (magic, max 21) tornadoes every 3 ticks,
+  anywhere in the room. His magic rolls against your ranged defence (Mod Ash). The grey tornado throws you one
+  tile straight away from his nearest tile when it lands, diagonally off his corners, and not at all when a
+  wall is behind you (the corners). The claw (max 26) only comes while you don't have him targeted and he's
+  beside you; then he walks to you. He and his flock fly: melee is refused with the game's message, except
+  halberds and salamanders. Rules in `kreearra.ts` (tested), engine wiring in `chamber.ts`.
+- K'ril Tsutsaroth (`src/bosses/kril/`): every 6 ticks, only while you're beside him: 2/3 melee (max 46,
+  poisons from 16 even through prayer), 1/3 shock wave (10-30 on a hit). While you pray melee, 1 melee in 9 is
+  the YARRRRRRR! smash: 35-49 through prayer and defence, half your prayer points gone (a quarter with a
+  spectral spirit shield). Balfrug's fireball does its damage as he casts (wiki: abnormal projectile); the ball
+  still flies and bursts or fizzles on arrival. All four count as demons for demonbane. Rules in `kril.ts`.
+- Sounds: the cache only has wing beats, claw swipe and K'ril's own swipes; the rest come from the game's
+  sound list by name (`sounds.ts`). Tstanon's claw and Balfrug's death are played by the fight, because the
+  CoX ice demon shares those animations.
+- No wiki tile pack exists for either chamber.
 
 ## Standing under a boss
 
@@ -703,6 +727,11 @@ walkable, so they stay that way.
 
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
 
+- Kree'arra: the split between his two tornadoes isn't on the wiki; 40% blue (Kronos). Projectile timings for
+  Kree'arra, his flock, K'ril's shock wave, Zakl'n and Balfrug are Kronos' (heights x4), with the hit on the
+  tick the projectile is drawn arriving rather than Kronos' shorter 16 ms count. The grey tornado knocks back on
+  every landing. Bodyguard sounds are matched to animations by name.
+- K'ril Tsutsaroth: the melee poison chance is 1 in 8 (Kronos; the wiki only says "a chance").
 - The Great Olm: the penultimate left claw's healing starts two attacks after the swap and lasts two
   attacks (wiki), shown as a chat line rather than the infinity icon. A lone raider's swap marks its
   landing tile with the portal colour every 2 ticks. Head projectiles start 200 units up (the mouth).
