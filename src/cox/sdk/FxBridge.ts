@@ -133,18 +133,11 @@ export class FxBridge {
                 case "hit":
                     this.player.addProjectile(new Projectile(null, e.damage, this.player, this.player, "typeless", { setDelay: 0, source: e.source } as ProjectileOptions));
                     break;
-                case "teleport": {
-                    const from = { ...this.player.perceivedLocation };
+                case "teleport":
                     this.player.setLocation(toTrainer(e.to));
                     this.player.destinationLocation = toTrainer(e.to);
                     this.player.pathTargetLocation = undefined;
-                    if (e.glide) {
-                        this.player.perceivedLocation = from;
-                        (this.player as unknown as { renderFromLocation: { x: number; y: number } }).renderFromLocation = { ...from };
-                        this.player.visualPath = [{ ...toTrainer(e.to), run: false }];
-                    }
                     break;
-                }
                 case "projectile":
                     this.projectile(e.from, e.to, e.spot, e.ticks, e.heights);
                     break;

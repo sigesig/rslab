@@ -13,7 +13,7 @@ export type FxEvent =
     | { kind: "message"; text: string; colour?: string }
     | { kind: "say"; who: SimNpc | SimPlayer; text: string }
     | { kind: "hit"; target: SimPlayer; damage: number; source?: string }
-    | { kind: "teleport"; player: SimPlayer; to: Tile; glide?: boolean }
+    | { kind: "teleport"; player: SimPlayer; to: Tile }
     | { kind: "npc-anim"; npc: SimNpc; seq: string }
     | { kind: "sound"; name: string; at?: SimNpc | Tile };
 
@@ -119,10 +119,9 @@ export class Fx {
         this.delayed.push({ ticks, run });
     }
 
-    /** Moves [player] to [to] at once; [glide] slides them there over the next tick (a knock-back) instead of snapping. */
-    teleport(player: SimPlayer, to: Tile, glide = false): void {
+    teleport(player: SimPlayer, to: Tile): void {
         player.tile = to;
-        this.events.push({ kind: "teleport", player, to, glide });
+        this.events.push({ kind: "teleport", player, to });
     }
 
     addLoc(type: string, tile: Tile): SimLoc {
