@@ -57,7 +57,7 @@ function hslRgb(hsl) {
 }
 
 /** Per-corner HSL colours of each face after the client's model lighting (Model.light). */
-function light(model, colourOf, ambient, contrast) {
+function light(model, colourOf, textureOf, ambient, contrast) {
     const L = { x: -50, y: -10, z: -50 };
     const normals = Array.from({ length: model.vertexCount }, () => ({ x: 0, y: 0, z: 0, n: 0 }));
     const faceNormals = [];
@@ -97,28 +97,36 @@ function light(model, colourOf, ambient, contrast) {
     for (let f = 0; f < model.faceCount; f++) {
         const alpha = model.faceAlphas?.[f] ?? 0;
         if (alpha === -2 || type(f) === 3) continue;
-        const hsl = colourOf(f);
+        const texture = textureOf(f);
+        // A textured face is lit as brightness alone (hsl 127): the texture gives its colour.
+        const hsl = texture >= 0 ? 127 : colourOf(f);
         const corners = [model.faceVertexIndices1[f], model.faceVertexIndices2[f], model.faceVertexIndices3[f]];
         const colours =
             type(f) === 0
                 ? corners.map((v) => shade(hsl, normals[v], scaled * Math.max(1, normals[v].n)))
                 : corners.map(() => shade(hsl, faceNormals[f], Math.trunc(scaled / 2) + scaled));
-        faces.push({ corners, colours, alpha: alpha & 0xff });
+        const uv = texture >= 0 ? [0, 1, 2].map((k) => [model.faceTextureUCoordinates?.[f]?.[k] ?? 0, model.faceTextureVCoordinates?.[f]?.[k] ?? 0]) : null;
+        faces.push({ corners, colours, alpha: alpha & 0xff, texture, uv });
     }
     return faces;
 }
 
-function render(def, model) {
+function render(def, model, textures) {
     const recolour = new Map((def.recolorToFind ?? []).map((c, i) => [c, def.recolorToReplace[i]]));
     const colourOf = (f) => {
         const c = model.faceColors?.[f] ?? 0;
         return recolour.get(c) ?? c;
     };
+    const retexture = new Map((def.retextureToFind ?? []).map((t, i) => [t, def.retextureToReplace[i]]));
+    const textureOf = (f) => {
+        const t = model.faceTextures?.[f] ?? -1;
+        return t >= 0 && textures.has(retexture.get(t) ?? t) ? (retexture.get(t) ?? t) : -1;
+    };
     const sx = (def.resizeX ?? 128) / 128, sy = (def.resizeY ?? 128) / 128, sz = (def.resizeZ ?? 128) / 128;
     const vx = Array.from(model.vertexPositionsX, (v) => Math.trunc(v * sx));
     const vy = Array.from(model.vertexPositionsY, (v) => Math.trunc(v * sy));
     const vz = Array.from(model.vertexPositionsZ, (v) => Math.trunc(v * sz));
-    const lit = light({ ...model, vertexPositionsX: vx, vertexPositionsY: vy, vertexPositionsZ: vz }, colourOf, (def.ambient ?? 0) + 64, (def.contrast ?? 0) + 768);
+    const lit = light({ ...model, vertexPositionsX: vx, vertexPositionsY: vy, vertexPositionsZ: vz }, colourOf, textureOf, (def.ambient ?? 0) + 64, (def.contrast ?? 0) + 768);
     const height = Math.max(0, ...vy.map((y) => -y));
     const zoom = def.zoom2d;
     const xan = def.xan2d & 2047, yan = def.yan2d & 2047, zan = def.zan2d & 2047;
@@ -163,10 +171,12 @@ function render(def, model) {
                 const z = w0 * a.z + w1 * b.z + w2 * c.z;
                 const i = py * WIDTH + px;
                 if (z >= depth[i]) continue;
+                const texel = face.texture >= 0 ? sampleTexture(textures.get(face.texture), face.uv, w0, w1, w2) : undefined;
+                if (texel === null) continue;
                 depth[i] = z;
                 const [h0, h1, h2] = face.colours;
                 const lum = Math.round(w0 * (h0 & 127) + w1 * (h1 & 127) + w2 * (h2 & 127));
-                pixels[i] = hslRgb((h0 & 0xff80) | lum);
+                pixels[i] = texel === undefined ? hslRgb((h0 & 0xff80) | lum) : shadeTexel(texel, lum);
             }
     }
     const bordered = Int32Array.from(pixels, (p, i) => {
@@ -181,6 +191,22 @@ function render(def, model) {
             if (!bordered[i] && bordered[i - 1 - WIDTH]) bordered[i] = SHADOW;
         }
     return bordered;
+}
+
+/** The texel under barycentric (w0, w1, w2) of a face's corner uvs, wrapping like the client; null where it is see-through. */
+function sampleTexture(texture, uv, w0, w1, w2) {
+    const u = w0 * uv[0][0] + w1 * uv[1][0] + w2 * uv[2][0];
+    const v = w0 * uv[0][1] + w1 * uv[1][1] + w2 * uv[2][1];
+    const x = ((Math.floor(u * texture.width) % texture.width) + texture.width) % texture.width;
+    const y = ((Math.floor(v * texture.height) % texture.height) + texture.height) % texture.height;
+    const argb = texture.pixels[y * texture.width + x] >>> 0;
+    return argb >>> 24 === 0 ? null : argb & 0xffffff;
+}
+
+/** A texel lit by the face's brightness (0-127, 128 leaves it as is) and brightened like the client's palette. */
+function shadeTexel(rgb, lum) {
+    const channel = (c) => Math.min(255, Math.floor(Math.pow(Math.min(1, (c / 256) * (lum / 128)), BRIGHTNESS) * 256));
+    return (channel((rgb >> 16) & 255) << 16) | (channel((rgb >> 8) & 255) << 8) | channel(rgb & 255) || 1;
 }
 
 function png(pixels) {
@@ -220,11 +246,25 @@ function png(pixels) {
     return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
 
+const textureCache = new Map();
+async function texturesOf(def, model) {
+    const ids = new Set([...(model.faceTextures ?? []), ...(def.retextureToReplace ?? [])].filter((t) => t >= 0));
+    const out = new Map();
+    for (const id of ids) {
+        if (!textureCache.has(id)) {
+            const texture = await cache.getDef(IndexType.TEXTURES.id, 0, id, { loadSprites: true }).catch(() => null);
+            textureCache.set(id, texture?.sprites?.[0]?.def?.sprites?.[0] ?? null);
+        }
+        if (textureCache.get(id)) out.set(id, textureCache.get(id));
+    }
+    return out;
+}
+
 mkdirSync(OUT, { recursive: true });
 for (const id of items) {
     const def = await cache.getDef(IndexType.CONFIGS.id, ConfigType.ITEM.id, id);
     const model = await cache.getDef(IndexType.MODELS.id, def.inventoryModel);
-    writeFileSync(join(OUT, `${id}.png`), png(render(def, model)));
+    writeFileSync(join(OUT, `${id}.png`), png(render(def, model, await texturesOf(def, model))));
 }
 console.log(`Wrote ${items.length} item icons to ${OUT}`);
 process.exit(0);

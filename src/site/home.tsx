@@ -6,6 +6,7 @@ import { LoopDiagram } from "./LoopDiagram";
 import type { GearSetup } from "./gear";
 import { gearOf } from "./gearCatalog";
 import { GearPanel } from "./GearPanel";
+import { installHoverTips } from "./hoverTip";
 import { GuideButton } from "./GuideWindow";
 import { installAccelNotice } from "./accelNotice";
 import { formatTicks, type AttemptSummary, type Bests } from "../core/attempts";
@@ -378,6 +379,7 @@ function RoomChips({ card, gear }: { card: BossCard; gear?: string }) {
 const legacy = new URLSearchParams(window.location.search);
 if (legacy.has("room") || legacy.has("raid") || legacy.has("toa")) window.location.replace(`play.html${window.location.search}`);
 else {
+    installHoverTips();
     createRoot(document.getElementById("root")!).render(<Home />);
     installAccelNotice();
 }
