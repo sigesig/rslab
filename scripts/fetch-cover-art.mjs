@@ -20,12 +20,19 @@ const WIDTH = 1600;
 const wanted = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 
-let failed = 0;
+const cards = [];
 for (const key of readdirSync(join(root, "src/bosses"))) {
     const file = join(root, "src/bosses", key, "card.ts");
-    if (!existsSync(file) || (wanted.length && !wanted.includes(key))) continue;
-    const { card } = await import(pathToFileURL(file).href);
-    if (!card.cover) continue;
+    if (existsSync(file)) cards.push((await import(pathToFileURL(file).href)).card);
+}
+// Sims still in the works can show a cover too (src/site/upcoming.ts); a built card with the same key wins.
+const { UPCOMING } = await import(pathToFileURL(join(root, "src/site/upcoming.ts")).href);
+cards.push(...UPCOMING.filter((soon) => !cards.some((card) => card.key === soon.key)));
+
+let failed = 0;
+for (const card of cards) {
+    const key = card.key;
+    if (!card.cover || (wanted.length && !wanted.includes(key))) continue;
     try {
         const query = new URLSearchParams({ action: "query", format: "json", titles: `File:${card.cover.file}`, prop: "imageinfo", iiprop: "url", iiurlwidth: String(WIDTH) });
         const info = await (await fetch(`${API}?${query}`, { headers: HEADERS })).json();

@@ -73,7 +73,7 @@ test("ranged form swaps after 100 damage, melee after 80 and at least 4 hits", (
     assert.equal(fight.form, "ranged");
 });
 
-test("a spike warns for 2 ticks, rises, then impales: 15-25 damage, 75% heals the Muspah, player thrown aside", () => {
+test("a spike warns for 2 ticks, rises, then impales: 15-25 damage the tick it throws you aside, 75% heals the Muspah", () => {
     const { fight, run, player, hits } = setup();
     fight.boss.hp = 500;
     const start = player.tile;
@@ -85,10 +85,13 @@ test("a spike warns for 2 ticks, rises, then impales: 15-25 damage, 75% heals th
     assert.ok(fight.hasSpike(start, ["solid"]));
     assert.ok(!sameTile(player.tile, start), "thrown off the spike");
     assert.equal(chebyshev(player.tile, start), 1);
-    run(1);
-    assert.equal(hits.length, 1);
+    assert.equal(hits.length, 1, "the hit shows the same tick the spike throws you");
     assert.ok(hits[0] >= 15 && hits[0] <= 25);
     assert.equal(fight.boss.hp, 500 + Math.floor(hits[0] * 0.75));
+    assert.deepEqual(fight.spikeHeals, [Math.floor(hits[0] * 0.75)], "the heal is there for a heal splat");
+    run(1);
+    assert.equal(hits.length, 1);
+    assert.deepEqual(fight.spikeHeals, []);
 });
 
 test("the first special follows the spawn form (ranged: clouds, melee: homing), the other comes at 50%", () => {

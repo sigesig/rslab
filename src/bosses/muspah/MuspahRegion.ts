@@ -230,6 +230,7 @@ class MuspahController extends MonsterRoomController {
         const at = `${this.boss.location.x},${this.boss.location.y}`;
         this.still = at === this.lastAt ? this.still + 1 : 0;
         this.lastAt = at;
+        for (const healed of this.fight.spikeHeals) this.boss.splat(-healed);
         this.syncSpikes();
         this.syncClouds();
         this.showShockwave();
