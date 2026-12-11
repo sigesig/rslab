@@ -56,7 +56,13 @@ export class ColosseumRun {
     ) {
         this.wave = startWave;
         this.levels = { ...levels };
-        this.offer = offerFor(this.wave, this.levels, this.random);
+        // A Sol-only start goes in with the modifiers it was given: no offer on the table.
+        if (startWave === FINAL_WAVE) {
+            this.offer = [];
+            this.phase = "countdown";
+        } else {
+            this.offer = offerFor(this.wave, this.levels, this.random);
+        }
     }
 
     get isSol() {

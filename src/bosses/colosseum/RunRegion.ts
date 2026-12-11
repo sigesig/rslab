@@ -200,7 +200,7 @@ export class ColosseumRunRegion extends ColosseumRegion implements ColosseumHost
 
   override initialiseRegion() {
     this.run = new ColosseumRun(this.startWave, this.startLevels, () => Random.get());
-    this.countdown = 0;
+    this.countdown = this.run.phase === "countdown" ? COUNTDOWN_TICKS : 0;
     this.reinforcementsSpawned = false;
     this.waveMobs = [];
     this.bees = [];

@@ -120,8 +120,11 @@ test("a run picks, clears and ends after Sol; Doom resets every wave", () => {
     assert.equal(doomRun.hurt(10, 1).doomed, true);
     doomRun.cleared();
     assert.equal(doomRun.doom, 0);
-    const sol = new ColosseumRun(12, {}, Math.random);
-    sol.pick(0);
+    const sol = new ColosseumRun(12, { doom: 1 }, Math.random);
+    assert.equal(sol.phase, "countdown");
+    assert.deepEqual(sol.offer, []);
+    assert.equal(sol.pick(0), null);
+    assert.deepEqual(sol.levels, { doom: 1 });
     sol.start();
     sol.cleared();
     assert.equal(sol.phase, "won");
