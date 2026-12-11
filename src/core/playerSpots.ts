@@ -44,5 +44,8 @@ export const SURGE_SPOTS: Record<Element, Gameval> = {
 };
 
 /** Every spotanim above, for the asset build. */
-export const PLAYER_SPOTS: readonly Gameval[] = [...new Set([...Object.values(WEAPON_SPOTS), ...AMMO_SPOTS.map(([, spot]) => spot), ...Object.values(SURGE_SPOTS)])];
+/** Dark Demonbane (a purging staff autocasting at demons, src/site/gearItems.ts): cast and hit, no projectile. */
+export const DEMONBANE_SPOTS: readonly Gameval[] = ["spotanim.dark_demonbane_cast_spotanim", "spotanim.dark_demonbane_hit_spotanim"];
+
+export const PLAYER_SPOTS: readonly Gameval[] = [...new Set([...Object.values(WEAPON_SPOTS), ...AMMO_SPOTS.map(([, spot]) => spot), ...Object.values(SURGE_SPOTS), ...DEMONBANE_SPOTS])];
 

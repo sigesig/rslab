@@ -535,6 +535,41 @@ Kits: the wiki's melee setups by budget (`gear.ts`), with its 28-slot inventory:
 first, as the wiki says, to make room for the ingredients. Logic: `src/bosses/duke/duke.ts`
 (engine-neutral, `test/duke.test.ts`).
 
+### Yama
+
+`play.html?sim=yama` is Yama's Domain in the Chasm of Fire (region 6045, the cache's own arena, throne
+and judge pocket), the solo fight from the wiki (Yama, Yama/Strategies, Judge of Yama, Void flare).
+Five glyphs light up each phase: the two by the throne and the south one share a colour (`&glyphs=fire`
+or `shadow`, random by default), the side two the other. Yama opens with one standard attack of the
+style opposite the throne glyphs (red: ranged, blue: magic), then a special of their colour; after
+that three standard attacks per special, switching style at each special. Specials alternate fire and
+shadow; void flares take one shadow slot (the second or third if shadow came first, else the first or
+second) and then he stays on his style. Standing on a lit glyph's centre gives 10 ticks of immunity to
+its element (fire: magic and fire specials, shadow: ranged and shadow specials) for 2-12 hitpoints or
+prayer by how close Yama is, then the glyph rests 2 ticks past the immunity. Before a fire special,
+fire streaks run across rows (moving through them is safe, standing still binds you); before a shadow
+special a shadow wave sweeps the arena diagonally (skip over it). Phase 2 turns the fire special into
+Meteor Strike (4 tiles from the centre is safe, 3: 40, 2: 80, closer: death; run is off until it
+lands) and the shadow one into Shadow Stomp. At two thirds and one third he slams his axe and sends
+you to the judge: hop the lava stones (click a stone within 3 tiles), dodge its fire surges, then
+hit it with magic and melee by turns (it prays against your last style and always against ranged;
+every hit that gets through is a max hit). Phase 3: no glyphs, he stays in the middle, alternates
+ranged and magic every 7 ticks (3 through prayer, melee 22), throws Shadow Crash lines (cardinal,
+diagonal, cardinal) and runs waves and flares on a loop. He chases you in phases 1 and 2 until you
+hit him with magic or ranged. Magic defence is +60 while you use magic, -30 otherwise; defence
+drains stop at 145. Demonbane is 120% on Yama, 200% on flares, and a purging staff autocasts Dark
+Demonbane with Mark of Darkness assumed up (`src/site/gearItems.ts`: base 30, +80% accuracy and +50%
+damage, times the demon's share), so flares die in two casts, one in phase 3, as the wiki says.
+The setups are the wiki's (learner mage, budget melee from its table's cheaper rows, melee then mage,
+max mage, max melee); Zorya's tome is newer than the pinned cache, so max mage carries the Eye of Ayak.
+Tile packs: the wiki's Donofly, Godfly, RoboSpear and magic contract markers. A scripted max mage
+killed him start to finish in 10:35 (`test/yama.test.ts` covers the pattern, glyphs, meteor, judge).
+Logic: `src/bosses/yama/yama.ts`.
+
+Textured floor tiles (lava, water) used to come out black: the terrain builder took only the overlay's
+colour. `patches/osrs-sdk-textured-floor.patch` gives a textured overlay its texture's average colour,
+as the client's minimap does, so every sim's lava and water now has a colour (needs `npm run assets`).
+
 ### Classic bosses (Fight Cave, Barrows)
 
 `?sim=fightcaves` is the TzHaar Fight Cave: 63 waves made the wiki's skew-binary way (tiers 1, 3, 7, 15,
@@ -858,6 +893,19 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   ticks and stops at vents; fire lasts 43 ticks (its spotanim) and hits every tick you stand in it.
   The phase 2 empowered max (52) copies phase 3; the infobox reads "26x2". The on-task slayer helmet
   bonus isn't modelled.
+- Yama (not on the server; wiki, cache and the wiki's clips): no source gives the phase 1 specials'
+  damage, so Infernal Rockfall and the shadow spikes hit 25-50 (spikes drain 10 prayer); his
+  standard attack winds up and lands 4 ticks later, specials land 6 ticks after the cast; melee in
+  phase 3 hits up to 60 off prayer and poisons 1 in 4 (20). Which glyphs share the throne's colour
+  (both by the throne and the south one) was read off the wiki's clips. Shadow waves are 2 tiles
+  deep and move 2 a tick, fire streaks run 2 tiles a tick on 3 rows (5 in phase
+  2) and bind 3 ticks. Flares charge 25 ticks ("roughly 15 seconds") and heal 125 (60 in phase 3)
+  at full health, scaled by what's left. Shadow Crash fireballs land 3 ticks after each line, 2 ticks
+  apart, and hit 10-20 on the 5 tiles of their line. Phase 3 loops every 36 ticks: crash, 2 waves,
+  flares, 2 waves, 4 waves and a crash. The judge's fire surges hit 15-29 on 1-2 stones within 6
+  rows ahead of you, its platform fireballs 12-18 (13-18 to itself when it lands under it), the
+  cavern shakes on its 5th and 13th attack for 5-7. The perfect-dodge speedup and wave immunity in
+  phase 3, burn, the glyphs' item buffs and the east (second player's) pocket aren't modelled.
 - Fortis Colosseum (wiki, upstream trainer): Volatility explosions hit up to 15 (no wiki number). An offer
   prefers upgrades of modifiers you hold twice over new ones. Totems heal every 5 ticks after the first.
   Sol Heredit's numbers are upstream's.
