@@ -80,6 +80,7 @@ class CrabsController extends MonsterRoomController {
                 regenTicks: 1,
                 stationary: true,
                 noHealthBar: true,
+                faces: () => (fight.facesRaider(crab, toSim(this.player.location)) ? this.player : null),
                 attack: () => false,
                 hit: (_rolled, style) => {
                     fight.paint(crab, style);
@@ -165,11 +166,12 @@ class CrabsController extends MonsterRoomController {
         if (this.stopAttacking) {
             this.stopAttacking = false;
             this.player.interruptCombat();
+            this.player.attackDelay = 0;
         }
         const sim = this.bridge.sim;
         sim.tile = toSim(this.player.location);
-        const biter = this.fight.tick(sim);
-        if (biter) {
+        const biters = this.region.world.getReadyTimer > 0 ? [] : this.fight.tick(sim);
+        for (const biter of biters) {
             const mob = this.crabMobs.get(biter)!;
             mob.play("seq.horror_crab_attack");
             this.bridge.npcHit(mob, this.bite, "crush", "melee", 0);

@@ -84,8 +84,43 @@ test("crab colours fade, smashing stuns, and crabs chase only within three tiles
 test("a crab bites a raider standing beside it every four ticks", () => {
     const { fight, player } = setup([{ x: 10, z: 10 }], []);
     player.tile = { x: 11, z: 10 };
-    const bites = Array.from({ length: 12 }, () => fight.tick(player)).filter(Boolean).length;
+    const bites = Array.from({ length: 12 }, () => fight.tick(player).length).reduce((a, b) => a + b);
     assert.equal(bites, 3);
+});
+
+test("every crab beside a raider bites, not just the first", () => {
+    const { fight, player } = setup([{ x: 10, z: 10 }, { x: 12, z: 11 }], []);
+    player.tile = { x: 11, z: 11 };
+    fight.tick(player);
+    const bites = Array.from({ length: 8 }, () => fight.tick(player).length).reduce((a, b) => a + b);
+    assert.equal(bites, 4);
+});
+
+test("a crab diagonal to its raider steps round to a side and bites", () => {
+    const { fight, player } = setup([{ x: 10, z: 10 }], []);
+    player.tile = { x: 11, z: 11 };
+    const bites = fight.tick(player).length + fight.tick(player).length;
+    assert.equal(Math.abs(fight.crabs[0].npc.tile.x - 11) + Math.abs(fight.crabs[0].npc.tile.z - 11), 1);
+    assert.equal(bites, 1);
+});
+
+test("a crab faces its raider while it chases or stands in reach", () => {
+    const { fight, player } = setup([{ x: 10, z: 10 }], []);
+    const crab = fight.crabs[0];
+    assert.ok(!fight.facesRaider(crab, player.tile));
+    player.tile = { x: 12, z: 12 };
+    fight.tick(player);
+    assert.ok(fight.facesRaider(crab, player.tile));
+});
+
+test("a crab under its raider steps out to a side", () => {
+    const { fight, player } = setup([{ x: 10, z: 10 }], []);
+    player.tile = { x: 11, z: 10 };
+    fight.tick(player);
+    player.tile = { x: 10, z: 10 };
+    fight.tick(player);
+    const t = fight.crabs[0].npc.tile;
+    assert.equal(Math.abs(t.x - 10) + Math.abs(t.z - 10), 1);
 });
 
 test("the orb hurts a raider in its path and restarts", () => {
@@ -100,8 +135,13 @@ test("the orb hurts a raider in its path and restarts", () => {
     assert.deepEqual(fight.orb.tile, { x: 2, z: 2 });
 });
 
-test("followStep walks the longer axis first and stops beside the target", () => {
-    assert.deepEqual(followStep({ x: 0, z: 0 }, { x: 3, z: 1 }), { x: 1, z: 0 });
-    assert.deepEqual(followStep({ x: 0, z: 0 }, { x: 1, z: 3 }), { x: 0, z: 1 });
-    assert.equal(followStep({ x: 0, z: 0 }, { x: 1, z: 1 }), null);
+test("followStep goes diagonally first, slides along a wall and stops beside the target", () => {
+    assert.deepEqual(followStep({ x: 0, z: 0 }, { x: 3, z: 1 }), { x: 1, z: 1 });
+    assert.deepEqual(followStep({ x: 0, z: 0 }, { x: 1, z: 3 }), { x: 1, z: 1 });
+    assert.deepEqual(followStep({ x: 0, z: 0 }, { x: 3, z: 0 }), { x: 1, z: 0 });
+    assert.deepEqual(followStep({ x: 0, z: 0 }, { x: 1, z: 1 }), { x: 1, z: 0 });
+    assert.equal(followStep({ x: 0, z: 0 }, { x: 1, z: 0 }), null);
+    const wallAtX1 = (t: { x: number; z: number }) => t.x !== 1;
+    assert.deepEqual(followStep({ x: 0, z: 0 }, { x: 3, z: 2 }, wallAtX1), { x: 0, z: 1 });
+    assert.equal(followStep({ x: 0, z: 0 }, { x: 3, z: 0 }, wallAtX1), null);
 });

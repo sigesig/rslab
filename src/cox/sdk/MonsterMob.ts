@@ -1,4 +1,4 @@
-import { CacheRenderModel, CacheRenderReferences, Location, MagicWeapon, MeleeWeapon, Mob, Projectile, RangedWeapon, Region, Unit, UnitBonuses } from "osrs-sdk";
+import { CacheRenderModel, CacheRenderReferences, Location, MagicWeapon, MeleeWeapon, Mob, Pathing, Projectile, RangedWeapon, Region, Unit, UnitBonuses } from "osrs-sdk";
 import type { IncomingAttackRoll, IncomingAttackRollModifiers } from "osrs-sdk";
 import { CombatStyle, SimNpc } from "../../core/actors";
 import type { Gameval } from "../../generated/gamevals";
@@ -68,6 +68,8 @@ export interface MonsterSpec {
     hitsUnder?: boolean;
     /** Never walks: it fights from where it stands (the tightrope guardians on their ledges). */
     stationary?: boolean | (() => boolean);
+    /** A unit the room's logic has it turn to face while the engine has no target for it (a crab after its raider). */
+    faces?: () => Unit | null;
     /** False for npcs with no Attack option (shaman spawn, a frozen demon). */
     targetable?: boolean | (() => boolean);
     /** The model to show when it changes with the fight (frozen, thawed); defaults to [npc]. */
@@ -228,6 +230,12 @@ export class MonsterMob extends Mob {
 
     override attackStep() {
         super.attackStep();
+        const facing = this.aggro ? null : this.spec.faces?.();
+        if (facing) {
+            const from = this.location;
+            const to = facing.location;
+            if (from.x !== to.x || from.y !== to.y) this.lastRotation = -Pathing.angle(from.x + this.size / 2, from.y - this.size / 2, to.x + facing.size / 2, to.y - facing.size / 2);
+        }
         if (this.busy > 0) this.busy--;
         this.syncModel();
         if (++this.regen % this.spec.regenTicks === 0) {
