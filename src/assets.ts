@@ -875,7 +875,7 @@ export const COX_ASSETS = {
         thieving: { ...ROOMS.thieving, swaps: { [gv("loc.raids_thievingchest_closed")]: -1, [gv("loc.raids_thievingchest_creaturekeeper")]: -1 } },
         tightrope: { ...ROOMS.tightrope, swaps: { [gv("loc.raids_tightrope_keystone_loc")]: -1 } },
         vespula: { ...ROOMS.vespula, swaps: { [gv("loc.raids_vespula_herb_empty")]: -1 } },
-        akkha: ROOMS.akkha,
+        akkha: { ...ROOMS.akkha, swaps: Object.fromEntries(Object.values(AKKHA_PILLARS).map(([, dead]) => [gv(dead), -1])) },
         scabaras: {
             ...ROOMS.scabaras,
             swaps: {

@@ -39,6 +39,8 @@ const RANGED_REACH = 10;
 /** The game's flight: let go 404 units up just in front of him, landing 138 up (AkkhaBoss projectile config). */
 const FLIGHT = { start: 404, end: 138, forward: 0.25 } as const;
 const START_DELAY = 3;
+/** The glass's top in tiles: the model's own top is the tip of the pole above it, twice as high. */
+const HOURGLASS_TOP = 3.6;
 
 const PRAYERS = { melee: "Protect from Melee", ranged: "Protect from Range", magic: "Protect from Magic" } as const;
 
@@ -131,6 +133,7 @@ class AkkhaController extends MonsterRoomController {
                     return this.fight.slamFill >= 100 ? full : alive;
                 },
                 bar: () => (shadow.alive && this.fight.finalPhase === "none" ? { now: this.fight.slamFill, max: 100 } : null),
+                barHeight: HOURGLASS_TOP,
                 noOutline: true,
             }),
         );
@@ -157,13 +160,25 @@ class AkkhaController extends MonsterRoomController {
                     passable: true,
                 });
                 this.glows.set(e.loc.id, glow);
-                this.region.addMob(glow);
+                this.showNow(glow);
             } else if (e.kind === "loc-del") {
                 const glow = this.glows.get(e.loc.id);
                 if (glow) this.region.removeMob(glow);
                 this.glows.delete(e.loc.id);
             }
         }
+    }
+
+    /**
+     * Adds a light or orb so it draws from this tick on. The engine holds mobs added mid-tick until
+     * the next one, which cut each two-tick memory light down to one tick on screen.
+     */
+    private showNow(mob: UseMob) {
+        this.region.addMob(mob);
+        const waiting = this.region.newMobs.indexOf(mob);
+        if (waiting < 0) return;
+        this.region.newMobs.splice(waiting, 1);
+        this.region.mobs.unshift(mob);
     }
 
     /** Akkha leaves the arena while the memory lights play, and comes back at his spawn. */
@@ -249,15 +264,15 @@ class AkkhaController extends MonsterRoomController {
     }
 
     private syncOrbs() {
-        const orbs = new Map<SimNpc, Gameval>();
-        for (const orb of this.fight.trailOrbs) orbs.set(orb.npc, orb.npc.type as Gameval);
-        for (const orb of this.fight.unstableOrbs) orbs.set(orb.npc, "npc.akkha_enrage_orb");
+        const orbs = new Map<SimNpc, { model: Gameval; rotation?: number }>();
+        for (const orb of this.fight.trailOrbs) orbs.set(orb.npc, { model: orb.npc.type as Gameval });
+        for (const orb of this.fight.unstableOrbs) orbs.set(orb.npc, { model: "npc.akkha_enrage_orb", rotation: Math.atan2(orb.dz, orb.dx) });
         for (const [npc, mob] of this.orbMobs) {
             if (orbs.has(npc)) continue;
             this.region.removeMob(mob);
             this.orbMobs.delete(npc);
         }
-        for (const [npc, model] of orbs) {
+        for (const [npc, { model, rotation }] of orbs) {
             const mob = this.orbMobs.get(npc);
             const at = toTrainer(npc.tile);
             if (!mob) {
@@ -268,11 +283,12 @@ class AkkhaController extends MonsterRoomController {
                     use: () => {},
                     model: () => model,
                     pose: () => 2,
+                    rotation,
                     noOutline: true,
                     passable: true,
                 });
                 this.orbMobs.set(npc, added);
-                this.region.addMob(added);
+                this.showNow(added);
             } else if (mob.location.x !== at.x || mob.location.y !== at.y) stepMob(mob, at);
         }
     }

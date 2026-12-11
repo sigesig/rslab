@@ -193,3 +193,15 @@ test("trailing orbs drop behind a moving player and burst when stepped on", () =
     assert.ok(player.hp < hp);
     assert.equal(fight.trailOrbs.length, 2, "stepping back dropped a new orb behind and burst the old one");
 });
+
+test("the hourglasses stop filling while a memory blast plays, then carry on", () => {
+    const { fight, run } = setup();
+    fight.hitAkkha(90, "ranged");
+    run(10);
+    assert.equal(fight.slamFill, 20);
+    (fight as unknown as { startMemory(): void }).startMemory();
+    run(20);
+    assert.equal(fight.slamFill, 20, "no charge while the lights and blasts play");
+    run(10);
+    assert.ok(fight.slamFill > 20, "charging again once Akkha is back");
+});

@@ -1,4 +1,5 @@
 import { CacheRenderModel, CacheRenderReference, CacheRenderReferences, Location, Mob, Region } from "osrs-sdk";
+import type { UILayerProjector } from "osrs-sdk";
 import { gv } from "../../assets";
 import { locFacing } from "./coords";
 import type { Gameval } from "../../generated/gamevals";
@@ -18,6 +19,8 @@ export interface UseMobSpec {
     shift?: { x: number; y: number };
     /** A meter shown as its health bar, or none (null hides it for now). */
     bar?: () => { now: number; max: number } | null;
+    /** Height in tiles to draw the meter at, where the model's top is not its body (a pole above it). */
+    barHeight?: number;
     /** No tile outline (small moving things like orbs). */
     noOutline?: boolean;
     /** Takes no space: the player walks over it (orbs). */
@@ -121,6 +124,11 @@ export class UseMob extends Mob {
         super.drawHPBar(context, scale, verticalOffset);
         this.currentStats.hitpoint = kept;
         this.stats.hitpoint = keptMax;
+    }
+
+    override drawUILayer(tickPercent: number, projector: UILayerProjector, context: OffscreenCanvasRenderingContext2D, scale: number) {
+        const height = this.spec?.barHeight;
+        super.drawUILayer(tickPercent, height === undefined ? projector : { ...projector, logicalHeight: height }, context, scale);
     }
 
     override get drawOutline() {

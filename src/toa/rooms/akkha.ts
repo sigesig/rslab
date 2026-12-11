@@ -47,11 +47,11 @@ export const SHADOW_TILES: Record<Quadrant, Tile> = { NE: tile(37, 36), SE: tile
 export const WATCH_TILES: Record<Quadrant, Tile> = { NE: tile(41, 40), SE: tile(41, 22), SW: tile(23, 22), NW: tile(23, 40) };
 
 /** Each quadrant's blast graphic, orb npc and effect. */
-export const QUADRANT_FX: Record<Quadrant, { spot: string; orb: string; effect: "darkness" | "lightning" | "freeze" | "burn" }> = {
-    NE: { spot: "spotanim.akkha_darkness", orb: "npc.akkha_trail_orb_darkness", effect: "darkness" },
-    SE: { spot: "spotanim.akkha_lightning", orb: "npc.akkha_trail_orb_lightning", effect: "lightning" },
-    SW: { spot: "spotanim.akkha_freeze", orb: "npc.akkha_trail_orb_freeze", effect: "freeze" },
-    NW: { spot: "spotanim.akkha_burn", orb: "npc.akkha_trail_orb_burn", effect: "burn" },
+export const QUADRANT_FX: Record<Quadrant, { spot: string; height: number; orb: string; effect: "darkness" | "lightning" | "freeze" | "burn" }> = {
+    NE: { spot: "spotanim.akkha_darkness", height: 0, orb: "npc.akkha_trail_orb_darkness", effect: "darkness" },
+    SE: { spot: "spotanim.akkha_lightning", height: 0, orb: "npc.akkha_trail_orb_lightning", effect: "lightning" },
+    SW: { spot: "spotanim.akkha_freeze", height: 0, orb: "npc.akkha_trail_orb_freeze", effect: "freeze" },
+    NW: { spot: "spotanim.akkha_burn", height: 124, orb: "npc.akkha_trail_orb_burn", effect: "burn" },
 };
 
 export const quadrantOf = (t: Tile): Quadrant => {
@@ -443,7 +443,7 @@ export class AkkhaFight {
         const byLanding = new Map<number, Tile[]>();
         for (const cell of this.cells[q]) {
             const delay = base + step * cell.distance;
-            this.fx.spot(QUADRANT_FX[q].spot, cell.at, 0, Math.max(0, delay));
+            this.fx.spot(QUADRANT_FX[q].spot, cell.at, QUADRANT_FX[q].height, Math.max(0, delay));
             const landing = AkkhaFight.landing(base, step, cell.distance);
             const list = byLanding.get(landing) ?? [];
             list.push(cell.at);
@@ -488,7 +488,7 @@ export class AkkhaFight {
         if (hit >= 0) {
             const orb = this.trailOrbs[hit];
             this.trailOrbs.splice(hit, 1);
-            this.fx.spot(QUADRANT_FX[orb.quadrant].spot, orb.npc.tile);
+            this.fx.spot(QUADRANT_FX[orb.quadrant].spot, orb.npc.tile, QUADRANT_FX[orb.quadrant].height);
             this.hazard(ORB_DAMAGE, ORB_SPREAD);
             this.applyEffect(orb.quadrant);
         }
@@ -514,7 +514,7 @@ export class AkkhaFight {
                 for (let step = 1; step <= DETONATE_ARM; step++) {
                     const at = translate(centre, dx * step, dz * step);
                     if (!inChallenge(at) || !this.open(at)) break;
-                    this.fx.spot(QUADRANT_FX[q].spot, at);
+                    this.fx.spot(QUADRANT_FX[q].spot, at, QUADRANT_FX[q].height);
                 }
         });
     }
@@ -604,6 +604,7 @@ export class AkkhaFight {
 
     private tickShadows() {
         if (!this.shadowsSpawned || this.finalPhase !== "none") return;
+        if (this.memoryActive && this.hold === 0) return;
         if (this.hold > 0) {
             if (--this.hold === 0) this.slamCounter = 0;
             this.slamFill = 100;
