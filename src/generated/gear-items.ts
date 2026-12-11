@@ -8106,6 +8106,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
    12625
   ]
  },
+ "steam rune": {
+  "id": 4694,
+  "name": "Steam rune",
+  "slot": null,
+  "twoHanded": false,
+  "stackable": true,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 0
+ },
  "strange old lockpick": {
   "id": 24738,
   "name": "Strange old lockpick",
