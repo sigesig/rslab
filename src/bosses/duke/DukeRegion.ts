@@ -102,7 +102,7 @@ class PrepItem extends Item {
 function simKit(): Loadout {
     const setup = gearOf("duke").find((s) => s.key === "max-scythe");
     if (!setup) throw new Error("duke gear.ts has no max-scythe setup");
-    return { ...loadoutOf(setup), name: "Scythe of vitur + Torva" };
+    return loadoutOf(setup, "Scythe of vitur + Torva");
 }
 
 export const DUKE_LOADOUTS = (): Loadout[] => [simKit()];

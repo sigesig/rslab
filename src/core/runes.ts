@@ -19,6 +19,26 @@ export const COMBINATION_RUNES: Record<string, readonly string[]> = {
 export const POUCH_CAPACITY: Record<string, number> = { "rune pouch": 3, "divine rune pouch": 4 };
 export const POUCH_STACK_MAX = 16000;
 
+/** A rune as a setup's pouch lists it: its name, or its name and count where the wiki gives one. */
+export type PouchRune = string | [rune: string, count: number];
+
+/** A gear setup's rune pouch: which pouch it carries ("Divine rune pouch") and the runes in it. */
+export interface PouchSetup {
+    pouch: string;
+    runes: readonly PouchRune[];
+}
+
+/**
+ * The runes a [pouch] gets in a kit that names none of its own (a kit from the loadout builder, a page's
+ * own kit): those of the first of [setups] carrying the same kind of pouch, else of the first carrying any,
+ * cut to what [pouch] holds. A setup whose pouch is empty on purpose (Barrows loot) lends nothing.
+ */
+export function borrowPouchRunes(setups: readonly PouchSetup[], pouch: string): PouchRune[] {
+    const filled = setups.filter((setup) => setup.runes.length > 0);
+    const lender = filled.find((setup) => key(setup.pouch) === key(pouch)) ?? filled[0];
+    return lender ? lender.runes.slice(0, POUCH_CAPACITY[key(pouch)] ?? 0) : [];
+}
+
 const key = (name: string) => name.toLowerCase();
 
 /**

@@ -6,7 +6,7 @@ import { chat } from "../app/chat";
 import type { BossCard } from "./card";
 import { GEAR_TIERS } from "./gear";
 import { DeathScreen } from "./DeathScreen";
-import { chosenSetup, gearOf, loadoutOf, setupTitle } from "./gearCatalog";
+import { chosenSetup, gearOf, loadoutOf, pouchSetups, setupTitle } from "./gearCatalog";
 import { LiveCard, LiveInfo } from "./LiveCard";
 import { OverlayHud } from "./overlays/OverlayHud";
 import { showFpsMeter } from "./overlays/settings";
@@ -17,6 +17,7 @@ import { kitFromAddress, kitLoadout, kitTitle, savedKits } from "./kits";
 import { fightLog } from "./replay/fightLog";
 import { KillCard, ReplaysButton } from "./replay/ReplayPanels";
 import { RunePouchPanel } from "./RunePouchPanel";
+import { fillPouches } from "./runePouch";
 import { AppliedToast, ChoiceButton, LoadingSplash, usePickedOptions } from "./ui";
 import { SetupChoice, choiceValue, pickChoice, startLabel } from "./practice/choices";
 import { PracticeBanner, PracticeToggles, SetupChoices, ShareLink } from "./practice/PracticePanel";
@@ -95,7 +96,9 @@ export function withGear(boss: string, own: Loadout[], adapt: (loadout: Loadout)
     else if (chosen) Settings.set({ loadout: setupTitle(chosen), customLoadout: null });
     else if (picked) Settings.set({ loadout: picked.name, customLoadout: null });
     else if (!own.some((loadout) => loadout.name === Settings.loadout)) Settings.set({ loadout: (own[0] ?? gear[0])?.name ?? "", customLoadout: null });
-    return [...own, ...gear, ...(built ? [adapt(kitLoadout(built))] : [])];
+    const loadouts = [...own, ...gear, ...(built ? [adapt(kitLoadout(built))] : [])];
+    fillPouches(loadouts, pouchSetups(gearOf(boss)));
+    return loadouts;
 }
 
 /** Address key naming one of the sim's own kits (by name), so a shared link starts in the same kit. */
@@ -123,15 +126,15 @@ export function builderUrl(boss: string): string {
 }
 
 /**
- * The sidebar's gear choice: the sim's own kit, one of [boss]'s setups by tier, or a setup saved in the
- * loadout builder; picking reloads with &gear= or &kit=. "Build" opens the builder on what is worn now.
+ * The sidebar's gear choice: the sim's own kit (when it has one; otherwise its first setup is worn), one of
+ * [boss]'s setups by tier, or a setup saved in the loadout builder; picking reloads with &gear= or &kit=. "Build" opens the builder on what is worn now.
  */
-export function GearPicker({ boss }: { boss: string }) {
+export function GearPicker({ boss, ownKit = true }: { boss: string; ownKit?: boolean }) {
     const setups = gearOf(boss);
     const params = new URLSearchParams(window.location.search);
     const built = kitFromAddress(params);
     const saved = savedKits();
-    const current = built ? `kit:${built.name}` : params.get("gear") ?? "";
+    const current = built ? `kit:${built.name}` : params.get("gear") ?? (ownKit ? "" : (setups[0]?.key ?? ""));
     const pick = (value: string) => {
         const url = new URL(window.location.href);
         url.searchParams.delete("gear");
@@ -146,7 +149,7 @@ export function GearPicker({ boss }: { boss: string }) {
             <label>
                 <span>Gear</span>
                 <select value={current} onChange={(event) => pick(event.currentTarget.value)}>
-                    <option value="">Sim kit</option>
+                    {ownKit ? <option value="">Sim kit</option> : null}
                     {GEAR_TIERS.map(({ tier, label }) => {
                         const ofTier = setups.filter((setup) => setup.tier === tier);
                         return ofTier.length > 0 ? (
@@ -233,7 +236,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                         </div>
                     ) : null}
                     <hr />
-                    <GearPicker boss={card.key} />
+                    <GearPicker boss={card.key} ownKit={options.loadouts.length > 0} />
                     <ChoiceButton on={loadoutOpen} onClick={() => setLoadoutOpen((open) => !open)}>
                         Loadout
                     </ChoiceButton>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CRUMBLE_UNDEAD_RUNES, payRunes } from "../src/core/runes.js";
+import { CRUMBLE_UNDEAD_RUNES, PouchRune, borrowPouchRunes, payRunes } from "../src/core/runes.js";
 
 const total = (stacks: { count: number }[]) => stacks.reduce((sum, stack) => sum + stack.count, 0);
 
@@ -55,4 +55,32 @@ test("the last runes of a stack can be spent, leaving it at 0", () => {
 test("aether runes count as soul and cosmic, names match in any case", () => {
     const left = payRunes([{ name: "Aether rune", count: 3 }], { "soul rune": 1, "Cosmic rune": 1 });
     assert.deepEqual(left?.map((stack) => stack.count), [2]);
+});
+
+const DIVINE = "Divine rune pouch";
+const POUCH = "Rune pouch";
+const LOOT = { pouch: DIVINE, runes: [] };
+const BARRAGE = { pouch: POUCH, runes: ["Soul rune", "Blood rune", "Death rune"] };
+const THRALLS = { pouch: DIVINE, runes: ["Fire rune", "Blood rune", "Aether rune", ["Death rune", 16000]] as PouchRune[] };
+
+test("a kit's pouch borrows the runes of a setup carrying the same kind of pouch", () => {
+    assert.deepEqual(borrowPouchRunes([BARRAGE, THRALLS], DIVINE), THRALLS.runes);
+    assert.deepEqual(borrowPouchRunes([THRALLS, BARRAGE], POUCH), BARRAGE.runes);
+});
+
+test("with no setup carrying its kind, a pouch takes another's runes, cut to what it holds", () => {
+    assert.deepEqual(borrowPouchRunes([THRALLS], POUCH), THRALLS.runes.slice(0, 3));
+    assert.deepEqual(borrowPouchRunes([BARRAGE], DIVINE), BARRAGE.runes);
+});
+
+test("a pouch kept empty on purpose lends nothing, and no setups leave the pouch empty", () => {
+    assert.deepEqual(borrowPouchRunes([LOOT, BARRAGE], DIVINE), BARRAGE.runes);
+    assert.deepEqual(borrowPouchRunes([LOOT], DIVINE), []);
+    assert.deepEqual(borrowPouchRunes([], POUCH), []);
+});
+
+test("a borrowed pouch is a copy: spending from it leaves the setup's runes alone", () => {
+    const runes = borrowPouchRunes([BARRAGE], POUCH);
+    runes.pop();
+    assert.equal(BARRAGE.runes.length, 3);
 });

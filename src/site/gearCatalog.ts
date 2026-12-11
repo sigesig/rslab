@@ -1,6 +1,7 @@
 import type { Loadout } from "osrs-sdk";
 import { GEAR_ITEMS, GearItem } from "../generated/gear-items";
 import { GEAR_TIERS, GearSetup, GearSlot } from "./gear";
+import { POUCH_CAPACITY, PouchSetup } from "../core/runes";
 import { setPouchRunes } from "./runePouch";
 
 const files = import.meta.webpackContext("../bosses", { recursive: true, regExp: /^\.\/[^/]+\/gear\.ts$/ });
@@ -42,13 +43,24 @@ export function setupTitle(setup: GearSetup): string {
     return tier === setup.name ? tier : `${tier}: ${setup.name}`;
 }
 
-/** [setup] as an engine loadout (item classes come from src/site/gearItems.ts); its rune pouch gets the setup's runes. */
-export function loadoutOf(setup: GearSetup): Loadout {
+/**
+ * [setup] as an engine loadout named [name] (item classes come from src/site/gearItems.ts); its rune pouch
+ * gets the setup's runes.
+ */
+export function loadoutOf(setup: GearSetup, name = setupTitle(setup)): Loadout {
     const equipment = Object.fromEntries(Object.values(LOADOUT_SLOTS).map((slot) => [slot, null])) as Loadout["equipment"];
     for (const [slot, name] of Object.entries(setup.worn) as [GearSlot, string][]) equipment[LOADOUT_SLOTS[slot]] = gearItem(name).id;
     const inventory = Array.from({ length: 28 }, (_, i) => (setup.inventory[i] ? gearItem(setup.inventory[i] as string).id : null));
-    setPouchRunes(setupTitle(setup), setup.pouch ?? []);
-    return { name: setupTitle(setup), equipment, inventory };
+    setPouchRunes(name, setup.pouch ?? []);
+    return { name, equipment, inventory };
+}
+
+/** [setups]' rune pouches and what each holds. */
+export function pouchSetups(setups: readonly GearSetup[]): PouchSetup[] {
+    return setups.flatMap((setup) => {
+        const pouch = setup.inventory.find((item): item is string => !!item && POUCH_CAPACITY[item.toLowerCase()] !== undefined);
+        return pouch ? [{ pouch, runes: setup.pouch ?? [] }] : [];
+    });
 }
 
 /** The setup the page address picks (&gear=<key>), if the boss has it. */

@@ -57,7 +57,8 @@ export interface MonsterSpec {
     reach: number | (() => number);
     /** Its standing pose; a function when it changes with the fight (Kephri stunned, then dead). */
     idle: Gameval | (() => Gameval);
-    walk: Gameval;
+    /** Its walk; a function when it changes with the fight (Dusk guarded or not). */
+    walk: Gameval | (() => Gameval);
     death: Gameval;
     /** Ticks per drained stat point recovered (CoX npcs: Mod Ash's per-npc rates). */
     regenTicks: number;
@@ -254,7 +255,9 @@ export class MonsterMob extends Mob {
     }
 
     override get walkingPoseId() {
-        return this.spec ? this.pose(this.spec.walk) : 1;
+        if (!this.spec) return 1;
+        const walk = this.spec.walk;
+        return this.pose(typeof walk === "function" ? walk() : walk);
     }
 
     override get deathAnimationId() {

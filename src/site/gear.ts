@@ -1,3 +1,5 @@
+import type { PouchRune } from "../core/runes";
+
 /**
  * Gear setups a boss offers, by budget. Each `src/bosses/<key>/gear.ts` exports `GEAR: GearSetup[]`.
  * Plain data only (the homescreen reads it): items are their in-game names, as the OSRS wiki writes
@@ -21,7 +23,7 @@ export interface GearSetup {
     pouch?: PouchRune[];
 }
 
-export type PouchRune = string | [rune: string, count: number];
+export type { PouchRune };
 
 export type GearTier = "budget" | "mid" | "max";
 

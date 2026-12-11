@@ -12,7 +12,12 @@ import { SPEC_SPOT_NAMES } from "./src/core/specSpots";
 /** Each src/bosses/<key>/assets.ts exports its npcs, spot anims, rooms, ... as ASSETS. */
 const bossDir = new URL("./src/bosses/", import.meta.url);
 const bosses = readdirSync(bossDir).filter((name) => existsSync(new URL(`${name}/assets.ts`, bossDir)));
-const fragments: CacheAssets[] = await Promise.all(bosses.map(async (name) => (await import(`./src/bosses/${name}/assets.ts`)).ASSETS));
+const modules = await Promise.all(bosses.map(async (name) => await import(`./src/bosses/${name}/assets.ts`)));
+const fragments: CacheAssets[] = modules.map((module) => module.ASSETS);
+
+/** A boss's assets.ts may also export sceneLocation(regionId, location) to drop or change scenery in its scenes. */
+type SceneHook = <L>(regionId: number, location: L) => L | null;
+const sceneHooks: SceneHook[] = modules.map((module) => module.sceneLocation).filter((hook): hook is SceneHook => typeof hook === "function");
 
 /** Every wearable item in a boss's gear.ts setups, so the player model can show it on. */
 const GEAR_ASSETS = {
@@ -70,4 +75,5 @@ export default defineConfig({
     cache: { openrs2: 2499 },
     assets: merge([COX_ASSETS, GEAR_ASSETS, PLAYER_ASSETS, SOUND_ASSETS, ...fragments]),
     outDir: "./public/osrs-assets",
+    hooks: { sceneLocation: (regionId: number, location: unknown) => sceneHooks.reduce<unknown>((at, hook) => (at === null ? null : hook(regionId, at)), location) },
 });
