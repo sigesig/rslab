@@ -55,11 +55,8 @@ const LOOKS: Record<Kind, Look> = {
     hurkot: { seqs: MEJKOT_SEQS, idle: "seq.lizard_cleric_ready", walk: "seq.lizard_cleric_walk", death: "seq.lizard_cleric_death" },
 };
 
-/** Jad's mouth, cache units above the floor: the launch flash sits there and the fireball leaves from it. */
+/** Jad's mouth, cache units above the floor: the launch flash sits there. */
 const JAD_MOUTH = 400;
-/** Jad's magic: a fireball and two trailing pieces, a few client cycles apart (the wiki's Jad clip shows a strung-out trail). */
-const JAD_FIREBALL = ["spotanim.tzhaar_fire_spit_travel", "spotanim.tzhaar_fire_spit_follow_travel", "spotanim.tzhaar_fire_spit_end_travel"] as const;
-const JAD_TRAIL_CYCLES = 4;
 
 const NO_DEFENCE = { stab: 0, slash: 0, crush: 0, magic: 0, range: 0 };
 
@@ -395,11 +392,8 @@ class CavesController extends MonsterRoomController {
             this.fx.spot("spotanim.tzhaar_fire_spit_launch", { x: corner.x + 2, z: corner.z + 2 }, JAD_MOUTH);
             this.fx.later(JAD_PRAYER_TICKS - 1, () => {
                 if (!mob.npc.alive) return;
-                const ticks = JAD_LAND_TICKS - JAD_PRAYER_TICKS + 1;
-                const travel = ticks * 30 - (JAD_FIREBALL.length - 1) * JAD_TRAIL_CYCLES;
-                JAD_FIREBALL.forEach((spot, i) =>
-                    this.fx.projectile(mob.npc, this.bridge.sim, spot, ticks, { start: JAD_MOUTH, delay: i * JAD_TRAIL_CYCLES, travel }),
-                );
+                for (const spot of ["spotanim.tzhaar_fire_spit_travel", "spotanim.tzhaar_fire_spit_follow_travel", "spotanim.tzhaar_fire_spit_end_travel"] as const)
+                    this.fx.projectile(mob.npc, this.bridge.sim, spot, JAD_LAND_TICKS - JAD_PRAYER_TICKS + 1);
             });
         } else {
             mob.play("seq.lordmagmus_smash");

@@ -3,7 +3,7 @@
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "../assets";
 import { infernoSound } from "../audio";
-import { Assets, UnitOptions, ImageLoader, Location, MultiModelProjectileOffsetInterpolator, Location3, MagicWeapon, Mob, Unit, AttackBonuses, DelayedAction, AttackIndicators, SoundCache, Projectile, RangedWeapon, FollowTargetInterpolator, Region, MeleeWeapon, Collision, Random, UnitBonuses, Sound, GLTFModel, EntityNames } from "osrs-sdk";
+import { Assets, UnitOptions, ImageLoader, Location, MultiModelProjectileOffsetInterpolator, Location3, MagicWeapon, Mob, Unit, AttackBonuses, DelayedAction, AttackIndicators, SoundCache, Projectile, ArcProjectileMotionInterpolator, RangedWeapon, FollowTargetInterpolator, Region, MeleeWeapon, Collision, Random, UnitBonuses, Sound, GLTFModel, EntityNames } from "osrs-sdk";
 
 import { YtHurKot } from "./YtHurKot";
 
@@ -21,9 +21,6 @@ const RangeProjectileSound = infernoSound("fireWaveHit", 0.075);
 const MageProjectileSound = infernoSound("fireWaveCastAndFire", 0.075);
 
 const JAD_PROJECTILE_DELAY = 3;
-/** Jad's mouth, cache units above the floor (as in the Fight Cave). */
-const JAD_MOUTH = 400;
-const JAD_TRAIL_CYCLES = 4;
 
 
 class JadMagicWeapon extends MagicWeapon {
@@ -42,23 +39,18 @@ class JadMagicWeapon extends MagicWeapon {
     return true;
   }
 
-  /** A fireball from his mouth and two trailing pieces a few cycles behind, flying straight like the Fight Cave Jad's. */
   registerProjectile(from: Unit, to: Unit) {
-    const pieces = [INFERNO_ASSETS.spotAnims.jadMage, INFERNO_ASSETS.spotAnims.jadMageFollow, INFERNO_ASSETS.spotAnims.jadMageEnd];
-    pieces.forEach((spotAnim, i) => {
-      const projectile = new Projectile(this, i === 0 ? this.damage : 0, from, to, "magic", {
+    to.addProjectile(
+      new Projectile(this, this.damage, from, to, "magic", {
         reduceDelay: JAD_PROJECTILE_DELAY,
         visuals: {
-          spotAnim,
-          verticalOffset: JAD_MOUTH / 128 - from.height * 0.75,
-          startCycleOffset: i * JAD_TRAIL_CYCLES,
+          spotAnim: { id: INFERNO_ASSETS.spotAnims.jadMage.id },
+          motionInterpolator: new ArcProjectileMotionInterpolator(1),
           visualHitEarlyTicks: -1,
-          projectileSound: i === 0 ? MageProjectileSound : undefined,
+          projectileSound: MageProjectileSound,
         },
-      });
-      if (i === 0) to.addProjectile(projectile);
-      else from.region.addProjectileGraphic(projectile.graphic);
-    });
+      }),
+    );
   }
 }
 class JadRangeWeapon extends RangedWeapon {
