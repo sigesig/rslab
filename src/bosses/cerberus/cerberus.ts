@@ -306,11 +306,13 @@ export class CerberusFight {
         if (crossed) this.fx.hazard(this.player, FLAME_DAMAGE, 0, "Flames");
     }
 
+    /** Her lava and the wall of flames go with her (a soul's throw lands the next tick, before this runs). */
     private die() {
         this.killedAt = this.ticks;
         this.fx.anim(this.boss, "seq.cerberus_death");
         for (const soul of this.souls) if (!soul.attacked) soul.gone = true;
         this.pools.clear();
+        this.flamesUp = false;
         this.later.length = 0;
     }
 

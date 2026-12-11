@@ -183,7 +183,12 @@ export class CerberusController extends MonsterRoomController {
     }
 
     private showFlames() {
-        if (this.flames.length || !this.fight.flamesUp) return;
+        if (!this.fight.flamesUp) {
+            for (const flame of this.flames) this.region.removeMob(flame);
+            this.flames = [];
+            return;
+        }
+        if (this.flames.length) return;
         for (const t of FLAMES) {
             const flame = new UseMob(this.region, toTrainer(t), {
                 name: "Flames",

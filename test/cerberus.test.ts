@@ -203,3 +203,25 @@ test("once she dies, the souls and lava stop", () => {
     assert.equal(s.fight.pools.size, 0);
     assert.ok(ARENA.minZ > 27);
 });
+
+test("her death takes the flames down, but a soul that already threw still hits", () => {
+    const s = setup({ seed: 2 });
+    s.player.tile = IN_ARENA;
+    s.run(1 + STAND_TICKS);
+    s.fight.attacks = 13;
+    s.fight.boss.hp = 300;
+    let thrownAt = -1;
+    for (let i = 0; i < 40 && thrownAt < 0; i++) {
+        s.run(1);
+        if (s.attacks.some((a) => a.attack.kind === "soul")) thrownAt = s.fight.ticks;
+    }
+    assert.ok(thrownAt > 0, "a soul threw");
+    s.fight.boss.hp = 0;
+    s.run(1);
+    assert.ok(s.fight.dead);
+    assert.ok(!s.fight.flamesUp);
+    assert.ok(s.hits.some((h) => h.source === "Summoned soul" && h.at === thrownAt + 1));
+    const before = s.hits.length;
+    s.run(30);
+    assert.equal(s.hits.length, before, "the souls that hadn't thrown are gone");
+});
