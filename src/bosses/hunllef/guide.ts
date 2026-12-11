@@ -19,17 +19,17 @@ export const guide: GuideStep[] = [
         shot: { query: "mode=corrupted&seed=1", tick: 21, ...CAMERA, after: 600 },
     },
     {
-        see: "A different-coloured magic orb",
+        see: "A purple orb",
         act: "Turn your prayer back on",
         pray: "magic",
-        note: "It switches your prayers off. It has its own sound too.",
-        shot: { query: "mode=corrupted&seed=1", tick: 71, ...CAMERA, after: 300, ring: [56.6, 41.8, 4] },
+        note: "It switches your prayers off when it lands. It has its own sound too.",
+        shot: { query: "mode=corrupted&seed=1", tick: 70, ...CAMERA, after: 600, ring: [50.1, 41.1, 4] },
     },
     {
         see: "Tornadoes",
         act: "Run, keep away from them",
         note: "They chase you and hit hard. More come as it gets hurt.",
-        shot: { query: "mode=corrupted&seed=1", tick: 58, ...CAMERA, ring: [63.3, 27.7, 7] },
+        shot: { query: "mode=corrupted&seed=1", tick: 58, ...CAMERA, after: 200, ring: [63.3, 27.7, 7] },
     },
     {
         see: "Floor tiles light up",
@@ -41,6 +41,6 @@ export const guide: GuideStep[] = [
         see: "Its overhead prayer changes",
         act: "Switch weapon",
         note: "After 6 hits with one style it prays against that style.",
-        shot: { query: "mode=corrupted&seed=1", tick: 33, attack: true, ...CAMERA, ring: [36.1, 30.5, 4] },
+        shot: { query: "seed=1&mode=corrupted", tick: 33, attack: true, ...CAMERA, ring: [36.1, 30.5, 4] },
     },
 ];
