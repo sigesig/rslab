@@ -258,6 +258,8 @@ export class MuspahFight {
     /** Spikes on tiles the shockwave was released over, for the page to draw. */
     lastShockwave: { tile: Tile; distance: number }[] = [];
     shockwaveAt = -1;
+    /** What spikes healed it this tick, for the page to show as heal splats. */
+    readonly spikeHeals: number[] = [];
 
     private readyAt = 3;
     private switched = false;
@@ -326,6 +328,7 @@ export class MuspahFight {
 
     tick(): void {
         this.ticks++;
+        this.spikeHeals.length = 0;
         this.tickSpikes();
         this.tickClouds();
         this.tickCorruption();
@@ -547,10 +550,11 @@ export class MuspahFight {
     /** A spike or homing spike hits the player on [at]: damage, the Muspah heals 75%, the player is thrown to a clear tile. */
     private impale(at: Tile, damage: { min: number; max: number }): void {
         const dealt = this.fx.roll(damage);
-        this.fx.hazard(this.player, dealt, 1, "Spikes");
+        this.fx.hazard(this.player, dealt, 0, "Spikes");
         const healed = Math.floor(dealt * SPIKE_HEAL);
         if (this.form === "shield") this.shield = Math.min(SHIELD_POINTS, this.shield + healed);
         else if (!this.dead) this.boss.heal(healed);
+        if (healed > 0 && !this.dead) this.spikeHeals.push(healed);
         const clear = DIRECTIONS.map(([dx, dz]) => translate(at, dx, dz)).filter(
             (t) => this.open(t) && !this.hasSpike(t, ["warning", "rising", "solid", "homing"]) && !under(this.boss.tile, t),
         );
