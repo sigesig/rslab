@@ -911,7 +911,9 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - Skeletal Mystics: punch max 20, spells max 25.
 - Akkha: special attack after six autos (wiki: "every 7 attacks"; the server waits seven), five with
   Stay Vigilant; his shadows' 70 hitpoints scale with raid level like every ToA npc (the server
-  leaves them at 70).
+  leaves them at 70). The hourglasses stop charging while a memory blast plays (wiki) and a slam that
+  comes due meanwhile waits for it to end. Memory lights last two ticks each, back to back (the
+  server's loc lifetime); the light and orb models skip the engine's one-tick hold on new mobs.
 - Vardorvis: the wiki over the server where they differ: head gazes do no damage, only drain 10 prayer
   and stop protection for 3 ticks (server: up to 24); the strangle does a flat 25 (awakened 40) if a
   spore survives (server: 25 + 8 a spore, at most 40); he keeps attacking during the strangle; a dash
