@@ -7941,6 +7941,31 @@ export const GEAR_ITEMS: Record<string, GearItem> = {
   "magicDamage": 0,
   "prayer": 0
  },
+ "spectral spirit shield": {
+  "id": 12821,
+  "name": "Spectral spirit shield",
+  "slot": 5,
+  "twoHanded": false,
+  "stackable": false,
+  "attack": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "defence": [
+   53,
+   55,
+   73,
+   30,
+   52
+  ],
+  "meleeStrength": 0,
+  "rangedStrength": 0,
+  "magicDamage": 0,
+  "prayer": 3
+ },
  "spider cave teleport": {
   "id": 29782,
   "name": "Spider cave teleport",

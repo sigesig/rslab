@@ -623,6 +623,33 @@ Rocky support in its four 25% damage stages; a collapsing pillar takes half the 
 within one tile, and any left standing collapse when wave 66 is cleared (wiki). Nibblers go for the player
 once every pillar is down.
 
+### Cerberus
+
+`play.html?sim=cerberus` (`src/bosses/cerberus`): the west chamber of Cerberus' Lair (region 4883) from the cache,
+from the portcullis (Exit: back to the passage, fight reset) up to the Soul Devourer skull and the soul river.
+She sits until you step into her chamber, then stands up (2 ticks) and fights from where she sits; she never walks
+in after you (wiki: "Cerberus does not move in to attack players"). A wall of flames rises across the chamber's
+mouth behind you; walking over it costs 5 hitpoints each way, and leaving her chamber that way makes her sit back
+down with full hitpoints and the attack count from the start (the wiki's reset for the no-ghosts strategy).
+Her attacks follow the wiki's pattern table (`scheduled()` in `cerberus.ts`, tested): attack 1 and every 10th is
+the triple attack (magic, ranged 2 ticks later, then a bite 2 ticks after that which lands wherever you stand),
+every 7th below 400 hitpoints the summoned souls, every 5th below 200 the lava pools (triple > souls > lava), and a
+10% chance that a due soul or lava attack is a normal one instead. Normal attacks every 6 ticks: magic or ranged
+from anywhere, and the bite too when you stand beside her (not diagonally); nothing while you stand under her.
+Every hit has the infobox max of 23 and an accuracy roll from her stats; the right protection prayer at the
+throw blocks it all. The souls (red melee, green ranged, blue magic, in a random order) rise out of the skull into
+the row in front of it and throw west to east, 2 ticks apart: prayed, 30 prayer drained (15 with a spectral
+spirit shield worn); unprayed, 30 damage (22 on an elysian spirit shield's 70% proc). The lava: one pool on your
+tile and two at random on her floor, spat as fire that lands 1 + (1 + distance) / 3 ticks later; 10 on landing,
+then 15 every 2 ticks you stand on one (12 with an anti-dragon or dragonfire shield). When she dies the souls
+vanish and the pools go out. She counts as a demon (Arclight, Emberlight, burning claws).
+The chamber's animated scenery (lava fires, the soul river's waves, the slime pools and the skull) is drawn by the
+sim, since the scene builder draws map locs frozen (`scenery.ts`, from the cache map). Sounds: the cache's own
+Cerberus soul and lava sounds where it has them, hellhound and growl stand-ins for her own animations (`sounds.ts`).
+Practice starts (`&phase=`): souls next, lava next, and attacks 14 and 15 (souls then lava). The Gear picker has the
+wiki's melee setups as three budgets and its ranged setup, each with the spectral spirit shield in the inventory.
+No wiki tile marker pack exists for her; paste your own.
+
 ## Standing under a boss
 
 The engine holds a monster's attack while its target stands on one of its tiles and walks it off (OSRS:
@@ -866,6 +893,15 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   upstream recorded them as .ogg files with no cache id, and Jagex's sound list has no name for them.
   Zuk's healers' sparks use the Tekton meteor spotanims, as upstream does. The wiki gives the pillar collapse
   as half the player's hitpoints; monsters next to it take the same half (the wiki only says they are hit).
+- Cerberus (wiki only; no server port): her balls fly like the shared npc magic projanim (172 to 124 units, 51
+  cycles in, 46 + 10 a tile), so a hit lands 1 + end/30 ticks after the throw. The triple attack holds her clock: the
+  next attack comes 6 ticks after its bite. Standing up takes 2 ticks and her first attack follows 2 ticks later.
+  Souls come out of the skull the tick after the howl and the first throws 4 ticks after it (wiki clip "Summoned
+  Souls prayer flick" at about a frame a tick); each throw lands a tick later. The ranged and magic souls throw
+  Cerberus' own balls (only the melee soul has a projectile of its own, `spectre_melee_proj`). Lava pools last 10
+  ticks ("a few seconds"); the fire she spits is `cerberus_special_attack_flame` and a landed pool shows
+  `fire_liquid`. Beside her she picks the bite, ranged or magic at random. Ward of Arceuus and antifire potions
+  aren't modelled (only the shields are).
 
 ## Tile packs
 
