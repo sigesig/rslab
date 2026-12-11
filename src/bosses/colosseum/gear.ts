@@ -1,4 +1,9 @@
-import type { GearSetup } from "../../site/gear";
+import type { GearSetup, PouchRune } from "../../site/gear";
+
+/** Each tab's {{Rune pouch}}: Death Charge, plus water for Ancient Magicks in the magic setup. */
+const DEATH_CHARGE: PouchRune[] = [["Blood rune", 8000], ["Soul rune", 8000], ["Death rune", 8000]];
+const ANCIENTS: PouchRune[] = [["Soul rune", 8000], ["Blood rune", 8000], ["Death rune", 8000], ["Water rune", 8000]];
+const BUDGET: PouchRune[] = [["Soul rune", 16000], ["Blood rune", 16000], ["Death rune", 16000]];
 
 /** The wiki's Fortis Colosseum/Strategies tabs (Budget, Ranged, Magic, Melee only), slot for slot. */
 export const GEAR: GearSetup[] = [
@@ -28,6 +33,7 @@ export const GEAR: GearSetup[] = [
             "Bastion potion(4)", "Saradomin brew(4)", "Super restore(4)", "Super restore(4)",
             "Divine bastion potion(4)", "Divine super combat potion(4)", "Super restore(4)", "Sanfew serum(4)",
         ],
+        pouch: DEATH_CHARGE,
     },
     {
         key: "magic",
@@ -55,6 +61,7 @@ export const GEAR: GearSetup[] = [
             "Saradomin brew(4)", "Forgotten brew(4)", "Super restore(4)", "Super restore(4)",
             "Saturated heart", "Divine rune pouch", "Super restore(4)", "Sanfew serum(4)",
         ],
+        pouch: ANCIENTS,
     },
     {
         key: "budget",
@@ -83,6 +90,7 @@ export const GEAR: GearSetup[] = [
             "Super combat potion(4)", "Ranging potion(4)", "Super restore(4)", "Super restore(4)",
             "Divine super combat potion(4)", "Divine ranging potion(4)", "Abyssal tentacle", "Divine rune pouch",
         ],
+        pouch: BUDGET,
     },
     {
         key: "melee",
@@ -110,5 +118,6 @@ export const GEAR: GearSetup[] = [
             "Divine super combat potion(4)", "Saradomin brew(4)", "Super restore(4)", "Super restore(4)",
             "Divine super combat potion(4)", "Super combat potion(4)", "Sanfew serum(4)", "Divine rune pouch",
         ],
+        pouch: DEATH_CHARGE,
     },
 ];

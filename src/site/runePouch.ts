@@ -1,7 +1,6 @@
-import type { Player } from "osrs-sdk";
-import { POUCH_STACK_MAX, RuneStack, payRunes } from "../core/runes";
+import type { Loadout, Player } from "osrs-sdk";
+import { POUCH_CAPACITY, POUCH_STACK_MAX, PouchRune, PouchSetup, RuneStack, borrowPouchRunes, payRunes } from "../core/runes";
 import { GEAR_ITEMS } from "../generated/gear-items";
-import type { PouchRune } from "./gear";
 
 /** A rune in a pouch: its name, cache id (for the icon) and count. */
 export interface PouchSlot extends RuneStack {
@@ -26,6 +25,28 @@ const byLoadout = new Map<string, PouchSlot[]>();
 /** The runes a pouch carried in the loadout named [loadout] starts with. */
 export function setPouchRunes(loadout: string, runes: readonly PouchRune[]) {
     byLoadout.set(loadout, pouchSlots(runes));
+}
+
+/** The name of the rune pouch [loadout] carries, if any. */
+function pouchIn(loadout: Loadout): string | undefined {
+    for (const id of loadout.inventory) {
+        const item = id === null ? undefined : POUCH_ITEMS.get(id);
+        if (item) return item;
+    }
+    return undefined;
+}
+
+const POUCH_ITEMS = new Map(Object.keys(POUCH_CAPACITY).map((name) => [GEAR_ITEMS[name].id, GEAR_ITEMS[name].name]));
+
+/**
+ * Gives every kit in [loadouts] that carries a rune pouch but names no runes for it (a built kit, a page's
+ * own kit) the runes [setups]' pouches hold, so no pouch starts empty by accident.
+ */
+export function fillPouches(loadouts: readonly Loadout[], setups: readonly PouchSetup[]) {
+    for (const loadout of loadouts) {
+        const pouch = pouchIn(loadout);
+        if (pouch && !byLoadout.has(loadout.name)) setPouchRunes(loadout.name, borrowPouchRunes(setups, pouch));
+    }
 }
 
 export const pouchRunesFor = (loadout: string): PouchSlot[] => (byLoadout.get(loadout) ?? []).map((slot) => ({ ...slot }));
