@@ -7,6 +7,8 @@ import { TEKTON_SPARK } from "../projectiles.js";
 
 export const TEKTON_SIZE = 4;
 export const TEKTON_BASE_HP = 300;
+/** Share of a blow that still lands through Protect from Melee. */
+export const TEKTON_THROUGH_PRAYER = 0.5;
 
 export type TektonMode = "asleep" | "approach" | "stance" | "return" | "anvil" | "dead";
 export type MeleeStyle = "stab" | "slash" | "crush";
@@ -36,6 +38,8 @@ const SPARK_IMPACT = "spotanim.wild_falloff_meteor_blast";
 const WAKE_RANGE = 8;
 const LEASH = 14;
 const ATTACK_TICKS = 3;
+/** The hammer comes down about a tick into the swing (impact sound at client frame 27-42 of 60-90). */
+const SWING_LANDS = 1;
 const ATTACKS = range(10, 14);
 const EMPTY_SWINGS = 2;
 const HOME_REACH = 0;
@@ -106,11 +110,13 @@ export function swingStrips(origin: Tile, size: number, target: Tile): Rect[] {
 
 /**
  * Tekton hammers at his anvil until someone comes within eight tiles, then walks up to them and
- * plants himself: every three ticks he swings at the side he faces and the side to its right. After
+ * plants himself: every three ticks he swings at the side he faces and the side to its right, and the
+ * blow lands a tick later on whoever still stands there, so stepping round to his left dodges it. After
  * 10-14 swings, or two swings with nobody in melee range, he walks back, stomping anyone under him.
  * At the anvil he repairs about 1.33% of his hitpoints every three ticks while two sparks fly at
  * each raider, and leaves enraged (higher max hit and defence bonuses) for five swings.
- * Ranged deals nothing and magic a fifth. Port of TektonRoom in content/raids/cox, wiki-checked.
+ * Protect from Melee blocks only half of a blow (wiki: 50% prayer penetration). Ranged deals
+ * nothing and magic a fifth. Port of TektonRoom in content/raids/cox, wiki-checked.
  */
 export class TektonFight {
     readonly npc: SimNpc;
@@ -247,7 +253,10 @@ export class TektonFight {
         const enraged = this.enraged;
         this.fx.anim(this.npc, enraged ? swing.enragedSeq : swing.seq);
         const strips = swingStrips(this.npc.tile, TEKTON_SIZE, target.tile);
-        for (const p of players) if (strips.some((r) => inside(r, p.tile))) this.strike(p, swing.style, enraged);
+        this.fx.later(SWING_LANDS, () => {
+            if (this.mode === "dead" || !this.npc.alive) return;
+            for (const p of players) if (p.alive && strips.some((r) => inside(r, p.tile))) this.strike(p, swing.style, enraged);
+        });
         if (this.enragedAttacks > 0) this.enragedAttacks--;
     }
 
