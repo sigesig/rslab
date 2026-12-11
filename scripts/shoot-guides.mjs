@@ -73,6 +73,15 @@ for (const { key, query, shots } of pages.values()) {
         await page.waitForFunction(tickOf, null, { polling: 100 });
         await page.evaluate((settings) => window.simDebug.Settings.set(settings), { ...SHOT_SETTINGS, renderFps: 2 });
         for (const shot of [...shots].sort((a, b) => a.tick - b.tick)) {
+            if (shot.attack) {
+                await page.waitForFunction(() => window.simDebug.Trainer.player.region.mobs.length > 0, null, { polling: 100 });
+                await page.evaluate(() => {
+                    const player = window.simDebug.Trainer.player;
+                    const boss = [...player.region.mobs].sort((a, b) => b.size - a.size)[0];
+                    player.setAggro(boss);
+                });
+            }
+            if (shot.walk) await page.evaluate(({ x, z }) => window.simDebug.Trainer.player.moveTo(x, 63 - z), shot.walk);
             // Fast until a few ticks before, then the real 600 ms, then hold the world on the tick (no next tick
             // is due until the hold is let go).
             await page.evaluate((ms) => {
@@ -98,11 +107,23 @@ for (const { key, query, shots } of pages.values()) {
                     if (distance !== undefined) this.camera.position.z = distance;
                 };
             }, shot);
+            // Animations run on client cycles, which go on while the world holds: let them run [after] ms into
+            // the tick, then stop them for the picture.
             await page.evaluate(() => window.simDebug.Settings.set({ renderFps: 10 }));
-            await page.waitForTimeout(1500);
+            await page.waitForTimeout(shot.after ?? 1500);
+            await page.evaluate(() => {
+                const world = window.simDebug.Trainer.player.region.world;
+                world.__clientTick ??= world.doClientTick;
+                world.doClientTick = () => {};
+            });
+            await page.waitForTimeout(500);
             const tick = await page.evaluate(tickOf);
             await page.screenshot({ path: join(out, `guide-${key}-${shot.n}.jpg`), type: "jpeg", quality: 85, clip: { x: 0, y: 30, width: 830, height: 440 } });
-            await page.evaluate(() => window.simDebug.Settings.set({ renderFps: 2 }));
+            await page.evaluate(() => {
+                const world = window.simDebug.Trainer.player.region.world;
+                world.doClientTick = world.__clientTick;
+                window.simDebug.Settings.set({ renderFps: 2 });
+            });
             console.log(`site-art/guide-${key}-${shot.n}.jpg (tick ${tick})`);
         }
     } catch (error) {

@@ -92,9 +92,11 @@ A boss with `src/bosses/<key>/guide.ts` gets a **Guide** button on the homescree
 "see it, do it" cards (what you see in the fight, then the one thing to do), then the fight's loop from `card.ts`
 (`src/site/guide.ts`, `src/site/GuideWindow.tsx`). Each step's `shot` says how `npm run guides` (also part of
 `npm run art`, after `npm run build`) takes its picture from the sim: address parameters with a fixed seed, the world
-tick to stop on, optionally a fixed camera and a yellow ring around the cue. The pictures land in
+tick to stop on, optionally a fixed camera, a yellow ring around the cue, a tile to walk the player to (`walk`), `attack` (the player attacks the boss, for phases that need damage) and `after` (ms of animation before the picture). The pictures land in
 `public/site-art/guide-<key>-<n>.jpg` (not committed, like the banners); a card without one shows text only. To find
 a tick, play the seed and log the fight's attacks with their `globalTickCounter`.
+
+Fight Caves has a **Jad healers** practice start (`?wave=healers`): Jad at half health with his healers out.
 
 To take the whole feature away, set `GUIDES_ON = false` in `src/site/guide.ts`: no buttons, no window, no shots.
 

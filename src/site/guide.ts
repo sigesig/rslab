@@ -32,6 +32,12 @@ export interface GuideShot {
     yaw?: number;
     pitch?: number;
     distance?: number;
+    /** Milliseconds of animation to let play after the tick before the picture (default 1500): a wind-up shows early. */
+    after?: number;
+    /** A tile the player walks to before the wait starts (region-local, z north, as the fight files use them). */
+    walk?: { x: number; z: number };
+    /** The player attacks the biggest monster in the room from the start (so the fight moves on: phases, enrage). */
+    attack?: boolean;
     /** Hide the player model (it otherwise stands in the shot). */
     hidePlayer?: boolean;
     /** A yellow ring around the cue: centre x and y and radius, in percent of the picture's width. */
