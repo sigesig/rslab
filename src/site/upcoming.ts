@@ -5,7 +5,7 @@ const soon = (key: string, name: string, area: string, icon: BossCard["icon"], m
     name,
     kind: "boss",
     area,
-    blurb: "In the works.",
+    blurb: "Work in progress: the sim isn't built yet.",
     styles: [],
     loop: [],
     icon,
@@ -38,4 +38,17 @@ export const UPCOMING: BossCard[] = [
     soon("muspah", "Phantom Muspah", "Ghorrock Dungeon", "PHANTOM_MUSPAH"),
     soon("hunllef", "Corrupted Hunllef", "The Gauntlet", "THE_CORRUPTED_GAUNTLET"),
     soon("hydra", "Alchemical Hydra", "Karuulm Slayer Dungeon", "ALCHEMICAL_HYDRA"),
+    soon("tob", "Theatre of Blood", "Ver Sinhaza", "THEATRE_OF_BLOOD", {
+        kind: "raid",
+        styles: ["melee", "ranged", "magic"],
+        loop: [
+            { label: "Maiden" },
+            { label: "Bloat" },
+            { label: "Nylocas" },
+            { label: "Sotetseg" },
+            { label: "Xarpus" },
+            { label: "Verzik P1-P3", kind: "phase" },
+        ],
+        cover: { file: "Fighting Verzik Vitur (phase 3).png", focus: "60% 40%" },
+    }),
 ];

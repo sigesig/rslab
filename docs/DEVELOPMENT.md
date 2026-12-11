@@ -535,6 +535,41 @@ Kits: the wiki's melee setups by budget (`gear.ts`), with its 28-slot inventory:
 first, as the wiki says, to make room for the ingredients. Logic: `src/bosses/duke/duke.ts`
 (engine-neutral, `test/duke.test.ts`).
 
+### Yama
+
+`play.html?sim=yama` is Yama's Domain in the Chasm of Fire (region 6045, the cache's own arena, throne
+and judge pocket), the solo fight from the wiki (Yama, Yama/Strategies, Judge of Yama, Void flare).
+Five glyphs light up each phase: the two by the throne and the south one share a colour (`&glyphs=fire`
+or `shadow`, random by default), the side two the other. Yama opens with one standard attack of the
+style opposite the throne glyphs (red: ranged, blue: magic), then a special of their colour; after
+that three standard attacks per special, switching style at each special. Specials alternate fire and
+shadow; void flares take one shadow slot (the second or third if shadow came first, else the first or
+second) and then he stays on his style. Standing on a lit glyph's centre gives 10 ticks of immunity to
+its element (fire: magic and fire specials, shadow: ranged and shadow specials) for 2-12 hitpoints or
+prayer by how close Yama is, then the glyph rests 2 ticks past the immunity. Before a fire special,
+fire streaks run across rows (moving through them is safe, standing still binds you); before a shadow
+special a shadow wave sweeps the arena diagonally (skip over it). Phase 2 turns the fire special into
+Meteor Strike (4 tiles from the centre is safe, 3: 40, 2: 80, closer: death; run is off until it
+lands) and the shadow one into Shadow Stomp. At two thirds and one third he slams his axe and sends
+you to the judge: hop the lava stones (click a stone within 3 tiles), dodge its fire surges, then
+hit it with magic and melee by turns (it prays against your last style and always against ranged;
+every hit that gets through is a max hit). Phase 3: no glyphs, he stays in the middle, alternates
+ranged and magic every 7 ticks (3 through prayer, melee 22), throws Shadow Crash lines (cardinal,
+diagonal, cardinal) and runs waves and flares on a loop. He chases you in phases 1 and 2 until you
+hit him with magic or ranged. Magic defence is +60 while you use magic, -30 otherwise; defence
+drains stop at 145. Demonbane is 120% on Yama, 200% on flares, and a purging staff autocasts Dark
+Demonbane with Mark of Darkness assumed up (`src/site/gearItems.ts`: base 30, +80% accuracy and +50%
+damage, times the demon's share), so flares die in two casts, one in phase 3, as the wiki says.
+The setups are the wiki's (learner mage, budget melee from its table's cheaper rows, melee then mage,
+max mage, max melee); Zorya's tome is newer than the pinned cache, so max mage carries the Eye of Ayak.
+Tile packs: the wiki's Donofly, Godfly, RoboSpear and magic contract markers. A scripted max mage
+killed him start to finish in 10:35 (`test/yama.test.ts` covers the pattern, glyphs, meteor, judge).
+Logic: `src/bosses/yama/yama.ts`.
+
+Textured floor tiles (lava, water) used to come out black: the terrain builder took only the overlay's
+colour. `patches/osrs-sdk-textured-floor.patch` gives a textured overlay its texture's average colour,
+as the client's minimap does, so every sim's lava and water now has a colour (needs `npm run assets`).
+
 ### Classic bosses (Fight Cave, Barrows)
 
 `?sim=fightcaves` is the TzHaar Fight Cave: 63 waves made the wiki's skew-binary way (tiers 1, 3, 7, 15,
@@ -640,6 +675,78 @@ Rocky support in its four 25% damage stages; a collapsing pillar takes half the 
 within one tile, and any left standing collapse when wave 66 is cleared (wiki). Nibblers go for the player
 once every pillar is down.
 
+### Cerberus
+
+`play.html?sim=cerberus` (`src/bosses/cerberus`): the west chamber of Cerberus' Lair (region 4883) from the cache,
+from the portcullis (Exit: back to the passage, fight reset) up to the Soul Devourer skull and the soul river.
+She sits until you step into her chamber, then stands up (2 ticks) and fights from where she sits; she never walks
+in after you (wiki: "Cerberus does not move in to attack players"). A wall of flames rises across the chamber's
+mouth behind you; walking over it costs 5 hitpoints each way, and leaving her chamber that way makes her sit back
+down with full hitpoints and the attack count from the start (the wiki's reset for the no-ghosts strategy).
+Her attacks follow the wiki's pattern table (`scheduled()` in `cerberus.ts`, tested): attack 1 and every 10th is
+the triple attack (magic, ranged 2 ticks later, then a bite 2 ticks after that which lands wherever you stand),
+every 7th below 400 hitpoints the summoned souls, every 5th below 200 the lava pools (triple > souls > lava), and a
+10% chance that a due soul or lava attack is a normal one instead. Normal attacks every 6 ticks: magic or ranged
+from anywhere, and the bite too when you stand beside her (not diagonally); nothing while you stand under her.
+Every hit has the infobox max of 23 and an accuracy roll from her stats; the right protection prayer at the
+throw blocks it all. The souls (red melee, green ranged, blue magic, in a random order) rise out of the skull into
+the row in front of it and throw west to east, 2 ticks apart: prayed, 30 prayer drained (15 with a spectral
+spirit shield worn); unprayed, 30 damage (22 on an elysian spirit shield's 70% proc). The lava: one pool on your
+tile and two at random on her floor, spat as fire that lands 1 + (1 + distance) / 3 ticks later; 10 on landing,
+then 15 every 2 ticks you stand on one (12 with an anti-dragon or dragonfire shield). When she dies the souls
+vanish and the pools and the wall of flames go out. She counts as a demon (Arclight, Emberlight, burning claws).
+The chamber's animated scenery (lava fires, the soul river's waves, the slime pools and the skull) is drawn by the
+sim, since the scene builder draws map locs frozen (`scenery.ts`, from the cache map). Sounds: the cache's own
+Cerberus soul and lava sounds where it has them, hellhound and growl stand-ins for her own animations (`sounds.ts`).
+Practice starts (`&phase=`): souls next, lava next, and attacks 14 and 15 (souls then lava). The Gear picker has the
+wiki's melee setups as three budgets and its ranged setup, each with the spectral spirit shield in the inventory.
+No wiki tile marker pack exists for her; paste your own.
+
+### God Wars Dungeon generals (Commander Zilyana, General Graardor)
+
+`play.html?sim=zilyana` and `play.html?sim=graardor`: the general's chamber from the cache (regions 11602 and
+11347) with the general and her or his three bodyguards where the OpenRune instance spawns them. The shared code
+is `src/boss-kit/gwd/` (`chamber.ts`: bodyguards, altar, door, kill count and respawn; `sim.tsx`: the panel and
+options), so Kree'arra and K'ril use the same. Each chamber starts at the door, inside. **Pray** at the altar
+(once per 10 minutes, not within 17 ticks of combat) restores prayer; **Open** on the door says it only opens
+from outside, as in game (wiki: no way out but the altar teleport or a teleport out).
+
+Options: First kill (door) or Next kill (respawn: everything comes back 150 ticks, 1:30, after the general
+dies, as the wiki gives for the whole room); finish on the general's death, on the whole room or keep going
+(trip mode, kill count and best kill time in the panel). Hits land on the tick the projectile arrives
+(`gwd/timing.ts`, server projanim maths, `test/gwd.test.ts`).
+
+- Zilyana (255 hp, attack speed 2): melee up to 27, magic 10-20 on a hit (Mod Ash) that Protect from
+  Magic blocks (wiki strategy: always pray it), both only from melee distance, so moving her off you skips
+  attacks. Starlight melee 15, Growler magic 16, Bree ranged 16 (speed 5). Packs: the wiki's bow of faerdhinen
+  no-stamina route.
+- Graardor (255 hp, attack speed 6): melee up to 60 crush, 1 in 3 attacks a ranged slam of 15-35 that hits
+  everyone in the room, both only from melee distance (Mod Ash). Strongstack melee 15, Steelwill magic 15,
+  Grimspike ranged 21. Packs: the wiki's altar-door (flinch) route.
+
+### Kree'arra and K'ril Tsutsaroth
+
+Both run on the shared God Wars chamber (`src/boss-kit/gwd/`): the general and his three bodyguards from the
+wiki's spawn tiles, all after you from the start, hits landing on their projectile's arrival, the altar's Pray
+(once per 10 minutes, out of combat) and the door. Setup picks a first kill (in through the door) or a next kill
+(waiting inside for the respawn), and whether the run ends with the general, the whole room or never (a trip).
+
+- Kree'arra (`src/bosses/kreearra/`): grey (ranged, max 69) and blue (magic, max 21) tornadoes every 3 ticks,
+  anywhere in the room. His magic rolls against your ranged defence (Mod Ash). The grey tornado throws you one
+  tile straight away from his nearest tile when it lands, diagonally off his corners, and not at all when a
+  wall is behind you (the corners). The claw (max 26) only comes while you don't have him targeted and he's
+  beside you; then he walks to you. He and his flock fly: melee is refused with the game's message, except
+  halberds and salamanders. Rules in `kreearra.ts` (tested), engine wiring in `chamber.ts`.
+- K'ril Tsutsaroth (`src/bosses/kril/`): every 6 ticks, only while you're beside him: 2/3 melee (max 46,
+  poisons from 16 even through prayer), 1/3 shock wave (10-30 on a hit). While you pray melee, 1 melee in 9 is
+  the YARRRRRRR! smash: 35-49 through prayer and defence, half your prayer points gone (a quarter with a
+  spectral spirit shield). Balfrug's fireball does its damage as he casts (wiki: abnormal projectile); the ball
+  still flies and bursts or fizzles on arrival. All four count as demons for demonbane. Rules in `kril.ts`.
+- Sounds: the cache only has wing beats, claw swipe and K'ril's own swipes; the rest come from the game's
+  sound list by name (`sounds.ts`). Tstanon's claw and Balfrug's death are played by the fight, because the
+  CoX ice demon shares those animations.
+- No wiki tile pack exists for either chamber.
+
 ## Standing under a boss
 
 The engine holds a monster's attack while its target stands on one of its tiles and walks it off (OSRS:
@@ -664,6 +771,11 @@ walkable, so they stay that way.
 
 Where the wiki gives no number the sim uses the server's guess (see `docs/quirks.md` in the repo root):
 
+- Kree'arra: the split between his two tornadoes isn't on the wiki; 40% blue (Kronos). Projectile timings for
+  Kree'arra, his flock, K'ril's shock wave, Zakl'n and Balfrug are Kronos' (heights x4), with the hit on the
+  tick the projectile is drawn arriving rather than Kronos' shorter 16 ms count. The grey tornado knocks back on
+  every landing. Bodyguard sounds are matched to animations by name.
+- K'ril Tsutsaroth: the melee poison chance is 1 in 8 (Kronos; the wiki only says "a chance").
 - The Great Olm: the penultimate left claw's healing starts two attacks after the swap and lasts two
   attacks (wiki), shown as a chat line rather than the infinity icon. A lone raider's swap marks its
   landing tile with the portal colour every 2 ticks. Head projectiles start 200 units up (the mouth).
@@ -888,6 +1000,19 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   30 ticks. Where they land after waking and where they fly for the lightning are read off the wiki's
   pictures. The sounds of the few silent animations (sounds.ts) are picked by name; the blinding burst's
   white flash over the screen is a guess.
+- Yama (not on the server; wiki, cache and the wiki's clips): no source gives the phase 1 specials'
+  damage, so Infernal Rockfall and the shadow spikes hit 25-50 (spikes drain 10 prayer); his
+  standard attack winds up and lands 4 ticks later, specials land 6 ticks after the cast; melee in
+  phase 3 hits up to 60 off prayer and poisons 1 in 4 (20). Which glyphs share the throne's colour
+  (both by the throne and the south one) was read off the wiki's clips. Shadow waves are 2 tiles
+  deep and move 2 a tick, fire streaks run 2 tiles a tick on 3 rows (5 in phase
+  2) and bind 3 ticks. Flares charge 25 ticks ("roughly 15 seconds") and heal 125 (60 in phase 3)
+  at full health, scaled by what's left. Shadow Crash fireballs land 3 ticks after each line, 2 ticks
+  apart, and hit 10-20 on the 5 tiles of their line. Phase 3 loops every 36 ticks: crash, 2 waves,
+  flares, 2 waves, 4 waves and a crash. The judge's fire surges hit 15-29 on 1-2 stones within 6
+  rows ahead of you, its platform fireballs 12-18 (13-18 to itself when it lands under it), the
+  cavern shakes on its 5th and 13th attack for 5-7. The perfect-dodge speedup and wave immunity in
+  phase 3, burn, the glyphs' item buffs and the east (second player's) pocket aren't modelled.
 - Fortis Colosseum (wiki, upstream trainer): Volatility explosions hit up to 15 (no wiki number). An offer
   prefers upgrades of modifiers you hold twice over new ones. Totems heal every 5 ticks after the first.
   Sol Heredit's numbers are upstream's.
@@ -896,6 +1021,22 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   upstream recorded them as .ogg files with no cache id, and Jagex's sound list has no name for them.
   Zuk's healers' sparks use the Tekton meteor spotanims, as upstream does. The wiki gives the pillar collapse
   as half the player's hitpoints; monsters next to it take the same half (the wiki only says they are hit).
+- Cerberus (wiki only; no server port): her balls fly like the shared npc magic projanim (172 to 124 units, 51
+  cycles in, 46 + 10 a tile), so a hit lands 1 + end/30 ticks after the throw. The triple attack holds her clock: the
+  next attack comes 6 ticks after its bite. Standing up takes 2 ticks and her first attack follows 2 ticks later.
+  Souls come out of the skull the tick after the howl and the first throws 4 ticks after it (wiki clip "Summoned
+  Souls prayer flick" at about a frame a tick); each throw lands a tick later. The ranged and magic souls throw
+  Cerberus' own balls (only the melee soul has a projectile of its own, `spectre_melee_proj`). Lava pools last 10
+  ticks ("a few seconds"); the fire she spits is `cerberus_special_attack_flame` and a landed pool shows
+  `fire_liquid`. Beside her she picks the bite, ranged or magic at random. Ward of Arceuus and antifire potions
+  aren't modelled (only the shields are).
+- God Wars generals: the wiki gives no split between Zilyana's melee and magic; the OpenRune port's 3:2 is used.
+  Her magic graphic shows on you at once and the hit lands a tick later (no source). Out of combat for the altar
+  means 17 ticks without being hit or hitting (guess). The respawn option waits 8 ticks before the chamber
+  fills. Sounds the cache gives no sequence sound for are mapped by name (Zilyana's swipe, the lion's cast,
+  Bree's shortbow, the goblins' mace and axe throw). The engine has one ranged defence, the infobox's
+  light/standard value. Spotanims 1196 and 1203 (a second Zilyana graphic, a Bandos spot) are left out: nothing
+  says when they play.
 
 ## Tile packs
 

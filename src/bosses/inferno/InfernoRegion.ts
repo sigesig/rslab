@@ -1,7 +1,7 @@
 "use strict";
-import { CardinalDirection, Entity, EntityNames, InvisibleMovementBlocker, Mob, Player, Region, Settings, TileMarker } from "osrs-sdk";
+import { CardinalDirection, Entity, EntityNames, FollowTargetInterpolator, InvisibleMovementBlocker, Mob, Player, Region, Settings, TileMarker } from "osrs-sdk";
 import { Viewport } from "osrs-sdk";
-import type { Loadout, Location, RegionCamera } from "osrs-sdk";
+import type { Loadout, Location, ProjectileGraphic, RegionCamera } from "osrs-sdk";
 
 import { shuffle } from "lodash";
 import { chat } from "../../app/chat";
@@ -12,6 +12,7 @@ import { InfernoPillar } from "./InfernoPillar";
 import { InfernoScene } from "./InfernoScene";
 import { InfernoSettings } from "./InfernoSettings";
 import { InfernoWaves } from "./InfernoWaves";
+import { landOnHit } from "./landOnHit";
 import { JalTokJad } from "./mobs/JalTokJad";
 import { TzKalZuk } from "./mobs/TzKalZuk";
 import { maxTbowLoadout } from "./loadouts";
@@ -149,7 +150,33 @@ export class InfernoRegion extends Region {
     return !Settings.use3dView;
   }
 
+  /** Set once the player has resolved this tick's hits (midTick), until the tick ends. */
+  private playerQueued = false;
+
+  /** Npc shots at a unit arrive on the tick their hitsplat shows (see [landOnHit]); spot-like ones stay as they are. */
+  override addProjectileGraphic(graphic: ProjectileGraphic) {
+    const { projectile } = graphic;
+    const { visuals } = projectile.options;
+    const to = projectile.to as Partial<Player>;
+    const aimed = !this.projectileGraphics.includes(graphic) && !projectile.from?.isPlayer && !!to.incomingProjectiles;
+    if (aimed && visuals.spotAnim && !visuals.hidden && !(visuals.motionInterpolator instanceof FollowTargetInterpolator)) {
+      const timing = graphic as unknown as { startCycle: number; endCycle: number };
+      const flight = landOnHit({ start: timing.startCycle, end: timing.endCycle }, projectile.remainingDelay, !!to.isPlayer && !this.playerQueued);
+      if (flight) {
+        timing.startCycle = flight.start;
+        timing.endCycle = flight.end;
+      }
+    }
+    super.addProjectileGraphic(graphic);
+  }
+
+  override midTick() {
+    super.midTick();
+    this.playerQueued = true;
+  }
+
   postTick() {
+    this.playerQueued = false;
     super.postTick();
     if (this.won || !this.player || this.player.dying >= 0) return;
     this.waveTicks++;
