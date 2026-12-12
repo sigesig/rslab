@@ -1,4 +1,4 @@
-import { ClickController, ContextMenu, InputController, Mob, Player, Region, Settings, TileMarker, Trainer, Viewport, World } from "osrs-sdk";
+import { ClickController, ContextMenu, InputController, Mob, Player, Region, Settings, TileMarker, TileMarkerModel, Trainer, Viewport, World } from "osrs-sdk";
 import type { MenuOption, UILayerProjector } from "osrs-sdk";
 import { attackTimerLabel, dragDelay, npcNameMatcher, toggleNpcTag } from "../../core/plugins";
 import { findCustomMenuSwapIndex, menuEntryParts, parseCustomMenuSwaps } from "../../core/menuSwaps";
@@ -41,6 +41,8 @@ function highlighted(mob: Mob): boolean {
     return settings.on && tagged(mob) && !(settings.ignoreDead && isDead(mob));
 }
 
+const HIGHLIGHT_RENDER_ORDER = 350;
+
 /** One NPC Indicators outline: a tile marker that follows its npc, drawn by the engine like any marked tile. */
 class NpcHighlight extends TileMarker {
     constructor(readonly mob: Mob, readonly style: HighlightStyle) {
@@ -49,6 +51,11 @@ class NpcHighlight extends TileMarker {
 
     override get color() {
         return pluginSettings.get().npcIndicators.colour;
+    }
+
+    /** Over the engine's own NPC tiles and true tiles, under the hovered tile, as RuneLite paints its overlays. */
+    override create3dModel() {
+        return TileMarkerModel.forRenderable(this, HIGHLIGHT_RENDER_ORDER);
     }
 
     override get selectable() {
@@ -338,6 +345,12 @@ export function installPlugins() {
             tickAttackTimer();
             syncHighlights();
         }
+    };
+    const readFromStorage = Settings.readFromStorage.bind(Settings);
+    Settings.readFromStorage = () => {
+        readFromStorage();
+        applyEntityHider();
+        applyDragDelay();
     };
     pluginSettings.subscribe(() => {
         applyEntityHider();
