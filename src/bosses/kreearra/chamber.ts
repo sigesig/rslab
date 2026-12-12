@@ -7,6 +7,7 @@ import { GwdChamber, GwdController, GwdMember, GwdMob } from "../../boss-kit/gwd
 import { shotTiming } from "../../boss-kit/gwd/timing";
 import { AVIANSIE_SEQS, KREE_SEQS } from "./assets";
 import { BODYGUARDS, BODYGUARD_ATTACK_SPEED, BODYGUARD_REACH, KREE_ATTACK_SPEED, KREE_MAX, KREE_SIZE, PLAYER_START, SPAWNS, knockback, pickAttack } from "./kreearra";
+import { addTakeoverRoot } from "../../site/replay/takeover";
 
 /**
  * Projectiles as Kronos sends them (heights x4 from its quarter units; delay, angle and start offset in client
@@ -41,6 +42,7 @@ export const kree = {
     knockbacks: 0,
     claws: 0,
 };
+addTakeoverRoot(() => kree);
 
 /** One step between neighbouring tiles is open: the tile isn't blocked, and a diagonal doesn't cut a blocked corner. */
 function canStep(c: GwdController, from: Tile, to: Tile): boolean {

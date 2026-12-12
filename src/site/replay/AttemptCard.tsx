@@ -24,7 +24,11 @@ export function AttemptCard({ attempt }: { attempt: Attempt }) {
                         Best {formatTicks(previous.ticks)} ({signed(stats.ticks - previous.ticks)})
                     </span>
                 ) : null}
-                {log.practice ? <span className="attempt-dim">Practice run: not saved as a best</span> : null}
+                {log.takenOverAt !== undefined ? (
+                    <span className="attempt-dim">Taken over from a replay at {formatTicks(log.takenOverAt)}: not saved as a best</span>
+                ) : log.practice ? (
+                    <span className="attempt-dim">Practice run: not saved as a best</span>
+                ) : null}
             </div>
             <div className="attempt-grid">
                 <Stat label="Damage dealt" value={stats.damageDealt.toLocaleString()} />

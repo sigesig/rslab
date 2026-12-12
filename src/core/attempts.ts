@@ -33,6 +33,8 @@ export interface AttemptLog {
     readonly prayers: PrayerCheck[];
     practice: boolean;
     readonly gear: string;
+    /** Set when this attempt took over an earlier one's replay: the tick it went on from (ticks before are that attempt's). */
+    takenOverAt?: number;
 }
 
 export interface SourceTotal {
@@ -54,6 +56,21 @@ export interface AttemptStats {
 
 export function newAttempt(sim: string, startedAt: number, gear = "", practice = false): AttemptLog {
     return { sim, startedAt, endTick: 0, firstCombatTick: null, outcome: null, taken: [], dealt: [], prayers: [], practice, gear };
+}
+
+/**
+ * The attempt that goes on from [from] at [tick] (a replay taken over): everything up to that tick carries over,
+ * and it never counts as a best, as it didn't play the whole fight.
+ */
+export function takeOverAttempt(from: AttemptLog, tick: number, startedAt: number): AttemptLog {
+    const log = newAttempt(from.sim, startedAt, from.gear, true);
+    log.takenOverAt = tick;
+    log.endTick = tick;
+    log.taken.push(...from.taken.filter((hit) => hit.tick <= tick));
+    log.dealt.push(...from.dealt.filter((hit) => hit.tick <= tick));
+    log.prayers.push(...from.prayers.filter((check) => check.tick <= tick));
+    log.firstCombatTick = from.firstCombatTick !== null && from.firstCombatTick <= tick ? from.firstCombatTick : null;
+    return log;
 }
 
 export function noteCombat(log: AttemptLog, tick: number) {

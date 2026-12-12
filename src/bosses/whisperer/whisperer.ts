@@ -284,7 +284,31 @@ export const PILLAR_SHADOW_MODELS: Record<number, number> = { 20: 49309, 40: 493
 
 const PROTECTION: Record<ShotStyle, Protection> = { ranged: "missiles", magic: "magic" };
 
-type Script = Generator<number, void, void>;
+type PlanKind = "volley" | "melee" | "seeds" | "siphon" | "screech" | "after" | "enraged";
+
+/**
+ * The attack under way, as plain data: [at] is where it goes on from, [n] and [left] its loop counts. Kept as
+ * data rather than a generator so a replay take-over can wind an attack back half way through.
+ */
+interface Plan {
+    kind: PlanKind;
+    at: number;
+    n: number;
+    left: number;
+    /** volley: its first style and the styles it fires. */
+    style: ShotStyle;
+    order: ShotStyle[];
+    /** siphon: the soul phrases left alive when the chant ended, how many souls that was, and whether it hit. */
+    phrases: SoulPhrase[];
+    count: number;
+    landed: boolean;
+    /** after: ticks until the player is sent back to the real realm. */
+    ticks: number;
+}
+
+function newPlan(kind: PlanKind, fields: Partial<Plan> = {}): Plan {
+    return { kind, at: 0, n: 0, left: 0, style: "ranged", order: [], phrases: [], count: 0, landed: false, ticks: 0, ...fields };
+}
 
 export interface Tentacle {
     readonly id: number;
@@ -356,8 +380,7 @@ export class WhispererFight {
     readonly taken: Record<DamageSource, number> = { shot: 0, tentacle: 0, melee: 0, seed: 0, screech: 0, siphon: 0, insanity: 0 };
     shotsBlocked = 0;
     shotsLanded = 0;
-    private script: Script | null = null;
-    private scriptKind: "volley" | "other" = "other";
+    private script: Plan | null = null;
     private wait = 0;
     private nextAttack = 0;
     private enragedAttacks = 0;
@@ -444,9 +467,9 @@ export class WhispererFight {
         this.tickTentacles();
         if (!this.started || this.phase === "enraging") return;
         if (this.chasing) this.tickChase();
-        if (this.script && this.scriptKind === "volley" && this.inMelee()) {
+        if (this.script?.kind === "volley" && this.inMelee()) {
             this.interrupt();
-            this.run(this.melee());
+            this.run(newPlan("melee"));
             return;
         }
         if (this.script) {
@@ -458,9 +481,8 @@ export class WhispererFight {
         this.chooseAbility();
     }
 
-    private run(script: Script, kind: "volley" | "other" = "other") {
+    private run(script: Plan) {
         this.script = script;
-        this.scriptKind = kind;
         this.wait = 0;
         this.advance();
     }
@@ -468,13 +490,64 @@ export class WhispererFight {
     private advance() {
         while (this.script && this.wait <= 0) {
             const script = this.script;
-            const next = script.next();
+            const wait = this.step(script);
             if (this.script !== script) continue;
-            if (next.done) {
+            if (wait === null) {
                 this.script = null;
                 return;
             }
-            this.wait = next.value;
+            this.wait = wait;
+        }
+    }
+
+    /** Runs [plan] on to its next wait and returns it, or null once it's over. */
+    private step(plan: Plan): number | null {
+        for (;;) {
+            switch (plan.kind) {
+                case "volley":
+                    if (plan.at === 0) {
+                        this.nextAttack = this.ticks + ATTACK_RATE;
+                        plan.order = this.shotOrder(plan.style);
+                        plan.at = 1;
+                    }
+                    if (plan.at === 1) {
+                        if (plan.n < plan.order.length) {
+                            this.shot(plan.order[plan.n], plan.n % 2 === 0 ? 0 : 1);
+                            plan.n++;
+                        } else plan.at = 2;
+                        return 1;
+                    }
+                    this.summonTentacles(this.formation());
+                    return null;
+                case "melee":
+                    if (plan.at++ > 0) return null;
+                    this.melee();
+                    return 2;
+                case "enraged":
+                    if (plan.at++ > 0) return null;
+                    this.enragedAttack();
+                    return 1;
+                case "seeds": {
+                    const wait = this.seedsStep(plan);
+                    if (wait !== null) return wait;
+                    Object.assign(plan, { kind: "after", at: 0, ticks: RETURN_DELAY });
+                    continue;
+                }
+                case "siphon": {
+                    const wait = this.siphonStep(plan);
+                    if (wait !== null) return wait;
+                    Object.assign(plan, { kind: "after", at: 0, ticks: RETURN_DELAY });
+                    continue;
+                }
+                case "screech": {
+                    const wait = this.screechStep(plan);
+                    if (wait !== null) return wait;
+                    Object.assign(plan, { kind: "after", at: 0, ticks: 0 });
+                    continue;
+                }
+                case "after":
+                    return this.afterSpecial(plan);
+            }
         }
     }
 
@@ -485,11 +558,11 @@ export class WhispererFight {
 
     private chooseAbility() {
         if (this.inMelee()) {
-            this.run(this.melee());
+            this.run(newPlan("melee"));
             return;
         }
         if (this.phase === "enraged") {
-            this.run(this.enragedAttack());
+            this.run(newPlan("enraged"));
             return;
         }
         const due = this.rules.specialsAt[this.specialsDone];
@@ -497,7 +570,7 @@ export class WhispererFight {
             this.startSpecial();
             return;
         }
-        this.run(this.volley(this.fx.random.bool() ? "ranged" : "magic"), "volley");
+        this.run(newPlan("volley", { style: this.fx.random.bool() ? "ranged" : "magic" }));
     }
 
     private shotOrder(style: ShotStyle): ShotStyle[] {
@@ -511,17 +584,6 @@ export class WhispererFight {
         if (done >= 3) return [style, other, style];
         if (done >= 1) return [style, style, other];
         return [style, style, style];
-    }
-
-    private *volley(style: ShotStyle): Script {
-        this.nextAttack = this.ticks + ATTACK_RATE;
-        const order = this.shotOrder(style);
-        for (let i = 0; i < order.length; i++) {
-            this.shot(order[i], i % 2 === 0 ? 0 : 1);
-            yield 1;
-        }
-        yield 1;
-        this.summonTentacles(this.formation());
     }
 
     private formation(): (readonly [number, number])[] {
@@ -551,14 +613,13 @@ export class WhispererFight {
         });
     }
 
-    private *melee(): Script {
+    private melee() {
         this.fx.anim(this.boss, SEQ.melee);
         const rolled = this.fx.roll(this.rules.melee);
         const hit = this.player.protects("melee") ? Math.floor(rolled * this.rules.meleePrayed) : rolled;
         this.hurt(hit, "melee", 1);
         this.hurt(hit, "melee", 2);
         this.nextAttack = this.ticks + (this.phase === "enraged" ? ENRAGED_RATE : ATTACK_RATE);
-        yield 2;
     }
 
     private hurt(damage: number, source: DamageSource, delay = 0) {
@@ -675,33 +736,48 @@ export class WhispererFight {
         this.specialsDone++;
         this.special = special;
         this.chasing = false;
-        if (special === "seeds") this.run(this.corruptedSeeds());
-        else if (special === "siphon") this.run(this.soulSiphon());
-        else this.run(this.screech());
+        this.run(newPlan(special));
     }
 
-    private *corruptedSeeds(): Script {
-        this.fx.anim(this.boss, SEQ.teleport1);
-        this.boss.tile = SPAWN;
-        yield 1;
-        this.fx.anim(this.boss, SEQ.teleport2);
-        this.fx.message(MESSAGES.seeds, "a53fff");
-        yield SEED_SUMMON_WAIT;
-        this.fx.anim(this.boss, SEQ.summon);
-        const layout = this.fx.random.pick(SEED_ROUTES);
-        for (const t of layout.safe) this.seeds.push({ tile: t, safe: true });
-        for (const t of layout.danger) this.seeds.push({ tile: t, safe: false });
-        for (const s of this.seeds) this.fx.spot(SPOT.seedSpawn, s.tile);
-        this.seedFailed = false;
-        this.energize();
-        this.charge = { left: this.rules.seedTicks, total: this.rules.seedTicks };
-        yield 1;
-        this.fx.anim(this.boss, SEQ.screechIdle);
-        for (let left = this.rules.seedTicks; left > 0; left--) {
-            if (this.charge) this.charge.left = left;
-            this.stepSeeds();
-            if (!this.seeds.some((s) => s.safe)) break;
-            yield 1;
+    /** Corrupted seeds: on to the next wait, or null once over. */
+    private seedsStep(plan: Plan): number | null {
+        switch (plan.at) {
+            case 0:
+                this.fx.anim(this.boss, SEQ.teleport1);
+                this.boss.tile = SPAWN;
+                plan.at = 1;
+                return 1;
+            case 1:
+                this.fx.anim(this.boss, SEQ.teleport2);
+                this.fx.message(MESSAGES.seeds, "a53fff");
+                plan.at = 2;
+                return SEED_SUMMON_WAIT;
+            case 2: {
+                this.fx.anim(this.boss, SEQ.summon);
+                const layout = this.fx.random.pick(SEED_ROUTES);
+                for (const t of layout.safe) this.seeds.push({ tile: t, safe: true });
+                for (const t of layout.danger) this.seeds.push({ tile: t, safe: false });
+                for (const s of this.seeds) this.fx.spot(SPOT.seedSpawn, s.tile);
+                this.seedFailed = false;
+                this.energize();
+                this.charge = { left: this.rules.seedTicks, total: this.rules.seedTicks };
+                plan.at = 3;
+                return 1;
+            }
+            case 3:
+                this.fx.anim(this.boss, SEQ.screechIdle);
+                plan.left = this.rules.seedTicks;
+                plan.at = 4;
+            // falls through
+            case 4:
+                if (plan.left > 0) {
+                    if (this.charge) this.charge.left = plan.left;
+                    this.stepSeeds();
+                    if (this.seeds.some((s) => s.safe)) {
+                        plan.left--;
+                        return 1;
+                    }
+                }
         }
         this.charge = null;
         this.fx.anim(this.boss, SEQ.screechEnd);
@@ -717,7 +793,7 @@ export class WhispererFight {
         }
         this.seeds.length = 0;
         this.endEnergy();
-        yield* this.afterSpecial();
+        return null;
     }
 
     private stepSeeds() {
@@ -737,47 +813,62 @@ export class WhispererFight {
         this.changeSanity(-damage);
     }
 
-    private *soulSiphon(): Script {
-        this.fx.anim(this.boss, SEQ.soulsStart);
-        this.boss.tile = SPAWN;
-        yield 1;
-        this.fx.anim(this.boss, SEQ.soulsIdle);
-        this.fx.message(this.rules.cardinalSouls ? MESSAGES.soulsAwakened : MESSAGES.souls, "a53fff");
-        const phrases = this.fx.random.shuffle((Object.keys(SOUL_COUNTS) as SoulPhrase[]).flatMap((p) => Array.from({ length: SOUL_COUNTS[p] }, () => p)));
-        SOUL_SPAWNS.forEach((t, i) => this.souls.push({ id: this.ids++, npc: new SimNpc("npc.whisperer_soul", t, 1), phrase: phrases[i], dead: false }));
-        if (this.rules.cardinalSouls) {
-            const extra = this.fx.random.shuffle(Object.keys(SOUL_COUNTS) as SoulPhrase[]);
-            CARDINAL_SOULS.forEach((t, i) => this.souls.push({ id: this.ids++, npc: new SimNpc("npc.whisperer_soul", t, 1), phrase: extra[i], dead: false }));
+    /** Soul siphon: on to the next wait, or null once over. */
+    private siphonStep(plan: Plan): number | null {
+        if (plan.at === 0) {
+            this.fx.anim(this.boss, SEQ.soulsStart);
+            this.boss.tile = SPAWN;
+            plan.at = 1;
+            return 1;
         }
-        this.energize();
-        const total = this.rules.chantTicks;
-        this.charge = { left: total, total };
-        for (let left = total; left > 0; left--) {
-            if (this.charge) this.charge.left = left;
+        if (plan.at === 1) {
+            this.fx.anim(this.boss, SEQ.soulsIdle);
+            this.fx.message(this.rules.cardinalSouls ? MESSAGES.soulsAwakened : MESSAGES.souls, "a53fff");
+            const phrases = this.fx.random.shuffle((Object.keys(SOUL_COUNTS) as SoulPhrase[]).flatMap((p) => Array.from({ length: SOUL_COUNTS[p] }, () => p)));
+            SOUL_SPAWNS.forEach((t, i) => this.souls.push({ id: this.ids++, npc: new SimNpc("npc.whisperer_soul", t, 1), phrase: phrases[i], dead: false }));
+            if (this.rules.cardinalSouls) {
+                const extra = this.fx.random.shuffle(Object.keys(SOUL_COUNTS) as SoulPhrase[]);
+                CARDINAL_SOULS.forEach((t, i) => this.souls.push({ id: this.ids++, npc: new SimNpc("npc.whisperer_soul", t, 1), phrase: extra[i], dead: false }));
+            }
+            this.energize();
+            const total = this.rules.chantTicks;
+            this.charge = { left: total, total };
+            plan.left = total;
+            plan.at = 2;
+        }
+        if (plan.at === 2) {
+            if (plan.left > 0) {
+                if (this.charge) this.charge.left = plan.left;
+                const alive = this.souls.filter((s) => !s.dead);
+                if (alive.length > 0) {
+                    for (const s of alive) this.fx.say(s.npc, SOUL_CHANTS[s.phrase]);
+                    plan.left--;
+                    return 1;
+                }
+            }
+            this.charge = null;
             const alive = this.souls.filter((s) => !s.dead);
-            if (alive.length === 0) break;
-            for (const s of alive) this.fx.say(s.npc, SOUL_CHANTS[s.phrase]);
-            yield 1;
+            const aliveSets = new Set(alive.map((s) => s.phrase));
+            for (const s of alive) {
+                s.dead = true;
+                this.fx.anim(s.npc, SEQ.soulDeath);
+            }
+            this.endEnergy();
+            plan.landed = this.mode === "awakened" ? alive.length > 0 : aliveSets.size === Object.keys(SOUL_COUNTS).length;
+            plan.phrases = [...aliveSets];
+            plan.count = alive.length;
+            this.fx.anim(this.boss, plan.landed ? SEQ.soulsAttack : SEQ.soulsEnd);
+            plan.at = 3;
+            return SOUL_RESULT_DELAY;
         }
-        this.charge = null;
-        const alive = this.souls.filter((s) => !s.dead);
-        const aliveSets = new Set(alive.map((s) => s.phrase));
-        for (const s of alive) {
-            s.dead = true;
-            this.fx.anim(s.npc, SEQ.soulDeath);
-        }
-        this.endEnergy();
-        const landed = this.mode === "awakened" ? alive.length > 0 : aliveSets.size === Object.keys(SOUL_COUNTS).length;
-        this.fx.anim(this.boss, landed ? SEQ.soulsAttack : SEQ.soulsEnd);
-        yield SOUL_RESULT_DELAY;
-        for (const phrase of Object.keys(SOUL_COUNTS) as SoulPhrase[]) if (!aliveSets.has(phrase)) this.soulSet(phrase, alive.length === 0);
-        if (landed) {
+        for (const phrase of Object.keys(SOUL_COUNTS) as SoulPhrase[]) if (!plan.phrases.includes(phrase)) this.soulSet(phrase, plan.count === 0);
+        if (plan.landed) {
             this.fx.message(MESSAGES.siphoned, "ff0000");
             this.hurt(this.rules.siphonDamage, "siphon", 1);
             this.boss.hp = Math.min(this.boss.maxHp, this.boss.hp + SIPHON_HEAL);
         }
         this.souls.length = 0;
-        yield* this.afterSpecial();
+        return null;
     }
 
     private soulSet(phrase: SoulPhrase, all: boolean) {
@@ -805,38 +896,56 @@ export class WhispererFight {
         return 1;
     }
 
-    private *screech(): Script {
-        this.fx.anim(this.boss, SEQ.teleport1);
-        this.boss.tile = SCREECH_SPOT;
-        yield 1;
-        this.fx.anim(this.boss, SEQ.teleport2);
-        this.fx.message(MESSAGES.screech, "a53fff");
-        yield SCREECH_CHARGE_WAIT;
-        this.fx.anim(this.boss, SEQ.screechStart);
-        yield SCREECH_SETUP;
-        this.fx.anim(this.boss, SEQ.screechIdle);
-        const hitpoints = this.fx.random.shuffle([...PILLAR_HITPOINTS]);
-        PILLAR_SPOTS.forEach((t, i) => {
-            this.pillars.push({ id: this.ids++, tile: t, hp: hitpoints[i], realModel: this.fx.random.pick(PILLAR_REAL_MODELS) });
-            for (let dx = 0; dx <= 1; dx++) for (let dz = 0; dz <= 1; dz++) this.fx.spot(SPOT.pillarSplash, translate(t, dx, dz));
-        });
-        this.energize(SCREECH_FRAGMENT_TICKS);
+    /** The screech: on to the next wait, or null once over. */
+    private screechStep(plan: Plan): number | null {
         const first = SCREECH_FIRST - SCREECH_SETUP;
-        this.charge = { left: first, total: first };
-        for (let n = 0; n < this.rules.screeches; n++) {
-            const wait = n === 0 ? first : SCREECH_INTERVAL;
-            for (let t = wait; t > 0; t--) {
-                if (this.charge) this.charge.left = t;
-                yield 1;
+        switch (plan.at) {
+            case 0:
+                this.fx.anim(this.boss, SEQ.teleport1);
+                this.boss.tile = SCREECH_SPOT;
+                plan.at = 1;
+                return 1;
+            case 1:
+                this.fx.anim(this.boss, SEQ.teleport2);
+                this.fx.message(MESSAGES.screech, "a53fff");
+                plan.at = 2;
+                return SCREECH_CHARGE_WAIT;
+            case 2:
+                this.fx.anim(this.boss, SEQ.screechStart);
+                plan.at = 3;
+                return SCREECH_SETUP;
+            case 3: {
+                this.fx.anim(this.boss, SEQ.screechIdle);
+                const hitpoints = this.fx.random.shuffle([...PILLAR_HITPOINTS]);
+                PILLAR_SPOTS.forEach((t, i) => {
+                    this.pillars.push({ id: this.ids++, tile: t, hp: hitpoints[i], realModel: this.fx.random.pick(PILLAR_REAL_MODELS) });
+                    for (let dx = 0; dx <= 1; dx++) for (let dz = 0; dz <= 1; dz++) this.fx.spot(SPOT.pillarSplash, translate(t, dx, dz));
+                });
+                this.energize(SCREECH_FRAGMENT_TICKS);
+                this.charge = { left: first, total: first };
+                plan.left = first;
+                plan.at = 4;
             }
-            if (n === 0) this.charge = null;
-            this.screechOnce();
-            if (n < this.rules.screeches - 1) this.fx.later(4, () => this.special === "screech" && this.fx.anim(this.boss, SEQ.screechStart));
+            // falls through
+            case 4:
+                while (plan.n < this.rules.screeches) {
+                    if (plan.left > 0) {
+                        if (this.charge) this.charge.left = plan.left;
+                        plan.left--;
+                        return 1;
+                    }
+                    if (plan.n === 0) this.charge = null;
+                    this.screechOnce();
+                    if (plan.n < this.rules.screeches - 1) this.fx.later(4, () => this.special === "screech" && this.fx.anim(this.boss, SEQ.screechStart));
+                    plan.n++;
+                    plan.left = SCREECH_INTERVAL;
+                }
+                plan.at = 5;
+                return 4;
         }
-        yield 4;
         this.pillars.length = 0;
         this.fx.anim(this.boss, SEQ.summon);
-        yield* this.afterSpecial(0);
+        return null;
     }
 
     /** Tiles a pillar shelters: the 2x2 straight behind it, seen from her at the south end. */
@@ -873,20 +982,27 @@ export class WhispererFight {
     }
 
     /** Back to the real realm, then (unless the next special is close) the bind. */
-    private *afterSpecial(returnIn = RETURN_DELAY): Script {
-        this.special = null;
-        this.endEnergy();
-        yield returnIn;
-        this.inShadow = false;
-        this.insaneAt = 0;
-        yield BIND_AFTER_RETURN;
-        const next = this.rules.specialsAt[this.specialsDone];
-        if (next !== undefined && this.boss.hp <= next + BIND_SKIP_MARGIN) {
-            this.nextAttack = this.ticks;
-            return;
+    private afterSpecial(plan: Plan): number | null {
+        switch (plan.at++) {
+            case 0:
+                this.special = null;
+                this.endEnergy();
+                return plan.ticks;
+            case 1:
+                this.inShadow = false;
+                this.insaneAt = 0;
+                return BIND_AFTER_RETURN;
+            case 2: {
+                const next = this.rules.specialsAt[this.specialsDone];
+                if (next !== undefined && this.boss.hp <= next + BIND_SKIP_MARGIN) {
+                    this.nextAttack = this.ticks;
+                    return null;
+                }
+                this.bind();
+                return 1;
+            }
         }
-        this.bind();
-        yield 1;
+        return null;
     }
 
     private bind() {
@@ -913,7 +1029,7 @@ export class WhispererFight {
         }
         if (this.inMelee()) {
             this.chasing = false;
-            this.run(this.melee());
+            this.run(newPlan("melee"));
             return;
         }
         if (this.ticks < this.frozenUntil || this.ticks < this.chaseEnds - MELEE_FORM_TICKS + BIND_LAND) return;
@@ -1004,7 +1120,7 @@ export class WhispererFight {
         });
     }
 
-    private *enragedAttack(): Script {
+    private enragedAttack() {
         this.nextAttack = this.ticks + ENRAGED_RATE;
         const n = this.enragedAttacks++;
         const style: ShotStyle =
@@ -1013,7 +1129,6 @@ export class WhispererFight {
         if (this.mode === "awakened") {
             if (n % 2 === 1) this.summonTentacles(this.fx.random.shuffle([...X_FORMATION]).slice(0, this.fx.random.bool() ? 2 : 3));
         } else this.summonTentacles([this.fx.random.pick(X_FORMATION)]);
-        yield 1;
     }
 
     private die() {

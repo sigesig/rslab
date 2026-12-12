@@ -3,8 +3,11 @@ import { createPortal } from "react-dom";
 import { Trainer } from "osrs-sdk";
 import { Modal, RuneScapeButton, RuneScapePanel } from "osrs-sdk-react";
 import { formatTicks, tickAt } from "../../core/attempts";
+import { fightLog } from "./fightLog";
 import type { Attempt } from "./fightLog";
+import { PointerLayer, useShowPointer } from "./PointerLayer";
 import { MAX_RECORDING_MS } from "./recorder";
+import { countDownThenResume } from "./takeover";
 
 const SPEEDS = [0.25, 0.5, 1, 2] as const;
 /** How far into a tick a still frame is taken, so it shows that tick's result rather than the one before. */
@@ -29,38 +32,43 @@ function momentsOf(attempt: Attempt): Moment[] {
     ].sort((a, b) => a.tick - b.tick);
 }
 
-/** Stops the live fight while a replay is open, and starts it again on close if it was running. */
-function usePausedWorld() {
+/** Stops the live fight while a replay is open, and starts it again on close if it was running (unless [takenOver]). */
+function usePausedWorld(takenOver: React.MutableRefObject<boolean>) {
     useEffect(() => {
         const world = Trainer.player?.region?.world;
         if (!world || world.isPaused) return;
         world.stopTicking();
-        return () => world.startTicking();
+        return () => {
+            if (!takenOver.current) world.startTicking();
+        };
     }, []);
 }
 
 function ReplayDialog({ attempt, title, onClose }: { attempt: Attempt; title: string; onClose: () => void }) {
-    usePausedWorld();
+    const takenOver = useRef(false);
+    usePausedWorld(takenOver);
+    const [showPointer, setShowPointer] = useShowPointer();
     const video = useRef<HTMLVideoElement>(null);
     const url = useMemo(() => (attempt.video ? URL.createObjectURL(attempt.video) : ""), [attempt.video]);
     useEffect(() => () => URL.revokeObjectURL(url), [url]);
     const times = attempt.tickTimes;
-    const lastTick = Math.max(0, times.length - 1);
-    const [tick, setTick] = useState(0);
+    const firstTick = attempt.videoFromTick;
+    const lastTick = firstTick + Math.max(0, times.length - 1);
+    const [tick, setTick] = useState(firstTick);
     const [playing, setPlaying] = useState(false);
     const [speed, setSpeed] = useState<number>(1);
     const [ready, setReady] = useState(false);
-    const moments = useMemo(() => momentsOf(attempt).filter((m) => m.tick <= lastTick), [attempt, lastTick]);
+    const moments = useMemo(() => momentsOf(attempt).filter((m) => m.tick >= firstTick && m.tick <= lastTick), [attempt, firstTick, lastTick]);
     const cutShort = attempt.log.endTick > lastTick + 1;
     const biggest = useMemo(() => Math.max(1, ...moments.filter((m) => m.kind === "taken").map((m) => m.damage)), [moments]);
 
     const seekTick = (target: number) => {
         const element = video.current;
-        const clamped = Math.max(0, Math.min(lastTick, target));
+        const clamped = Math.max(firstTick, Math.min(lastTick, target));
         setTick(clamped);
         if (!element) return;
         element.pause();
-        element.currentTime = ((times[clamped] ?? 0) + FRAME_INTO_TICK_MS) / 1000;
+        element.currentTime = ((times[clamped - firstTick] ?? 0) + FRAME_INTO_TICK_MS) / 1000;
     };
 
     useEffect(() => {
@@ -78,7 +86,7 @@ function ReplayDialog({ attempt, title, onClose }: { attempt: Attempt; title: st
             element.addEventListener("durationchange", settle);
             element.currentTime = 1e7;
         };
-        const onTime = () => setTick(tickAt(times, element.currentTime * 1000));
+        const onTime = () => setTick(firstTick + tickAt(times, element.currentTime * 1000));
         const onPlay = () => setPlaying(true);
         const onPause = () => setPlaying(false);
         element.addEventListener("loadedmetadata", onMeta);
@@ -115,6 +123,7 @@ function ReplayDialog({ attempt, title, onClose }: { attempt: Attempt; title: st
             else if (event.key === "ArrowLeft" || event.key === ",") seekTick(tick - step);
             else if (event.key === "ArrowRight" || event.key === ".") seekTick(tick + step);
             else if (event.key === " " || event.key === "k") togglePlay();
+            else if (event.key === "m") setShowPointer(!showPointer);
             else if (event.key !== "Enter") return;
             event.preventDefault();
             event.stopPropagation();
@@ -127,12 +136,20 @@ function ReplayDialog({ attempt, title, onClose }: { attempt: Attempt; title: st
         if (event.type === "pointermove" && event.buttons !== 1) return;
         const box = event.currentTarget.getBoundingClientRect();
         const fraction = Math.max(0, Math.min(1, (event.clientX - box.left) / box.width));
-        seekTick(Math.round(fraction * lastTick));
+        seekTick(firstTick + Math.round(fraction * (lastTick - firstTick)));
     };
-    const at = (t: number) => `${(t / Math.max(1, lastTick)) * 100}%`;
+    const at = (t: number) => `${((t - firstTick) / Math.max(1, lastTick - firstTick)) * 100}%`;
     const now = moments.filter((m) => m.tick === tick);
     const nextHit = moments.find((m) => m.kind === "taken" && m.tick > tick);
     const prevHit = [...moments].reverse().find((m) => m.kind === "taken" && m.tick < tick);
+    const noTakeOver = fightLog.whyNoTakeOver(attempt, tick);
+    const takeOver = () => {
+        video.current?.pause();
+        if (!fightLog.takeOver(attempt, tick)) return;
+        takenOver.current = true;
+        onClose();
+        countDownThenResume(`Taking over at ${formatTicks(tick)}`, () => fightLog.resume());
+    };
     const extension = attempt.videoType.startsWith("video/mp4") ? "mp4" : "webm";
     const fileName = `rs-lab-${attempt.log.sim}-${new Date(attempt.log.startedAt).toISOString().slice(0, 19).replace(/[T:]/g, "-")}.${extension}`;
 
@@ -142,6 +159,7 @@ function ReplayDialog({ attempt, title, onClose }: { attempt: Attempt; title: st
                 <p className="replay-title">{title}</p>
                 <div className="replay-screen">
                     <video ref={video} src={url} preload="auto" playsInline muted onClick={togglePlay} />
+                    {showPointer && ready ? <PointerLayer video={video} pointer={attempt.pointer} /> : null}
                     {!ready ? <p className="replay-loading">Loading replay…</p> : null}
                 </div>
                 <div className="replay-timeline" onPointerDown={scrub} onPointerMove={scrub} title="Click or drag to jump to a tick">
@@ -164,6 +182,10 @@ function ReplayDialog({ attempt, title, onClose }: { attempt: Attempt; title: st
                     <span className="replay-clock">
                         Tick <b>{tick}</b> / {lastTick} · {formatTicks(tick)}
                     </span>
+                    <label className="replay-toggle" title="Show the mouse and where it clicked (M)">
+                        <input type="checkbox" checked={showPointer} onChange={(event) => setShowPointer(event.currentTarget.checked)} />
+                        Mouse
+                    </label>
                     <select className="replay-speed" value={speed} onChange={(event) => setSpeed(Number(event.currentTarget.value))} title="Playback speed">
                         {SPEEDS.map((s) => (
                             <option key={s} value={s}>
@@ -185,8 +207,17 @@ function ReplayDialog({ attempt, title, onClose }: { attempt: Attempt; title: st
                 </div>
                 <div className="replay-footer">
                     <span className="replay-hint">
-                        ← → step a tick (Shift: 10) · Space plays · Esc closes{cutShort ? ` · Video covers the first ${MAX_RECORDING_MS / 60000} minutes` : ""}
+                        ← → step a tick (Shift: 10) · Space plays · M mouse · Esc closes{cutShort ? ` · Video covers the first ${MAX_RECORDING_MS / 60000} minutes` : ""}
                     </span>
+                    <RuneScapeButton
+                        type="button"
+                        className="replay-takeover"
+                        disabled={noTakeOver !== null}
+                        onClick={takeOver}
+                        title={noTakeOver ?? "Play on yourself from this tick: the fight is put back exactly as it was here"}
+                    >
+                        Take over here
+                    </RuneScapeButton>
                     <a className="replay-download" href={url} download={fileName}>Download video</a>
                     <RuneScapeButton type="button" onClick={onClose}>Close</RuneScapeButton>
                 </div>

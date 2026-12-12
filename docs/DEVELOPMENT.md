@@ -186,6 +186,26 @@ Fight Cave (wave), Barrows (hills, a crypt, tunnels), Hunllef (preset kit or pre
 CoX and ToA (the room list). "Near enrage" leaves the boss just above its enrage hitpoints, so your
 next hit enrages it.
 
+## Replays: mouse and take-over
+
+Every attempt is filmed from the game canvas (src/site/replay/). Alongside the video the recorder keeps the mouse
+over the canvas (positions as fractions of it, ~60 a second, and each left or right click), and the replay draws it
+over the video (`PointerLayer.tsx`, the Mouse box or M); the downloaded video has no mouse in it.
+
+**Take over here** (in the replay, at the tick shown) puts the live fight back exactly as it stood at that tick and
+counts down three ticks before it plays on, with the hits so far carried over and no personal best. It works from a
+tick-by-tick history of the fight (`src/core/stateHistory.ts`, wired up in `replay/takeover.ts`): each tick it walks
+everything reachable from the region and stores each object's own values when they changed; taking over writes them
+back into the same objects (nothing is copied), so closures and timers that hold game objects still work. A tick
+costs well under a millisecond and a fight a few thousand values a tick; the last three attempts keep their history
+within `HISTORY_BUDGET`. Not wound back: render objects (three.js, DOM, a unit's `cachedModel` and actor listener),
+frozen data, settings, and anything a sim keeps outside its region in module variables or closures (register those
+with `addTakeoverRoot`). A generator can't be wound back either (one still running at the tick that went on after it
+ends there), so boss attack scripts are plain data instead: Leviathan's and the Whisperer's keep the attack under way
+as a `Plan` object (kind, step, loop counts) that the history rewinds like any other.
+`node scripts/check-takeover.mjs [key ...]` (after `npm run build`) checks sims: it rewinds 40 ticks and plays them
+again with the same dice, comparing the fight every tick.
+
 ## Sounds
 
 Sound is on by default; the sidebar's Sound effects and Area sounds sliders (0 mutes) are kept in the browser

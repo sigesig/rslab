@@ -357,7 +357,28 @@ const defaultHooks = (fx: Fx): LeviathanHooks => ({
 /** What hit the player and whether the wiki counts it against a perfect kill. */
 export type DamageSource = "orb" | "bite" | "debris" | "chip" | "lightning" | "smoke" | "tornado";
 
-type Script = Generator<number, void, void>;
+type PlanKind = "pause" | "bite" | "volley" | "stun" | "special" | "lightning" | "smoke" | "finish";
+
+/**
+ * The attack under way, as plain data: [at] is where it goes on from, [n] its loop count. Kept as data rather than
+ * a generator so a replay take-over can wind an attack back half way through.
+ */
+interface Plan {
+    kind: PlanKind;
+    at: number;
+    n: number;
+    /** pause: ticks; finish: recovery ticks. */
+    ticks: number;
+    /** volley: index into [VOLLEYS] it fires. */
+    stage: number;
+    /** special: which one, and whether the tails flinch first (a weak-spot hit). */
+    special: Special;
+    flinch: boolean;
+}
+
+function newPlan(kind: PlanKind, fields: Partial<Plan> = {}): Plan {
+    return { kind, at: 0, n: 0, ticks: 0, stage: 0, special: "lightning", flinch: false, ...fields };
+}
 
 export class LeviathanFight {
     readonly rules: ModeRules;
@@ -383,7 +404,7 @@ export class LeviathanFight {
     pathfinder: Pathfinder | null = null;
     tornado: SimNpc | null = null;
     private tornadoDue = false;
-    private script: Script | null = null;
+    private script: Plan | null = null;
     private wait = 0;
     private lastAbility: "bite" | "volley" | null = null;
     private nextRockfall = 0;
@@ -477,14 +498,10 @@ export class LeviathanFight {
         this.phase = "fight";
         this.startedAt = this.ticks;
         this.fx.anim(this.boss, SEQ.rise);
-        this.run(
-            (function* () {
-                yield FIRST_VOLLEY_DELAY;
-            })(),
-        );
+        this.run(newPlan("pause", { ticks: FIRST_VOLLEY_DELAY }));
     }
 
-    private run(script: Script) {
+    private run(script: Plan) {
         this.script = script;
         this.wait = 0;
         this.advance();
@@ -493,13 +510,137 @@ export class LeviathanFight {
     private advance() {
         while (this.script && this.wait <= 0) {
             const script = this.script;
-            const next = script.next();
+            const wait = this.step(script);
             if (this.script !== script) continue;
-            if (next.done) {
+            if (wait === null) {
                 this.script = null;
                 return;
             }
-            this.wait = next.value;
+            this.wait = wait;
+        }
+    }
+
+    /** Runs [plan] on to its next wait and returns it, or null once it's over. */
+    private step(plan: Plan): number | null {
+        for (;;) {
+            switch (plan.kind) {
+                case "pause":
+                    if (plan.at++ === 0) return plan.ticks;
+                    return null;
+                case "bite":
+                    if (plan.at++ > 0) return null;
+                    this.bite();
+                    return BITE_TICKS;
+                case "volley": {
+                    const stage = VOLLEYS[plan.stage];
+                    if (plan.at === 0) {
+                        plan.stage = this.stage;
+                        this.volleys++;
+                        this.faceAngle = null;
+                        plan.at = 1;
+                        continue;
+                    }
+                    if (plan.at === 1) {
+                        if (plan.n < stage.shots) {
+                            const styles: OrbStyle[] = stage.allStyles ? ["melee", "ranged", "magic"] : ["ranged", "magic"];
+                            this.orb(this.fx.random.pick(styles), stage.travel, plan.n > 0 && stage.interval === 1);
+                            plan.at = 2;
+                            return 1;
+                        }
+                        this.rockfall(true, true);
+                        this.stage = Math.min(this.stage + 1, VOLLEYS.length - 1);
+                        plan.at = 4;
+                        return RECOVERY;
+                    }
+                    if (plan.at === 2 && stage.interval > 1) {
+                        this.fx.anim(this.boss, SEQ.orbSingle);
+                        plan.at = 3;
+                        return stage.interval - 1;
+                    }
+                    if (plan.at === 2 || plan.at === 3) {
+                        plan.n++;
+                        plan.at = 1;
+                        continue;
+                    }
+                    return null;
+                }
+                case "stun":
+                    if (plan.at++ === 0) return this.rules.stunTicks;
+                    this.endStun();
+                    return null;
+                case "special":
+                    if (plan.at === 0) {
+                        plan.at = 1;
+                        return 1;
+                    }
+                    if (plan.flinch) {
+                        this.fx.anim(this.boss, SEQ.stun);
+                        this.hooks.tailsFlinch();
+                    }
+                    plan.kind = plan.special;
+                    plan.at = 0;
+                    continue;
+                case "lightning":
+                    if (plan.at === 0) {
+                        this.startLightning();
+                        plan.at = 1;
+                    }
+                    if (plan.at === 1) {
+                        if (plan.n < LIGHTNING_END) this.lightningTick(plan.n++);
+                        else {
+                            this.beaming = false;
+                            this.fx.anim(this.boss, SEQ.beamEnd);
+                            plan.at = 2;
+                        }
+                        return 1;
+                    }
+                    Object.assign(plan, { kind: "finish", at: 0, ticks: 3 });
+                    continue;
+                case "smoke":
+                    switch (plan.at) {
+                        case 0:
+                            this.faceAngle = null;
+                            this.fx.anim(this.boss, SEQ.roar);
+                            this.fx.message(MESSAGES.smoke, "a53fff");
+                            plan.at = 1;
+                            return SMOKE_SPIT_START;
+                        case 1:
+                            this.fx.anim(this.boss, SEQ.spitStart);
+                            plan.at = 2;
+                            return 1;
+                        case 2:
+                            if (plan.n < SMOKE_SPITS) {
+                                plan.n++;
+                                this.fx.anim(this.boss, SEQ.spitLoop);
+                                this.spit();
+                                return 1;
+                            }
+                            plan.at = 3;
+                            return SMOKE_BLAST_DELAY;
+                        case 3:
+                            this.fx.anim(this.boss, SEQ.explode);
+                            this.hooks.bossSpot("spotanim.spotanim_leviathan_explode_02");
+                            this.smokeWave();
+                            plan.at = 4;
+                            return SMOKE_END_DELAY;
+                    }
+                    Object.assign(plan, { kind: "finish", at: 0, ticks: 4 });
+                    continue;
+                case "finish":
+                    if (plan.at++ === 0) {
+                        this.special = null;
+                        this.beaming = false;
+                        this.faceAngle = null;
+                        this.beamTiles = [];
+                        this.lastAbility = "volley";
+                        return plan.ticks;
+                    }
+                    if (this.phase === "enraged") {
+                        this.nextEnragedOrb = this.ticks;
+                        this.nextRockfall = Math.max(this.nextRockfall, this.ticks + ENRAGED_ROCKFALL_EVERY);
+                    } else this.run(newPlan("volley"));
+                    return null;
+            }
         }
     }
 
@@ -512,39 +653,20 @@ export class LeviathanFight {
         const canBite = this.besidePool(this.player.tile) && this.lastAbility !== "bite";
         if (canBite && this.fx.random.bool()) {
             this.lastAbility = "bite";
-            this.run(this.bite());
+            this.run(newPlan("bite"));
             return;
         }
         this.lastAbility = "volley";
-        this.run(this.volley());
+        this.run(newPlan("volley"));
     }
 
-    private *bite(): Script {
+    private bite() {
         this.fx.anim(this.boss, this.fx.random.pick(SEQ.bite));
         this.fx.later(1, () => {
             if (this.dead || !this.besidePool(this.player.tile)) return;
             if (this.player.protects("melee")) return;
             this.hurt(this.hooks.roll("melee", this.rules.biteMax), "bite");
         });
-        yield BITE_TICKS;
-    }
-
-    private *volley(): Script {
-        const stage = VOLLEYS[this.stage];
-        this.volleys++;
-        this.faceAngle = null;
-        for (let shot = 0; shot < stage.shots; shot++) {
-            const styles: OrbStyle[] = stage.allStyles ? ["melee", "ranged", "magic"] : ["ranged", "magic"];
-            this.orb(this.fx.random.pick(styles), stage.travel, shot > 0 && stage.interval === 1);
-            yield 1;
-            if (stage.interval > 1) {
-                this.fx.anim(this.boss, SEQ.orbSingle);
-                yield stage.interval - 1;
-            }
-        }
-        this.rockfall(true, true);
-        this.stage = Math.min(this.stage + 1, VOLLEYS.length - 1);
-        yield RECOVERY;
     }
 
     /** Fires one orb; it hits on impact unless the matching prayer is up then. */
@@ -660,13 +782,7 @@ export class LeviathanFight {
         this.fx.anim(this.boss, SEQ.stun);
         this.hooks.tailsFlinch();
         this.fx.message(MESSAGES.stun, "06600c");
-        const fight = this;
-        this.run(
-            (function* () {
-                yield fight.rules.stunTicks;
-                fight.endStun();
-            })(),
-        );
+        this.run(newPlan("stun"));
         return true;
     }
 
@@ -675,7 +791,7 @@ export class LeviathanFight {
         this.faceAngle = null;
         if (this.damageSinceReset >= this.boss.maxHp * RESET_DAMAGE) this.resetVolleys();
         this.lastAbility = "volley";
-        this.run(this.volley());
+        this.run(newPlan("volley"));
     }
 
     /** A counted stun sends the volleys back to the list's (n + 1)th entry after its nth reset (wiki). */
@@ -725,54 +841,27 @@ export class LeviathanFight {
         this.nextSpecial = special === "lightning" ? "smoke" : "lightning";
         this.special = special;
         this.fx.message(MESSAGES.weakSpot, "06600c");
-        const fight = this;
-        this.run(
-            (function* () {
-                yield 1;
-                fight.fx.anim(fight.boss, SEQ.stun);
-                fight.hooks.tailsFlinch();
-                yield* special === "lightning" ? fight.lightning() : fight.smoke();
-            })(),
-        );
+        this.run(newPlan("special", { special, flinch: true }));
     }
 
-    private *finishSpecial(recovery: number): Script {
-        this.special = null;
-        this.beaming = false;
-        this.faceAngle = null;
-        this.beamTiles = [];
-        this.lastAbility = "volley";
-        yield recovery;
-        if (this.phase === "enraged") {
-            this.nextEnragedOrb = this.ticks;
-            this.nextRockfall = Math.max(this.nextRockfall, this.ticks + ENRAGED_ROCKFALL_EVERY);
-            return;
-        }
-        this.run(this.volley());
-    }
-
-    private *lightning(): Script {
+    private startLightning() {
         this.beamAngle = bearing(CENTRE, this.player.tile);
         this.faceAngle = this.beamAngle;
         this.fx.message(MESSAGES.lightning, "a53fff");
         this.fx.anim(this.boss, SEQ.beamStart);
         this.hooks.bossSpot("spotanim.beam_360_attack_vfx_01");
-        for (let t = 0; t < LIGHTNING_END; t++) {
-            if (t % LIGHTNING_ORB_EVERY === 0) this.lightningOrbs();
-            if (t < LIGHTNING_WINDUP) this.turnBeam(WINDUP_TURN);
-            else {
-                this.beaming = true;
-                this.fx.anim(this.boss, SEQ.beamLoop);
-                this.hooks.bossSpot("spotanim.beam_360_attack_vfx_01");
-                this.fireBeam();
-                this.turnBeam(BEAM_TURN);
-            }
-            yield 1;
+    }
+
+    private lightningTick(t: number) {
+        if (t % LIGHTNING_ORB_EVERY === 0) this.lightningOrbs();
+        if (t < LIGHTNING_WINDUP) this.turnBeam(WINDUP_TURN);
+        else {
+            this.beaming = true;
+            this.fx.anim(this.boss, SEQ.beamLoop);
+            this.hooks.bossSpot("spotanim.beam_360_attack_vfx_01");
+            this.fireBeam();
+            this.turnBeam(BEAM_TURN);
         }
-        this.beaming = false;
-        this.fx.anim(this.boss, SEQ.beamEnd);
-        yield 1;
-        yield* this.finishSpecial(3);
     }
 
     private turnBeam(maxStep: number) {
@@ -829,26 +918,6 @@ export class LeviathanFight {
         }
     }
 
-    private *smoke(): Script {
-        this.faceAngle = null;
-        this.fx.anim(this.boss, SEQ.roar);
-        this.fx.message(MESSAGES.smoke, "a53fff");
-        yield SMOKE_SPIT_START;
-        this.fx.anim(this.boss, SEQ.spitStart);
-        yield 1;
-        for (let i = 0; i < SMOKE_SPITS; i++) {
-            this.fx.anim(this.boss, SEQ.spitLoop);
-            this.spit();
-            yield 1;
-        }
-        yield SMOKE_BLAST_DELAY;
-        this.fx.anim(this.boss, SEQ.explode);
-        this.hooks.bossSpot("spotanim.spotanim_leviathan_explode_02");
-        this.smokeWave();
-        yield SMOKE_END_DELAY;
-        yield* this.finishSpecial(4);
-    }
-
     /** Spits a rock at the player's tile; it lands two ticks later as lasting rubble. */
     private spit() {
         const at = this.player.tile;
@@ -893,20 +962,10 @@ export class LeviathanFight {
         if (special !== null) {
             if (!chosen) this.nextSpecial = special === "lightning" ? "smoke" : "lightning";
             this.special = special;
-            const fight = this;
-            this.run(
-                (function* () {
-                    yield 1;
-                    yield* special === "lightning" ? fight.lightning() : fight.smoke();
-                })(),
-            );
+            this.run(newPlan("special", { special }));
             return;
         }
-        this.run(
-            (function* () {
-                yield RECOVERY;
-            })(),
-        );
+        this.run(newPlan("pause", { ticks: RECOVERY }));
     }
 
     private enragedTurn() {
@@ -919,7 +978,7 @@ export class LeviathanFight {
         if (this.besidePool(this.player.tile) && this.lastAbility !== "bite" && this.fx.random.bool()) {
             this.lastAbility = "bite";
             this.nextEnragedOrb = this.ticks + BITE_TICKS;
-            this.run(this.bite());
+            this.run(newPlan("bite"));
             return;
         }
         this.lastAbility = "volley";

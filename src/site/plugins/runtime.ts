@@ -4,6 +4,7 @@ import { attackTimerLabel, dragDelay, npcNameMatcher, toggleNpcTag } from "../..
 import { findCustomMenuSwapIndex, menuEntryParts, parseCustomMenuSwaps } from "../../core/menuSwaps";
 import type { CustomMenuSwap } from "../../core/menuSwaps";
 import { pluginSettings } from "./settings";
+import { addTakeoverRoot, addTakeoverSlot } from "../replay/takeover";
 
 type HighlightStyle = "tile" | "trueTile" | "southWestTrueTile";
 
@@ -338,6 +339,13 @@ export function installPlugins() {
     installMenus();
     installAttackTimer();
     installAntiDrag();
+    addTakeoverRoot(() => highlights);
+    addTakeoverSlot({
+        get: () => Object.freeze([lostTicks, trackingLost, timerPlayer] as const),
+        set: (value) => {
+            [lostTicks, trackingLost, timerPlayer] = value as readonly [number, boolean, Player | null];
+        },
+    });
     const tickRegion = World.prototype.tickRegion;
     World.prototype.tickRegion = function (this: World, current: Region) {
         tickRegion.call(this, current);

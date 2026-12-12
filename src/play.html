@@ -103,6 +103,13 @@
       .replay-now-quiet { color: #9f9f9f; }
       .replay-footer { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
       .replay-hint { flex: 1; color: #9f9f9f; font-size: 12px; }
+      .replay-pointer { position: absolute; pointer-events: none; }
+      .replay-toggle { display: flex; align-items: center; gap: 4px; color: #ff981f; font-size: 14px; cursor: pointer; white-space: nowrap; }
+      .replay-toggle input { margin: 0; accent-color: #ff981f; }
+      .replay-footer .replay-takeover { color: #ffff00; }
+      .takeover-countdown { position: absolute; left: 0; right: 0; top: 18%; display: grid; justify-items: center; gap: 2px; pointer-events: none; z-index: 5; text-shadow: 1px 1px 0 #000; }
+      .takeover-countdown p { margin: 0; color: #ff981f; font-size: 18px; }
+      .takeover-countdown b { color: #ffffff; font-size: 34px; font-weight: normal; }
       .replay-download { color: #ffff00; font-size: 14px; text-decoration: none; }
       .replay-download:hover { color: #ffffff; }
       .replays-panel { width: min(640px, 94vw); }

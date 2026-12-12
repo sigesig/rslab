@@ -2,6 +2,7 @@ import { Player, Region, Trainer, World } from "osrs-sdk";
 import { Protection, SimPlayer } from "../../core/actors";
 import { CheckResult, PrayerLog } from "../../core/prayerLog";
 import { fightLog } from "../replay/fightLog";
+import { addTakeoverRoot, addTakeoverSlot } from "../replay/takeover";
 
 const OVERHEADS: Record<string, Protection> = {
     "Protect from Magic": "magic",
@@ -90,6 +91,14 @@ let installed = false;
 export function installOverlayFeed() {
     if (installed) return;
     installed = true;
+    addTakeoverRoot(() => log);
+    addTakeoverSlot({
+        get: () => Object.freeze({ player, ticks, fightTicks, engaged, misses }),
+        set: (value) => {
+            ({ player, ticks, fightTicks, engaged, misses } = value as { player: Player | null; ticks: number; fightTicks: number; engaged: boolean; misses: MissedCheck[] });
+            publish();
+        },
+    });
     const tickRegion = World.prototype.tickRegion;
     World.prototype.tickRegion = function (this: World, current: Region) {
         if (Trainer.player !== player) restart(Trainer.player);
