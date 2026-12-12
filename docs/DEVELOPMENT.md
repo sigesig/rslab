@@ -61,6 +61,10 @@ scripts keep it as is.
   the texture `speed` of its 128 pixels each 20 ms client cycle.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
+- Tick eating: npc hits are capped at the player's hitpoints when they are rolled, not when they land, so food
+  eaten in between is kept (the wiki's rule, also [Scim.GG](https://github.com/scimgg/scimgg)'s
+  `docs/architecture/tick-eating.md`). Engine weapon rolls (`Weapon.rollDamage`, so `FxBridge.npcHit` and the
+  bosses' `roll` hooks) always did; delayed `Fx.hazard` hits now do too, capped when they are queued.
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
   (`src/cox/olm`, `src/cox/rooms`, `src/toa/rooms`), checked against the OSRS wiki and unit tested with `node --test`.
 - Room floors (`src/cox/data/rooms.ts`, `src/bosses/<key>/rooms.ts`) and their collision (`scripts/gen-collision.mjs`, from
