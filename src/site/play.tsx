@@ -11,6 +11,7 @@ import "./playerFlight";
 import { installTabKeys } from "./tabKeys";
 import { installOverlayFeed } from "./overlays/feed";
 import { installOverlaySettings } from "./overlays/settings";
+import { installPlugins } from "./plugins/runtime";
 import { ErrorCard, LoadingSplash } from "./ui";
 import { installAccelNotice } from "./accelNotice";
 
@@ -53,6 +54,7 @@ async function main() {
     installTabKeys();
     installOverlaySettings(key, params);
     installOverlayFeed();
+    installPlugins();
     Player.gameMessage = (text) => chat.push(text);
     const view = createRoot(root);
     view.render(<LoadingSplash title={card.name} />);

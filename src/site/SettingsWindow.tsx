@@ -4,13 +4,15 @@ import { ControlPanelController } from "osrs-sdk";
 import { Modal, RuneScapeButton, RuneScapePanel } from "osrs-sdk-react";
 import { KeysBody } from "./KeysPanel";
 import { OverlaysBody } from "./overlays/OverlaysPanel";
+import { PluginsBody } from "./plugins/PluginsPanel";
 import { SoundPanel } from "./SoundPanel";
 
-export type SettingsTab = "practice" | "overlays" | "keys" | "sounds" | "game";
+export type SettingsTab = "practice" | "overlays" | "plugins" | "keys" | "sounds" | "game";
 
 const TABS: { key: SettingsTab; label: string }[] = [
     { key: "practice", label: "Practice" },
     { key: "overlays", label: "Overlays" },
+    { key: "plugins", label: "Plugins" },
     { key: "keys", label: "Keys" },
     { key: "sounds", label: "Sounds" },
     { key: "game", label: "Game" },
@@ -77,6 +79,7 @@ function SettingsWindow({ tab, onTab, onClose, practice }: { tab: SettingsTab; o
                 <div className="settings-body" role="tabpanel">
                     {tab === "practice" ? <div className="practice">{practice}</div> : null}
                     {tab === "overlays" ? <OverlaysBody /> : null}
+                    {tab === "plugins" ? <PluginsBody /> : null}
                     {tab === "keys" ? <KeysBody /> : null}
                     {tab === "sounds" ? (
                         <>

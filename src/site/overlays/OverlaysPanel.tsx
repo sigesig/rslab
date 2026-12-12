@@ -10,7 +10,7 @@ type Flag = { [K in keyof OverlaySettings]: OverlaySettings[K] extends boolean ?
 type TileSetting = "entityIndicator" | "trueTile" | "hoveredTile" | "targetTile";
 
 /** An On/Off switch that is lit green while on, so the state reads at a glance. */
-function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+export function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
     return (
         <button
             type="button"
