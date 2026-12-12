@@ -33,6 +33,7 @@ import {
     Settings,
     SuperRestore,
     Weapon,
+    XpDrop,
     loadLoadoutRegistry,
 } from "osrs-sdk";
 import type { AttackBonuses, Player, ProjectileOptions, Unit, UnitBonuses } from "osrs-sdk";
@@ -42,6 +43,7 @@ import { chat } from "../app/chat";
 import { AMMOLESS_BOWS, DEMONBANE, DRAGONBANE, POWERED, styleOf } from "../core/dps";
 import { anglerfishHeal, fangDamage, fangHitChance } from "../core/gear";
 import { POUCH_CAPACITY } from "../core/runes";
+import { XpGain, magicXp } from "../core/xpDrops";
 import { armourPiercing, bloodForfeit } from "../core/specials";
 import { Element, FIRE_SURGE, Surge, Weakness, autocastSurge, elementalAttackRoll, elementalMaxHit, surgeMaxHit, weaknessOf } from "../core/weakness";
 import { activeStrike } from "./specials";
@@ -466,13 +468,26 @@ function poweredClass(item: GearItem, maxHit: (magic: number) => number) {
     };
 }
 
+function grant(from: Unit, gains: readonly XpGain[], damage: number) {
+    for (const { skill, xp } of gains) from.grantXp(new XpDrop(skill, xp, damage));
+}
+
+/**
+ * Every powered staff (the sim's, the engine's Shadow and Eye of Ayak, the Gauntlet and Zulrah ones): no base xp,
+ * and defensive (longrange) casting splits 1.33 Magic and 1 Defence a damage (wiki); the engine gave 2 and 2.
+ */
+PoweredStaff.prototype.grantXp = function (this: PoweredStaff, from: Unit, to: Unit) {
+    if (!from.isPlayer || this.damage <= 0) return;
+    grant(from, magicXp(this.damage, 0, this.attackStyle() === AttackStyle.LONGRANGE, to.xpBonusMultiplier), this.damage);
+};
+
 /**
  * Staves that autocast Dark Demonbane at demons (Arceuus spellbook, wiki): base max hit 30, and with Mark of
  * Darkness up, as the wiki's setups keep it, a purging staff makes the demonbane bonus +80% accuracy and +50% damage,
  * scaled by how vulnerable the demon is (Yama 120%, void flares 200%). Surges at anything else.
  */
 const DARK_DEMONBANE_STAVES = new Set(["purging staff"]);
-const DARK_DEMONBANE = { maxHit: 30, accuracy: 0.8, damage: 0.5 };
+const DARK_DEMONBANE = { maxHit: 30, accuracy: 0.8, damage: 0.5, xp: 43.5 };
 
 function spellClass(item: GearItem) {
     const bane = baneOf(item);
@@ -532,6 +547,13 @@ function spellClass(item: GearItem) {
             const cast = { ...options, visuals: { ...options.visuals, spotAnim: { id: gv(SURGE_SPOTS[this.surge.element]) } } };
             const max = surgeMaxHit(from.stats.magic);
             return super.attack(from, to, { ...bonuses, attackStyle: "magic", magicBaseSpellDamage: max }, cast);
+        }
+
+        /** The spell's base xp, splash or not, then 2 Magic xp a damage (wiki). */
+        override grantXp(from: Unit, to: Unit) {
+            if (!from.isPlayer) return;
+            const base = this.demonbane ? DARK_DEMONBANE.xp : this.surge.xp;
+            grant(from, magicXp(Math.max(0, this.damage), base, false, to.xpBonusMultiplier), Math.max(0, this.damage));
         }
 
         override _attackRoll(from: Unit, to: Unit, bonuses: AttackBonuses) {

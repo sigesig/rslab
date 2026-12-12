@@ -132,6 +132,27 @@ To take the whole feature away, set `GUIDES_ON = false` in `src/site/guide.ts`: 
 - RuneLite-style tiles: NPC tiles, true tile, hovered and destination tile, each with a colour. Tile markers
   (right-click a tile, Mark / Unmark Tile) are kept per boss and room.
 
+## Plugins
+
+Settings, **Plugins** lists RuneLite plugins the real client has, with their own option names and defaults, each off
+until switched on and saved in the browser for every boss (`src/site/plugins/`, pure logic in `src/core/plugins.ts` and
+`src/core/menuSwaps.ts`, tests in `test/plugins.test.ts`). Only aids real RuneLite offers belong here (no prayer hotkeys).
+
+- NPC Indicators (core): names list with `*` wildcards, shift + right-click Tag / Un-tag, tile, true tile and south west
+  true tile outlines, menu names in the highlight colour, ignore dead NPCs. Hull and outline styles aren't drawn.
+- Entity Hider (core): hide dead NPCs (the engine's `Settings.hideDeadNpcs`; hidden NPCs can't be clicked either).
+- Attack Timer Metronome (plugin hub): the cooldown count over your head (`Player.attackDelay`), last tick colour,
+  zero-based count, lost attack ticks in red, attack bar.
+- Custom Menu Swaps (plugin hub): the plugin's `option,target[,top option[,top target]]` rules decide left-click on
+  NPCs, players, ground items and Walk here; the chosen entry also tops the right-click menu and the hover text. The
+  parser is based on Scim.GG's (MIT, `docs/THIRD_PARTY_NOTICES.md`).
+- Anti Drag (core): the inventory's drag delay (`Settings.antiDrag`, client ticks; 5 without the plugin), on shift only,
+  disable on control.
+
+The hooks wrap engine prototypes once at page load (`installPlugins()` in `src/site/play.tsx`): `ClickController`'s menu
+building and left click, `ContextMenu.setMenuOptions`, `Player.drawUILayer` and `World.tickRegion`. Highlights are
+non-saveable `TileMarker`s that follow their NPC, so the engine draws them like marked tiles.
+
 ## Loadout builder
 
 `builder.html?boss=<key>` builds any setup from the items the sim can play (every gear-setup item plus

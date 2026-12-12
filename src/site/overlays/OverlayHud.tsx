@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import type { Protection } from "../../core/actors";
 import { metronomeBeat, tickClock } from "../../core/overlays";
 import type { CheckResult, TickRecord } from "../../core/prayerLog";
+import { AttackCalc, rate } from "../../core/dpsMeter";
+import { combatFeed } from "./combatFeed";
 import { MissedCheck, overlayFeed } from "./feed";
 import { overlaySettings } from "./settings";
 
@@ -28,7 +30,7 @@ export function OverlayHud() {
     const showCorner = settings.metronome || settings.fightTimer;
     return (
         <>
-            {showCorner || settings.prayerStrip ? (
+            {showCorner || settings.prayerStrip || settings.dpsPanel ? (
                 <div className="hud">
                     {showCorner ? (
                         <div className="hud-box hud-row">
@@ -42,6 +44,7 @@ export function OverlayHud() {
                         </div>
                     ) : null}
                     {settings.prayerStrip ? <PrayerStrip /> : null}
+                    {settings.dpsPanel ? <DpsPanel fightTicks={feed.fightTicks} details={settings.dpsDetails} /> : null}
                 </div>
             ) : null}
             {settings.offPrayerMarkers ? <OffPrayerFlash misses={feed.misses} /> : null}
@@ -140,6 +143,99 @@ function OffPrayerFlash({ misses }: { misses: readonly MissedCheck[] }) {
                 <span className="hud-miss-title">Off prayer!</span>
                 <span>Needed {PRAYER_NAMES[shown.protection]}</span>
             </span>
+        </div>
+    );
+}
+
+const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
+const whole = (value: number) => Math.round(value).toLocaleString("en-US");
+
+function maxHits(calc: AttackCalc): string {
+    return calc.hits.map((hit) => (hit.minHit ? `${hit.minHit}-${hit.maxHit}` : String(hit.maxHit))).join(" + ");
+}
+
+function accuracyOf(calc: AttackCalc): string {
+    const chances = [...new Set(calc.hits.map((hit) => percent(hit.accuracy)))];
+    return chances.join(" / ");
+}
+
+/**
+ * Expected damage per second of the attack the player is making (the engine's own rolls against this target,
+ * with the prayers, style and gear in use) beside what they have actually dealt this fight.
+ */
+function DpsPanel({ fightTicks, details }: { fightTicks: number; details: boolean }) {
+    useSyncExternalStore(combatFeed.subscribe, combatFeed.get, combatFeed.get);
+    const meter = combatFeed.meter;
+    const calc = meter.latest;
+    const spec = meter.latestSpecial;
+    const totals = meter.totals;
+    const actual = rate(totals.damage, fightTicks);
+    const shown = calc ?? spec;
+    return (
+        <div className="hud-box hud-dps">
+            <div className="hud-dps-head">
+                <span className="hud-label">DPS</span>
+                <span className="hud-dps-target">{shown?.target ?? ""}</span>
+            </div>
+            {!shown ? (
+                <div className="hud-dps-empty">Attack to see your numbers</div>
+            ) : (
+                <>
+                    <div className="hud-dps-big">
+                        <span title="Expected damage per second of your current attack against this target">
+                            <span className="hud-dps-value">{calc ? calc.dps.toFixed(2) : "-"}</span>
+                            <span className="hud-dps-unit">expected</span>
+                        </span>
+                        <span title="Damage you rolled this fight divided by fight time">
+                            <span className="hud-dps-value actual">{actual.toFixed(2)}</span>
+                            <span className="hud-dps-unit">actual</span>
+                        </span>
+                    </div>
+                    {calc ? (
+                        <div className="hud-dps-formula">
+                            {calc.perAttack.toFixed(2)} avg hit / {calc.speedTicks} ticks ({(calc.speedTicks * 0.6).toFixed(1)} s)
+                        </div>
+                    ) : null}
+                    {details ? (
+                        <dl className="hud-dps-rows">
+                            {calc ? (
+                                <>
+                                    <dt>Weapon</dt>
+                                    <dd>{calc.weapon}</dd>
+                                    <dt>Style</dt>
+                                    <dd>{calc.style}</dd>
+                                    <dt>Hit chance</dt>
+                                    <dd>{accuracyOf(calc)}</dd>
+                                    <dt>Max hit</dt>
+                                    <dd>{maxHits(calc)}</dd>
+                                    <dt>Attack roll</dt>
+                                    <dd>{whole(calc.hits[0].attackRoll)}</dd>
+                                    <dt>Defence roll</dt>
+                                    <dd>{whole(calc.hits[0].defenceRoll)}</dd>
+                                </>
+                            ) : null}
+                            <dt>Landed</dt>
+                            <dd>
+                                {totals.landed} / {totals.hits}
+                                {totals.hits ? <span className="hud-ticks">{percent(totals.landed / totals.hits)}</span> : null}
+                            </dd>
+                            <dt>Dealt</dt>
+                            <dd>
+                                {whole(totals.damage)}
+                                <span className="hud-ticks">best {totals.maxDealt}</span>
+                            </dd>
+                            {spec ? (
+                                <>
+                                    <dt>Last spec</dt>
+                                    <dd>
+                                        {spec.weapon}: {percent(spec.hits[0].accuracy)}, max {maxHits(spec)}
+                                    </dd>
+                                </>
+                            ) : null}
+                        </dl>
+                    ) : null}
+                </>
+            )}
         </div>
     );
 }

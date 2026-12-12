@@ -12,13 +12,15 @@ export interface Weakness {
 export interface Surge {
     name: string;
     element: Element;
+    /** Base Magic xp of a cast (wiki). */
+    xp: number;
 }
 
 export const SURGES: readonly Surge[] = [
-    { name: "Wind Surge", element: "air" },
-    { name: "Water Surge", element: "water" },
-    { name: "Earth Surge", element: "earth" },
-    { name: "Fire Surge", element: "fire" },
+    { name: "Wind Surge", element: "air", xp: 44.5 },
+    { name: "Water Surge", element: "water", xp: 46.5 },
+    { name: "Earth Surge", element: "earth", xp: 48.2 },
+    { name: "Fire Surge", element: "fire", xp: 50.5 },
 ];
 
 export const FIRE_SURGE = SURGES[3];

@@ -32,6 +32,8 @@ works and how to add a boss.
 - The OldSchoolSDK Inferno trainer and Supalosa's Fortis Colosseum trainer (both GPL-3), in
   `src/bosses/inferno/` and `src/bosses/colosseum/`.
 - [osrscachereader](https://github.com/Supalosa/osrscachereader) (BSD-2) reads the game cache at build time.
+- [Scim.GG](https://github.com/scimgg/scimgg) (MIT): the idea and timing of the xp drops and the DPS panel (no code
+  copied).
 - The [OSRS Wiki](https://oldschool.runescape.wiki) for mechanics, numbers and the tile marker packs.
 
 All game assets are property of Jagex. They are read from the game cache at build time and none are committed here.
