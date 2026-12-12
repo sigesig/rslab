@@ -490,7 +490,7 @@ export class SolHeredit extends Mob {
     const wantSpecial = regulars.length === 0 || Random.get() < specialChance(this.phaseId, this.regularsSinceSpecial);
     if (specials.length > 0 && wantSpecial) {
       if (specials.length === 1) return specials[0];
-      return pickSpecial(this.phaseId, Random.get) === "grapple" ? Attacks.GRAPPLE : triple;
+      return pickSpecial(this.phaseId, () => Random.get()) === "grapple" ? Attacks.GRAPPLE : triple;
     }
     if (regulars.length === 0) {
       // forced an single attack  (and it can't do that attack due to phasing, for example), so allow it anyway
@@ -795,7 +795,7 @@ export class SolHeredit extends Mob {
         this.aggro?.addProjectile(
           new Projectile(
             new ParryUnblockableWeapon(),
-            didParry ? 0 : regularDamage(Random.get),
+            didParry ? 0 : regularDamage(() => Random.get()),
             this,
             this.aggro,
             "stab",
@@ -968,7 +968,7 @@ export class SolHeredit extends Mob {
     this.laserOrbs.forEach((orb) => orb.fire());
     this.laserWarnedAt = this.tickNumber;
     // The cooldown runs out (below 0) one tick after it reaches 0.
-    this.laserOrbCooldown = LASER_FIRE_DELAY + laserReadyTicks(this.phaseId >= 5, Random.get) - 1;
+    this.laserOrbCooldown = LASER_FIRE_DELAY + laserReadyTicks(this.phaseId >= 5, () => Random.get()) - 1;
     DelayedAction.registerDelayedAction(
       new DelayedAction(() => {
         SoundCache.play(LASER_CHARGE);
