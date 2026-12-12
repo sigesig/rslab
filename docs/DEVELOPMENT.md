@@ -196,8 +196,9 @@ back into the same objects (nothing is copied), so closures and timers that hold
 costs well under a millisecond and a fight a few thousand values a tick; the last three attempts keep their history
 within `HISTORY_BUDGET`. Not wound back: render objects (three.js, DOM, a unit's `cachedModel` and actor listener),
 frozen data, settings, and anything a sim keeps outside its region in module variables or closures (register those
-with `addTakeoverRoot`). A generator can't be wound back either: one still running at the tick that went on after it
-(Leviathan's and the Whisperer's attack scripts) ends there, so the boss starts its next attack.
+with `addTakeoverRoot`). A generator can't be wound back either (one still running at the tick that went on after it
+ends there), so boss attack scripts are plain data instead: Leviathan's and the Whisperer's keep the attack under way
+as a `Plan` object (kind, step, loop counts) that the history rewinds like any other.
 `node scripts/check-takeover.mjs [key ...]` (after `npm run build`) checks sims: it rewinds 40 ticks and plays them
 again with the same dice, comparing the fight every tick.
 
