@@ -4,11 +4,12 @@ import { ControlPanelController } from "osrs-sdk";
 import { Modal, RuneScapeButton, RuneScapePanel } from "osrs-sdk-react";
 import { KeysBody } from "./KeysPanel";
 import { OverlaysBody } from "./overlays/OverlaysPanel";
+import { PluginsBody } from "./plugins/PluginsPanel";
 import { searchWords, matchesWords } from "../core/settingsSearch";
 import { filterSettings, MISS, showAll } from "./settingsFilter";
 import { SoundPanel } from "./SoundPanel";
 
-export type SettingsTab = "practice" | "overlays" | "keys" | "sounds" | "game";
+export type SettingsTab = "practice" | "overlays" | "plugins" | "keys" | "sounds" | "game";
 
 interface TabProps {
     practice: React.ReactNode;
@@ -22,6 +23,7 @@ interface TabProps {
 const TABS: { key: SettingsTab; label: string; keywords: string; Body: (props: TabProps) => React.ReactNode }[] = [
     { key: "practice", label: "Practice", keywords: "slow motion speed invincible share copy link seed start phase mode", Body: ({ practice }) => <div className="practice">{practice}</div> },
     { key: "overlays", label: "Overlays", keywords: "hud tiles markers indicators", Body: () => <OverlaysBody /> },
+    { key: "plugins", label: "Plugins", keywords: "runelite npc indicators highlight tag entity hider hide dead attack timer metronome cooldown menu swaps left click anti drag", Body: () => <PluginsBody /> },
     { key: "keys", label: "Keys", keywords: "hotkeys shortcuts keybinds keyboard f-keys", Body: () => <KeysBody /> },
     {
         key: "sounds",
