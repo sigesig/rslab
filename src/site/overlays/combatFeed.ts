@@ -4,6 +4,7 @@ import { DpsMeter, HitRoll } from "../../core/dpsMeter";
 import { TICK_MS, XP_SKILLS, XpDropQueue, XpGain, XpSkill } from "../../core/xpDrops";
 import { overlayFeed } from "./feed";
 import { overlaySettings } from "./settings";
+import { addTakeoverRoot } from "../replay/takeover";
 
 export interface CombatSnapshot {
     readonly version: number;
@@ -197,6 +198,7 @@ let installed = false;
 export function installCombatFeed() {
     if (installed) return;
     installed = true;
+    addTakeoverRoot(() => meter);
     hookAttacks();
     hookXpDrops();
     const tickRegion = World.prototype.tickRegion;
