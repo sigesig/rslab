@@ -1058,7 +1058,13 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   phase 3, burn, the glyphs' item buffs and the east (second player's) pocket aren't modelled.
 - Fortis Colosseum (wiki, upstream trainer): Volatility explosions hit up to 15 (no wiki number). An offer
   prefers upgrades of modifiers you hold twice over new ones. Totems heal every 5 ticks after the first.
-  Sol Heredit's numbers are upstream's.
+  Sol Heredit's numbers are upstream's, except what [Scim.GG](https://github.com/scimgg/scimgg)'s packet
+  captures measured (`docs/encounters/sol-heredit-facts-spec.md`, MIT; `src/bosses/colosseum/solSchedule.ts`):
+  specials need 4 regular attacks since the last above 50%, 3 to 25%, 2 below (the fight's and each phase's
+  opening spear doesn't count), then come 18% of the time, 5% more per further regular, at most 32%; only
+  the triple from 90% to 75%, then grapple or triple evenly; spear and shield hits (and a failed grapple)
+  are the higher of two 0-44 rolls; crystals are ready 22-29 ticks after firing, 5 enraged, and enraging
+  readies them at once. Their chance law is their fit to the captures, not a known server rule.
 - Inferno: the 9 ticks between waves and the blob's 3-tick scan then 3-tick attack (6 a cycle, as the wiki)
   are upstream's. Nibbler, bat, blob and ImKot attack sounds and the ranger/mager/melee hit sounds stay silent:
   upstream recorded them as .ogg files with no cache id, and Jagex's sound list has no name for them.
