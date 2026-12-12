@@ -47,6 +47,21 @@ export function showFpsMeter() {
 showFpsMeter();
 
 let markersKey = "";
+let loadingEngine = false;
+
+/**
+ * The engine's own xp drop switch (the minimap xp orb's Show/Hide) reads and writes the site's setting, so the
+ * orb and the Overlays tab always agree. The engine's saved value is ignored when it loads its settings.
+ */
+function shareXpDropSwitch() {
+    Object.defineProperty(Settings, "displayXpDrops", {
+        configurable: true,
+        get: () => current.xpDrops,
+        set: (on: boolean) => {
+            if (!loadingEngine && on !== current.xpDrops) overlaySettings.set({ xpDrops: !!on });
+        },
+    });
+}
 
 function savedMarkers(): Location[] | null {
     try {
@@ -67,7 +82,12 @@ function keepMarkersPerSim(key: string) {
     markersKey = MARKERS_PREFIX + key;
     const readFromStorage = Settings.readFromStorage.bind(Settings);
     Settings.readFromStorage = () => {
-        readFromStorage();
+        loadingEngine = true;
+        try {
+            readFromStorage();
+        } finally {
+            loadingEngine = false;
+        }
         Settings.tile_markers = savedMarkers() as Location[];
     };
     const persistToStorage = Settings.persistToStorage.bind(Settings);
@@ -109,6 +129,7 @@ export function installOverlaySettings(simKey: string, params: URLSearchParams) 
     const room = params.get("room");
     const key = room ? `${simKey}:${room}` : simKey;
     keepMarkersPerSim(key);
+    shareXpDropSwitch();
     installTilePacks(simKey, key);
     Settings.readFromStorage();
     Settings.set({ metronome: current.metronomeSound });

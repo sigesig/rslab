@@ -14,6 +14,16 @@ export interface OverlaySettings {
     fightTimer: boolean;
     /** The engine's frames-per-second meter in the top-left corner. */
     fpsMeter: boolean;
+    /** Xp drops rising beside the minimap, as in the game (the minimap's xp orb toggles it too). */
+    xpDrops: boolean;
+    /** One drop per tick with every skill's icon (the game's default), or one drop per skill. */
+    xpGrouped: boolean;
+    /** The damage behind a drop after its xp, as RuneLite's xp drop plugins show it. */
+    xpPredictedHit: boolean;
+    /** Panel with the player's expected and actual damage per second. */
+    dpsPanel: boolean;
+    /** The rolls behind it: accuracy, max hit, attack and defence rolls, hits landed. */
+    dpsDetails: boolean;
 }
 
 export const OVERLAY_DEFAULTS: OverlaySettings = {
@@ -24,6 +34,11 @@ export const OVERLAY_DEFAULTS: OverlaySettings = {
     offPrayerMarkers: true,
     fightTimer: true,
     fpsMeter: false,
+    xpDrops: true,
+    xpGrouped: true,
+    xpPredictedHit: false,
+    dpsPanel: false,
+    dpsDetails: true,
 };
 
 /**
