@@ -259,6 +259,14 @@
       .settings-tab.on { color: #ffff00; background: #5a4d3c; box-shadow: inset 1px 1px 0 #7a6a52; }
       .settings-body { height: min(540px, calc(100vh - 170px)); overflow-y: auto; margin-bottom: 8px; padding-right: 2px; }
       .settings-body .sound-panel { margin: 6px 0; }
+      .settings-search { display: block; box-sizing: border-box; width: 100%; margin: 0 0 6px; padding: 5px 8px; font: inherit; font-size: 16px; color: #ffffff; background: #3e3529; border: 1px solid #000; box-shadow: inset 1px 1px 0 #1e1a15, inset -1px -1px 0 #5a4d3c; outline: none; text-shadow: 1px 1px 0 #000; }
+      .settings-search::placeholder { color: #9f9f9f; }
+      .settings-search:focus { border-color: #ff981f; }
+      .settings-tab.none { color: #9f9f9f; }
+      .settings-hit { margin-bottom: 10px; }
+      .settings-hit-tab { display: block; width: 100%; margin: 0 0 4px; padding: 0 0 2px; text-align: left; font: inherit; font-size: 15px; color: #ff981f; background: none; border: 0; border-bottom: 1px solid #5a4d3c; text-shadow: 1px 1px 0 #000; cursor: pointer; }
+      .settings-hit-tab:hover { color: #ffff00; }
+      .settings-results [data-search-miss] { display: none !important; }
       .room-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; margin: 4px 0; }
       .room-grid .choice-button { margin: 0; min-width: 0; font-size: 13px; }
       .room-grid .choice-text { padding: 4px 2px 3px; white-space: normal; line-height: 1.05; text-align: center; }
