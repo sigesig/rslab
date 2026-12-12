@@ -108,6 +108,7 @@ export const SPOT = {
     iceLand: "spotanim.enakh_spell_blood_barrage_impact",
     stunned: "spotanim.tob_bloat_stunned",
     freeze: "spotanim.ice_barrage_impact",
+    orbWarning: "spotanim.shadow_burst_impact",
 } as const;
 
 export const MESSAGES = {
@@ -152,7 +153,17 @@ const GAZE_HIT_DELAY = 2;
 const GAZE_FREEZE = 8;
 const FIRST_FLARE_AFTER = 8;
 const ECHO_OFFSET = 3;
-const AWAKENED_FLARE_GAP = 2;
+/*
+ * Measured in Scim.GG's Duke recordings and packet captures (github.com/scimgg/scimgg,
+ * docs/encounters/duke-facts-spec.md, MIT): the awakened volley, bolt flight, off-row melee,
+ * bile and its pools, and the orbs below.
+ */
+/** The awakened four-flare volley launches 0, 3, 5 and 7 ticks after the first. */
+const AWAKENED_FLARE_OFFSETS = [0, 3, 5, 7] as const;
+/** His magic bolt lands 4 ticks after the windup (leaves at 50 client cycles, arrives at 120). */
+const MAGIC_FLIGHT = 4;
+/** Away from the row around him, a standard attack is melee 18 times in 55 (no chip, the slam row still checked). */
+const OFF_ROW_MELEE = 18 / 55;
 const SLAM_DELAY = 2;
 const CHIP_MAX = 11;
 /** Protect from Melee lets 45% of an icicle chip through (11 becomes 5). */
@@ -193,13 +204,16 @@ const FERMENT_TICKS = 6;
 const POWDER_FILL = 5;
 
 const BILE_FROM = 0.65;
-const BILE_CHANCE = 0.5;
+const BILE_CHANCE = 27 / 58;
 const BILE_TICKS = 15;
-const POOL_TICKS = 4;
+/** A pool stays 9 ticks and hurts from 1 tick after it drips to the tick it dries, that one included. */
+const POOL_TICKS = 9;
 const POOL_DAMAGE = range(9, 12);
 const POOL_POISON = 2;
 const ORB_FROM = 0.32;
-const ORB_EVERY = 17;
+const ORB_EVERY = 12;
+/** The warning graphic marks the spawn tile 3 ticks before each orb, the first on the tick he crosses the threshold. */
+const ORB_WARNING = 3;
 const ORB_MAX = 27;
 const ORB_DRAIN = 8;
 const ORB_ROW = 51;
@@ -300,6 +314,8 @@ const defaultHooks = (fx: Fx): DukeHooks => ({
 
 type Step = () => void;
 
+const orbStart = (west: boolean) => tile(west ? ORB_X.min : ORB_X.max, ORB_ROW);
+
 export class DukeFight {
     readonly rules: ModeRules;
     readonly boss: SimNpc;
@@ -322,6 +338,7 @@ export class DukeFight {
     readonly ice: IceFall[] = [];
     readonly cones: Cone[] = [];
     readonly orbs: Orb[] = [];
+    private orbWarned: { at: number; west: boolean } | null = null;
     /** Bile pools: tile key -> the tick they dry. */
     readonly pools = new Map<string, number>();
     bile = 0;
@@ -564,6 +581,7 @@ export class DukeFight {
             this.afterGaze = false;
             this.nextAttack = this.ticks + WAKE_FIRST_ATTACK;
             this.nextOrb = 0;
+            this.orbWarned = null;
             this.magicHits = 0;
             for (const key of Object.keys(this.taken) as DamageSource[]) this.taken[key] = 0;
             this.gazes = this.gazesDodged = 0;
@@ -696,9 +714,15 @@ export class DukeFight {
     private tickFight() {
         if (!this.enraged && this.boss.hp <= this.rules.enrageAt) this.enraged = true;
         if (this.mode === "awakened" && this.boss.hp < this.boss.maxHp * ORB_FROM) {
-            if (this.nextOrb === 0) this.nextOrb = this.ticks;
-            if (this.ticks >= this.nextOrb) {
-                this.spawnOrb();
+            if (this.nextOrb === 0) this.nextOrb = this.ticks + ORB_WARNING;
+            if (!this.orbWarned && this.ticks >= this.nextOrb - ORB_WARNING) {
+                const west = this.fx.random.next() < 0.5;
+                this.orbWarned = { at: this.nextOrb, west };
+                this.fx.spot(SPOT.orbWarning, orbStart(west));
+            }
+            if (this.orbWarned && this.ticks >= this.orbWarned.at) {
+                this.spawnOrb(this.orbWarned.west);
+                this.orbWarned = null;
                 this.nextOrb = this.ticks + ORB_EVERY;
             }
         }
@@ -714,7 +738,7 @@ export class DukeFight {
         this.sinceGaze++;
         this.sinceFlare++;
         this.nextAttack = this.ticks + this.attackRate;
-        if (this.inMelee()) this.meleeAttack();
+        if (this.inMelee() || this.fx.random.next() < OFF_ROW_MELEE) this.meleeAttack();
         else this.magicAttack();
     }
 
@@ -725,9 +749,11 @@ export class DukeFight {
             const fromEdge = Math.min(i, SIZE - 1 - i);
             this.fx.spot(SPOT.icicles[Math.min(fromEdge, SPOT.icicles.length - 1)], translate(this.boss.tile, i, -1));
         }
-        const rolled = this.hooks.roll("melee", CHIP_MAX);
-        const chip = this.player.protects("melee") ? Math.round(rolled * CHIP_PENETRATION) : rolled;
-        this.hurt(chip, "chip", 1);
+        if (this.inMelee()) {
+            const rolled = this.hooks.roll("melee", CHIP_MAX);
+            const chip = this.player.protects("melee") ? Math.round(rolled * CHIP_PENETRATION) : rolled;
+            this.hurt(chip, "chip", 1);
+        }
         this.later(SLAM_DELAY, () => {
             if (this.phase !== "fight" || !this.inFront()) return;
             const damage = this.fx.roll(this.rules.slam);
@@ -738,10 +764,10 @@ export class DukeFight {
 
     private magicAttack() {
         this.fx.anim(this.boss, SEQ.magic);
-        this.fx.projectile(this.boss, this.player, SPOT.magic, 3, { start: 200, end: 60 });
+        this.fx.projectile(this.boss, this.player, SPOT.magic, MAGIC_FLIGHT, { start: 200, end: 60, delay: 50, travel: 70 });
         const max = this.player.protects("magic") ? this.rules.magicPrayedMax : this.rules.magicMax;
         const damage = this.hooks.roll("magic", max);
-        this.later(3, () => {
+        this.later(MAGIC_FLIGHT, () => {
             if (this.phase !== "fight") return;
             this.fx.spot(SPOT.magicImpact, this.player);
             this.magicHits++;
@@ -794,7 +820,8 @@ export class DukeFight {
         this.sinceFlare = 0;
         this.flareEvery = share > 0.75 ? 5 : this.enraged ? 3 : 4;
         const count = this.flareCount();
-        const gap = this.mode === "awakened" ? AWAKENED_FLARE_GAP : ECHO_OFFSET;
+        const volley = this.mode === "awakened" && count === AWAKENED_FLARE_OFFSETS.length;
+        const offset = (i: number) => (volley ? AWAKENED_FLARE_OFFSETS[i] : i * ECHO_OFFSET);
         const vents = this.nearestVents();
         for (let i = 0; i < count; i++) {
             const cast = () => {
@@ -805,12 +832,19 @@ export class DukeFight {
                 this.later(FIGHT_VENT_SPAWN, () => this.phase === "fight" && this.spawnVent(vent, false));
             };
             if (i === 0) cast();
-            else this.later(i * gap, cast);
+            else this.later(offset(i), cast);
         }
-        const length = (count - 1) * gap + 2;
-        this.nextAttack = this.ticks + Math.max(this.attackRate, length);
-        if (this.mode === "awakened" && share < BILE_FROM && this.fx.random.next() < BILE_CHANCE) {
-            this.later((count - 1) * gap + 1, () => {
+        const last = offset(count - 1);
+        if (!volley) {
+            this.nextAttack = this.ticks + Math.max(this.attackRate, last + 2);
+            return;
+        }
+        // After the volley's last flare his next action (bile or a standard attack) comes a tick early; bile then waits a full attack.
+        const next = last + this.attackRate - 1;
+        this.nextAttack = this.ticks + next;
+        if (share < BILE_FROM && this.fx.random.next() < BILE_CHANCE) {
+            this.nextAttack += this.attackRate;
+            this.later(next, () => {
                 if (this.phase !== "fight") return;
                 this.bile = BILE_TICKS;
                 this.fx.message(MESSAGES.bile);
@@ -819,7 +853,7 @@ export class DukeFight {
     }
 
     private tickPools() {
-        for (const [key, dries] of [...this.pools]) if (this.ticks >= dries) this.pools.delete(key);
+        for (const [key, dries] of [...this.pools]) if (this.ticks > dries) this.pools.delete(key);
         if (!this.player.alive) return;
         if (this.pools.has(tileKey(this.player.tile))) {
             this.hurt(this.fx.roll(POOL_DAMAGE), "bile");
@@ -831,9 +865,8 @@ export class DukeFight {
         }
     }
 
-    private spawnOrb() {
-        const west = this.fx.random.next() < 0.5;
-        this.orbs.push({ at: tile(west ? ORB_X.min : ORB_X.max, ORB_ROW), dx: west ? 1 : -1 });
+    private spawnOrb(west: boolean) {
+        this.orbs.push({ at: orbStart(west), dx: west ? 1 : -1 });
     }
 
     private tickOrbs() {
@@ -872,6 +905,7 @@ export class DukeFight {
         this.lastKillTicks = this.ticks - this.startedAt;
         this.vents.length = 0;
         this.orbs.length = 0;
+        this.orbWarned = null;
         this.bile = 0;
         this.gaze = null;
         this.hooks.eye(false);

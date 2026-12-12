@@ -144,7 +144,14 @@ export const ANCHORS: readonly Anchor[] = [-AXE_RING, 0, AXE_RING].flatMap((dx) 
 );
 export const heading = (a: Anchor) => ({ hx: -Math.sign(a.dx), hz: -Math.sign(a.dz) });
 
-const AXE_FIRST_DELAY = 15;
+/*
+ * Measured in Scim.GG's two awakened recordings and packet logs (github.com/scimgg/scimgg,
+ * docs/encounters/vardorvis-facts-spec.md, MIT): the first wave 9 ticks after the first hit (22 and 29
+ * after he spawned), spikes 3 ticks after the dash, heads 14-28 ticks apart, the wave 8 ticks after an entangle.
+ */
+const AXE_FIRST_DELAY = 9;
+/** Awakened: the wave after a Strangle comes 8 ticks after the entangle starts. */
+const AWAKENED_STRANGLE_AXE_GAP = 8;
 const AXE_WINDUP_ANIM = 2;
 const AXE_WINDUP = 4;
 const AXE_STEP_BASE = 2;
@@ -218,7 +225,7 @@ const DART_OFFSETS: readonly [number, number][] = [
     [-2, 0],
 ];
 const DART_STEP_BASE = 2;
-const SPIKE_STRIKE = 4;
+const SPIKE_STRIKE = 3;
 const DASH_COOLDOWN = 15;
 const DASH_COOLDOWN_ENRAGED = 10;
 
@@ -228,10 +235,13 @@ export interface Crack {
 }
 
 const HEAD_GAZE_HP = 570;
-const HEAD_MIN_GAP = 7;
-const HEAD_SPREAD = 6;
+/** Single heads come 14-28 ticks apart; pairs (awakened below half) at least 10; enraged, nearly every swing carries a pair. */
+const HEAD_MIN_GAP = 14;
+const HEAD_SPREAD = 15;
+const PAIR_MIN_GAP = 10;
+const PAIR_SPREAD = 7;
 const HEAD_MIN_GAP_ENRAGED = 5;
-const HEAD_SPREAD_ENRAGED = 4;
+const HEAD_SPREAD_ENRAGED = 1;
 const HEAD_RANGE = 12;
 const HEAD_LAUNCH = 1;
 const HEAD_FLIGHT = 3;
@@ -405,16 +415,17 @@ export class VardorvisFight {
         });
     }
 
-    private hurt(damage: number, delay: number, source: string) {
+    private hurt(damage: number, delay: number, source: string, healDelay = delay) {
         this.fx.hazard(this.player, damage, delay, source);
-        this.healLater(damage, delay);
+        this.healLater(damage, healDelay);
     }
 
     private axesOrStrangle() {
         const strangleReady = this.ticks >= this.strangleReadyAt && this.boss.hp < this.gazeThreshold && this.strangle === null;
         if (strangleReady && this.fx.random.nextInt(3) === 0) {
             this.strangleReadyAt = this.ticks + STRANGLE_GAP;
-            this.nextAxes = this.ticks + STRANGLE_TELEGRAPH + this.rules.strangleTicks + 1 + STRANGLE_AXE_GAP;
+            this.nextAxes =
+                this.mode === "awakened" ? this.ticks + AWAKENED_STRANGLE_AXE_GAP : this.ticks + STRANGLE_TELEGRAPH + this.rules.strangleTicks + 1 + STRANGLE_AXE_GAP;
             this.beginStrangle();
             return;
         }
@@ -543,7 +554,7 @@ export class VardorvisFight {
             if (!this.player.alive || !tiles.some((t) => sameTile(t.tile, this.player.tile))) return;
             let damage = this.fx.random.nextInt(this.rules.spikeMax + 1);
             if (this.player.protects("melee")) damage = Math.floor(damage * SPECIAL_PRAYED);
-            this.hurt(damage, 1, "Spikes");
+            this.hurt(damage, 0, "Spikes", 1);
         });
     }
 
@@ -566,7 +577,7 @@ export class VardorvisFight {
             if (!this.player.alive || !sameTile(at, this.player.tile)) return;
             let damage = this.fx.random.nextInt(this.rules.spikeMax + 1);
             if (this.player.protects("melee")) damage = Math.floor(damage * SPECIAL_PRAYED);
-            this.hurt(damage, 1, "Spikes");
+            this.hurt(damage, 0, "Spikes", 1);
         });
     }
 
@@ -601,9 +612,9 @@ export class VardorvisFight {
     private maybeGaze() {
         if (this.boss.hp >= this.gazeThreshold || this.ticks < this.nextGaze) return;
         if (!this.player.alive || chebyshev(this.player.tile, this.boss.tile) > HEAD_RANGE) return;
-        const [gap, spread] = this.enraged ? [HEAD_MIN_GAP_ENRAGED, HEAD_SPREAD_ENRAGED] : [HEAD_MIN_GAP, HEAD_SPREAD];
-        this.nextGaze = this.ticks + gap + this.fx.random.nextInt(spread);
         const pair = this.rules.magicHeads && this.boss.hp < this.boss.maxHp / 2;
+        const [gap, spread] = this.enraged ? [HEAD_MIN_GAP_ENRAGED, HEAD_SPREAD_ENRAGED] : pair ? [PAIR_MIN_GAP, PAIR_SPREAD] : [HEAD_MIN_GAP, HEAD_SPREAD];
+        this.nextGaze = this.ticks + gap + this.fx.random.nextInt(spread);
         const first: HeadStyle = this.rules.magicHeads && this.fx.random.bool() ? "magic" : "ranged";
         const styles: HeadStyle[] = pair ? [first, first === "magic" ? "ranged" : "magic"] : [first];
         styles.forEach((style, i) => this.fx.later(HEAD_LAUNCH + i, () => this.gaze(style)));

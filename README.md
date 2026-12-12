@@ -35,6 +35,8 @@ works and how to add a boss.
 - [Scim.GG](https://github.com/scimgg/scimgg) (MIT): the idea and timing of the xp drops and the DPS panel (no code
   copied).
 - The [OSRS Wiki](https://oldschool.runescape.wiki) for mechanics, numbers and the tile marker packs.
+- [Scim.GG](https://github.com/scimgg/scimgg) (MIT, Copyright (c) 2026 Scim.GG contributors): Zulrah, Sol Heredit,
+  Duke Sucellus and Vardorvis timings measured in its packet captures (its `docs/encounters/*-facts-spec.md`).
 
 All game assets are property of Jagex. They are read from the game cache at build time and none are committed here.
 

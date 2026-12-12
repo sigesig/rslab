@@ -1,5 +1,6 @@
 "use strict";
 
+import { regularDamage } from "../solSchedule";
 import { Weapon, Unit, AttackBonuses, ProjectileOptions, Random, Projectile, Entity, Region, CollisionType, LineOfSightMask, Location, CacheRenderInstancedModel, CacheRenderReferences } from "osrs-sdk";
 
 class SolGroundSlamWeapon extends Weapon {
@@ -13,7 +14,7 @@ class SolGroundSlamWeapon extends Weapon {
 
   attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}): boolean {
     // up to 45? not sure what min hit is
-    this.damage = 20 + Math.floor(Random.get() * 25);
+    this.damage = regularDamage(() => Random.get());
     to.addProjectile(new Projectile(this, this.damage, from, to, bonuses.attackStyle ?? "crush", options));
     return true;
   }

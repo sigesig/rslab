@@ -69,14 +69,18 @@ export class Fx {
         return this.random.roll(r);
     }
 
-    /** [damage] to [target] after [delay] ticks; [source] names what hit them in the post-fight stats. */
+    /**
+     * [damage] to [target] after [delay] ticks; [source] names what hit them in the post-fight stats. A
+     * delayed hit is capped at the hitpoints the target has now, when it is rolled, as the game caps npc
+     * hits: food eaten before it lands is kept (tick eating).
+     */
     hazard(target: SimPlayer, damage: number, delay = 0, source?: string): void {
         if (this.holdFire) return;
         if (delay <= 0) {
             this.land(target, damage, source);
             return;
         }
-        this.hits.push({ ticks: delay, target, damage, source });
+        this.hits.push({ ticks: delay, target, damage: Math.min(damage, Math.max(0, target.hp)), source });
     }
 
     /** A projectile from an npc, or from a bare tile (a scarab flying in from a corner). */

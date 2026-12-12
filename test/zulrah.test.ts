@@ -9,7 +9,10 @@ import {
     CLOUD_TICKS,
     MAX_HP,
     SNAKELING_LIFE,
+    ATTACK_FLIGHT,
+    SIGHT_GIVE_UP,
     STUN_TICKS,
+    TANZANITE_MAGIC,
     WHIP_DELAY,
     ZulrahFight,
     covers,
@@ -23,18 +26,18 @@ import {
     PLAYER_START,
     RESTART,
     ROTATIONS,
-    SNAKELING_SPOTS,
     SPOTS,
     STAND,
     WIKI_MARKERS,
-    CLOUD_SPOTS,
+    CLOUD_PAIRS,
+    CLOUD_SITES,
 } from "../src/bosses/zulrah/logic/rotations.js";
 
 interface Setup {
     fx: Fx;
     player: SimPlayer;
     fight: ZulrahFight;
-    attacks: { style: "ranged" | "magic"; tick: number }[];
+    attacks: { style: "ranged" | "magic"; tick: number; delay: number; tanzanite: boolean }[];
     whips: { damage: number; stun: number }[];
     clouds: number[];
     envenoms: number;
@@ -70,8 +73,8 @@ function setup(opts: { rotation?: 1 | 2 | 3 | 4; seed?: number; hit?: boolean; s
         fx,
         player,
         {
-            attack: (style) => {
-                s.attacks.push({ style, tick: s.fight.ticks });
+            attack: (style, delay) => {
+                s.attacks.push({ style, tick: s.fight.ticks, delay, tanzanite: s.fight.form === "tanzanite" && !s.fight.phase.jad });
                 return { hit: opts.hit ?? false, damage: 0 };
             },
             canSee: opts.see ?? (() => true),
@@ -102,11 +105,11 @@ const walkable = (t: Tile) => {
     return c !== undefined && (parseInt(c, 32) & 1) === 0;
 };
 
-test("stand tiles, markers and snakeling spots are walkable island, and every cloud covers island", () => {
-    const tiles = [PLAYER_START, ...WIKI_MARKERS, ...Object.values(STAND), ...SNAKELING_SPOTS];
+test("stand tiles and markers are walkable island, and every cloud site covers island", () => {
+    const tiles = [PLAYER_START, ...WIKI_MARKERS, ...Object.values(STAND)];
     for (const t of tiles) assert.ok(walkable(t), `${tileKey(t)} is not walkable`);
     for (const p of PILLARS) assert.ok(!walkable(p), `pillar ${tileKey(p)} is walkable`);
-    for (const c of [...OPENING_CLOUDS.flat(), ...CLOUD_SPOTS]) {
+    for (const c of CLOUD_SITES) {
         let island = 0;
         for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (walkable(tile(c.x + dx, c.z + dz))) island++;
         assert.ok(island >= 3, `cloud at ${tileKey(c)} covers ${island} island tiles`);
@@ -228,7 +231,9 @@ test("a tail whip lands on the tile Zulrah stared at, after its wind-up, unless 
     const stay = setup({ rotation: 1 });
     stay.player.tile = STAND.TOP_EAST;
     firstWhip(stay);
-    stay.run(WHIP_DELAY);
+    stay.run(WHIP_DELAY.right - 1);
+    assert.equal(stay.whips.length, 0);
+    stay.run(1);
     assert.equal(stay.whips.length, 1);
     assert.ok(stay.whips[0].damage >= 20 && stay.whips[0].damage <= 30);
     assert.equal(stay.whips[0].stun, STUN_TICKS);
@@ -237,7 +242,7 @@ test("a tail whip lands on the tile Zulrah stared at, after its wind-up, unless 
     move.player.tile = STAND.TOP_EAST;
     firstWhip(move);
     move.player.tile = tile(STAND.TOP_EAST.x, STAND.TOP_EAST.z - 2);
-    move.run(WHIP_DELAY);
+    move.run(WHIP_DELAY.right);
     assert.equal(move.whips.length, 0);
     assert.equal(move.fight.stats.whipsDodged, 1);
 });
@@ -249,7 +254,7 @@ test("a pillar between Zulrah and the player stops the tail whip", () => {
     const s = setup({ rotation: 1 });
     s.player.tile = behind;
     firstWhip(s);
-    s.run(WHIP_DELAY);
+    s.run(WHIP_DELAY.left);
     assert.equal(s.whips.length, 0);
     assert.equal(s.fight.stats.whipsDodged, 1);
 });
@@ -270,18 +275,17 @@ test("orbs thrown as Zulrah dives only hatch once it has surfaced again", () => 
     assert.equal(hatched(), atDive + 1);
 });
 
-test("standing in clouds hurts 1-5 once a tick however many overlap, and clouds clear after their time", () => {
+test("standing in clouds hurts 1-5 once a tick, and clouds clear after their time", () => {
     const s = setup({ rotation: 1 });
     s.fight.start();
     s.player.tile = tile(27, 30);
     while (s.fight.clouds.length < 8) s.step();
-    const overlapping = s.fight.clouds.filter((c) => covers(c.centre, s.player.tile)).length;
-    assert.ok(overlapping >= 2, "the opening clouds overlap at the base of the U");
+    assert.ok(s.fight.clouds.some((c) => covers(c.centre, s.player.tile)), "the opening clouds cover the base of the U");
     const before = s.clouds.length;
     s.run(5);
     assert.equal(s.clouds.length - before, 5);
     assert.ok(s.clouds.every((d) => d >= 1 && d <= 5));
-    s.player.tile = STAND.TOP_EAST;
+    s.player.tile = STAND.TIP_EAST;
     const outside = s.clouds.length;
     const opening = [...s.fight.clouds];
     s.run(CLOUD_TICKS);
@@ -291,7 +295,7 @@ test("standing in clouds hurts 1-5 once a tick however many overlap, and clouds 
     assert.equal(removed, opening.length);
 });
 
-test("snakelings die off after 40 seconds", () => {
+test("snakelings left alone die off 51 ticks after hatching", () => {
     const s = setup({ rotation: 4 });
     s.fight.start();
     surfaces(s, 1);
@@ -332,4 +336,102 @@ test("a ring of recoil returns a tenth plus one and shatters after 40 damage", (
     assert.equal(returned, RECOIL_CHARGES);
     assert.equal(hits, 8);
     assert.equal(recoilOf(41, charges), 0);
+});
+
+test("ranged and magic attacks land 3 ticks after the spit at any distance", () => {
+    const s = setup({ rotation: 3 });
+    s.fight.start();
+    s.player.tile = STAND.TOP_WEST;
+    surfaces(s, 1);
+    while (s.attacks.length < 5) s.step();
+    assert.ok(s.attacks.every((a) => a.delay === ATTACK_FLIGHT));
+});
+
+test("the tail whips left (6 ticks) at a player west of Zulrah's centre and right (5) east of it", () => {
+    for (const [at, side] of [
+        [STAND.TOP_WEST, "left"],
+        [STAND.TOP_EAST, "right"],
+    ] as const) {
+        const s = setup({ rotation: 1 });
+        s.player.tile = at;
+        firstWhip(s);
+        const seq = s.events.filter((e) => e.kind === "npc-anim" && e.seq.startsWith("seq.snakeboss_attack_tail")).map((e) => (e.kind === "npc-anim" ? e.seq : ""));
+        assert.deepEqual(seq, [`seq.snakeboss_attack_tail_${side}`]);
+        s.run(WHIP_DELAY[side] - 1);
+        assert.equal(s.whips.length, 0);
+        s.run(1);
+        assert.equal(s.whips.length, 1, side);
+        assert.equal(s.whips[0].stun, 7);
+    }
+});
+
+test("Zulrah sinks on S, resurfaces on S+3 and acts on S+6", () => {
+    const s = setup({ rotation: 3 });
+    s.fight.start();
+    surfaces(s, 1);
+    while (s.fight.state !== "diving") s.step();
+    const sank = s.fight.ticks;
+    while ((s.fight.state as string) !== "emerging") s.step();
+    assert.equal(s.fight.ticks - sank, 3);
+    while ((s.fight.state as string) !== "active") s.step();
+    assert.equal(s.fight.ticks - sank, 6);
+});
+
+test("a due attack waits for a hidden player and goes off the first tick they are seen", () => {
+    let visible = true;
+    const s = setup({ rotation: 3, see: () => visible });
+    s.fight.start();
+    surfaces(s, 1);
+    while (s.attacks.length < 1) s.step();
+    visible = false;
+    s.run(5);
+    assert.equal(s.attacks.length, 1);
+    visible = true;
+    s.step();
+    assert.equal(s.attacks.length, 2);
+    assert.equal(s.attacks[1].tick - s.attacks[0].tick, 6);
+    s.run(3);
+    assert.equal(s.attacks.length, 3);
+    assert.ok(SIGHT_GIVE_UP > 5);
+});
+
+test("barrages hit two sites at most two steps apart; snakeling orbs never reuse a site within a phase", () => {
+    const pairs = new Set(CLOUD_PAIRS.flatMap(([a, b]) => [`${tileKey(a)} ${tileKey(b)}`, `${tileKey(b)} ${tileKey(a)}`]));
+    const sites = new Set(CLOUD_SITES.map(tileKey));
+    for (const rotation of [1, 2, 3, 4] as const) {
+        const s = setup({ rotation, seed: rotation * 7 });
+        s.fight.start();
+        let eggs: string[] = [];
+        let barrages = 0;
+        for (let i = 0; i < 1500; i++) {
+            const from = s.events.length;
+            const was = s.fight.state;
+            s.step();
+            if (was !== "emerging" && s.fight.state === "emerging") eggs = [];
+            const orbs = s.events.slice(from).flatMap((e) => (e.kind === "projectile" && !(e.to instanceof SimPlayer) ? [{ spot: e.spot, at: tileKey(e.to as Tile) }] : []));
+            for (const o of orbs) assert.ok(sites.has(o.at), `orb at ${o.at}`);
+            const clouds = orbs.filter((o) => o.spot === "spotanim.snakeboss_double_orb").map((o) => o.at);
+            if (clouds.length) {
+                assert.equal(clouds.length, 2);
+                assert.ok(pairs.has(clouds.join(" ")), clouds.join(" "));
+                barrages++;
+            }
+            for (const o of orbs.filter((o) => o.spot === "spotanim.snakeboss_egg")) {
+                assert.ok(!eggs.includes(o.at), `snakeling site ${o.at} twice in a phase`);
+                eggs.push(o.at);
+            }
+        }
+        assert.ok(barrages > 4);
+    }
+    assert.equal(CLOUD_PAIRS.length, 15);
+});
+
+test("tanzanite casts magic about two times in three", () => {
+    const s = setup({ rotation: 4, seed: 3 });
+    s.fight.start();
+    surfaces(s, ROTATIONS[3].phases.length * 3);
+    const styles = s.attacks.filter((a) => a.tanzanite).map((a) => a.style);
+    const magic = styles.filter((x) => x === "magic").length;
+    assert.ok(styles.length >= 40, `${styles.length}`);
+    assert.ok(Math.abs(magic / styles.length - TANZANITE_MAGIC) < 0.12, `${magic}/${styles.length}`);
 });

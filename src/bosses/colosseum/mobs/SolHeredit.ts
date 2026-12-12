@@ -32,6 +32,7 @@ import { colosseumSettings } from "../ColosseumSettings";
 
 import { SolSandPool } from "../entities/SolSandPool";
 import { Edge, LaserOrb } from "../entities/LaserOrb";
+import { LASER_READY_MIN, laserReadyTicks, pickSpecial, regularDamage, specialChance } from "../solSchedule";
 import { ColosseumConstants } from "../Constants";
 import { Button } from "osrs-sdk";
 
@@ -102,7 +103,6 @@ const SOL_SOUNDS = [
   LASER_FIRE,
 ];
 
-const SPECIAL_ATTACK_COOLDOWN = 2;
 
 export enum Attacks {
   SPEAR = "spear",
@@ -145,9 +145,8 @@ class ParryUnblockableWeapon extends MeleeWeapon {
   }
 }
 
-const MIN_LASER_ORB_COOLDOWN = 25;
-const MAX_LASER_ORB_COOLDOWN = 35;
-const ENRAGE_LASER_ORB_COOLDOWN = 12;
+/** The crystals fire this many ticks after Sol's launch warns of them. */
+const LASER_FIRE_DELAY = 7;
 // Temporary visual test mode: put all four crystal orbs on the perimeter and
 // fire them on a predictable cadence instead of waiting for phase transitions.
 const LASER_TEST_MODE = false;
@@ -160,14 +159,18 @@ export class SolHeredit extends Mob {
   firstSpear = true;
   firstShield = true;
 
-  specialAttackCooldown = 0;
+  /** Regular attacks since the last special; the fight's and each phase's opening spear doesn't count. */
+  regularsSinceSpecial = 0;
+  /** Whether this phase's opening spear has gone. */
+  private opened = false;
+  private laserWarnedAt = -Infinity;
 
   forceAttack: Attacks | null = Attacks.SPEAR; // first attack is always a spear
 
   lastLocation = { ...this.location };
 
   laserOrbs: LaserOrb[] = [];
-  laserOrbCooldown = MIN_LASER_ORB_COOLDOWN;
+  laserOrbCooldown = LASER_READY_MIN;
 
   phaseId = -1;
   poolCache: { [xy: string]: boolean } = {};
@@ -401,32 +404,34 @@ export class SolHeredit extends Mob {
     // can phase without being in range
     const inRange = this.hasLOS || this.forceAttack === Attacks.PHASE_TRANSITION;
     if (inRange && this.attackDelay <= 0) {
+      const opener = !this.opened;
       const nextAttack = this.selectAttack();
       this.forceAttack = null;
       let nextDelay = 0;
       switch (nextAttack) {
         case Attacks.SHIELD:
           nextDelay = this.attackShield();
-          this.specialAttackCooldown--;
+          this.regularsSinceSpecial++;
           break;
         case Attacks.SPEAR:
           nextDelay = this.attackSpear();
-          this.specialAttackCooldown--;
+          if (opener) this.opened = true;
+          else this.regularsSinceSpecial++;
           break;
         case Attacks.TRIPLE_SHORT:
-          this.specialAttackCooldown = SPECIAL_ATTACK_COOLDOWN;
+          this.regularsSinceSpecial = 0;
           nextDelay = this.attackTripleShort();
           break;
         case Attacks.TRIPLE_LONG:
-          this.specialAttackCooldown = SPECIAL_ATTACK_COOLDOWN;
+          this.regularsSinceSpecial = 0;
           nextDelay = this.attackTripleLong();
           break;
         case Attacks.GRAPPLE:
-          this.specialAttackCooldown = SPECIAL_ATTACK_COOLDOWN;
+          this.regularsSinceSpecial = 0;
           nextDelay = this.attackGrapple();
           break;
         case Attacks.PHASE_TRANSITION:
-          this.specialAttackCooldown = SPECIAL_ATTACK_COOLDOWN;
+          this.opened = false;
           this.forceAttack = Attacks.SPEAR;
           nextDelay = this.phaseTransition(this.phaseId);
           break;
@@ -472,26 +477,29 @@ export class SolHeredit extends Mob {
     }
     this.forceAttack = null;
 
-    const canSpecial = this.specialAttackCooldown <= 0;
-
-    const attackPool: Attacks[] = [
-      // hacky 4x weighting for autos
-      ...(settings.useShields ? [Attacks.SHIELD, Attacks.SHIELD, Attacks.SHIELD, Attacks.SHIELD] : []),
-      ...(settings.useSpears ? [Attacks.SPEAR, Attacks.SPEAR, Attacks.SPEAR, Attacks.SPEAR] : []),
-      ...(settings.useTriple && canSpecial && this.phaseId >= 3 ? [Attacks.TRIPLE_LONG] : []),
-      ...(settings.useTriple && canSpecial && this.phaseId >= 1 && this.phaseId < 3 ? [Attacks.TRIPLE_SHORT] : []),
-      ...(settings.useGrapple && canSpecial && this.phaseId >= 2 ? [Attacks.GRAPPLE] : []),
+    const regulars = [
+      ...(settings.useShields ? [Attacks.SHIELD] : []),
+      ...(settings.useSpears ? [Attacks.SPEAR] : []),
     ];
-    if (attackPool.length === 0) {
-      // at least allow it to do something
-      this.specialAttackCooldown = 0;
+    if (!this.opened && settings.useSpears) return Attacks.SPEAR;
+    const triple = this.phaseId >= 3 ? Attacks.TRIPLE_LONG : Attacks.TRIPLE_SHORT;
+    const specials = [
+      ...(settings.useTriple && this.phaseId >= 1 ? [triple] : []),
+      ...(settings.useGrapple && this.phaseId >= 2 ? [Attacks.GRAPPLE] : []),
+    ];
+    const wantSpecial = regulars.length === 0 || Random.get() < specialChance(this.phaseId, this.regularsSinceSpecial);
+    if (specials.length > 0 && wantSpecial) {
+      if (specials.length === 1) return specials[0];
+      return pickSpecial(this.phaseId, () => Random.get()) === "grapple" ? Attacks.GRAPPLE : triple;
+    }
+    if (regulars.length === 0) {
       // forced an single attack  (and it can't do that attack due to phasing, for example), so allow it anyway
       if (selectedAttacks.size > 0) {
         return selectedAttacks.values().next().value!;
       }
       return null;
     }
-    return attackPool[Math.floor(Random.get() * attackPool.length)];
+    return regulars[Math.floor(Random.get() * regulars.length)];
   }
 
   private attackSpear() {
@@ -787,7 +795,7 @@ export class SolHeredit extends Mob {
         this.aggro?.addProjectile(
           new Projectile(
             new ParryUnblockableWeapon(),
-            didParry ? 0 : 20 + Math.floor(Random.get() * 25),
+            didParry ? 0 : regularDamage(() => Random.get()),
             this,
             this.aggro,
             "stab",
@@ -878,8 +886,8 @@ export class SolHeredit extends Mob {
     );
     if (toPhase >= 1 && toPhase <= 4) {
       this.createLaserOrb();
-    } else if (toPhase >= 5) {
-      this.laserOrbCooldown = ENRAGE_LASER_ORB_COOLDOWN; // force laser
+    } else if (toPhase >= 5 && this.tickNumber - this.laserWarnedAt >= LASER_FIRE_DELAY) {
+      this.laserOrbCooldown = Math.min(this.laserOrbCooldown, -1);
     }
     return 7;
   }
@@ -958,12 +966,9 @@ export class SolHeredit extends Mob {
 
   private fireOrbs() {
     this.laserOrbs.forEach((orb) => orb.fire());
-    if (this.phaseId < 5) {
-      this.laserOrbCooldown =
-        MIN_LASER_ORB_COOLDOWN + Math.floor(Random.get() * (MAX_LASER_ORB_COOLDOWN - MIN_LASER_ORB_COOLDOWN));
-    } else {
-      this.laserOrbCooldown = ENRAGE_LASER_ORB_COOLDOWN;
-    }
+    this.laserWarnedAt = this.tickNumber;
+    // The cooldown runs out (below 0) one tick after it reaches 0.
+    this.laserOrbCooldown = LASER_FIRE_DELAY + laserReadyTicks(this.phaseId >= 5, () => Random.get()) - 1;
     DelayedAction.registerDelayedAction(
       new DelayedAction(() => {
         SoundCache.play(LASER_CHARGE);

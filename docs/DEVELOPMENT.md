@@ -61,6 +61,10 @@ scripts keep it as is.
   the texture `speed` of its 128 pixels each 20 ms client cycle.
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
+- Tick eating: npc hits are capped at the player's hitpoints when they are rolled, not when they land, so food
+  eaten in between is kept (the wiki's rule, also [Scim.GG](https://github.com/scimgg/scimgg)'s
+  `docs/architecture/tick-eating.md`). Engine weapon rolls (`Weapon.rollDamage`, so `FxBridge.npcHit` and the
+  bosses' `roll` hooks) always did; delayed `Fx.hazard` hits now do too, capped when they are queued.
 - Encounter logic is engine-neutral TypeScript ported from the lab's OpenRune content
   (`src/cox/olm`, `src/cox/rooms`, `src/toa/rooms`), checked against the OSRS wiki and unit tested with `node --test`.
 - Room floors (`src/cox/data/rooms.ts`, `src/bosses/<key>/rooms.ts`) and their collision (`scripts/gen-collision.mjs`, from
@@ -551,12 +555,15 @@ fermentation vat with 6 of each, collect the poison and feed it to him. The extr
 corridors every 15 ticks (frozen 5, 30-70, a quarter of your prayer), ice falls every 2 ticks (3-18,
 frozen 2), the floor vents in three groups every 25 ticks. Awake, he melees anyone touching him
 (corners too: icicles chip up to 11, 5 prayed) and slams the row in front 2 ticks later (25-56, 42
-prayed, always hits); anyone further gets magic (48, 28 prayed). Every fifth standard attack is the
+prayed, always hits); anyone further gets magic (48, 28 prayed, landing 4 ticks after the windup) or, a third
+of the time, a melee that chips nobody but still slams the front row. Every fifth standard attack is the
 Freezing Gaze (the game's `duke_sight` overlay over the view): only the two columns either side of him
 behind the pillars are safe; anywhere else freezes you for 8 ticks and hits 60-101. Gas flares go to
 the vent nearest you, first after 8 standard attacks, then every 5 (4 below 75%, 3 enraged), twice
-below half. He enrages at 25% (attacks every 4 ticks). Awakened adds four flares below 76%, bile
-below 65% (it drips pools behind you for 15 ticks) and an orb rolling along his front row below 32%.
+below half. He enrages at 25% (attacks every 4 ticks). Awakened adds four flares below 76% (0, 3, 5 and
+7 ticks apart), bile below 65% (it drips pools behind you for 15 ticks; each lasts 9 ticks and hurts on
+every one of them, the drying tick too) and, below 32%, an orb rolling along his front row every 12 ticks,
+its spawn tile marked 3 ticks ahead.
 After a kill he lies dead, then falls asleep again for the next one. He takes 70% of demonbane bonuses.
 Kits: the wiki's melee setups by budget (`gear.ts`), with its 28-slot inventory: drop a few supplies
 first, as the wiki says, to make room for the ingredients. Logic: `src/bosses/duke/duke.ts`
@@ -648,12 +655,14 @@ five already slain.
 from the wiki: the opening's four cloud barrages, then one of the four rotations at random (`&rotation=1`
 to `4` practises one, also from the sidebar), each phase's spot, form and acts as the wiki's
 Zulrah/Strategies page lists them, the Jad phase swapping styles every attack, and a new rotation from
-the middle green phase. Green spits ranged, tanzanite mostly magic with some ranged, crimson stares
-at your tile and whips it 5 ticks later (20-30, a 5-tick stun) unless you've stepped off or a pillar
-is in the way. Attacks are rolled when they're launched, against the prayer up then; an accurate
+the middle green phase. Green spits ranged, tanzanite magic 2 times in 3 and ranged otherwise, crimson stares
+at your tile and whips it (20-30, a 7-tick stun) unless you've stepped off or a pillar is in the way: the
+left tail (you're west of its centre) lands 6 ticks after the stare starts, the right 5. Spits land 3 ticks
+later at any distance; one due while a pillar hides you waits and goes off the first tick it sees you.
+Attacks are rolled when they're launched, against the prayer up then; an accurate
 spit envenoms even through prayer (6, then 2 more a hit up to 20; anti-venom+ cures it). Hits over 50
 become 45-50. Orbs thrown as it dives hatch when it surfaces again. Snakelings (melee or magic, 1
-hitpoint) live 40 seconds, die with Zulrah and die to recoil from a ring of suffering or recoil, as the wiki advises. Its defences change with its form (`src/bosses/zulrah/sdk/ZulrahRegion.ts`).
+hitpoint) live 51 ticks, die with Zulrah and die to recoil from a ring of suffering or recoil, as the wiki advises. Its defences change with its form (`src/bosses/zulrah/sdk/ZulrahRegion.ts`).
 
 Hints (on by default, sidebar toggle) mark the wiki's five tile markers in yellow and, in cyan, where
 to stand for this phase, or for the next while Zulrah is under: the old RuneLite Zulrah plugin's stand
@@ -855,9 +864,12 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   covers its corridor's full width (the server's 3x3 leaves the inner column safe; footage doesn't);
   a pickaxe swing gets salt 30% (iron), 55% (rune), 70% (dragon) or 75% (crystal) of the time, every
   3 ticks, like picking (the wiki only says a better pickaxe is faster); the vat ferments for 7 ticks;
-  awakened poison fills 124 of 370 (3 poisons, as the wiki says); flare gaps of 3 ticks (echo) and 2
-  (awakened's four); bile 1 time in 2 after a flare, its pools last 4 ticks and hit 9-12; the orb rolls
-  a tile a tick every 17 ticks and hits 0-27. Stand-ins: the bile pools draw the Olm's acid pool, the
+  awakened poison fills 124 of 370 (3 poisons, as the wiki says); flare gap of 3 ticks (echo); pools hit
+  9-12; the orb hits 0-27; the orb threshold (32%). Measured in [Scim.GG](https://github.com/scimgg/scimgg)'s
+  recordings (`docs/encounters/duke-facts-spec.md`, MIT): the awakened volley's 0/3/5/7 offsets, his next
+  action a tick early after it, bile 27 times in 58 then a full attack before the next, pools of 9 ticks
+  hurting through their drying tick, bolts landing 4 ticks after the windup, melee 18 times in 55 away from
+  his row (no chip there), orbs every 12 ticks with the 3-tick warning (graphic 382). Stand-ins: the bile pools draw the Olm's acid pool, the
   orb the Path of Het orb. The awakened slam (36-81, 60 prayed) and gaze (72-121) minimums scale the
   wiki's maxima. Grinding is a left-click on the mushroom instead of using the pestle on it.
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
@@ -918,14 +930,16 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - ToA supplies: the spirit's offer shows at the start of the room instead of in the Nexus; supplies go
   into the bag with a "Store" option instead of using them on the bag; silk dressing heals up to 5
   over max hitpoints (server cap); ambrosia cures poison and venom.
-- Zulrah: where cloud barrages and snakeling orbs land (the opening fills the U's base and lower arms and
-  leaves the tips clear, as the wiki says; later barrages sweep the island but keep clear of this phase's
-  and the next phase's hinted stand tiles), clouds last 30 ticks and hurt 1-5 a tick (no venom), the whip's
-  wind-up (it lands 5 ticks after the stare, its animation runs 7) and stun (5 ticks), tanzanite spits
-  magic 3 times in 4, and from the second rotation on a phase comes in another form 1 time in 10 and
-  green mixes in magic 1 time in 10 (the wiki: rotations can deviate, no rate given). Act timing is
-  attack speed 3; dive, rise and spawn follow the animations. Magic snakelings reach 8 tiles.
-  Snakeling stats from the wiki.
+- Zulrah: timings and sites are measured in [Scim.GG](https://github.com/scimgg/scimgg)'s four packet
+  captures (`docs/encounters/zulrah-facts-spec.md`, MIT): spots, spits landing 3 ticks after at any distance,
+  tail sides (left 6, right 5, the next stare 2 ticks after a landing), the 7-tick stun, dive on S, rise
+  on S+3, first act on S+6, the dive 4 ticks after a last orb (one landing then hatches on the first act),
+  snakelings dying 51 ticks after hatching, tanzanite 2/3 magic, and the nine cloud sites round the U
+  (the opening's fixed 4-barrage fill, every barrage two sites at most two steps apart, snakeling orbs on
+  the same sites, none twice in a phase). Guessed: later barrages pick a pair at random, keeping clear of
+  this phase's and the next phase's hinted stand tiles where they can (the captures' per-phase sequences
+  aren't used); a hidden player makes Zulrah drop the phase's remaining spits after 8 ticks (Scim.GG's
+  policy); clouds hurt 1-5 a tick (no venom). Magic snakelings reach 8 tiles. Snakeling stats from the wiki.
 - Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.
@@ -940,9 +954,13 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   spore survives (server: 25 + 8 a spore, at most 40); he keeps attacking during the strangle; a dash
   puts off his next slash by 5 ticks plus the dash count; standing against the barrier makes him dash in
   place; the bleed hits every tick you run. From the server where the wiki gives no number: one more axe
-  1 time in 4, axes 15 ticks after the first hit then every 13 (8), the head and strangle gap
-  (7-12 ticks, strangle 25 ticks apart at a 1 in 3 roll). Guesses: enraged heads every 5-8 ticks; the
-  awakened fight scales the 570 head threshold and the dash-count thresholds with his hitpoints.
+  1 time in 4, axes every 13 (8), the strangle gap (25 ticks apart at a 1 in 3 roll). Measured in
+  [Scim.GG](https://github.com/scimgg/scimgg)'s awakened recordings (`docs/encounters/vardorvis-facts-spec.md`,
+  MIT): the first axes 9 ticks after the first hit, spikes striking 3 ticks after the dart (the heal a tick
+  later), single heads 14-28 ticks apart, the awakened wave 8 ticks after an entangle. Guesses: pairs (awakened
+  below half) 10-16 ticks apart, enraged heads every 5 ticks (their logs: 16 of 18 enraged swings carried a
+  pair); the normal fight uses the awakened first-wave time; the awakened fight scales the 570 head threshold
+  and the dash-count thresholds with his hitpoints.
 - Phantom Muspah: wiki over server: the starting form is random and sets which special comes first
   (ranged: clouds; melee: homing spikes); homing spikes are existing spikes (never ones beside you or
   under it), move orthogonally and stop at idle spikes; players walk through spikes (Mod Arcane), spikes
@@ -1075,7 +1093,13 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   phase 3, burn, the glyphs' item buffs and the east (second player's) pocket aren't modelled.
 - Fortis Colosseum (wiki, upstream trainer): Volatility explosions hit up to 15 (no wiki number). An offer
   prefers upgrades of modifiers you hold twice over new ones. Totems heal every 5 ticks after the first.
-  Sol Heredit's numbers are upstream's.
+  Sol Heredit's numbers are upstream's, except what [Scim.GG](https://github.com/scimgg/scimgg)'s packet
+  captures measured (`docs/encounters/sol-heredit-facts-spec.md`, MIT; `src/bosses/colosseum/solSchedule.ts`):
+  specials need 4 regular attacks since the last above 50%, 3 to 25%, 2 below (the fight's and each phase's
+  opening spear doesn't count), then come 18% of the time, 5% more per further regular, at most 32%; only
+  the triple from 90% to 75%, then grapple or triple evenly; spear and shield hits (and a failed grapple)
+  are the higher of two 0-44 rolls; crystals are ready 22-29 ticks after firing, 5 enraged, and enraging
+  readies them at once. Their chance law is their fit to the captures, not a known server rule.
 - Inferno: the 9 ticks between waves and the blob's 3-tick scan then 3-tick attack (6 a cycle, as the wiki)
   are upstream's. Nibbler, bat, blob and ImKot attack sounds and the ranger/mager/melee hit sounds stay silent:
   upstream recorded them as .ogg files with no cache id, and Jagex's sound list has no name for them.
