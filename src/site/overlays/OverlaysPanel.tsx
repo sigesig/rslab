@@ -10,14 +10,15 @@ type Flag = { [K in keyof OverlaySettings]: OverlaySettings[K] extends boolean ?
 type TileSetting = "entityIndicator" | "trueTile" | "hoveredTile" | "targetTile";
 
 /** An On/Off switch that is lit green while on, so the state reads at a glance. */
-function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+function Switch({ on, label, onChange, disabled }: { on: boolean; label: string; onChange: (on: boolean) => void; disabled?: boolean }) {
     return (
         <button
             type="button"
             role="switch"
             aria-checked={on}
             aria-label={label}
-            className={`ovl-switch${on ? " on" : ""}`}
+            disabled={disabled}
+            className={`ovl-switch${on && !disabled ? " on" : ""}`}
             onClick={() => onChange(!on)}
         >
             {on ? "On" : "Off"}
@@ -25,13 +26,16 @@ function Switch({ on, label, onChange }: { on: boolean; label: string; onChange:
     );
 }
 
-function Toggle({ flag, label, hint }: { flag: Flag; label: string; hint?: string }) {
+function Toggle({ flag, label, hint, disabled }: { flag: Flag; label: string; hint?: string; disabled?: boolean }) {
     const settings = useSyncExternalStore(overlaySettings.subscribe, overlaySettings.get, overlaySettings.get);
     const on = settings[flag];
+    const flip = () => {
+        if (!disabled) overlaySettings.set({ [flag]: !on });
+    };
     return (
-        <div className={`ovl-row${on ? " on" : ""}`} title={hint}>
-            <Switch on={on} label={label} onChange={(next) => overlaySettings.set({ [flag]: next })} />
-            <span onClick={() => overlaySettings.set({ [flag]: !on })}>{label}</span>
+        <div className={`ovl-row${on && !disabled ? " on" : ""}${disabled ? " off-parent" : ""}`} title={hint}>
+            <Switch on={on} label={label} disabled={disabled} onChange={flip} />
+            <span onClick={flip}>{label}</span>
         </div>
     );
 }
@@ -163,6 +167,14 @@ export function OverlaysBody() {
                     <Toggle flag="prayerStrip" label="Prayer flick counter" hint="Strip of the last 20 ticks: your overhead on each, and every attack checked against it" />
                     <Toggle flag="offPrayerMarkers" label="Off-prayer markers" hint="Flash the prayer an attack needed when you weren't on it" />
                     <Toggle flag="fightTimer" label="Fight timer" />
+                </fieldset>
+                <fieldset className="ovl-section">
+                    <legend>XP drops and DPS</legend>
+                    <Toggle flag="xpDrops" label="XP drops" hint="Xp rising beside the minimap after each hit, like the game. The minimap's xp orb switches it too" />
+                    <Toggle flag="xpGrouped" label="One drop per hit" hint="On: one drop with every skill's icon. Off: a drop for each skill" disabled={!settings.xpDrops} />
+                    <Toggle flag="xpPredictedHit" label="Predicted hit" hint="The damage of the hit in brackets after its xp, before the hitsplat lands (RuneLite xp drop plugins)" disabled={!settings.xpDrops} />
+                    <Toggle flag="dpsPanel" label="DPS panel" hint="Expected damage per second of your attack (the sim's own rolls) and what you have actually dealt" />
+                    <Toggle flag="dpsDetails" label="DPS details" hint="Hit chance, max hit, attack and defence rolls, hits landed" disabled={!settings.dpsPanel} />
                 </fieldset>
                 <fieldset className="ovl-section">
                     <legend>Tile indicators</legend>

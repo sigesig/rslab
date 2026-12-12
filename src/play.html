@@ -156,6 +156,18 @@
       .hud-good { color: #00ff00; }
       .hud-flick { color: #ffff00; }
       .hud-bad { color: #ff0000; }
+      .hud-dps { display: grid; gap: 3px; min-width: 190px; max-width: 250px; }
+      .hud-dps-head { display: flex; justify-content: space-between; gap: 8px; }
+      .hud-dps-target { color: #ffff00; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .hud-dps-empty { color: #9f9f9f; font-size: 12px; }
+      .hud-dps-big { display: flex; gap: 14px; align-items: baseline; }
+      .hud-dps-value { font-size: 20px; font-variant-numeric: tabular-nums; }
+      .hud-dps-value.actual { color: #00ff00; }
+      .hud-dps-unit { color: #9f9f9f; font-size: 12px; margin-left: 4px; }
+      .hud-dps-formula { color: #9f9f9f; font-size: 12px; }
+      .hud-dps-rows { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; margin: 2px 0 0; font-size: 12px; }
+      .hud-dps-rows dt { color: #ff981f; }
+      .hud-dps-rows dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
       .hud-miss { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 12px; pointer-events: none;
         background: rgba(20, 4, 4, 0.85); border: 1px solid #000; box-shadow: inset 0 0 0 2px #c00000; color: #ffffff; font-size: 15px; text-shadow: 1px 1px 0 #000;
         animation: hud-miss 1.4s ease-out forwards; z-index: 2; }
@@ -171,6 +183,8 @@
       .ovl-row > span { cursor: pointer; user-select: none; }
       .ovl-switch { width: 44px; height: 20px; padding: 0; font: inherit; font-size: 13px; cursor: pointer; color: #9f9f9f; background: #2b241b; border: 1px solid #000; box-shadow: inset 1px 1px 0 #1a1510, inset -1px -1px 0 #5a4d3c; text-shadow: 1px 1px 0 #000; }
       .ovl-switch.on { color: #ffffff; background: #2e7d1e; box-shadow: inset 1px 1px 0 #5fbf4a, inset -1px -1px 0 #1b4d11, 0 0 6px rgba(0, 255, 0, 0.45); }
+      .ovl-switch:disabled { cursor: default; opacity: 0.45; }
+      .ovl-row.off-parent > span { cursor: default; opacity: 0.6; }
       .ovl-switch:focus-visible { outline: 1px solid #ffff00; }
       .ovl-spacer { width: 44px; }
       .ovl-colour { width: 34px; height: 20px; padding: 0; border: 1px solid #000; background: #3e3529; }
