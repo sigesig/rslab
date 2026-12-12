@@ -1,8 +1,11 @@
-import { Region, Settings, Trainer, Unit, World } from "osrs-sdk";
+import { Random, Region, Settings, Trainer, Unit, World } from "osrs-sdk";
 import type { Projectile } from "osrs-sdk";
-import { addToHistory, hadCombat, newAttempt, noteCombat, updateBest } from "../../core/attempts";
+import { addToHistory, hadCombat, newAttempt, noteCombat, takeOverAttempt, updateBest } from "../../core/attempts";
 import type { AttemptLog, AttemptSummary, Bests, BestResult, Outcome } from "../../core/attempts";
+import type { StateHistory } from "../../core/stateHistory";
 import { Recording } from "./recorder";
+import type { PointerTrack } from "./recorder";
+import { HISTORY_BUDGET, addTakeoverRoot, clearInput, fightHistory, windBack } from "./takeover";
 
 /** How a sim says it has been beaten: a count that goes up by one per kill (a raid completion counts as one). */
 export type KillCounter = (region: Region) => number;
@@ -11,6 +14,13 @@ export interface Attempt {
     readonly id: number;
     readonly log: AttemptLog;
     readonly tickTimes: readonly number[];
+    /** The fight tick the video's first tick is (not 0 for an attempt that took over a replay). */
+    readonly videoFromTick: number;
+    /** Where the mouse was and what it clicked, on the video's clock. */
+    readonly pointer: PointerTrack;
+    /** The fight's state tick by tick while it is kept, so the replay can be taken over; null once let go. */
+    history: StateHistory | null;
+    readonly region: Region;
     best: BestResult | null;
     video: Blob | null;
     videoType: string;
@@ -140,6 +150,7 @@ class FightLog {
         current.attempt.log.endTick = current.tick;
         if (!current.attempt.log.practice && this.practice()) current.attempt.log.practice = true;
         current.recording.markTick();
+        current.attempt.history?.capture(current.tick);
         if (this.kills(region) > current.killsAtStart) {
             this.end("kill");
             return;
@@ -147,12 +158,59 @@ class FightLog {
         if (player && player.currentStats.hitpoint <= 0) this.end("death");
     }
 
-    private begin(region: Region, tick = -1) {
-        const log = newAttempt(this.sim, Date.now(), Settings.loadout ?? "", this.practice());
+    private begin(region: Region, tick = -1, log = newAttempt(this.sim, Date.now(), Settings.loadout ?? "", this.practice())) {
         const recording = new Recording();
-        const attempt: Attempt = { id: this.nextId++, log, tickTimes: recording.tickTimes, best: null, video: null, videoType: recording.mimeType, videoState: recording.recording ? "saving" : "none" };
+        const attempt: Attempt = {
+            id: this.nextId++,
+            log,
+            tickTimes: recording.tickTimes,
+            videoFromTick: tick + 1,
+            pointer: recording.pointer,
+            history: fightHistory(region),
+            region,
+            best: null,
+            video: null,
+            videoType: recording.mimeType,
+            videoState: recording.recording ? "saving" : "none",
+        };
         this.current = { attempt, recording, tick, killsAtStart: this.kills(region) };
         this.changed();
+        return attempt;
+    }
+
+    /** Why [attempt]'s replay can't be taken over at [tick] right now, or null when it can. */
+    whyNoTakeOver(attempt: Attempt, tick: number): string | null {
+        if (!attempt.history) return "This fight's state is no longer kept (only the last few are)";
+        if (attempt.region !== this.region || attempt.region !== Trainer.player?.region) return "The fight has moved on to another room";
+        if (!attempt.history.has(tick)) {
+            return attempt.history.full && tick > attempt.history.lastTick ? "The fight ran too long to keep every tick" : "This tick wasn't kept";
+        }
+        return null;
+    }
+
+    /**
+     * Winds the fight back to [tick] of [attempt] and starts a new attempt there that carries the hits so far.
+     * The world is left stopped; the caller starts it once the player is ready.
+     */
+    takeOver(attempt: Attempt, tick: number): boolean {
+        const region = this.region;
+        if (!region || this.whyNoTakeOver(attempt, tick) !== null) return false;
+        const history = attempt.history!;
+        if (this.current) this.end("restart");
+        if (!windBack(region, history, tick)) return false;
+        this.won = false;
+        const next = this.begin(region, tick, takeOverAttempt(attempt.log, tick, Date.now()));
+        next.history?.capture(tick);
+        this.keepWithinBudget();
+        return true;
+    }
+
+    /** Starts the world again after a take-over, dropping whatever was clicked while it stood still. */
+    resume() {
+        const world = this.region?.world;
+        if (!world) return;
+        clearInput();
+        world.startTicking();
     }
 
     /** Ends the attempt under way; a restart before anything happened leaves no trace. */
@@ -179,6 +237,7 @@ class FightLog {
         writeJson(HISTORY_KEY, { ...all, [this.sim]: addToHistory(all[this.sim] ?? [], attempt.log) });
         this.finishedAttempts = [attempt, ...this.finishedAttempts];
         this.finishedAttempts.slice(VIDEOS_KEPT).forEach((old) => {
+            old.history = null;
             if (old.video) {
                 old.video = null;
                 old.videoState = "dropped";
@@ -195,6 +254,15 @@ class FightLog {
     }
 
     private keepWithinBudget() {
+        let held = this.current?.attempt.history?.size ?? 0;
+        this.finishedAttempts.forEach((attempt) => {
+            if (!attempt.history) return;
+            held += attempt.history.size;
+            if (held > HISTORY_BUDGET) {
+                held -= attempt.history.size;
+                attempt.history = null;
+            }
+        });
         let total = 0;
         this.finishedAttempts.forEach((attempt, index) => {
             if (!attempt.video) return;
@@ -278,5 +346,5 @@ function installHooks() {
         }
     };
     const debug = window as unknown as { simDebug?: Record<string, unknown> };
-    debug.simDebug = { ...debug.simDebug, fightLog, Trainer };
+    debug.simDebug = { ...debug.simDebug, fightLog, Trainer, takeover: { fightHistory, windBack, addTakeoverRoot, Random } };
 }

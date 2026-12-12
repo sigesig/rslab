@@ -18,6 +18,27 @@ function gameStream(): MediaStream | null {
     return stream;
 }
 
+/** Shortest gap between two kept mouse positions: about one a frame at 60 fps. */
+const POINTER_SAMPLE_MS = 16;
+
+export interface PointerClick {
+    readonly time: number;
+    readonly x: number;
+    readonly y: number;
+    readonly button: "left" | "right";
+}
+
+/**
+ * The mouse over the game canvas on the recording's clock (ms since filming began). Positions are fractions of
+ * the canvas (0..1, so they fit the video at any size); NaN marks the mouse leaving it.
+ */
+export interface PointerTrack {
+    readonly times: number[];
+    readonly xs: number[];
+    readonly ys: number[];
+    readonly clicks: PointerClick[];
+}
+
 const mimeType = () => MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
 
 /**
@@ -26,6 +47,8 @@ const mimeType = () => MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(t
  */
 export class Recording {
     readonly tickTimes: number[] = [];
+    readonly pointer: PointerTrack = { times: [], xs: [], ys: [], clicks: [] };
+    private readonly unfollowPointer: () => void;
     readonly mimeType: string;
     private readonly recorder: MediaRecorder | null;
     private readonly chunks: Blob[] = [];
@@ -45,6 +68,7 @@ export class Recording {
             recorder = null;
         }
         this.recorder = recorder;
+        this.unfollowPointer = recorder ? this.followPointer() : () => {};
         this.done = new Promise((resolve) => {
             if (!recorder) return resolve(null);
             recorder.ondataavailable = (event) => {
@@ -52,10 +76,12 @@ export class Recording {
             };
             recorder.onstop = () => {
                 clearTimeout(cap);
+                this.unfollowPointer();
                 resolve(this.chunks.length > 0 ? new Blob(this.chunks, { type: recorder.mimeType || type }) : null);
             };
             recorder.onerror = () => {
                 clearTimeout(cap);
+                this.unfollowPointer();
                 resolve(null);
             };
             recorder.start(1000);
@@ -64,6 +90,51 @@ export class Recording {
                 if (recorder.state !== "inactive") recorder.stop();
             }, MAX_RECORDING_MS);
         });
+    }
+
+    private followPointer(): () => void {
+        const { times, xs, ys, clicks } = this.pointer;
+        const at = (event: PointerEvent): [number, number] | null => {
+            const canvas = document.getElementById("world");
+            if (!(canvas instanceof HTMLCanvasElement)) return null;
+            const box = canvas.getBoundingClientRect();
+            const x = (event.clientX - box.left) / box.width;
+            const y = (event.clientY - box.top) / box.height;
+            return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? [x, y] : null;
+        };
+        const keep = (time: number, x: number, y: number) => {
+            const last = times.length - 1;
+            if (last >= 0 && time - times[last] < POINTER_SAMPLE_MS && !Number.isNaN(xs[last]) && !Number.isNaN(x)) {
+                times[last] = time;
+                xs[last] = x;
+                ys[last] = y;
+                return;
+            }
+            if (last >= 0 && Number.isNaN(xs[last]) && Number.isNaN(x)) return;
+            times.push(time);
+            xs.push(x);
+            ys.push(y);
+        };
+        const onMove = (event: PointerEvent) => {
+            if (this.capped) return;
+            const time = performance.now() - this.startedAt;
+            const spot = at(event);
+            keep(time, spot ? spot[0] : NaN, spot ? spot[1] : NaN);
+        };
+        const onDown = (event: PointerEvent) => {
+            if (this.capped || (event.button !== 0 && event.button !== 2)) return;
+            const spot = at(event);
+            if (!spot) return;
+            const time = performance.now() - this.startedAt;
+            keep(time, spot[0], spot[1]);
+            clicks.push({ time, x: spot[0], y: spot[1], button: event.button === 2 ? "right" : "left" });
+        };
+        window.addEventListener("pointermove", onMove, true);
+        window.addEventListener("pointerdown", onDown, true);
+        return () => {
+            window.removeEventListener("pointermove", onMove, true);
+            window.removeEventListener("pointerdown", onDown, true);
+        };
     }
 
     get recording() {
