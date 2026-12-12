@@ -77,7 +77,7 @@ function ZulrahPanel({ region }: { region: ZulrahRegion }) {
     );
 }
 
-const ACT_PRAYER: Record<Act, PrayStyle | null | "form"> = { ranged: "ranged", magic: "magic", mixed: "magic", random: "form", melee: null, cloud: "form", snakeling: "form" };
+const ACT_PRAYER: Record<Act, PrayStyle | null | "form"> = { ranged: "ranged", magic: "magic", mixed: "magic", melee: null, cloud: "form", snakeling: "form" };
 const FORM_PRAYER: Record<Form, PrayStyle | null> = { serpentine: "ranged", magma: null, tanzanite: "magic" };
 
 /** The phase it's in and, with hints on, the prayer its next act needs. */

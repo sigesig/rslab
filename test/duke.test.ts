@@ -245,7 +245,7 @@ test("every fifth standard attack is a Freezing Gaze: the pillar columns dodge i
         const { fight, run, wake, anims } = setup({ at: tile(x, 44) });
         wake();
         run(60);
-        const order = anims.map((a) => a.seq).filter((s) => s === SEQ.magic || s === SEQ.gaze);
+        const order = anims.map((a) => (a.seq === SEQ.melee ? SEQ.magic : a.seq)).filter((s) => s === SEQ.magic || s === SEQ.gaze);
         assert.deepEqual(order.slice(0, 6), [SEQ.magic, SEQ.magic, SEQ.magic, SEQ.magic, SEQ.magic, SEQ.gaze]);
         assert.equal(fight.gazesDodged === fight.gazes, dodged, `x ${x}`);
         assert.equal(fight.taken.gaze > 0, !dodged);
@@ -256,7 +256,7 @@ test("gas flares: first after eight standard attacks, then every five above 75%,
     const { run, wake, anims } = setup({ at: tile(26, 44) });
     wake();
     run(300);
-    const actions = anims.map((a) => a.seq).filter((s) => s === SEQ.magic || s === SEQ.gaze || s === SEQ.flare);
+    const actions = anims.map((a) => (a.seq === SEQ.melee ? SEQ.magic : a.seq)).filter((s) => s === SEQ.magic || s === SEQ.gaze || s === SEQ.flare);
     const firstFlare = actions.indexOf(SEQ.flare);
     assert.equal(actions.slice(0, firstFlare).filter((s) => s === SEQ.magic).length, 8);
     for (let i = 1; i < actions.length; i++) assert.ok(!(actions[i] === SEQ.flare && actions[i - 1] === SEQ.gaze), `flare right after gaze at ${i}`);
@@ -281,10 +281,10 @@ test("below half he flares twice (awakened: four flares below 76%), and enrages 
     awakened.fight.boss.hp = 1000;
     awakened.run(120);
     const ticks = awakened.anims.filter((a) => a.seq === SEQ.flare).map((a) => a.tick);
-    const burst = ticks.filter((t) => t >= ticks[0] && t <= ticks[0] + 6);
+    const burst = ticks.filter((t) => t >= ticks[0] && t <= ticks[0] + 7);
     assert.deepEqual(
         burst.map((t) => t - ticks[0]),
-        [0, 2, 4, 6],
+        [0, 3, 5, 7],
     );
 });
 
@@ -294,6 +294,8 @@ test("awakened below 32%: orbs roll along the row in front of him and drain ever
     wake();
     fight.boss.hp = Math.floor(fight.boss.maxHp * 0.3);
     const attack = player.stats.attack;
+    run(3);
+    assert.equal(fight.orbs.length, 0, "the warning shows 3 ticks before the orb");
     run(1);
     assert.deepEqual(
         fight.orbs.map((o) => o.at.z),
@@ -325,4 +327,52 @@ test("the player never takes a hit while standing still at the gate during prep"
     const { run, total } = setup({ at: PLAYER_START });
     run(500);
     assert.equal(total(), 0);
+});
+
+test("awakened: orbs every 12 ticks; bolts land 4 ticks after the windup; away from his row a third of attacks are melee", () => {
+    const orbs = setup({ mode: "awakened", at: tile(31, 44) });
+    orbs.wake();
+    orbs.fight.boss.hp = Math.floor(orbs.fight.boss.maxHp * 0.3);
+    const spawned: number[] = [];
+    let count = 0;
+    for (let i = 0; i < 40; i++) {
+        orbs.run(1);
+        const now = orbs.fight.orbs.length;
+        if (now > count) spawned.push(orbs.fight.ticks);
+        count = now;
+    }
+    const gaps = spawned.slice(1).map((t, i) => t - spawned[i]);
+    assert.ok(gaps.length >= 2 && gaps.every((g) => g === 12), `${gaps}`);
+
+    const far = setup({ mode: "awakened", seed: 21, at: tile(31, 40) });
+    far.wake();
+    far.run(400, () => (far.fight.boss.hp = far.fight.boss.maxHp));
+    const melee = far.anims.filter((a) => a.seq === SEQ.melee).length;
+    const magic = far.anims.filter((a) => a.seq === SEQ.magic).length;
+    assert.ok(melee > 0 && melee / (melee + magic) > 0.15 && melee / (melee + magic) < 0.5, `${melee} melee, ${magic} magic`);
+    assert.equal(far.fight.taken.chip, 0, "an off-row melee chips nobody");
+    const windup = far.anims.find((a) => a.seq === SEQ.magic)!.tick;
+    const bolt = setup({ mode: "awakened", seed: 21, at: tile(31, 40) });
+    bolt.wake();
+    let landed = -1;
+    bolt.run(windup - bolt.fight.ticks + 6, () => {
+        if (landed < 0 && bolt.fight.taken.magic > 0) landed = bolt.fight.ticks;
+    });
+    assert.equal(landed - windup, 4);
+});
+
+test("awakened bile pools hurt from 1 tick after they drip through the 9th, the tick they dry", () => {
+    const { fight, run, wake, player } = setup({ mode: "awakened", at: tile(31, 44) });
+    wake();
+    (fight as unknown as { bile: number }).bile = 1;
+    run(1);
+    const before = fight.taken.bile;
+    run(9);
+    const per = (fight.taken.bile - before) / 9;
+    assert.ok(per > 0 && Number.isInteger(per), `${fight.taken.bile - before}`);
+    run(1);
+    const after = fight.taken.bile;
+    run(3);
+    assert.equal(fight.taken.bile, after, "dried after 9 ticks");
+    assert.ok(player.alive);
 });

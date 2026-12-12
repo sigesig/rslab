@@ -4,7 +4,8 @@ import { range } from "../../../core/rng.js";
 import { Tile, chebyshev, tile } from "../../../core/tile.js";
 import {
     Act,
-    CLOUD_SPOTS,
+    CLOUD_PAIRS,
+    CLOUD_SITES,
     Form,
     OPENING,
     OPENING_CLOUDS,
@@ -13,38 +14,50 @@ import {
     RESTART,
     ROTATIONS,
     Rotation,
-    SNAKELING_SPOTS,
     SPOTS,
     STAND,
     ZULRAH_SIZE,
 } from "./rotations.js";
 
 export const MAX_HP = 500;
+/*
+ * Timings below are measured in Scim.GG's four Zulrah packet captures
+ * (github.com/scimgg/scimgg, docs/encounters/zulrah-facts-spec.md, MIT).
+ */
+
 /** Ticks between Zulrah's acts (attack speed 3). */
 export const ACT_TICKS = 3;
-/** A tail whip lasts its animation (snakeboss_attack_tail_left, 7 ticks)... */
-export const WHIP_TICKS = 7;
-/** ...and lands this long after Zulrah starts staring at the tile. */
-export const WHIP_DELAY = 5;
+/** Ranged and magic attacks land 3 ticks after the spit at every distance. */
+export const ATTACK_FLIGHT = 3;
+/** Cloud orbs land 3 (first) and 4 (second) ticks after the spit, a snakeling orb 4. */
+export const CLOUD_FLIGHT = [3, 4] as const;
+export const SNAKELING_FLIGHT = 4;
+/** The phase's last barrage or snakeling orb: Zulrah dives 4 ticks later, not 3. */
+export const LAST_ORB_DIVE = 4;
+/** TAIL_LEFT lands 6 ticks after the stare starts, TAIL_RIGHT 5. */
+export const WHIP_DELAY = { left: 6, right: 5 } as const;
+/** The next stare starts 2 ticks after a tail lands; after the phase's last one Zulrah dives 3 ticks later. */
+export const WHIP_RECOVER = 2;
 export const WHIP_DAMAGE = range(20, 30);
-export const STUN_TICKS = 5;
-/** snakeboss_spawn (3.5 ticks), snakeboss_sinkfast and snakeboss_emergefast (2 each). */
+/** A tail hit on t stuns t..t+6: the player moves again on t+7. */
+export const STUN_TICKS = 7;
+/** A due attack waits this many ticks for the player to come out from behind a pillar before giving up the phase's attacks (Scim.GG policy, unverified). */
+export const SIGHT_GIVE_UP = 8;
+/** snakeboss_spawn (3.5 ticks). */
 export const SPAWN_TICKS = 4;
+/** SINKFAST on S, moves and plays EMERGEFAST on S+3, first act on S+6. */
 export const DIVE_TICKS = 2;
-export const UNDER_TICKS = 2;
-export const EMERGE_TICKS = 2;
+export const UNDER_TICKS = 1;
+export const EMERGE_TICKS = 3;
 export const CLOUD_TICKS = 30;
 export const CLOUD_DAMAGE = range(1, 5);
-/** Snakelings die off after 40 seconds. */
-export const SNAKELING_LIFE = 67;
+/** Snakelings left alone die 50-53 ticks after appearing, 51 most often. */
+export const SNAKELING_LIFE = 51;
 /** Hits over 50 become 45-50 (Mod Ash). */
 export const DAMAGE_CAP = 50;
 export const CAPPED_DAMAGE = range(45, 50);
-/** Tanzanite attacks are mostly magic; the wiki gives no ratio. */
-export const TANZANITE_MAGIC = 0.75;
-/** From the second rotation on, a phase may come in another form, or green may mix its styles. */
-export const OFF_PHASE_CHANCE = 0.1;
-export const MIXED_GREEN_CHANCE = 0.1;
+/** Tanzanite's attacks: 33 of 50 captured were magic. */
+export const TANZANITE_MAGIC = 2 / 3;
 
 export type ZulrahState = "waiting" | "spawning" | "active" | "diving" | "under" | "emerging" | "dead";
 export type SnakelingKind = "melee" | "magic";
@@ -97,9 +110,6 @@ export interface ZulrahHooks {
     cloud(damage: number): void;
     envenom(): void;
 }
-
-/** OSRS magic projectile flight: 1 + (1 + distance) / 3 ticks. */
-export const flightTicks = (distance: number) => 1 + Math.floor((1 + distance) / 3);
 
 /** Whether the segment from [a] to [b] crosses the square [x, x + 1] x [z, z + 1], shrunk by [inset]. */
 export function crossesTile(a: { x: number; z: number }, b: { x: number; z: number }, t: Tile, inset = 0.05): boolean {
@@ -155,9 +165,8 @@ export class ZulrahFight {
     private cooldown = 0;
     private whip: { target: Tile; at: number } | null = null;
     private held: { kind: "cloud" | "snakeling"; at: Tile }[] = [];
-    private cloudCursor = 0;
-    private snakelingCursor = 0;
-    private tail = 0;
+    private snakelingSites: Tile[] = [];
+    private blockedTicks = 0;
 
     constructor(
         readonly fx: Fx,
@@ -258,6 +267,8 @@ export class ZulrahFight {
         this.state = "active";
         this.act = 0;
         this.cooldown = 0;
+        this.blockedTicks = 0;
+        this.snakelingSites = [];
         for (const spawn of this.held.splice(0)) this.land(spawn.kind, spawn.at);
     }
 
@@ -267,47 +278,73 @@ export class ZulrahFight {
             this.dive();
             return;
         }
-        const act = this.phase.acts[this.act++];
+        const act = this.phase.acts[this.act];
+        if ((act === "ranged" || act === "magic" || act === "mixed") && this.player.alive && !this.hooks.canSee()) {
+            this.waitForSight();
+            return;
+        }
+        this.blockedTicks = 0;
+        this.act++;
         const last = this.act === this.phase.acts.length;
-        this.cooldown = act === "melee" ? WHIP_TICKS : ACT_TICKS;
-        this.perform(act, last);
+        this.cooldown = this.perform(act, last);
     }
 
-    private perform(act: Act, last: boolean) {
+    /**
+     * A due attack waits while a pillar hides the player, retrying every tick, and goes off the first
+     * tick it sees them. Hidden long enough, the phase's remaining attacks are dropped.
+     */
+    private waitForSight() {
+        this.cooldown = 1;
+        if (++this.blockedTicks < SIGHT_GIVE_UP) return;
+        this.blockedTicks = 0;
+        while (this.act < this.phase.acts.length && ["ranged", "magic", "mixed"].includes(this.phase.acts[this.act])) {
+            this.act++;
+            this.stats.blocked++;
+        }
+    }
+
+    /** Does [act] and returns the ticks until the next one (or the dive). */
+    private perform(act: Act, last: boolean): number {
         switch (act) {
             case "ranged":
             case "magic":
                 this.spit(act);
-                break;
+                return ACT_TICKS;
             case "mixed":
                 this.spit(this.fx.random.next() < TANZANITE_MAGIC ? "magic" : "ranged");
-                break;
-            case "random":
-                this.spit(this.fx.random.bool() ? "magic" : "ranged");
-                break;
-            case "melee":
-                this.whip = { target: this.player.tile, at: this.ticks + WHIP_DELAY };
-                this.fx.anim(this.zulrah, this.tail++ % 2 === 0 ? "seq.snakeboss_attack_tail_left" : "seq.snakeboss_attack_tail_right");
-                break;
-            case "cloud":
+                return ACT_TICKS;
+            case "melee": {
+                const side = this.player.tile.x < this.tile.x + Math.floor(ZULRAH_SIZE / 2) ? "left" : "right";
+                const delay = WHIP_DELAY[side];
+                this.whip = { target: this.player.tile, at: this.ticks + delay };
+                this.fx.anim(this.zulrah, side === "left" ? "seq.snakeboss_attack_tail_left" : "seq.snakeboss_attack_tail_right");
+                return delay + (last ? ACT_TICKS : WHIP_RECOVER);
+            }
+            case "cloud": {
                 this.fx.anim(this.zulrah, "seq.snakeboss_attack_acidx1");
-                for (const at of this.cloudTargets()) this.throwOrb("cloud", at, "spotanim.snakeboss_double_orb", last);
-                break;
+                const sites = this.cloudTargets();
+                sites.forEach((at, i) => this.throwOrb("cloud", at, "spotanim.snakeboss_double_orb", CLOUD_FLIGHT[i], last));
+                return last ? LAST_ORB_DIVE : ACT_TICKS;
+            }
             case "snakeling":
                 this.fx.anim(this.zulrah, "seq.snakeboss_attack_acidx1");
-                this.throwOrb("snakeling", SNAKELING_SPOTS[this.snakelingCursor++ % SNAKELING_SPOTS.length], "spotanim.snakeboss_egg", last);
-                break;
+                this.throwOrb("snakeling", this.snakelingSite(), "spotanim.snakeboss_egg", SNAKELING_FLIGHT, last);
+                return last ? LAST_ORB_DIVE : ACT_TICKS;
         }
+    }
+
+    /** A cloud site not taken by another snakeling orb this phase. */
+    private snakelingSite(): Tile {
+        const free = CLOUD_SITES.filter((t) => !this.snakelingSites.includes(t));
+        const at = this.fx.random.pick(free.length ? free : CLOUD_SITES);
+        this.snakelingSites.push(at);
+        return at;
     }
 
     private spit(style: "ranged" | "magic") {
         if (!this.player.alive) return;
         this.fx.anim(this.zulrah, "seq.snakeboss_attack_acidx1");
-        if (!this.hooks.canSee()) {
-            this.stats.blocked++;
-            return;
-        }
-        const delay = flightTicks(this.distanceTo(this.player.tile));
+        const delay = ATTACK_FLIGHT;
         this.fx.projectile(this.zulrah, this.player, style === "ranged" ? "spotanim.snakeboss_orb" : "spotanim.snakeboss_fireball", delay);
         this.stats.attacks++;
         if (this.player.protects(style === "ranged" ? "missiles" : "magic")) this.stats.prayed++;
@@ -315,11 +352,10 @@ export class ZulrahFight {
         if (hit) this.hooks.envenom();
     }
 
-    /** An orb that becomes a cloud or a snakeling where it lands; one thrown as Zulrah dives waits for it to surface. */
-    private throwOrb(kind: "cloud" | "snakeling", at: Tile, spot: string, last: boolean) {
-        const delay = flightTicks(this.distanceTo(at));
+    /** An orb that becomes a cloud or a snakeling where it lands; one landing on the dive tick waits for Zulrah's next first act. */
+    private throwOrb(kind: "cloud" | "snakeling", at: Tile, spot: string, delay: number, last: boolean) {
         this.fx.projectile(this.zulrah, at, spot, delay);
-        if (last) {
+        if (last && delay >= LAST_ORB_DIVE) {
             this.held.push({ kind, at });
             return;
         }
@@ -339,21 +375,21 @@ export class ZulrahFight {
         this.stats.snakelings++;
     }
 
-    /** Two cloud centres for a barrage: the opening's fixed pairs, else the next spots of the sweep that leave this phase's and the next one's stand tiles clear. */
-    private cloudTargets(): Tile[] {
+    /**
+     * Two cloud centres for a barrage: the fill's fixed pairs for the opening and each rotation's last
+     * phase, else two sites at most two steps apart round the U, preferring ones that keep this phase's
+     * and the next one's stand tiles clear.
+     */
+    private cloudTargets(): readonly Tile[] {
         if (this.phase === OPENING || this.phase === RESTART) {
             const barrage = this.phase.acts.slice(0, this.act).filter((a) => a === "cloud").length - 1;
-            return [...OPENING_CLOUDS[barrage % OPENING_CLOUDS.length]];
+            return OPENING_CLOUDS[barrage % OPENING_CLOUDS.length];
         }
         const standFor = (phase: Phase) => this.hooks.stand?.(phase) ?? STAND[phase.stand];
         const keep = [standFor(this.phase), standFor(this.nextPhase)];
-        const picked: Tile[] = [];
-        for (let tries = 0; picked.length < 2 && tries < CLOUD_SPOTS.length * 2; tries++) {
-            const at = CLOUD_SPOTS[this.cloudCursor++ % CLOUD_SPOTS.length];
-            if (keep.some((t) => covers(at, t))) continue;
-            picked.push(at);
-        }
-        return picked;
+        const clear = CLOUD_PAIRS.filter((pair) => !pair.some((at) => keep.some((t) => covers(at, t))));
+        const [a, b] = this.fx.random.pick(clear.length ? clear : CLOUD_PAIRS);
+        return this.fx.random.bool() ? [a, b] : [b, a];
     }
 
     private dive() {
@@ -375,7 +411,7 @@ export class ZulrahFight {
     private advance() {
         if (this.phaseIndex < this.rotation.phases.length - 1) {
             this.phaseIndex++;
-            this.phase = this.offPhase(this.rotation.phases[this.phaseIndex]);
+            this.phase = this.rotation.phases[this.phaseIndex];
         } else {
             this.rotations++;
             this.rotation = this.forced ? ROTATIONS[this.forced - 1] : this.fx.random.pick(ROTATIONS);
@@ -383,20 +419,6 @@ export class ZulrahFight {
             this.phase = RESTART;
         }
         this.form = this.phase.form;
-    }
-
-    /** From the second rotation on, a phase can surface in another form, or green can mix magic in unpredictably. */
-    private offPhase(planned: Phase): Phase {
-        if (this.rotations < 2 || planned.jad) return planned;
-        if (this.fx.random.next() < OFF_PHASE_CHANCE) {
-            const form = this.fx.random.pick((["serpentine", "magma", "tanzanite"] as const).filter((f) => f !== planned.form));
-            const acts: Act[] = form === "magma" ? ["melee", "melee"] : Array<Act>(5).fill(form === "serpentine" ? "ranged" : "mixed");
-            return { ...planned, form, acts };
-        }
-        if (planned.form === "serpentine" && this.fx.random.next() < MIXED_GREEN_CHANCE) {
-            return { ...planned, acts: planned.acts.map((a) => (a === "ranged" ? "random" : a)) };
-        }
-        return planned;
     }
 
     private landWhip() {
