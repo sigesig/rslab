@@ -8,10 +8,9 @@ export type Spot = "middle" | "south" | "east" | "west";
 
 /**
  * One thing Zulrah does: a ranged or magic attack, a tanzanite attack (magic or ranged at random),
- * a green attack of either style at random (only in later rotations), a tail whip, a venom cloud
- * barrage (two clouds) or a snakeling orb.
+ * a tail whip, a venom cloud barrage (two clouds) or a snakeling orb.
  */
-export type Act = "ranged" | "magic" | "mixed" | "random" | "melee" | "cloud" | "snakeling";
+export type Act = "ranged" | "magic" | "mixed" | "melee" | "cloud" | "snakeling";
 
 export type StandName =
     | "WEST"
@@ -21,6 +20,7 @@ export type StandName =
     | "SOUTH_EAST"
     | "TOP_EAST"
     | "TOP_WEST"
+    | "TIP_EAST"
     | "PILLAR_WEST_INSIDE"
     | "PILLAR_WEST_OUTSIDE"
     | "PILLAR_EAST_INSIDE"
@@ -49,12 +49,16 @@ export interface Rotation {
  */
 export const ZULRAH_SIZE = 5;
 
-/** South-west corner of Zulrah at each spot. Offsets from the middle follow the old RuneLite plugin: east +10/-2, west -10/-2, south -11. */
+/**
+ * South-west corner of Zulrah at each spot, as measured in Scim.GG's packet captures
+ * (docs/encounters/zulrah-facts-spec.md, MIT): middle (26,65), west (16,63), east (36,63), south (26,54)
+ * in their frame, 32 tiles north of this window (their pillars are (25,63) and (31,63)).
+ */
 export const SPOTS: Record<Spot, Tile> = {
-    middle: tile(26, 32),
-    east: tile(36, 30),
-    west: tile(16, 30),
-    south: tile(26, 21),
+    middle: tile(26, 33),
+    east: tile(36, 31),
+    west: tile(16, 31),
+    south: tile(26, 22),
 };
 
 /** The two whole pillars at the inner corners of the island. */
@@ -75,6 +79,8 @@ export const STAND: Record<StandName, Tile> = {
     SOUTH_EAST: tile(30, 28),
     TOP_EAST: tile(34, 36),
     TOP_WEST: tile(24, 37),
+    /** The east arm's tip, which the opening's cloud fill leaves clear. */
+    TIP_EAST: tile(32, 38),
     PILLAR_WEST_INSIDE: tile(24, 31),
     PILLAR_WEST_OUTSIDE: tile(23, 31),
     PILLAR_EAST_INSIDE: tile(32, 31),
@@ -98,10 +104,10 @@ const jad = (spot: Spot, first: "ranged" | "magic", n: number, stand: StandName,
 });
 
 /** The fight's first phase: green in the middle filling the island with clouds, the tips left clear. */
-export const OPENING: Phase = phase("middle", "serpentine", "TOP_EAST", times("cloud", 4));
+export const OPENING: Phase = phase("middle", "serpentine", "TIP_EAST", times("cloud", 4));
 
 /** Every later rotation starts with the last phase of the one before: five ranged attacks, then the clouds. */
-export const RESTART: Phase = phase("middle", "serpentine", "TOP_EAST", times("ranged", 5), times("cloud", 4));
+export const RESTART: Phase = phase("middle", "serpentine", "TIP_EAST", times("ranged", 5), times("cloud", 4));
 
 /** The four rotations, phase for phase from the wiki's Zulrah/Strategies page. */
 export const ROTATIONS: readonly Rotation[] = [
@@ -171,25 +177,32 @@ export const ROTATIONS: readonly Rotation[] = [
 ];
 
 /** Cloud barrages at the start: two clouds each over the U's base and lower arms, the tips left clear. */
-export const OPENING_CLOUDS: readonly (readonly [Tile, Tile])[] = [
-    [tile(23, 33), tile(33, 33)],
-    [tile(23, 30), tile(33, 30)],
-    [tile(26, 29), tile(30, 29)],
-    [tile(28, 29), tile(28, 31)],
-];
-
-/** Cloud centres later barrages pick from, in the order they sweep the island. */
-export const CLOUD_SPOTS: readonly Tile[] = [
+/**
+ * The nine cloud sites (centres of the 3x3), round the island's U from the west arm's tip to the
+ * east's. Every cloud and snakeling orb in Scim.GG's four packet captures landed on one of these
+ * (zulrah-facts-spec.md, Clouds and Snakeling orb).
+ */
+export const CLOUD_SITES: readonly Tile[] = [
     tile(23, 36),
-    tile(33, 36),
     tile(23, 33),
-    tile(33, 33),
     tile(23, 30),
-    tile(33, 30),
     tile(26, 29),
-    tile(30, 29),
-    tile(28, 29),
+    tile(29, 29),
+    tile(32, 29),
+    tile(33, 32),
+    tile(33, 35),
+    tile(33, 38),
 ];
 
-/** Where snakeling orbs land, taken in turn: both arms and the base. */
-export const SNAKELING_SPOTS: readonly Tile[] = [tile(23, 35), tile(33, 35), tile(23, 32), tile(33, 32), tile(26, 29), tile(30, 29)];
+/** The 4-barrage fill that opens the fight and ends each rotation, the same in every capture; the arm tips stay clear. */
+export const OPENING_CLOUDS: readonly (readonly [Tile, Tile])[] = [
+    [CLOUD_SITES[4], CLOUD_SITES[5]],
+    [CLOUD_SITES[2], CLOUD_SITES[3]],
+    [CLOUD_SITES[6], CLOUD_SITES[7]],
+    [CLOUD_SITES[0], CLOUD_SITES[1]],
+];
+
+/** A barrage's two sites are at most two steps apart round the U (49 of 54 captured were neighbours). */
+export const CLOUD_PAIRS: readonly (readonly [Tile, Tile])[] = CLOUD_SITES.flatMap((a, i) =>
+    CLOUD_SITES.slice(i + 1, i + 3).map((b) => [a, b] as const),
+);

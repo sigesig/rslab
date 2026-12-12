@@ -627,12 +627,14 @@ five already slain.
 from the wiki: the opening's four cloud barrages, then one of the four rotations at random (`&rotation=1`
 to `4` practises one, also from the sidebar), each phase's spot, form and acts as the wiki's
 Zulrah/Strategies page lists them, the Jad phase swapping styles every attack, and a new rotation from
-the middle green phase. Green spits ranged, tanzanite mostly magic with some ranged, crimson stares
-at your tile and whips it 5 ticks later (20-30, a 5-tick stun) unless you've stepped off or a pillar
-is in the way. Attacks are rolled when they're launched, against the prayer up then; an accurate
+the middle green phase. Green spits ranged, tanzanite magic 2 times in 3 and ranged otherwise, crimson stares
+at your tile and whips it (20-30, a 7-tick stun) unless you've stepped off or a pillar is in the way: the
+left tail (you're west of its centre) lands 6 ticks after the stare starts, the right 5. Spits land 3 ticks
+later at any distance; one due while a pillar hides you waits and goes off the first tick it sees you.
+Attacks are rolled when they're launched, against the prayer up then; an accurate
 spit envenoms even through prayer (6, then 2 more a hit up to 20; anti-venom+ cures it). Hits over 50
 become 45-50. Orbs thrown as it dives hatch when it surfaces again. Snakelings (melee or magic, 1
-hitpoint) live 40 seconds, die with Zulrah and die to recoil from a ring of suffering or recoil, as the wiki advises. Its defences change with its form (`src/bosses/zulrah/sdk/ZulrahRegion.ts`).
+hitpoint) live 51 ticks, die with Zulrah and die to recoil from a ring of suffering or recoil, as the wiki advises. Its defences change with its form (`src/bosses/zulrah/sdk/ZulrahRegion.ts`).
 
 Hints (on by default, sidebar toggle) mark the wiki's five tile markers in yellow and, in cyan, where
 to stand for this phase, or for the next while Zulrah is under: the old RuneLite Zulrah plugin's stand
@@ -897,14 +899,16 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - ToA supplies: the spirit's offer shows at the start of the room instead of in the Nexus; supplies go
   into the bag with a "Store" option instead of using them on the bag; silk dressing heals up to 5
   over max hitpoints (server cap); ambrosia cures poison and venom.
-- Zulrah: where cloud barrages and snakeling orbs land (the opening fills the U's base and lower arms and
-  leaves the tips clear, as the wiki says; later barrages sweep the island but keep clear of this phase's
-  and the next phase's hinted stand tiles), clouds last 30 ticks and hurt 1-5 a tick (no venom), the whip's
-  wind-up (it lands 5 ticks after the stare, its animation runs 7) and stun (5 ticks), tanzanite spits
-  magic 3 times in 4, and from the second rotation on a phase comes in another form 1 time in 10 and
-  green mixes in magic 1 time in 10 (the wiki: rotations can deviate, no rate given). Act timing is
-  attack speed 3; dive, rise and spawn follow the animations. Magic snakelings reach 8 tiles.
-  Snakeling stats from the wiki.
+- Zulrah: timings and sites are measured in [Scim.GG](https://github.com/scimgg/scimgg)'s four packet
+  captures (`docs/encounters/zulrah-facts-spec.md`, MIT): spots, spits landing 3 ticks after at any distance,
+  tail sides (left 6, right 5, the next stare 2 ticks after a landing), the 7-tick stun, dive on S, rise
+  on S+3, first act on S+6, the dive 4 ticks after a last orb (one landing then hatches on the first act),
+  snakelings dying 51 ticks after hatching, tanzanite 2/3 magic, and the nine cloud sites round the U
+  (the opening's fixed 4-barrage fill, every barrage two sites at most two steps apart, snakeling orbs on
+  the same sites, none twice in a phase). Guessed: later barrages pick a pair at random, keeping clear of
+  this phase's and the next phase's hinted stand tiles where they can (the captures' per-phase sequences
+  aren't used); a hidden player makes Zulrah drop the phase's remaining spits after 8 ticks (Scim.GG's
+  policy); clouds hurt 1-5 a tick (no venom). Magic snakelings reach 8 tiles. Snakeling stats from the wiki.
 - Jewelled crabs: four crabs solo, bite max 5, the orb takes 10-20% of current hitpoints.
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.
