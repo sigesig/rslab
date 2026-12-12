@@ -85,7 +85,9 @@ async function check({ ticks, rewind, warmUp }) {
             players: region.players.map((p) => [p.location.x, p.location.y, p.currentStats.hitpoint, p.currentStats.prayer, p.attackDelay, p.aggro?.mobName?.() ?? null, p.dying]),
             mobs: [...region.mobs, ...region.newMobs].map((m) => [m.mobName?.(), m.location.x, m.location.y, m.currentStats?.hitpoint, m.attackDelay, m.dying, m.aggro ? 1 : 0]),
             projectiles: region.projectiles.map((q) => [q.damage, q.remainingDelay]),
-            entities: region.entities.length,
+            // One-shot spot graphics end when their animation does, on the render clock, which keeps running while
+            // the rewound models load; they carry no fight state.
+            entities: region.entities.filter((e) => e.spotAnimId === undefined).length,
             items: Object.keys(region.groundItems).length,
         });
     const history = X.fightHistory(region);
