@@ -88,6 +88,7 @@ const DUKE_SPOTANIMS = [
     SPOT.iceLand,
     SPOT.stunned,
     SPOT.freeze,
+    SPOT.orbWarning,
 ] as const satisfies readonly Gameval[];
 
 export const ASSETS = {

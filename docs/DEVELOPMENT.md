@@ -530,12 +530,15 @@ fermentation vat with 6 of each, collect the poison and feed it to him. The extr
 corridors every 15 ticks (frozen 5, 30-70, a quarter of your prayer), ice falls every 2 ticks (3-18,
 frozen 2), the floor vents in three groups every 25 ticks. Awake, he melees anyone touching him
 (corners too: icicles chip up to 11, 5 prayed) and slams the row in front 2 ticks later (25-56, 42
-prayed, always hits); anyone further gets magic (48, 28 prayed). Every fifth standard attack is the
+prayed, always hits); anyone further gets magic (48, 28 prayed, landing 4 ticks after the windup) or, a third
+of the time, a melee that chips nobody but still slams the front row. Every fifth standard attack is the
 Freezing Gaze (the game's `duke_sight` overlay over the view): only the two columns either side of him
 behind the pillars are safe; anywhere else freezes you for 8 ticks and hits 60-101. Gas flares go to
 the vent nearest you, first after 8 standard attacks, then every 5 (4 below 75%, 3 enraged), twice
-below half. He enrages at 25% (attacks every 4 ticks). Awakened adds four flares below 76%, bile
-below 65% (it drips pools behind you for 15 ticks) and an orb rolling along his front row below 32%.
+below half. He enrages at 25% (attacks every 4 ticks). Awakened adds four flares below 76% (0, 3, 5 and
+7 ticks apart), bile below 65% (it drips pools behind you for 15 ticks; each lasts 9 ticks and hurts on
+every one of them, the drying tick too) and, below 32%, an orb rolling along his front row every 12 ticks,
+its spawn tile marked 3 ticks ahead.
 After a kill he lies dead, then falls asleep again for the next one. He takes 70% of demonbane bonuses.
 Kits: the wiki's melee setups by budget (`gear.ts`), with its 28-slot inventory: drop a few supplies
 first, as the wiki says, to make room for the ingredients. Logic: `src/bosses/duke/duke.ts`
@@ -836,9 +839,12 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   covers its corridor's full width (the server's 3x3 leaves the inner column safe; footage doesn't);
   a pickaxe swing gets salt 30% (iron), 55% (rune), 70% (dragon) or 75% (crystal) of the time, every
   3 ticks, like picking (the wiki only says a better pickaxe is faster); the vat ferments for 7 ticks;
-  awakened poison fills 124 of 370 (3 poisons, as the wiki says); flare gaps of 3 ticks (echo) and 2
-  (awakened's four); bile 1 time in 2 after a flare, its pools last 4 ticks and hit 9-12; the orb rolls
-  a tile a tick every 17 ticks and hits 0-27. Stand-ins: the bile pools draw the Olm's acid pool, the
+  awakened poison fills 124 of 370 (3 poisons, as the wiki says); flare gap of 3 ticks (echo); pools hit
+  9-12; the orb hits 0-27; the orb threshold (32%). Measured in [Scim.GG](https://github.com/scimgg/scimgg)'s
+  recordings (`docs/encounters/duke-facts-spec.md`, MIT): the awakened volley's 0/3/5/7 offsets, his next
+  action a tick early after it, bile 27 times in 58 then a full attack before the next, pools of 9 ticks
+  hurting through their drying tick, bolts landing 4 ticks after the windup, melee 18 times in 55 away from
+  his row (no chip there), orbs every 12 ticks with the 3-tick warning (graphic 382). Stand-ins: the bile pools draw the Olm's acid pool, the
   orb the Path of Het orb. The awakened slam (36-81, 60 prayed) and gaze (72-121) minimums scale the
   wiki's maxima. Grinding is a left-click on the mushroom instead of using the pestle on it.
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
