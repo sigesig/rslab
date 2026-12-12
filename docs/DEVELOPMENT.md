@@ -929,9 +929,13 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   spore survives (server: 25 + 8 a spore, at most 40); he keeps attacking during the strangle; a dash
   puts off his next slash by 5 ticks plus the dash count; standing against the barrier makes him dash in
   place; the bleed hits every tick you run. From the server where the wiki gives no number: one more axe
-  1 time in 4, axes 15 ticks after the first hit then every 13 (8), the head and strangle gap
-  (7-12 ticks, strangle 25 ticks apart at a 1 in 3 roll). Guesses: enraged heads every 5-8 ticks; the
-  awakened fight scales the 570 head threshold and the dash-count thresholds with his hitpoints.
+  1 time in 4, axes every 13 (8), the strangle gap (25 ticks apart at a 1 in 3 roll). Measured in
+  [Scim.GG](https://github.com/scimgg/scimgg)'s awakened recordings (`docs/encounters/vardorvis-facts-spec.md`,
+  MIT): the first axes 9 ticks after the first hit, spikes striking 3 ticks after the dart (the heal a tick
+  later), single heads 14-28 ticks apart, the awakened wave 8 ticks after an entangle. Guesses: pairs (awakened
+  below half) 10-16 ticks apart, enraged heads every 5 ticks (their logs: 16 of 18 enraged swings carried a
+  pair); the normal fight uses the awakened first-wave time; the awakened fight scales the 570 head threshold
+  and the dash-count thresholds with his hitpoints.
 - Phantom Muspah: wiki over server: the starting form is random and sets which special comes first
   (ranged: clouds; melee: homing spikes); homing spikes are existing spikes (never ones beside you or
   under it), move orthogonally and stop at idle spikes; players walk through spikes (Mod Arcane), spikes

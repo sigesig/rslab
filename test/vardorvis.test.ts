@@ -65,7 +65,7 @@ test("axe counts follow his hitpoints (wiki), one more when awakened", () => {
     assert.equal(axeCount(461, "awakened", false), 4);
 });
 
-test("nothing happens until he is hit; three swings fit before the first axes", () => {
+test("nothing happens until he is hit; the first axes come 9 ticks after the first hit", () => {
     const { fight, run } = setup();
     run(30);
     assert.equal(fight.started, false);
@@ -74,8 +74,8 @@ test("nothing happens until he is hit; three swings fit before the first axes", 
     fight.hitBoss(5);
     assert.equal(fight.started, true);
     assert.equal(fight.barrierUp, true);
-    run(14);
-    assert.equal(fight.axes.length, 0, "first axes come 15 ticks after the first hit");
+    run(8);
+    assert.equal(fight.axes.length, 0, "first axes come 9 ticks after the first hit");
     run(1);
     assert.equal(fight.axes.length, 1, "above 690 hitpoints a single axe");
 });
@@ -84,7 +84,7 @@ test("an axe flies 7 tiles across the arena in four ticks and hits once, with a 
     const { fight, run, player } = setup({ seed: 11 });
     fight.hitBoss(1);
     player.tile = translate(SPAWN, -4, -4);
-    run(15);
+    run(9);
     const axe = fight.axes[0];
     const { hx, hz } = heading(axe.anchor);
     const spawn = translate(SPAWN, axe.anchor.dx + hx * 2, axe.anchor.dz + hz * 2);
@@ -154,17 +154,23 @@ test("darting spikes: one dart above 500, two above 130, three below; first dart
     assert.equal(new Set(flanks).size, 8, "the two darts share no tile: together they make the X");
 });
 
-test("a dash lands beside the player and the spikes hit 4 ticks later, halved by Protect from Melee", () => {
+test("a dash lands beside the player and the spikes hit 3 ticks later, halved by Protect from Melee", () => {
     const { fight, run, player, fx } = setup({ seed: 21, at: translate(SPAWN, 2, -1) });
     fight.hitBoss(5);
     for (let i = 0; i < 40 && fight.nextAttack() !== "dash"; i++) run(1);
     assert.equal(fight.dashing, true);
-    run(2);
+    for (let i = 0; i < 3 && fight.cracks.length === 0; i++) run(1);
+    const cracked = fight.ticks;
     assert.notDeepEqual(fight.boss.tile, SPAWN, "darted next to the player");
     assert.ok(fight.cracks.some((c) => c.tile.x === player.tile.x && c.tile.z === player.tile.z), "a crack under the player");
     player.overhead = "melee";
     player.hp = 99;
-    run(5);
+    let hitAt = -1;
+    for (let i = 0; i < 5; i++) {
+        run(1);
+        if (hitAt < 0 && player.hp < 99) hitAt = fight.ticks;
+    }
+    assert.equal(hitAt - cracked, 3, "spikes hit 3 ticks after the dart");
     assert.ok(99 - player.hp <= 12, `prayed spike hit ${99 - player.hp}`);
     assert.ok(fx.liveLocs.length === 0);
 });
