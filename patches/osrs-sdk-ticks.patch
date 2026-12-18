@@ -1,5 +1,5 @@
 diff --git a/src/sdk/World.ts b/src/sdk/World.ts
-index 234a131..f9cccc7 100644
+index 234a131..5da0a23 100644
 --- a/src/sdk/World.ts
 +++ b/src/sdk/World.ts
 @@ -12,6 +12,11 @@ import { Projectile } from "./weapons/Projectile";
@@ -31,7 +31,7 @@ index 234a131..f9cccc7 100644
      this.deltaTimeSincePause = window.performance.now() - this.then;
      this.deltaTimeSinceLastTick = window.performance.now() - this.tickTimer;
      this.isPaused = true;
-@@ -87,8 +95,11 @@ export class World {
+@@ -87,16 +95,23 @@ export class World {
      this.clientTickPercent = this.clientTickAccumulator / CLIENT_CYCLE_MS;
    }
  
@@ -44,18 +44,17 @@ index 234a131..f9cccc7 100644
      if (this.isPaused) {
        return;
      }
-@@ -96,7 +107,13 @@ export class World {
+     const elapsed = now - this.then;
      this.fps = Math.floor(1000 / elapsed);
      
-     if (now > this.nextTickTimer) {
+-    if (now > this.nextTickTimer) {
 -      this.nextTickTimer += Settings.tickMs;
-+      // Ticks keep a fixed schedule on the clock like a server's. After a slow frame the next few ticks
-+      // come a little sooner (never under 2/3 of a tick) until the game is back on time, so hitches
-+      // don't slow the fight down; a stall of several ticks starts a new schedule instead.
++    // Ticks keep a fixed schedule on the clock like a server's. After a slow frame the next few ticks
++    // come a little sooner (never under 2/3 of a tick) until the game is back on time, so hitches
++    // don't slow the fight down; a stall of several ticks starts a new schedule instead.
++    if (now > this.nextTickTimer && now - this.tickTimer >= Settings.tickMs * CATCH_UP_MIN_TICK) {
 +      const late = now - this.nextTickTimer;
-+      this.nextTickTimer = late > Settings.tickMs * MAX_TICKS_BEHIND
-+        ? now + Settings.tickMs
-+        : Math.max(this.nextTickTimer + Settings.tickMs, now + Settings.tickMs * CATCH_UP_MIN_TICK);
++      this.nextTickTimer = late > Settings.tickMs * MAX_TICKS_BEHIND ? now + Settings.tickMs : this.nextTickTimer + Settings.tickMs;
        this.tickTimer = now;
        this.tickPercent = 0;
        if (this.getReadyTimer > 0) {
