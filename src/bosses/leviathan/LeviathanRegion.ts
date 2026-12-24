@@ -1,4 +1,4 @@
-import { CACHE_ASSETS, Pathing, Player, Projectile, Region } from "osrs-sdk";
+import { CACHE_ASSETS, Pathing, Player, Projectile, Region, Settings } from "osrs-sdk";
 import type { IncomingAttackRoll, IncomingAttackRollModifiers, Loadout } from "osrs-sdk";
 import { SimNpc } from "../../core/actors";
 import { FxEvent } from "../../core/fx";
@@ -16,6 +16,7 @@ import type { Gameval } from "../../generated/gamevals";
 import { gv } from "../../assets";
 import { LEVIATHAN_SEQS, PATHFINDER_SEQS, RUBBLE_MODEL, TAIL_SEQS } from "./assets";
 import { ARENA, BOSS_SW, CENTRE, FULL_TURN, LeviathanFight, LeviathanMode, MODES, PATHFINDER_SIZE, PLAYER_START, SEQ, SIZE, STUN_DELAY, Shot, bearing, inArena } from "./leviathan";
+import { PLATFORM } from "./platform";
 
 const items = CACHE_ASSETS.items;
 
@@ -56,6 +57,9 @@ const BONUSES = {
     defence: { stab: 260, slash: 190, crush: 230, magic: 280, range: 25 },
     other: { meleeStrength: 22, rangedStrength: 26, magicDamage: 1, prayer: 0 },
 };
+
+/** The platform is a model standing this far above the cache floor, in tiles. */
+const PLATFORM_LIFT = 0.84;
 
 /** The tails round the island (server): npc, south-west tile, the tile they face. */
 const TAILS: { npc: Gameval; at: Tile; faces: Tile }[] = [
@@ -338,6 +342,12 @@ export class LeviathanRegion extends RoomRegion {
 
     protected get start() {
         return PLAYER_START;
+    }
+
+    override groundHeight(x: number, y: number): number {
+        const floor = super.groundHeight(x, y);
+        const onPlatform = PLATFORM.has(tileKey(tile(Math.floor(x), Math.floor(63 - y))));
+        return Settings.use3dView && onPlatform ? floor + PLATFORM_LIFT : floor;
     }
 
     protected setup(player: Player) {

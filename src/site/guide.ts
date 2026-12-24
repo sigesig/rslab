@@ -11,6 +11,8 @@ export const GUIDES_ON = true;
  * what you see in the fight, then the one thing to do about it.
  */
 export interface GuideStep {
+    /** The room or phase the card belongs to: a guide with parts shows one tab per part (a raid's are named as its rooms). */
+    part?: string;
     /** The cue, a few words, printed over the picture. */
     see: string;
     /** What to do, a few words. */
@@ -36,8 +38,17 @@ export interface GuideShot {
     after?: number;
     /** A tile the player walks to before the wait starts (region-local, z north, as the fight files use them). */
     walk?: { x: number; z: number };
-    /** The player attacks the biggest monster in the room from the start (so the fight moves on: phases, enrage). */
-    attack?: boolean;
+    /** A tile the player is put on, without walking there (region-local, z north). */
+    place?: { x: number; z: number };
+    /**
+     * The player keeps attacking from here on (so the fight moves on: phases, enrage): the biggest monster in the
+     * room, or the nearest one with this in its name. false stops again.
+     */
+    attack?: boolean | string;
+    /** Page code run with `region` and `player`, for a state that standing and attacking can't reach (lit braziers). */
+    script?: string;
+    /** The world tick to run the script, walk, move or attack at (default: right after the page's previous shot, or at the start). */
+    at?: number;
     /** Hide the player model (it otherwise stands in the shot). */
     hidePlayer?: boolean;
     /** A yellow ring around the cue: centre x and y and radius, in percent of the picture's width. */
@@ -45,6 +56,9 @@ export interface GuideShot {
 }
 
 const files = import.meta.webpackContext("../bosses", { recursive: true, regExp: /^\.\/[^/]+\/guide\.ts$/ });
+
+/** A guide's parts in order, or none when its cards aren't split up. */
+export const partsOf = (steps: GuideStep[]): string[] => [...new Set(steps.flatMap((step) => step.part ?? []))];
 
 /** The guide src/bosses/<key>/guide.ts gives, or none (also when GUIDES_ON is false). */
 export function guideOf(key: string): GuideStep[] {

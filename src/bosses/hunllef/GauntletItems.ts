@@ -184,7 +184,7 @@ export class CrystalBow extends RangedWeapon {
     }
 
     override get attackSpotAnim() {
-        return { id: gv("spotanim.sp_attack_glow_arrow_launch"), height: 92 };
+        return { id: gv("spotanim.sp_attack_glow_arrow_launch"), height: 92 / 128 };
     }
 }
 
@@ -253,7 +253,7 @@ export class CrystalStaff extends PoweredStaff {
     }
 
     override get attackSpotAnim() {
-        return { id: gv(this.corrupted ? "spotanim.crystal_staff_casting_hm" : "spotanim.crystal_staff_casting"), height: 92 };
+        return { id: gv(this.corrupted ? "spotanim.crystal_staff_casting_hm" : "spotanim.crystal_staff_casting"), height: 92 / 128 };
     }
 }
 

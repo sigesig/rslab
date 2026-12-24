@@ -22,7 +22,7 @@ const HEAL_HOLD = 10;
 /** It mends itself this much this often from the moment it walks in (Scim.GG's recordings). */
 const REGEN = 5;
 const REGEN_TICKS = 20;
-const HEAL_GRAPHIC_HEIGHT = 128;
+const HEAL_GRAPHIC_HEIGHT = 1;
 
 const centre = (mob: Mob) => ({ x: mob.location.x + Math.floor(mob.size / 2), y: mob.location.y - Math.floor(mob.size / 2) });
 

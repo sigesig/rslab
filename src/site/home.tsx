@@ -267,9 +267,9 @@ function Dossier({ card, gear, onGear }: { card: BossCard; gear?: GearSetup; onG
                     {soon ? null : (
                         <GuideButton
                             card={card}
-                            render={(open, count) => (
+                            render={(open, size) => (
                                 <button type="button" className="stone-button guide-open" onClick={open}>
-                                    Guide: {count} steps
+                                    Guide: {size}
                                 </button>
                             )}
                         />

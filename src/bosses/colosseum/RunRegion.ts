@@ -148,7 +148,7 @@ const JAR_HEIGHT = 400 / 128;
 const JAR_ANGLE = 20;
 /** Each flare's corner of its loop as a wave starts, by pillar. */
 const WAVE_FLARE_CORNERS = [2, 3, 1, 0];
-const DOOM_STING_HEIGHT = 60;
+const DOOM_STING_HEIGHT = 60 / 128;
 
 function shuffle<T>(values: readonly T[]): T[] {
   const out = [...values];

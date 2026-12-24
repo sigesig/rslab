@@ -74,6 +74,11 @@ export class BeeSwarm extends Mob {
         return false;
     }
 
+    /** Its npc never turns (cache rotation speed 0). */
+    override get turnRate() {
+        return 0;
+    }
+
     override get attackRange() {
         return 0;
     }

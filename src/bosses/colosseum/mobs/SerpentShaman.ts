@@ -10,8 +10,8 @@ import { colosseumSound, playColosseumSound } from "../audio";
 import { shamanShot } from "../shots";
 import { ShotMagicWeapon } from "./weapons";
 
-const CAST_HEIGHT = 92;
-const IMPACT_HEIGHT = 124;
+const CAST_HEIGHT = 92 / 128;
+const IMPACT_HEIGHT = 124 / 128;
 
 /** Semantic pose indices mapped to the cache sequences extracted for NPC 12811. */
 export enum SerpentShamanAnimations {

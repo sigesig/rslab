@@ -10,7 +10,7 @@ import { playColosseumSound } from "../audio";
 import { shockwaveShot } from "../shots";
 import { ShotMagicWeapon } from "./weapons";
 
-const IMPACT_HEIGHT = 64;
+const IMPACT_HEIGHT = 64 / 128;
 
 /** Semantic pose indices mapped to the cache sequences extracted for NPC 12819. */
 export enum ShockwaveColossusAnimations {

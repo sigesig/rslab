@@ -175,7 +175,7 @@ export class JalZek extends Mob {
     mob.setLocation(at);
     mob.playAnimation(mob.idlePoseId);
     mob.aggro = Trainer.player;
-    mob.addSpotAnim({ id: INFERNO_ASSETS.spotAnims.rebirth.id, height: 150, channel: "rebirth" });
+    mob.addSpotAnim({ id: INFERNO_ASSETS.spotAnims.rebirth.id, height: 150 / 128, channel: "rebirth" });
     this.region.addMob(mob);
     this.playAnimation(3);
     SoundCache.play(infernoSound("resurrect"));

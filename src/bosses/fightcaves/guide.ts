@@ -10,14 +10,14 @@ export const guide: GuideStep[] = [
         act: "Protect from Magic",
         pray: "magic",
         note: "Switch as he rears up: it counts 3 ticks later.",
-        shot: { query: "wave=63&rotation=5&seed=4", tick: 19, walk: JAD, ...CAMERA },
+        shot: { query: "wave=63&rotation=5&seed=4", tick: 21, walk: JAD, ...CAMERA, after: 100 },
     },
     {
         see: "Jad slams his front legs down",
         act: "Protect from Missiles",
         pray: "ranged",
         note: "Rocks fall on you. Stay out of reach: up close he also bites.",
-        shot: { query: "wave=63&rotation=5&seed=4", tick: 51, walk: JAD, ...CAMERA, after: 100 },
+        shot: { query: "wave=63&rotation=5&seed=4", tick: 82, walk: JAD, ...CAMERA, after: 400 },
     },
     {
         see: "Healers come out at half health",
