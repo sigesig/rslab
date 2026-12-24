@@ -10,7 +10,6 @@ export const KNOWN = [
     { scene: /^cox/, check: "clicks", what: /^"Take Keystone crystal" does nothing/, why: "it lies across the tightrope" },
     { scene: /^toa:apmeken$/, check: "clicks", what: /^"Take (Hammers|Potions)" does nothing/, why: "they are behind the entrance barrier" },
     { scene: /^colosseum/, check: "timing", what: /^Shockwave Colossus: spotanim 2520 hits before/, why: "recorded fights: its hit comes up to a tick before the flight ends" },
-    { scene: /^barrows/, check: "timing", what: /^Karil the Tainted: spotanim 27 hits before/, why: "the game's bow hit delay is shorter than his bolt's flight up close" },
     { scene: /^vardorvis/, check: "timing", what: /spotanim 2521 hits before/, why: "his melee swing lands a tick after it starts, while the head's shot launched with it is still in the air" },
     { scene: /^inferno/, check: "timing", what: /^JalTok-Jad: spotanim 451/, why: "his falling rock is drawn on past its hit so that it finishes breaking" },
 ];
