@@ -114,6 +114,17 @@ F6 spellbook, F10 settings and Esc inventory. **Keys** in the sidebar picks a ke
 number row) or the **Number keys** preset (1-7 in tab-bar order); the choice is saved in the browser for every
 boss (`src/site/tabKeys.ts`). The engine's own key setting in its in-game Settings tab stays in step.
 
+## Death screen
+
+After a death the screen names the hit that killed you, what to do about it, and the last hits with whether each was
+avoidable (`src/core/deathReport.ts`, `src/site/DeathReportCard.tsx`). `src/bosses/<key>/deaths.ts` holds the words,
+keyed by the name the stats show for the hit, or `"name/style"` (melee, range, magic) where one monster has several
+attacks. `pray: null` means moving is the answer, `chip: true` that nothing is. Without a tip, a hit asks for the
+prayer of its style. `test/deathReport.test.ts` fails when a named hit has no tip.
+
+- Give every `Fx.hazard` a source name, and `need` when its style alone doesn't say which prayer stops it.
+- "Practise this attack" (`src/site/practiseAttack.ts`) winds the fight back `lead` ticks (default 8) before the hit.
+
 ## Guides
 
 A boss with `src/bosses/<key>/guide.ts` gets a **Guide** button on the homescreen and in its sim's sidebar: numbered
@@ -182,7 +193,9 @@ counted) and Copy link, which copies the page address with the fight's live `&se
 the same fight. Every fight is random by default: a fresh seed on load, Restart, Try again and Retry room
 (raids keep their layout seed, but each room's rolls are fresh). A link's `&seed=` plays once and leaves
 the address, so a reload or a changed option is random again; **Same seed** replays the current fight. A yellow PRACTICE banner shows over the game view while any of these is on, and
-`practice.active` (state.ts) says so to code that saves personal bests. Late starts that need the
+`practice.active` (state.ts) says so to code that saves personal bests. A shortcut
+taken mid-fight (right-clicking Zuk or Sol to skip a phase, some of Sol's attacks off) calls `practice.ease(...)`,
+which marks the fight as practice until the next reset. Late starts that need the
 fight to exist first go in `applyStart`, which runs after each tick until it returns true, and again
 after every reset. Starts: Duke (brew, fight, near enrage; old `&awake=1` still works), Whisperer
 (figure, fight, near enrage), Vardorvis, Leviathan and Araxxor (near enrage), Muspah (near shield),
@@ -190,6 +203,15 @@ Hydra (any of its four phases), Vorkath (acid or spawn first), Hueycoatl (body, 
 Fight Cave (wave), Barrows (hills, a crypt, tunnels), Hunllef (preset kit or prep), Zulrah (rotation),
 CoX and ToA (the room list). "Near enrage" leaves the boss just above its enrage hitpoints, so your
 next hit enrages it.
+
+## Progress over the last 20 tries
+
+`src/core/attempts.ts` saves every attempt in localStorage (`rs-lab-attempts`); `src/core/progress.ts` picks the tries out of it
+and `src/site/ProgressPanel.tsx` draws them (the Progress tab of Stats & replays, and Progress in the homescreen's record).
+A try is a kill or a death in a normal fight: practice runs (`practice.active`), taken-over replays and restarts are kept apart
+and never push a try out. Each version of a fight has its own 20 tries and its own best: every non-default `setup` choice that isn't
+a start names one, plus `variant` in `bossSim(...)` (Inferno and Colosseum start waves) and the ToA raid level. Prayer mistakes are a
+share of the attacks that asked for a prayer and damage is per minute, so an early death doesn't read as a good try.
 
 ## Replays: mouse and take-over
 
@@ -250,6 +272,7 @@ src/bosses/<key>/
   sprites.json [{ name, model, ... }]        optional: cache models drawn as interface pictures (below)
   gear.ts     export const GEAR: GearSetup[]  optional: setups by budget, shown on the homescreen and picked in the sim
   targets.ts  export const TARGETS: DpsTarget[] optional: wiki combat stats the loadout builder's DPS uses
+  deaths.ts   export const deaths: Record<string, HitTip>  what to do about each hit, for the death screen (see Death screen)
   sounds.ts   export const SOUNDS: SimSounds  optional: sounds for animations the cache leaves silent (see Sounds)
   tiles.ts    export const TILE_PACKS: TilePack[] optional: community tile marker packs (see Tile packs)
 ```

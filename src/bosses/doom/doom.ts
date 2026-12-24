@@ -629,7 +629,7 @@ export class DoomFight {
         this.nextAttack = this.ticks + TONGUE_SPEED;
         const prayed = this.player.protects("melee");
         const rolled = this.world.roll("slash", TONGUE_MAX);
-        this.hurt(prayed ? Math.floor(rolled * TONGUE_PRAYED) : rolled, "tongue");
+        this.hurt(prayed ? Math.floor(rolled * TONGUE_PRAYED) : rolled, "tongue", { need: "melee" });
         this.counted();
     }
 
@@ -658,7 +658,7 @@ export class DoomFight {
             this.orbsLanded++;
             this.fx.spot(ORB_IMPACT[style], this.player, 100);
             this.fx.sound(ORB_IMPACT_SOUND[style]);
-            this.hurt(this.world.roll(style, max, true), "orb");
+            this.hurt(this.world.roll(style, max, true), "orb", { need: PROTECTION[style] });
         });
     }
 
@@ -1483,11 +1483,11 @@ export class DoomFight {
     // ---------------------------------------------------------------- damage
 
     /** Lands this tick; nothing does while it digs in, except a larva it takes in ([throughGrace]). */
-    private hurt(damage: number, source: keyof DoomFight["taken"], { throughGrace = false } = {}) {
+    private hurt(damage: number, source: keyof DoomFight["taken"], { throughGrace = false, need }: { throughGrace?: boolean; need?: Protection } = {}) {
         if (damage <= 0) return;
         if (this.ticks < this.graceUntil && !throughGrace) return;
         this.taken[source] += damage;
-        this.fx.hazard(this.player, damage, 0, source);
+        this.fx.hazard(this.player, damage, 0, source, need);
     }
 
     /** Ticks until the shockwave's first slam lands, or null. */

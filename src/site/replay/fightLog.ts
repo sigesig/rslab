@@ -1,7 +1,10 @@
-import { Random, Region, Settings, Trainer, Unit, World } from "osrs-sdk";
+import { Player, Random, Region, Settings, Trainer, Unit, World } from "osrs-sdk";
 import type { Projectile } from "osrs-sdk";
-import { addToHistory, hadCombat, newAttempt, noteCombat, takeOverAttempt, updateBest } from "../../core/attempts";
-import type { AttemptLog, AttemptSummary, Bests, BestResult, Outcome } from "../../core/attempts";
+import type { Protection } from "../../core/actors";
+import type { HitPrayer } from "../../core/fx";
+import { addToHistory, bestKey, hadCombat, newAttempt, noteCombat, takeOverAttempt, updateBest } from "../../core/attempts";
+import type { AttemptLog, AttemptSummary, Best, Bests, BestResult, Outcome } from "../../core/attempts";
+import { hurt } from "../../core/deathReport";
 import type { StateHistory } from "../../core/stateHistory";
 import { Recording } from "./recorder";
 import type { PointerTrack } from "./recorder";
@@ -72,6 +75,21 @@ function sourceOf(projectile: Projectile, target: Unit, names: Record<string, st
     return STYLE_SOURCES[projectile.attackStyle] ?? (projectile.attackStyle ? projectile.attackStyle[0].toUpperCase() + projectile.attackStyle.slice(1) : "Hazards");
 }
 
+const OVERHEADS: Record<string, Protection> = {
+    "Protect from Magic": "magic",
+    "Protect from Range": "missiles",
+    "Protect from Melee": "melee",
+};
+
+/** The protection prayer the player has up now. */
+export function overheadNow(player: Player | undefined = Trainer.player): Protection | null {
+    const name = player?.prayerController?.overhead()?.name;
+    return name ? (OVERHEADS[name] ?? null) : null;
+}
+
+/** What was up as each hit on the player was rolled (its projectile made). */
+const upAtRoll = new WeakMap<Projectile, Protection | null>();
+
 type Listener = () => void;
 
 /**
@@ -83,6 +101,7 @@ class FightLog {
     name = "";
     private kills: KillCounter = () => 0;
     private practice: () => boolean = () => false;
+    private variantNow: () => string = () => "";
     private sourceNames: Record<string, string> = {};
     private region: Region | null = null;
     private current: { attempt: Attempt; recording: Recording; tick: number; killsAtStart: number } | null = null;
@@ -97,9 +116,10 @@ class FightLog {
 
     /**
      * Starts following [region] for the sim [sim] ([name] on screen); [kills] tells kills apart from deaths,
-     * [sourceNames] turns the sim's damage source keys into words, [practice] marks runs that can't set bests.
+     * [sourceNames] turns the sim's damage source keys into words, [practice] marks runs that can't set bests,
+     * [variant] names the version of the fight being played ("" for the usual one): each has its own bests and progress.
      */
-    follow(sim: string, name: string, region: Region, kills?: KillCounter, sourceNames: Record<string, string> = {}, practice?: () => boolean) {
+    follow(sim: string, name: string, region: Region, kills?: KillCounter, sourceNames: Record<string, string> = {}, practice?: () => boolean, variant?: () => string) {
         installHooks();
         this.sim = sim;
         this.name = name;
@@ -108,6 +128,7 @@ class FightLog {
         if (kills) this.kills = kills;
         this.sourceNames = sourceNames;
         if (practice) this.practice = practice;
+        if (variant) this.variantNow = variant;
     }
 
     get attempts(): readonly Attempt[] {
@@ -124,6 +145,15 @@ class FightLog {
 
     history(sim = this.sim): AttemptSummary[] {
         return readJson<Record<string, AttemptSummary[]>>(HISTORY_KEY, {})[sim] ?? [];
+    }
+
+    get variant(): string {
+        return this.variantNow();
+    }
+
+    /** The best kill of the version of the fight being played. */
+    get best(): Best | null {
+        return this.bests[bestKey(this.sim, this.variant)] ?? null;
     }
 
     readonly subscribe = (listener: Listener) => {
@@ -155,10 +185,13 @@ class FightLog {
             this.end("kill");
             return;
         }
-        if (player && player.currentStats.hitpoint <= 0) this.end("death");
+        if (player && player.currentStats.hitpoint <= 0) {
+            current.attempt.log.killedBy = [...current.attempt.log.taken].reverse().find(hurt)?.source;
+            this.end("death");
+        }
     }
 
-    private begin(region: Region, tick = -1, log = newAttempt(this.sim, Date.now(), Settings.loadout ?? "", this.practice())) {
+    private begin(region: Region, tick = -1, log = newAttempt(this.sim, Date.now(), Settings.loadout ?? "", this.practice(), this.variantNow())) {
         const recording = new Recording();
         const attempt: Attempt = {
             id: this.nextId++,
@@ -281,8 +314,8 @@ class FightLog {
         this.end("restart");
     }
 
-    /** A hit landing on [target] this tick. */
-    onLanded(target: Unit, projectile: Projectile) {
+    /** A hit landing on [target] this tick; [hp] is what they had as it did. */
+    onLanded(target: Unit, projectile: Projectile, hp: number) {
         if (this.counted.has(projectile)) return;
         const player = this.region?.players[0];
         if (!this.current && this.won && player && this.region && projectile.damage >= 0 && startsFight(player, target, projectile)) {
@@ -298,7 +331,9 @@ class FightLog {
         if (target === player) {
             const own = projectile.from === player || !projectile.from;
             if (own && projectile.damage === 0) return;
-            log.taken.push({ tick, source: sourceOf(projectile, target, this.sourceNames), style: projectile.attackStyle ?? "", damage: projectile.damage });
+            const prayer = (projectile.options as { prayer?: HitPrayer }).prayer;
+            const up = prayer ? prayer.up : projectile.options.checkPrayerAtHit ? overheadNow(player as Player) : upAtRoll.get(projectile);
+            log.taken.push({ tick, source: sourceOf(projectile, target, this.sourceNames), style: projectile.attackStyle ?? "", damage: projectile.damage, hp, need: prayer?.need, up });
             if (!own) noteCombat(log, tick);
         } else if (projectile.from === player && target !== player) {
             log.dealt.push({ tick, target: target.mobName?.() ?? "", damage: projectile.damage });
@@ -340,10 +375,18 @@ function installHooks() {
     };
     const processIncomingAttacks = Unit.prototype.processIncomingAttacks;
     Unit.prototype.processIncomingAttacks = function (this: Unit) {
+        let hp = this.currentStats.hitpoint;
         processIncomingAttacks.call(this);
         for (const projectile of this.incomingProjectiles) {
-            if (projectile.remainingDelay === 0) fightLog.onLanded(this, projectile);
+            if (projectile.remainingDelay !== 0) continue;
+            fightLog.onLanded(this, projectile, hp);
+            hp = Math.min(this.stats.hitpoint, Math.max(0, hp - projectile.damage));
         }
+    };
+    const addProjectile = Player.prototype.addProjectile;
+    Player.prototype.addProjectile = function (this: Player, projectile: Projectile) {
+        upAtRoll.set(projectile, overheadNow(this));
+        return addProjectile.call(this, projectile);
     };
     const debug = window as unknown as { simDebug?: Record<string, unknown> };
     debug.simDebug = { ...debug.simDebug, fightLog, Trainer, takeover: { fightHistory, windBack, addTakeoverRoot, Random } };

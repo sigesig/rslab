@@ -1,4 +1,4 @@
-import { SimNpc, SimPlayer } from "../../core/actors.js";
+import { Protection, SimNpc, SimPlayer } from "../../core/actors.js";
 import { Fx } from "../../core/fx.js";
 import { Range, range } from "../../core/rng.js";
 import { Tile, chebyshev, sameTile, tile, tileKey, translate } from "../../core/tile.js";
@@ -784,13 +784,13 @@ export class DukeFight {
         }
         if (this.inMelee()) {
             const rolled = this.hooks.roll("melee", this.rules.chipMax);
-            this.hurt(this.player.protects("melee") ? Math.floor(rolled / 2) : rolled, "chip");
+            this.hurt(this.player.protects("melee") ? Math.floor(rolled / 2) : rolled, "chip", 0, "melee");
         }
         this.later(SLAM_DELAY, () => {
             if (this.phase !== "fight" || !this.inFront()) return;
             const damage = this.fx.roll(this.rules.slam);
             const prayed = this.player.protects("melee") ? Math.floor((damage * this.rules.slamPrayed) / this.rules.slam.max) : damage;
-            this.hurt(prayed, "slam");
+            this.hurt(prayed, "slam", 0, "melee");
         });
     }
 
@@ -805,7 +805,7 @@ export class DukeFight {
                 this.fx.sound("synth.dt2_duke_magic_impact_03");
                 this.magicHits++;
             }
-            this.hurt(damage, "magic");
+            this.hurt(damage, "magic", 0, "magic");
         });
     }
 
@@ -993,10 +993,10 @@ export class DukeFight {
         this.player.frozenTicks = Math.max(this.player.frozenTicks, ticks);
     }
 
-    private hurt(damage: number, source: DamageSource, delay = 0) {
+    private hurt(damage: number, source: DamageSource, delay = 0, need?: Protection) {
         if (damage <= 0 && source !== "magic") return;
         this.taken[source] += Math.max(0, damage);
-        this.fx.hazard(this.player, damage, delay, source);
+        this.fx.hazard(this.player, damage, delay, source, need);
     }
 }
 

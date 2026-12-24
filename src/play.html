@@ -61,9 +61,30 @@
       .level-form input { font: inherit; text-align: center; color: #ffffff; background: #211a12; border: 1px solid #6b5b3e; user-select: text; }
       .level-form button:disabled { color: #9f9f9f; cursor: default; }
       .death-title { color: #ff981f; font-size: 26px; margin: 0 0 10px; }
+      .death-panel { width: min(480px, 94vw); max-height: 94vh; overflow-y: auto; text-align: center; }
+      .death-panel p { text-shadow: 1px 1px 0 black; }
+      .death-report { display: grid; gap: 8px; margin: 0 0 6px; }
+      .death-killer { padding: 8px 10px; background: #3e3529; box-shadow: inset 1px 1px 0 #1e1a15, inset -1px -1px 0 #5a4d3c; }
+      .death-by { margin: 0; color: #ff981f; font-size: 16px; }
+      .death-by b { color: #ffffff; font-size: 20px; font-weight: normal; }
+      .death-low { margin-top: 8px; padding-top: 8px; border-top: 1px solid #5a4d3c; }
+      .death-low b { font-size: 16px; }
+      .death-numbers { margin: 2px 0 0; color: #ffffff; font-size: 14px; }
+      .death-damage { color: #ff3a2a; }
+      .death-advice { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; }
+      .death-advice img { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; }
+      .death-act { margin: 0; color: #ffff00; font-size: 18px; }
+      .death-note { margin: 1px 0 0; color: #ffffff; font-size: 13px; }
+      .death-hits { width: 100%; border-collapse: collapse; font-size: 14px; color: #ffffff; text-align: left; text-shadow: 1px 1px 0 black; background: #3e3529; box-shadow: inset 1px 1px 0 #1e1a15, inset -1px -1px 0 #5a4d3c; }
+      .death-hits th { color: #ff981f; font-size: 13px; font-weight: normal; }
+      .death-hits th, .death-hits td { padding: 3px 8px; white-space: nowrap; }
+      .death-hits td:first-child { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .death-hits th:nth-child(2), .death-hits td:nth-child(2) { text-align: right; }
+      .death-final td { background: #5a2a20; }
+      .death-dodge { color: #ff981f; }
       .death-line { color: #ffffff; font-size: 15px; margin: 2px 0; }
       .death-hint { color: #9f9f9f; font-size: 12px; margin: 8px 0 0; }
-      .death-buttons, .kill-buttons { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+      .death-buttons, .kill-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
       .attempt-card { display: grid; gap: 8px; margin: 8px 0 4px; text-align: left; font-size: 14px; color: #ffffff; text-shadow: 1px 1px 0 black; }
       .attempt-label { color: #ff981f; font-size: 13px; }
       .attempt-value { color: #ffffff; font-size: 16px; }
@@ -123,6 +144,7 @@
       .replays-panel { width: min(640px, 94vw); }
       .replays-best { grid-template-columns: auto auto 1fr; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; }
       .replays-best .attempt-dim:last-child { grid-column: 1 / -1; }
+      .replays-panel .progress { max-height: calc(100vh - 170px); }
       .replays-empty { color: #ffffff; font-size: 14px; max-width: 420px; }
       .replays-body { display: grid; grid-template-columns: 180px 1fr; gap: 10px; align-items: start; }
       .replays-list { display: grid; gap: 2px; max-height: 360px; overflow-y: auto; }

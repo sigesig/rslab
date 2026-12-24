@@ -120,7 +120,7 @@ export class GuardianFight {
     shove(player: SimPlayer, to: Tile): boolean {
         if (this.cleared || !player.alive) return false;
         this.fx.teleport(player, { ...to });
-        this.fx.hazard(player, this.fx.roll(range(SHOVE_MIN, SHOVE_MAX)));
+        this.fx.hazard(player, this.fx.roll(range(SHOVE_MIN, SHOVE_MAX)), 0, "Shoved back");
         return true;
     }
 
@@ -134,7 +134,7 @@ export class GuardianFight {
         this.fx.later(ROCK_DELAY, () => {
             if (!player.alive) return;
             if (Math.max(Math.abs(player.tile.x - at.x), Math.abs(player.tile.z - at.z)) > 1) return;
-            this.fx.hazard(player, this.fx.roll(range(STOMP_MIN, STOMP_MAX)));
+            this.fx.hazard(player, this.fx.roll(range(STOMP_MIN, STOMP_MAX)), 0, "Falling rock");
         });
     }
 }

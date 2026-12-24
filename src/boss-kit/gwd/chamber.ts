@@ -350,7 +350,7 @@ export class GwdController extends MonsterRoomController {
         });
         this.count(mob, o.protection);
         const prayed = this.bridge.sim.overhead === o.protection;
-        this.took(mob, this.bridge.npcHit(mob, o.weapon, o.style, o.protection, 0, ticks, o.splashes));
+        this.took(mob, this.bridge.npcHit(mob, o.weapon, o.style, o.protection, 0, ticks, undefined, o.splashes));
         const landed = o.weapon.lastHitHit && !prayed;
         if (o.impactSound && (landed || !o.miss)) sfx(o.impactSound, undefined, 15, end * 20);
         const graphic = landed ? o.impact : (o.miss ?? o.impact);

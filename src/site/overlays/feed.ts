@@ -1,14 +1,8 @@
 import { Player, Region, Trainer, World } from "osrs-sdk";
 import { Protection, SimPlayer } from "../../core/actors";
 import { CheckResult, PrayerLog } from "../../core/prayerLog";
-import { fightLog } from "../replay/fightLog";
+import { fightLog, overheadNow } from "../replay/fightLog";
 import { addTakeoverRoot, addTakeoverSlot } from "../replay/takeover";
-
-const OVERHEADS: Record<string, Protection> = {
-    "Protect from Magic": "magic",
-    "Protect from Range": "missiles",
-    "Protect from Melee": "melee",
-};
 
 export interface MissedCheck {
     readonly id: number;
@@ -37,11 +31,6 @@ let fightTicks = 0;
 let missId = 1;
 let engaged = false;
 let misses: MissedCheck[] = [];
-
-function overheadOf(): Protection | null {
-    const name = Trainer.player?.prayerController?.overhead()?.name;
-    return name ? (OVERHEADS[name] ?? null) : null;
-}
 
 function dead(): boolean {
     const me = Trainer.player;
@@ -104,11 +93,11 @@ export function installOverlayFeed() {
         if (Trainer.player !== player) restart(Trainer.player);
         ticks++;
         if (!dead() && (fightTicks > 0 || (this.getReadyTimer === 0 && (engaged || inCombat(current))))) fightTicks++;
-        log.begin(ticks, overheadOf());
+        log.begin(ticks, overheadNow());
         try {
             tickRegion.call(this, current);
         } finally {
-            log.end(overheadOf());
+            log.end(overheadNow());
             publish();
         }
     };

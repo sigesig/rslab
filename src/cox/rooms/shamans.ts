@@ -92,9 +92,9 @@ export class ShamanFight {
         return "spit";
     }
 
-    private splash(at: Tile, player: SimPlayer, damage: number, poison: boolean) {
+    private splash(at: Tile, player: SimPlayer, damage: number, poison: boolean, source: string) {
         if (!player.alive || chebyshev(player.tile, at) > SPLASH_RADIUS) return;
-        this.fx.hazard(player, damage);
+        this.fx.hazard(player, damage, 0, source);
         if (poison) player.poison = Math.max(player.poison, POISON);
     }
 
@@ -104,7 +104,7 @@ export class ShamanFight {
         this.fx.projectile(shaman, at, ACID, BLOB_FLIGHT, SHAMAN_ACID);
         this.fx.later(BLOB_FLIGHT, () => {
             this.fx.spot(ACID_SPLASH, at);
-            this.splash(at, player, this.fx.roll(BLOB_DAMAGE), true);
+            this.splash(at, player, this.fx.roll(BLOB_DAMAGE), true, "Acid blob");
         });
     }
 
@@ -121,7 +121,7 @@ export class ShamanFight {
             if (!shaman.alive) return;
             shaman.tile = corner;
             this.fx.anim(shaman, SHAMAN_SEQ.land);
-            this.splash(at, player, this.fx.roll(JUMP_DAMAGE), false);
+            this.splash(at, player, this.fx.roll(JUMP_DAMAGE), false, "Shaman's leap");
         });
         return true;
     }
@@ -138,7 +138,7 @@ export class ShamanFight {
                 spawn.hp = 0;
                 this.fx.spot(SPAWN_EXPLODE, spawn.tile);
                 const distance = chebyshev(player.tile, spawn.tile);
-                if (player.alive && distance < SPAWN_DAMAGE.length) this.fx.hazard(player, SPAWN_DAMAGE[distance]);
+                if (player.alive && distance < SPAWN_DAMAGE.length) this.fx.hazard(player, SPAWN_DAMAGE[distance], 0, "Exploding spawn");
                 this.spawns.splice(this.spawns.indexOf(spawn), 1);
             });
         }

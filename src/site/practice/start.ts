@@ -1,4 +1,5 @@
 import type { Region } from "osrs-sdk";
+import { addTakeoverSlot } from "../replay/takeover";
 
 /**
  * Runs [apply] after every tick of [region] until it returns true, then again after each reset: how a
@@ -6,6 +7,7 @@ import type { Region } from "osrs-sdk";
  */
 export function applyEachFight(region: Region, apply: () => boolean) {
     let done = false;
+    addTakeoverSlot({ get: () => done, set: (value) => (done = value as boolean) });
     const initialise = region.initialiseRegion.bind(region);
     region.initialiseRegion = () => {
         done = false;

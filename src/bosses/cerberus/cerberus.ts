@@ -395,7 +395,7 @@ export class CerberusFight {
                 const damage = prayed ? 0 : this.world.soulDamage();
                 this.after(SOUL_FLIGHT, () => {
                     if (prayed) this.player.drain("prayer", drain);
-                    else this.fx.hazard(this.player, damage, 0, "Summoned soul");
+                    else this.fx.hazard(this.player, damage, 0, "Summoned soul", PROTECTION[soul.style]);
                 });
                 out.push({ kind: "soul", soul, ticks: SOUL_FLIGHT });
             } else if (soul.attacked && this.ticks === soul.leftAt) this.fx.say(soul.npc, this.pick(SOUL_WORDS));

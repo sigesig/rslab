@@ -423,11 +423,11 @@ export class WardensFinalFight {
             const tick = Math.ceil(delay / CYCLES_PER_TICK);
             byTick.set(tick, [...(byTick.get(tick) ?? []), t]);
         });
-        for (const [tick, set] of byTick) this.after(tick, () => this.strikeTiles(set, SLAM_DAMAGE, SLAM_SPREAD));
+        for (const [tick, set] of byTick) this.after(tick, () => this.strikeTiles(set, SLAM_DAMAGE, SLAM_SPREAD, "Slam"));
     }
 
-    private strikeTiles(tiles: readonly Tile[], base: number, spread: number) {
-        if (tiles.some((t) => sameTile(t, this.player.tile))) this.fx.hazard(this.player, this.hazard(base, spread));
+    private strikeTiles(tiles: readonly Tile[], base: number, spread: number, source: string) {
+        if (tiles.some((t) => sameTile(t, this.player.tile))) this.fx.hazard(this.player, this.hazard(base, spread), 0, source);
     }
 
     /** The detonation when siphons aren't all reversed: a wave over the whole floor from the middle. */
@@ -442,7 +442,7 @@ export class WardensFinalFight {
                 byTick.set(tick, [...(byTick.get(tick) ?? []), t]);
             }
         }
-        for (const [tick, set] of byTick) this.after(tick, () => this.strikeTiles(set, damage, 0));
+        for (const [tick, set] of byTick) this.after(tick, () => this.strikeTiles(set, damage, 0, "Siphon blast"));
     }
 
     // ---- siphons
@@ -617,7 +617,7 @@ export class WardensFinalFight {
             const damage = this.fx.roll({ min: 0, max: this.scaling.maxHit(AKKHA_MAX, false) });
             this.after(ticks, () => {
                 const dealt = this.player.protects(ranged ? "missiles" : "magic") ? this.scaling.prayed(damage) : damage;
-                if (dealt > 0) this.fx.hazard(this.player, dealt);
+                if (dealt > 0) this.fx.hazard(this.player, dealt, 0, "Akkha's phantom", ranged ? "missiles" : "magic");
             });
         });
     }
@@ -632,7 +632,7 @@ export class WardensFinalFight {
             for (const roar of ["synth.toa_baba_attack_melee_roar_01", "synth.toa_baba_attack_melee_movement_01", "synth.toa_baba_attack_melee_high_pitched_tone_01"]) this.fx.sound(roar, p.npc, SOUND_RANGE);
         });
         this.after(this.insanity ? BABA_FAST_FALL_TICKS : BABA_FALL_TICKS, () => {
-            if (sameTile(marked, this.player.tile)) this.fx.hazard(this.player, this.scaledRoll(BABA_ROLL));
+            if (sameTile(marked, this.player.tile)) this.fx.hazard(this.player, this.scaledRoll(BABA_ROLL), 0, "Ba-Ba's falling rock");
         });
     }
 
@@ -650,7 +650,7 @@ export class WardensFinalFight {
         });
         this.after(KEPHRI_DROP_DELAY + KEPHRI_BLAST_DELAY, () => {
             for (const t of blast) this.fx.spot(explosion, t);
-            this.strikeTiles(blast, KEPHRI_DAMAGE, KEPHRI_SPREAD);
+            this.strikeTiles(blast, KEPHRI_DAMAGE, KEPHRI_SPREAD, "Kephri's bomb");
         });
     }
 
@@ -725,7 +725,7 @@ export class WardensFinalFight {
             this.fx.sound("synth.toa_wardens_enrage_lightning_01");
             if (this.ticks - this.lastBolt <= LIGHTNING_GRACE || !struck.some((t) => sameTile(t, this.player.tile))) return;
             this.lastBolt = this.ticks;
-            this.fx.hazard(this.player, this.scaledRoll(LIGHTNING_ROLL));
+            this.fx.hazard(this.player, this.scaledRoll(LIGHTNING_ROLL), 0, "Lightning");
         });
     }
 

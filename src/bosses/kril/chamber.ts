@@ -102,7 +102,7 @@ function balfrugAttack(c: GwdController, mob: GwdMob): boolean {
         progress: BALFRUG_FIREBALL.progress,
         travel: arrive - BALFRUG_FIREBALL.delay,
     });
-    const damage = c.bridge.npcHit(mob, BALFRUG, "magic", "magic", 0, 0, true);
+    const damage = c.bridge.npcHit(mob, BALFRUG, "magic", "magic", 0, 0, undefined, true);
     c.took(mob, damage);
     const landed = BALFRUG.lastHitHit && c.bridge.sim.overhead !== "magic";
     c.player.addSpotAnim({ id: gv(landed ? "spotanim.firewave_impact" : "spotanim.failedspell_impact"), channel: "gwd-impact", delay: arrive, height: landed ? 0 : 124 / 128 });

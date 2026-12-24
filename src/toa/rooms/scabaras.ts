@@ -221,7 +221,7 @@ export class ScabarasPuzzle {
 
     private smallRocks() {
         this.fx.spot("spotanim.mm_roofcollapse", this.player.tile);
-        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(SMALL_ROCK_DAMAGE, SMALL_ROCK_SPREAD)));
+        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(SMALL_ROCK_DAMAGE, SMALL_ROCK_SPREAD)), 0, "Falling rocks");
     }
 
     // ---- Sequence ----
@@ -339,7 +339,7 @@ export class ScabarasPuzzle {
         if (index < 0 || this.completed[slot] || !this.canUse(slot)) return false;
         this.fx.later(FLIP_TICKS, () => {
             this.toggle(index);
-            this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(FLIP_DAMAGE, 0)));
+            this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(FLIP_DAMAGE, 0)), 0, "Light puzzle");
             if (this.lit.every(Boolean)) this.completeSlot(slot);
         });
         return true;
@@ -379,7 +379,7 @@ export class ScabarasPuzzle {
         for (const t of tiles) this.fx.spot("spotanim.ga_beast_rock_fall", t);
         this.fx.later(ROCKFALL_DELAY, () => {
             if (tiles.some((t) => sameTile(t, this.player.tile)))
-                this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(ROCK_DAMAGE, ROCK_SPREAD)));
+                this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(ROCK_DAMAGE, ROCK_SPREAD)), 0, "Falling rocks");
         });
     }
 

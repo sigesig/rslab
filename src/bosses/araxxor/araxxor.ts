@@ -387,7 +387,7 @@ export class AraxxorFight {
             if (tiles.some((t) => edgeDistance(this.boss.tile, SIZE, t) === 0)) this.hurtNpc(this.boss, this.fx.roll(CLEAVE_SELF));
             if (!this.aranea("cleave") && tiles.some((t) => sameTile(t, this.player.tile))) {
                 const rolled = this.fx.roll({ min: 0, max: MELEE_MAX });
-                this.fx.hazard(this.player, this.player.protects("melee") ? Math.floor(rolled * PRAYED_CLEAVE) : rolled, 0, "Cleave");
+                this.fx.hazard(this.player, this.player.protects("melee") ? Math.floor(rolled * PRAYED_CLEAVE) : rolled, 0, "Cleave", "melee");
             }
             for (const t of under ? [aim] : tiles) this.pool(t);
         });

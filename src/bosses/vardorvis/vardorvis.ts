@@ -1,4 +1,4 @@
-import { SimNpc, SimPlayer } from "../../core/actors.js";
+import { Protection, SimNpc, SimPlayer } from "../../core/actors.js";
 import { Fx } from "../../core/fx.js";
 import { Range, range } from "../../core/rng.js";
 import { Tile, chebyshev, sameTile, tile, translate } from "../../core/tile.js";
@@ -440,8 +440,8 @@ export class VardorvisFight {
         });
     }
 
-    private hurt(damage: number, source: string) {
-        this.fx.hazard(this.player, damage, 0, source);
+    private hurt(damage: number, source: string, need?: Protection) {
+        this.fx.hazard(this.player, damage, 0, source, need);
     }
 
     private axesOrStrangle() {
@@ -633,12 +633,13 @@ export class VardorvisFight {
             HEAD_FLIGHT,
             { start: 124, end: 96, delay: 15, travel: 75, angle: 8 },
         );
+        const prayer: Protection = style === "magic" ? "magic" : "missiles";
         this.fx.later(HEAD_FLIGHT, () => {
             if (this.dead || !this.player.alive) return;
             this.fx.spot(style === "magic" ? "spotanim.vfx_vardorvis_head_projectile_impact_magic_01" : "spotanim.vfx_vardorvis_head_projectile_impact_ranged_01", this.player, 124);
             this.fx.sound("synth.tob_sotetseg_ricochet_player_hit");
-            if (this.player.protects(style === "magic" ? "magic" : "missiles")) return;
-            if (this.rules.headDamage) this.hurt(this.fx.roll(this.rules.headDamage), "Head gaze");
+            if (this.player.protects(prayer)) return;
+            if (this.rules.headDamage) this.hurt(this.fx.roll(this.rules.headDamage), "Head gaze", prayer);
             this.fx.message(MESSAGES.lockout, "ff3045");
             this.player.drain("prayer", HEAD_DRAIN);
             this.player.prayerLockTicks = HEAD_LOCKOUT;

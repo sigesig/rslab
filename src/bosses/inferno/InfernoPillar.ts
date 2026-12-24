@@ -9,7 +9,7 @@ const PILLAR_LOCS = [
   INFERNO_ASSETS.locs.pillar25.id,
 ];
 "use strict";
-import type { UILayerProjector } from "osrs-sdk";
+import type { ProjectileOptions, UILayerProjector } from "osrs-sdk";
 import { Entity, Projectile, Unit, UnitBonuses, Region, Settings, DelayedAction, Model, SoundCache, ImageLoader, Location, EntityNames, UnitStats, BasicModel, Assets } from "osrs-sdk";
 
 import { filter, remove } from "lodash";
@@ -214,7 +214,7 @@ export class InfernoPillar extends Entity {
     const units: Unit[] = [...this.region.players, ...this.region.mobs];
     for (const unit of units.filter(near)) {
       const damage = Math.floor((unit.currentStats.hitpoint ?? 0) / 2);
-      if (damage > 0) unit.addProjectile(new Projectile(null, damage, unit, unit, "typeless", { setDelay: 0 }));
+      if (damage > 0) unit.addProjectile(new Projectile(null, damage, unit, unit, "typeless", { setDelay: 0, source: "Collapsing pillar" } as ProjectileOptions));
     }
     SoundCache.play(infernoSound("pillarCollapse"));
     this.dead();

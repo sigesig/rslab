@@ -779,7 +779,7 @@ export class LeviathanFight {
         this.hooks.tailsFlinch("bite");
         const prayed = this.player.protects("melee");
         this.fx.later(1, () => {
-            if (!this.dead && !prayed) this.hurt(this.hooks.roll("melee", this.rules.biteMax), "bite");
+            if (!this.dead && !prayed) this.hurt(this.hooks.roll("melee", this.rules.biteMax), "bite", 0, "melee");
         });
         return true;
     }
@@ -811,13 +811,13 @@ export class LeviathanFight {
             this.fx.spot(ORBS[style].impact, this.player, 100);
             this.fx.sound(style === "ranged" ? "synth.dt2_levboss_ranged_impact_sound_01" : style === "magic" ? "synth.dt2_levboss_magic_impact_sound_01" : "synth.dt2_levboss_melee_impact_sound_01");
         }
-        this.hurt(damage, "orb");
+        this.hurt(damage, "orb", 0, PROTECTION[style]);
     }
 
-    private hurt(damage: number, source: DamageSource, delay = 0) {
+    private hurt(damage: number, source: DamageSource, delay = 0, need?: Protection) {
         if (damage <= 0) return;
         this.taken[source] += damage;
-        this.fx.hazard(this.player, damage, delay, source);
+        this.fx.hazard(this.player, damage, delay, source, need);
     }
 
     /** The roar after a volley: rocks fall and it chips you. After an orb a tick its throw ends first, the roar a tick later. */
