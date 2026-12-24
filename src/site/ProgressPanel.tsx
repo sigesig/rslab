@@ -23,6 +23,7 @@ const CSS = `
 .progress p { margin: 0; }
 .progress-picks { display: flex; flex-wrap: wrap; gap: 6px 12px; }
 .progress-picks label { display: flex; align-items: center; gap: 6px; color: #ff981f; }
+.progress-version { color: #ff981f; }
 .progress-picks select { width: auto; max-width: 260px; margin: 0; padding: 3px 4px; font: inherit; color: #fff; background: #1c1712; border: 1px solid #000; box-shadow: inset 1px 1px 0 #0e0c09, 0 0 0 1px #4b4135; }
 .progress-well { background: rgba(0, 0, 0, 0.35); box-shadow: inset 1px 1px 0 #0e0c09, inset -1px -1px 0 #4b4135; padding: 6px 8px; }
 .progress-compare { width: 100%; border-collapse: collapse; }
@@ -88,12 +89,14 @@ export function ProgressPanel({ fights, variant }: { fights: ProgressFight[]; va
     const own = fight ? history[fight.key] : [];
     const versions = variantsOf(own);
     const shown = version !== null && versions.includes(version) ? version : (versions[0] ?? "");
+    /** The one version with tries isn't the one a reader would take it for, so it is named. */
+    const unasked = versions.length === 1 && shown !== (variant ?? "");
     const tries = triesOf(own, shown);
     const practice = own.filter((entry) => entry.practice).length;
     return (
         <div className="progress">
             <style>{CSS}</style>
-            {played.length > 1 || versions.length > 1 ? (
+            {played.length > 1 || versions.length > 1 || unasked ? (
                 <div className="progress-picks">
                     {played.length > 1 ? (
                         <label>
@@ -118,6 +121,10 @@ export function ProgressPanel({ fights, variant }: { fights: ProgressFight[]; va
                                 ))}
                             </select>
                         </label>
+                    ) : unasked ? (
+                        <span>
+                            <span className="progress-version">Version</span> {shown || USUAL}
+                        </span>
                     ) : null}
                 </div>
             ) : null}
