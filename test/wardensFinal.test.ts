@@ -158,7 +158,7 @@ test("Zebak's phantom fires accuracy-rolled fragments; Ba-Ba's drops rocks where
     s.run(40);
     assert.ok(s.zebak.length >= 3);
     assert.ok(s.zebak.every((z) => z.max === 16));
-    assert.ok(s.hits().some((h) => h >= 19 && h <= 23));
+    assert.ok(s.hits().some((h) => h >= 13 && h <= 17));
 });
 
 test("Akkha's phantom alternates styles every three shots; prayer blocks it", () => {
@@ -196,7 +196,7 @@ test("at 5% after all four sets: heal 20%, lightning, and the floor collapses ro
     s.run(60);
     const spots = s.events.flatMap((e) => (e.kind === "spot" ? [e.spot] : []));
     assert.ok(spots.includes("spotanim.wardens_lightning"));
-    for (const t of s.fight.freeTiles()) assert.ok(t.z <= s.fight.floorMaxZ && t.z >= FLOOR_MIN.z);
+    for (let x = FLOOR_MIN.x; x <= FLOOR_MAX.x; x++) for (let z = s.fight.floorMaxZ + 1; z <= FLOOR_MAX.z; z++) assert.ok(!s.fight.isOpenFloor(tile(x, z)));
     assert.ok(s.fight.hitWarden(100_000) > 0);
     assert.ok(s.fight.dead);
     s.run(CRYSTAL_DELAY);

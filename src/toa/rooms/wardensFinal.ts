@@ -10,7 +10,8 @@ import type { God } from "./wardens.js";
  * right, its left, then both sides; at 80/60/40/20% it stops to throw energy siphons the player must
  * reverse with melee before it detonates them; phantoms of two earlier bosses join after the second
  * and third sets; at 5% it heals 20%, lightning strikes the floor and the phantom behind it eats the
- * floor row by row. Port of WardensSecondEncounter.kt and WardenSlams/Siphons/Phantoms/Enrage.kt.
+ * floor row by row. Port of WardensSecondEncounter.kt and WardenSlams/Siphons/Phantoms/Enrage.kt; the enrage
+ * and Tumeken's phantoms follow Scim.GG's recordings (MIT: docs/encounters/wardens-facts-spec.md).
  */
 
 export const P3_HP = 880;
@@ -90,18 +91,18 @@ export const PHANTOM_NPC: Record<PhantomKind, string> = {
 };
 const PHANTOM_FIRST = 8;
 const PHANTOM_RATE = 8;
-const PHANTOM_FAST = 6;
 const PHANTOM_ENRAGED = 5;
-const PHANTOM_FAST_ENRAGED = 4;
+/** Under Insanity, before and after the enrage. */
+const PHANTOM_FAST: Record<PhantomKind, readonly [number, number]> = { zebak: [7, 4], akkha: [7, 4], baba: [6, 3], kephri: [6, 3] };
+/** Percent chance that Zebak's phantom changes style after one, two, ... six or more attacks with it. */
+const ZEBAK_SWITCH = [20, 23, 26, 29, 34, 41];
 const ZEBAK_SPLIT_DELAY = 4;
 const ZEBAK_HIT_DELAY = 4;
 const ZEBAK_MAX = 16;
-const BABA_FALL_TICKS = 5;
-const BABA_MIN_FALL = 2;
-const BABA_TICKS_PER_TIER = 2;
-const BABA_DAMAGE = 19;
-const BABA_SPREAD = 4;
-const BABA_ROCKS = ["spotanim.toa_baba_rock_fall", "spotanim.toa_baba_rock_fall_faster", "spotanim.toa_baba_rock_fall_fastest"];
+const BABA_FALL_TICKS = 6;
+const BABA_FAST_FALL_TICKS = 4;
+const BABA_ROLL = { min: 13, max: 17 };
+const ZEBAK_FRAGMENTS = ["spotanim.zebak_ranged_fragment01", "spotanim.zebak_ranged_fragment02", "spotanim.zebak_ranged_fragment03", "spotanim.zebak_ranged_fragment04"];
 const AKKHA_SHOTS_PER_STYLE = 3;
 const AKKHA_FIRE_DELAY = 2;
 const AKKHA_MAX = 20;
@@ -117,21 +118,114 @@ const KEPHRI_EXPLOSIONS = ["spotanim.vfx_scarab_explosion01", "spotanim.vfx_scar
 const HEAL_PERCENT = 20;
 const ENRAGE_LOOP_START = 2;
 const ENRAGE_LOOP_STEP = 2;
+const ENRAGE_GLOW_STEP = 3;
+const AMASCUT_PULL_START = 11;
+const ROW_WARNING = 2;
 const AMASCUT_TRANSFORM = 9;
 const LIGHTNING_START = 5;
 const LIGHTNING_CYCLE = 6;
 const LIGHTNING_BATCHES = 3;
 const LIGHTNING_DELAY = 3;
-const LIGHTNING_DAMAGE = 7;
-const LIGHTNING_SPREAD = 2;
-const MIN_STRIKES = 2;
-const STRIKE_PERCENT = 15;
+const LIGHTNING_ROLL = { min: 7, max: 11 };
+/** A bolt that lands this soon after one hit the player passes through them. */
+const LIGHTNING_GRACE = 2;
+/** After this many zones struck, or passed over, in a row the next goes the other way. */
+const ZONE_STREAK = 3;
 const COLLAPSE_START = 6;
 const COLLAPSE_RATE = 18;
 const INSANITY_COLLAPSE_RATE = 12;
 export const BATCHES_PER_ROW = 4;
 const PUSH_RADIUS = 2;
+const SOUND_RANGE = 15;
+const ROW_SOUND_RANGE = 9;
+const ROW_LAST_WIND = 10;
+const ROW_SWOOSHES = [
+    "synth.toa_wardens_enraged_tile_swoosh_01",
+    "synth.toa_wardens_enraged_tile_swoosh_02",
+    "synth.toa_wardens_enraged_tile_swoosh_03",
+    "synth.toa_wardens_enraged_tile_swoosh_04",
+];
 export const CRYSTAL_DELAY = 13;
+
+/** West and east end of each floor row, by z. */
+export const FLOOR_ROWS: Record<number, readonly [number, number]> = {
+    37: [28, 36],
+    38: [27, 37],
+    39: [26, 38],
+    40: [25, 39],
+    41: [24, 40],
+    42: [23, 41],
+    43: [22, 42],
+    44: [22, 42],
+    45: [22, 42],
+};
+const MIDDLE_X = 32;
+
+/** The 3x3 zones the lightning goes through, by south-west tile, in the game's order. */
+export const LIGHTNING_ZONES: readonly Tile[] = (
+    [
+        [43, 22, 40],
+        [41, 22, 40],
+        [39, 24, 38],
+        [37, 26, 36],
+        [36, 28, 34],
+    ] as const
+).flatMap(([z, from, to]) => Array.from({ length: (to - from) / 2 + 1 }, (_, i) => tile(from + 2 * i, z)));
+/** Corners on the floor's sloping edges that the zone they are in leaves out. */
+const ZONE_GAPS = new Set([tile(22, 43), tile(42, 43), tile(24, 41), tile(40, 41), tile(26, 39), tile(38, 39)].map(tileKey));
+const SLOPE_ROWS = [41, 39, 37];
+
+const onFloor = (t: Tile) => {
+    const row = FLOOR_ROWS[t.z];
+    return !!row && t.x >= row[0] && t.x <= row[1];
+};
+
+/** The floor tiles of one lightning zone. */
+export function zoneTiles(zone: Tile): Tile[] {
+    const slopes = SLOPE_ROWS.includes(zone.z);
+    const out: Tile[] = [];
+    for (let dx = 0; dx < 3; dx++)
+        for (let dz = 0; dz < 3; dz++) {
+            const t = translate(zone, dx, dz);
+            if (onFloor(t) && !(slopes && ZONE_GAPS.has(tileKey(t)))) out.push(t);
+        }
+    return out;
+}
+
+/**
+ * Which zones one shadow tick strikes: each with a chance of cycle / (cycle + 1), where the cycle is how many rows
+ * have had their turn to fall, but never more than three struck or passed over in a row.
+ */
+export function struckZones(cycle: number, random: () => number): Tile[] {
+    const chance = cycle / (cycle + 1);
+    const out: Tile[] = [];
+    let hits = 0;
+    let misses = 0;
+    for (const zone of LIGHTNING_ZONES) {
+        const struck = hits >= ZONE_STREAK ? false : misses >= ZONE_STREAK ? true : random() < chance;
+        hits = struck ? hits + 1 : 0;
+        misses = struck ? 0 : misses + 1;
+        if (struck) out.push(zone);
+    }
+    return out;
+}
+
+/** Order in which one row's tiles go over four ticks: the middle first, then outward, never two neighbours at once. */
+export function rowFallTicks(z: number, random: () => number): Map<number, number> {
+    const [west, east] = FLOOR_ROWS[z];
+    const out = new Map<number, number>([[MIDDLE_X, 0]]);
+    for (const step of [-1, 1]) {
+        let last = Math.floor(random() * BATCHES_PER_ROW);
+        for (let x = MIDDLE_X + step; x >= west && x <= east; x += step) {
+            out.set(x, last);
+            const others = [0, 1, 2, 3].filter((t) => t !== last && t !== last - 1);
+            const roll = random();
+            if (last === 0) last = others[Math.floor(roll * others.length)];
+            else last = roll < 2 / 3 ? last - 1 : others[Math.floor((roll - 2 / 3) * 3 * others.length)];
+        }
+    }
+    return out;
+}
 
 export const FINAL_TEXT = {
     busy: "You can't attack the warden right now.",
@@ -208,6 +302,8 @@ export class WardensFinalFight {
     private batches = 0;
     private occupied = new Set<string>();
     private phantomsEnraged = false;
+    private enragedAt = 0;
+    private lastBolt = -Infinity;
     private timed: Timed[] = [];
 
     constructor(
@@ -249,7 +345,7 @@ export class WardensFinalFight {
     }
 
     isOpenFloor(t: Tile): boolean {
-        return t.x >= FLOOR_MIN.x && t.x <= FLOOR_MAX.x && t.z >= FLOOR_MIN.z && t.z <= FLOOR_MAX.z && !this.brokenKeys.has(tileKey(t));
+        return onFloor(t) && !this.brokenKeys.has(tileKey(t));
     }
 
     tick() {
@@ -273,14 +369,22 @@ export class WardensFinalFight {
     }
 
     private runTimed() {
-        const due = this.timed.filter((t) => t.at <= this.ticks);
-        if (due.length === 0) return;
-        this.timed = this.timed.filter((t) => t.at > this.ticks);
-        for (const t of due) t.run();
+        // What runs now may set off more for this same tick.
+        for (;;) {
+            const due = this.timed.filter((t) => t.at <= this.ticks);
+            if (due.length === 0) return;
+            this.timed = this.timed.filter((t) => t.at > this.ticks);
+            for (const t of due) t.run();
+        }
     }
 
     private hazard(base: number, spread: number): number {
         return this.fx.roll(this.scaling.hazard(base, spread));
+    }
+
+    /** A roll the raid level then scales, as Lightning and Ba-Ba's rocks do it. */
+    private scaledRoll(range: { min: number; max: number }): number {
+        return Math.floor(this.fx.roll(range) * this.scaling.hazardFactor);
     }
 
     private siphonThreshold(): number | null {
@@ -450,18 +554,18 @@ export class WardensFinalFight {
         const kind = this.kindFor(set);
         if (!kind || this.phantoms.some((p) => p.kind === kind)) return;
         const at = kind === "zebak" || kind === "akkha" ? PHANTOM_TILES.right : PHANTOM_TILES.left;
-        this.phantoms.push({ kind, npc: new SimNpc(PHANTOM_NPC[kind], at, 1), cooldown: PHANTOM_FIRST, ranged: true, shots: 0 });
+        this.phantoms.push({ kind, npc: new SimNpc(PHANTOM_NPC[kind], at, 1), cooldown: PHANTOM_FIRST, ranged: kind !== "zebak" || this.fx.random.bool(), shots: 0 });
     }
 
-    private get phantomRate(): number {
-        if (this.phantomsEnraged) return this.insanity ? PHANTOM_FAST_ENRAGED : PHANTOM_ENRAGED;
-        return this.insanity ? PHANTOM_FAST : PHANTOM_RATE;
+    private phantomRate(kind: PhantomKind): number {
+        if (this.insanity) return PHANTOM_FAST[kind][this.phantomsEnraged ? 1 : 0];
+        return this.phantomsEnraged ? PHANTOM_ENRAGED : PHANTOM_RATE;
     }
 
     private tickPhantoms() {
         for (const p of this.phantoms) {
             if (--p.cooldown > 0) continue;
-            p.cooldown = this.phantomRate;
+            p.cooldown = this.phantomRate(p.kind);
             if (p.kind === "zebak") this.zebak(p);
             else if (p.kind === "akkha") this.akkha(p);
             else if (p.kind === "baba") this.baba(p);
@@ -470,13 +574,23 @@ export class WardensFinalFight {
     }
 
     private zebak(p: Phantom) {
-        if (this.fx.random.nextInt(3) === 0) p.ranged = !p.ranged;
+        if (p.shots > 0 && this.fx.random.nextInt(100) < ZEBAK_SWITCH[Math.min(p.shots, ZEBAK_SWITCH.length) - 1]) {
+            p.ranged = !p.ranged;
+            p.shots = 0;
+        }
+        p.shots++;
         const ranged = p.ranged;
+        this.fx.sound(ranged ? "synth.toa_zebak_whoosh_projectile_02" : "synth.toa_zebak_red_projectile_04");
+        this.fx.sound(ranged ? "synth.toa_zebak_redirected_projectile_02" : "synth.toa_zebak_redirected_jug_break_01", undefined, undefined, 120);
+        this.after(1, () => {
+            for (const roar of ["synth.toa_zebak_ranged_enranged_gulp_02", "synth.toa_zebak_ranged_enranged_roar_01", "synth.toa_zebak_neutral_projectile_02"]) this.fx.sound(roar, p.npc, SOUND_RANGE);
+        });
         this.fx.anim(p.npc, "seq.npc_zebak01_attack_ranged_enraged");
         this.fx.projectile(ZEBAK_SOURCE, ZEBAK_APEX, ranged ? "spotanim.zebak_range_projanim_initial" : "spotanim.zebak_mage_projanim_initial", ZEBAK_SPLIT_DELAY, { start: 200, end: 500, delay: 30, angle: 20 });
         this.after(ZEBAK_SPLIT_DELAY, () => {
             this.fx.spot(ranged ? "spotanim.zebak_ranged_split" : "spotanim.zebak_mage_split", ZEBAK_SPLIT, 535);
-            this.fx.projectile(ZEBAK_APEX, this.player, ranged ? "spotanim.zebak_ranged_fragment01" : "spotanim.zebak_mage_projanim_split", 3, { start: 500, end: 90, angle: 127 });
+            this.fx.projectile(ZEBAK_APEX, this.player, ranged ? this.fx.random.pick(ZEBAK_FRAGMENTS) : "spotanim.zebak_mage_projanim_split", 3, { start: 500, end: 90, angle: 127 });
+            this.fx.sound("synth.toa_zebak_projectile_impact_01", undefined, undefined, 90);
             this.after(ZEBAK_HIT_DELAY, () => {
                 this.fx.spot(ranged ? "spotanim.darkbow_smoke_arrow_impact" : "spotanim.fireblast_impact", this.player);
                 this.hooks.zebakMissile(ranged ? "ranged" : "magic", this.scaling.maxHit(ZEBAK_MAX, false));
@@ -510,10 +624,16 @@ export class WardensFinalFight {
 
     private baba(p: Phantom) {
         this.fx.anim(p.npc, "seq.npc_baba_attack_melee");
-        const tier = Math.min(BABA_ROCKS.length - 1, Math.max(0, Math.floor(this.scaling.pathLevel / 2)));
         const marked = this.player.tile;
-        this.fx.spot(BABA_ROCKS[tier], marked, 0, 20);
-        this.after(Math.max(BABA_MIN_FALL, BABA_FALL_TICKS - BABA_TICKS_PER_TIER * tier), () => this.strikeTiles([marked], BABA_DAMAGE, BABA_SPREAD));
+        this.fx.spot(this.insanity ? "spotanim.toa_baba_rock_fall_faster" : "spotanim.toa_baba_rock_fall", marked, 0, 20);
+        this.fx.sound("synth.toa_baba_circular_rocks_falling_01");
+        this.fx.sound("synth.toa_baba_circular_rocks_impact_01", undefined, undefined, this.insanity ? 90 : 150);
+        this.after(1, () => {
+            for (const roar of ["synth.toa_baba_attack_melee_roar_01", "synth.toa_baba_attack_melee_movement_01", "synth.toa_baba_attack_melee_high_pitched_tone_01"]) this.fx.sound(roar, p.npc, SOUND_RANGE);
+        });
+        this.after(this.insanity ? BABA_FAST_FALL_TICKS : BABA_FALL_TICKS, () => {
+            if (sameTile(marked, this.player.tile)) this.fx.hazard(this.player, this.scaledRoll(BABA_ROLL));
+        });
     }
 
     private kephri(p: Phantom) {
@@ -544,71 +664,105 @@ export class WardensFinalFight {
 
     private enrage() {
         this.enraged = true;
+        this.enragedAt = this.ticks;
         const heal = Math.floor((this.warden.maxHp * HEAL_PERCENT) / 100);
         this.warden.heal(heal);
         this.fx.anim(this.warden, "seq.npc_wardens_enraging01");
         this.fx.anim(this.amascut, "seq.npc_amascut_giant01_enrage01");
         this.phantomsEnraged = true;
-        for (const p of this.phantoms) p.cooldown = Math.min(p.cooldown, this.phantomRate);
-        this.loop(ENRAGE_LOOP_START, () => this.fx.anim(this.warden, "seq.npc_wardens_enraged01"));
+        this.fx.sound("synth.selfheal", this.warden, SOUND_RANGE);
+        this.after(1, () => this.fx.sound("synth.toa_wardens_enranging_charge_01", this.warden, SOUND_RANGE));
+        this.after(2, () => this.fx.sound("synth.toa_wardens_enranging_power_up_01", this.warden, SOUND_RANGE));
+        this.fx.spot("spotanim.spotanim_amascut01_sucking01_enraged01", this.amascutCentre);
+        this.loop(ENRAGE_LOOP_START, ENRAGE_LOOP_STEP, () => this.fx.anim(this.warden, "seq.npc_wardens_enraged01"));
+        this.loop(0, ENRAGE_GLOW_STEP, () => this.fx.spot("spotanim.spotanim_wardens01_idle05", this.wardenCentre));
+        this.loop(AMASCUT_PULL_START, ENRAGE_LOOP_STEP, () => this.fx.spot("spotanim.spotanim_amascut01_sucking01", this.amascutCentre));
         this.after(AMASCUT_TRANSFORM, () => (this.amascutForm = "npc.toa_amascut_p3_enrage"));
         this.after(LIGHTNING_START, () => this.lightningCycle());
         this.after(COLLAPSE_START, () => this.collapseRow(0));
     }
 
-    private loop(delay: number, run: () => void) {
+    private get wardenCentre(): Tile {
+        return translate(WARDEN_TILE, 2, 2);
+    }
+
+    private get amascutCentre(): Tile {
+        return translate(AMASCUT_TILE, 4, 4);
+    }
+
+    private loop(delay: number, step: number, run: () => void) {
         this.after(delay, () => {
             if (this.dead) return;
             run();
-            this.loop(ENRAGE_LOOP_STEP, run);
+            this.loop(step, step, run);
         });
     }
 
     private lightningCycle() {
         if (this.dead) return;
         this.occupied.clear();
-        for (let step = 0; step < LIGHTNING_BATCHES; step++) this.after(step, () => this.lightning());
+        const cycle = Math.floor((this.ticks - (this.enragedAt + LIGHTNING_START)) / this.collapseRate);
+        for (let step = 0; step < LIGHTNING_BATCHES; step++) this.after(step, () => this.lightning(cycle));
         this.after(LIGHTNING_CYCLE, () => this.lightningCycle());
     }
 
-    /** Free floor tiles in the rows left, minus ones already struck this cycle. */
-    freeTiles(): Tile[] {
-        const out: Tile[] = [];
-        for (let x = FLOOR_MIN.x; x <= FLOOR_MAX.x; x++)
-            for (let z = FLOOR_MIN.z; z <= this.floorMaxZ; z++) {
-                const t = tile(x, z);
-                if (this.isOpenFloor(t) && !this.occupied.has(tileKey(t))) out.push(t);
-            }
-        return out;
-    }
-
-    private lightning() {
+    private lightning(cycle: number) {
         if (this.dead) return;
-        const pool = this.freeTiles();
-        const count = Math.max(MIN_STRIKES, Math.floor((pool.length * STRIKE_PERCENT) / 100));
         const struck: Tile[] = [];
-        while (struck.length < count && pool.length > 0) struck.push(pool.splice(this.fx.random.nextInt(pool.length), 1)[0]);
-        for (const t of struck) {
+        for (const zone of struckZones(cycle, () => this.fx.random.next())) {
+            const standing = zoneTiles(zone).filter((t) => this.isOpenFloor(t));
+            if (standing.length === 0) continue;
+            const t = this.fx.random.pick(standing);
+            if (this.occupied.has(tileKey(t))) continue;
             this.occupied.add(tileKey(t));
+            struck.push(t);
             this.fx.spot("spotanim.gargboss_debris_shadow_90", t);
         }
+        if (struck.length === 0) return;
         this.after(LIGHTNING_DELAY, () => {
             if (this.dead) return;
             for (const t of struck) this.fx.spot("spotanim.wardens_lightning", t);
-            this.strikeTiles(struck, LIGHTNING_DAMAGE, LIGHTNING_SPREAD);
+            this.fx.sound("synth.toa_wardens_enrage_lightning_01");
+            if (this.ticks - this.lastBolt <= LIGHTNING_GRACE || !struck.some((t) => sameTile(t, this.player.tile))) return;
+            this.lastBolt = this.ticks;
+            this.fx.hazard(this.player, this.scaledRoll(LIGHTNING_ROLL));
         });
+    }
+
+    private get collapseRate(): number {
+        return this.insanity ? INSANITY_COLLAPSE_RATE : COLLAPSE_RATE;
     }
 
     private collapseRow(row: number) {
         if (this.dead || row * BATCHES_PER_ROW >= COLLAPSE.length) return;
-        for (let step = 0; step < BATCHES_PER_ROW; step++) this.after(step, () => !this.dead && this.applyBatch(row * BATCHES_PER_ROW + step));
-        this.after(this.insanity ? INSANITY_COLLAPSE_RATE : COLLAPSE_RATE, () => this.collapseRow(row + 1));
+        const z = FLOOR_MAX.z - row;
+        const pieces = COLLAPSE.slice(row * BATCHES_PER_ROW, (row + 1) * BATCHES_PER_ROW).flat();
+        const falls = rowFallTicks(z, () => this.fx.random.next());
+        this.rowSounds(z);
+        for (let step = 0; step < BATCHES_PER_ROW; step++) {
+            // The broken edge a fallen tile left turns to open void with the tile in front of it.
+            this.after(step, () => !this.dead && this.applyBatch(z, pieces.filter((p) => (falls.get(p.tile.x) ?? 0) === step), row * BATCHES_PER_ROW + step));
+        }
+        if ((row + 1) * BATCHES_PER_ROW < COLLAPSE.length) this.after(this.collapseRate - ROW_WARNING, () => this.warnRow());
+        this.after(this.collapseRate, () => this.collapseRow(row + 1));
     }
 
-    private applyBatch(index: number) {
-        const currentRow = FLOOR_MAX.z - Math.floor(index / BATCHES_PER_ROW);
+    private warnRow() {
+        if (this.dead) return;
+        this.fx.spot("spotanim.spotanim_amascut01_sucking01_flash01", this.amascutCentre);
+        this.fx.sound("synth.contact_rumble_long");
+        this.fx.sound("synth.toa_wardens_enraged_strong_wind1_01");
+    }
+
+    private rowSounds(z: number) {
+        ROW_SWOOSHES.forEach((swoosh, i) => this.fx.sound(swoosh, tile(MIDDLE_X, z), ROW_SOUND_RANGE, i * CYCLES_PER_TICK));
+        this.after(BATCHES_PER_ROW, () => !this.dead && this.fx.sound("synth.toa_wardens_enraged_strong_wind2_01"));
+        if (!this.insanity) this.after(ROW_LAST_WIND, () => !this.dead && this.fx.sound("synth.toa_wardens_enraged_strong_wind3_01"));
+    }
+
+    private applyBatch(currentRow: number, pieces: readonly { tile: Tile; loc: string; rotation: number }[], index: number) {
         let pushed = false;
-        for (const piece of COLLAPSE[index]) {
+        for (const piece of pieces) {
             this.broken.push(piece);
             this.brokenKeys.add(tileKey(piece.tile));
             if (piece.tile.z === currentRow) this.fx.projectile(piece.tile, VOID, "spotanim.spotanim_wardens_tiles01", 3, { start: 0, end: 800, angle: 20 });
