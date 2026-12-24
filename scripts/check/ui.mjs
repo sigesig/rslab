@@ -109,7 +109,9 @@ export async function checkSimUi(page) {
             await page.keyboard.press("Enter");
             await page.waitForTimeout(80);
             const restarted = await alive();
+            await page.getByLabel("Search settings").fill(""); // Escape in a filled search box only empties it
             await page.keyboard.press("Escape");
+            await page.waitForTimeout(80);
             if (restarted) {
                 add("typing in Settings while dead starts the fight again");
                 await page.evaluate(() => window.__audit.die());

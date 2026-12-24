@@ -78,10 +78,15 @@
         return [...new Set(found)];
     }
 
+    /** A shift of a pixel or two doesn't show that something is on; a switch's knob moves further. */
+    const moved = (transform) => {
+        const { a, b, c, d, e, f } = new DOMMatrix(transform);
+        return [a, b, c, d, Math.abs(e) > 2 ? e : 0, Math.abs(f) > 2 ? f : 0].join(",");
+    };
     const look = (el) => [el, ...el.querySelectorAll("*")].map((part) => {
         const own = (pseudo) => {
             const style = getComputedStyle(part, pseudo);
-            return [style.color, style.backgroundColor, style.backgroundImage, style.borderColor, style.borderImageSource, style.boxShadow, style.opacity, style.filter, style.content, style.transform].join(";");
+            return [style.color, style.backgroundColor, style.backgroundImage, style.borderColor, style.borderImageSource, style.boxShadow, style.opacity, style.filter, style.content, moved(style.transform)].join(";");
         };
         return `${own()}|${own("::before")}|${own("::after")}|${part.tagName === "IMG" ? part.src : ""}|${part.checked ?? ""}`;
     }).join("\n");
