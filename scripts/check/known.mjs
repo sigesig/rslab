@@ -4,6 +4,7 @@
 export const KNOWN = [
     { check: "errors", what: /When using "avc1" for mp4 encoding/, why: "Chromium's word on the check resizing the window while the replay records" },
     { scene: /^source$/, check: "ticks", what: /src\/boss-kit\/hooks\.ts/, why: "a sidebar panel redrawing itself, not game time" },
+    { scene: /^source$/, check: "ticks", what: /src\/bosses\/vardorvis\/VardorvisRegion\.ts.*performance\.now/, why: "when his leap was last drawn, as the engine times its own movement; the leap itself counts client cycles" },
     { scene: /^homescreen$/, check: "assets", what: /model-sprites\/room-.*(at|wave)=/, why: "waves and brothers have no picture; the page leaves it out" },
     { scene: /^kril$/, check: "timing", what: /^Balfrug Kreeyath/, why: "his damage lands as he casts (wiki: an abnormal projectile)" },
     { scene: /^cox/, check: "clicks", what: /^"Take Keystone crystal" does nothing/, why: "it lies across the tightrope" },
