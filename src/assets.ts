@@ -78,6 +78,12 @@ const roomAsset = ({ id, plane, x, y, width, height }: { id: number; plane: numb
 const animationsOf = (seqs: readonly Gameval[]) => Object.fromEntries(seqs.map((name, i) => [`s${i}`, gv(name)]));
 
 export const OLM_SPOTANIMS = [
+    "spotanim.olm_firebreath_travel",
+    "spotanim.olm_generic_range_proj",
+    "spotanim.olm_weak_mage_impact",
+    "spotanim.olm_weak_range_impact",
+    "spotanim.olm_weak_melee_impact",
+    "spotanim.olm_firewall_travel_2",
     "spotanim.olm_weak_mage_proj",
     "spotanim.olm_weak_range_proj",
     "spotanim.olm_weak_melee_proj",
