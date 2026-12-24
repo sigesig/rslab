@@ -1,7 +1,8 @@
-import { CacheRenderReferences, CollisionType, Entity, LineOfSightMask, Location, Player, Region } from "osrs-sdk";
+import { CollisionType, Entity, InvisibleMovementBlocker, LineOfSightMask, Player, Region } from "osrs-sdk";
 import { SimNpc } from "../../core/actors";
 import { Fx, FxEvent, SimLoc } from "../../core/fx";
 import { Rng } from "../../core/rng";
+import { tileKey } from "../../core/tile";
 import { gv } from "../../assets";
 import { chat } from "../../app/chat";
 import { raidEvents } from "../../app/raidEvents";
@@ -15,21 +16,14 @@ import { WATER_OBJ_BY_ID, waterItem } from "./RaidItems";
 import { CoxScaling } from "../scaling";
 import { toTrainer } from "./coords";
 import { FxBridge } from "./FxBridge";
+import { npcHitChance } from "./npcAccuracy";
 import { LocEntity } from "./LocEntity";
 import { OlmPartMob } from "./OlmPartMob";
 
+/** Wiki infobox: the head's levels and attack bonuses. */
+const OLM_ATTACK = { magic: { level: 250, bonus: 60 }, ranged: { level: 250, bonus: 60 } };
+
 const PARTS: OlmPart[] = ["head", "left", "right"];
-
-/** A segment of Olm's fire wall: drawn as its npc and, like the game's, not walked through. */
-class FireSegment extends LocEntity {
-    constructor(region: Region, location: Location) {
-        super(region, location, CacheRenderReferences.npc(gv("npc.olm_firewall_npc")));
-    }
-
-    override get collisionType() {
-        return CollisionType.BLOCK_MOVEMENT;
-    }
-}
 
 /**
  * Runs the engine-neutral [OlmFight] inside the engine: mirrors the player into the fight each
@@ -41,7 +35,9 @@ export class OlmController extends Entity {
     private readonly bridge: FxBridge;
     private readonly partMobs = new Map<OlmPart, OlmPartMob>();
     private readonly locs = new Map<number, LocEntity>();
-    private readonly fireWalls = new Map<SimNpc, { look: FireSegment; use: UseMob }>();
+    private readonly fireWalls = new Map<SimNpc, { look: LocEntity; use: UseMob }>();
+    /** What keeps the player off the fire walls' tiles, from before the flames stand on them. */
+    private readonly blockers = new Map<string, InvisibleMovementBlocker>();
     private readonly ops: LocOps;
     private started = false;
 
@@ -53,7 +49,10 @@ export class OlmController extends Entity {
         super(region, { x: 0, y: 0 });
         this.fx = new Fx(new Rng(seed));
         this.bridge = new FxBridge(region, player, (npc) => this.unitOf(npc));
-        this.fight = new OlmFight(this.fx, CoxScaling.SOLO_MAXED, () => [this.bridge.sim]);
+        this.fight = new OlmFight(this.fx, CoxScaling.SOLO_MAXED, () => [this.bridge.sim], (style) => {
+            const attack = OLM_ATTACK[style];
+            return this.fx.random.next() < npcHitChance(attack.level, attack.bonus, style, this.player);
+        });
         this.ops = new LocOps(region, player);
     }
 
@@ -79,6 +78,7 @@ export class OlmController extends Entity {
         if (this.started) return;
         this.started = true;
         this.fight.rise();
+        this.reconcileParts();
         this.apply(this.fx.drain());
     }
 
@@ -154,6 +154,7 @@ export class OlmController extends Entity {
     }
 
     private syncFireWalls() {
+        this.syncBlockers();
         const live = new Set(this.fight.fireWalls);
         for (const [npc, { look, use }] of this.fireWalls) {
             if (live.has(npc)) continue;
@@ -164,7 +165,7 @@ export class OlmController extends Entity {
         for (const npc of live) {
             if (this.fireWalls.has(npc)) continue;
             const at = toTrainer(npc.tile);
-            const look = new FireSegment(this.region, at);
+            const look = LocEntity.npc(this.region, at, gv("npc.olm_firewall_npc"));
             this.region.addEntity(look);
             const from = besideFootprint(npc.tile.x, npc.tile.z, 1, 1).map(toTrainer);
             const use = new UseMob(this.region, at, {
@@ -178,6 +179,22 @@ export class OlmController extends Entity {
             });
             this.region.addMob(use);
             this.fireWalls.set(npc, { look, use });
+        }
+    }
+
+    private syncBlockers() {
+        const closed = new Map(this.fight.closedTiles.map((t) => [tileKey(t), t]));
+        for (const [key, blocker] of this.blockers) {
+            if (closed.has(key)) continue;
+            blocker.dying = 0;
+            this.region.removeEntity(blocker);
+            this.blockers.delete(key);
+        }
+        for (const [key, t] of closed) {
+            if (this.blockers.has(key)) continue;
+            const blocker = new InvisibleMovementBlocker(this.region, toTrainer(t));
+            this.region.addEntity(blocker);
+            this.blockers.set(key, blocker);
         }
     }
 

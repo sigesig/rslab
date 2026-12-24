@@ -41,6 +41,7 @@ export const OLM_HEAD_SEQS = [
     "seq.olm_head_spawn",
     "seq.olm_head_spawn_enraged",
     "seq.olm_head_death_front",
+    "seq.olm_head_initial",
 ] as const satisfies readonly Gameval[];
 
 export const OLM_LEFT_SEQS = [
@@ -54,12 +55,21 @@ export const OLM_LEFT_SEQS = [
     "seq.olm_hand_left_cast_heal",
     "seq.olm_hand_left_stunned",
     "seq.olm_hand_left_unstunned",
+    "seq.olm_hand_left_initial",
+    "seq.olm_hand_left_gripping_spawn1",
+    "seq.olm_hand_left_gripping_spawn2",
+    "seq.olm_hand_left_gripping_idle",
+    "seq.olm_hand_left_gripping_attack_stun",
+    "seq.olm_hand_left_gripping_attack_heal",
+    "seq.olm_hand_left_gripping_attack_earthshock",
+    "seq.olm_hand_left_gripping_attack_earthquake",
 ] as const satisfies readonly Gameval[];
 
 export const OLM_RIGHT_SEQS = [
     "seq.olm_hand_right_idle",
     "seq.olm_hand_right_spawn",
     "seq.olm_hand_right_death",
+    "seq.olm_hand_right_initial",
 ] as const satisfies readonly Gameval[];
 
 /** A room's scene asset: its rectangle, without the sim-only collision options. */
@@ -87,6 +97,13 @@ export const OLM_SPOTANIMS = [
     "spotanim.olm_playerswap_3",
     "spotanim.olm_healme_spit",
     "spotanim.olm_healme_spotanim",
+    "spotanim.olm_burnwithme_pl_spot",
+    "spotanim.olm_crystalwave_shatter",
+    "spotanim.raids_olm_central_shattercrystal",
+    "spotanim.gargboss_debris_shadow_120",
+    "spotanim.sp_attackglow_red",
+    "spotanim.failedspell_impact",
+    "spotanim.crumbleundead_impact",
 ] as const satisfies readonly Gameval[];
 
 export const OLM_ROOM_REGION = 12889;
