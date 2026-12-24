@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Modal, RuneScapeButton, RuneScapePanel } from "osrs-sdk-react";
-import { formatTicks, summarize } from "../../core/attempts";
+import { formatTicks, isTry, summarize } from "../../core/attempts";
 import type { Outcome } from "../../core/attempts";
 import { AttemptCard } from "./AttemptCard";
+import { ProgressPanel } from "../ProgressPanel";
 import { fightLog } from "./fightLog";
 import type { Attempt } from "./fightLog";
 import { ReplayViewer, replayLabel } from "./ReplayViewer";
@@ -93,20 +94,32 @@ function ReplaysDialog({ onClose }: { onClose: () => void }) {
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
     }, [onClose]);
-    const best = log.bests[log.sim];
-    const history = log.history();
-    const kills = history.filter((h) => h.outcome === "kill" && !h.practice).length;
+    const [tab, setTab] = useState<"visit" | "progress">("visit");
+    const best = log.best;
+    const tries = log.history().filter((entry) => isTry(entry) && (entry.variant ?? "") === log.variant);
+    const kills = tries.filter((entry) => entry.outcome === "kill").length;
     return (
         <Modal open style={{ position: "fixed" }}>
             <RuneScapePanel className="replays-panel">
                 <p className="replay-title">{log.name}: stats &amp; replays</p>
-                <div className="replays-best">
-                    <span className="attempt-label">Personal best</span>
-                    <span className="attempt-value">{best ? formatTicks(best.ticks) : "none yet"}</span>
-                    {best ? <span className="attempt-dim">{new Date(best.at).toLocaleDateString()}{best.gear ? ` · ${best.gear}` : ""}</span> : null}
-                    <span className="attempt-dim">{kills} {kills === 1 ? "kill" : "kills"} in the last {history.length} attempts</span>
+                <div className="settings-tabs" role="tablist">
+                    {(["visit", "progress"] as const).map((key) => (
+                        <button key={key} type="button" role="tab" aria-selected={tab === key} className={`settings-tab${tab === key ? " on" : ""}`} onClick={() => setTab(key)}>
+                            {key === "visit" ? "This visit" : "Progress"}
+                        </button>
+                    ))}
                 </div>
-                {log.attempts.length === 0 ? (
+                {tab === "visit" ? (
+                    <div className="replays-best">
+                        <span className="attempt-label">Personal best{log.variant ? ` (${log.variant})` : ""}</span>
+                        <span className="attempt-value">{best ? formatTicks(best.ticks) : "none yet"}</span>
+                        {best ? <span className="attempt-dim">{new Date(best.at).toLocaleDateString()}{best.gear ? ` · ${best.gear}` : ""}</span> : null}
+                        <span className="attempt-dim">{kills} {kills === 1 ? "kill" : "kills"} in the last {tries.length} {tries.length === 1 ? "try" : "tries"}</span>
+                    </div>
+                ) : null}
+                {tab === "progress" ? (
+                    <ProgressPanel fights={[{ key: log.sim, name: log.name }]} variant={log.variant} />
+                ) : log.attempts.length === 0 ? (
                     <p className="replays-empty">Nothing recorded yet this visit. Every attempt is filmed from the end of the countdown; die, kill or restart and it shows up here.</p>
                 ) : (
                     <div className="replays-body">
@@ -136,7 +149,7 @@ function ReplaysDialog({ onClose }: { onClose: () => void }) {
                     </div>
                 )}
                 <div className="replay-footer">
-                    <span className="replay-hint">The last 3 replays are kept until the page closes; download one to keep it.</span>
+                    <span className="replay-hint">{tab === "progress" ? null : "The last 3 replays are kept until the page closes; download one to keep it."}</span>
                     <RuneScapeButton type="button" onClick={onClose}>Close</RuneScapeButton>
                 </div>
             </RuneScapePanel>

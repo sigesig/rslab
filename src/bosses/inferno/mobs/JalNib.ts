@@ -36,7 +36,7 @@ export class JalNib extends Mob {
     this.autoRetaliate = false;
     this.weapons = {
       crush: new NibblerWeapon({
-        sound: infernoSound("meleer", 0.2)
+        sound: infernoSound("blob")
       }),
     };
 
@@ -103,13 +103,29 @@ export class JalNib extends Mob {
     context.translate(Math.sin(tickPercent * Math.PI * 4) * 2, Math.sin(tickPercent * Math.PI * -2));
   }
 
+  private walked = false;
+
+  override movementStep() {
+    const { x, y } = this.location;
+    super.movementStep();
+    this.walked = this.location.x !== x || this.location.y !== y;
+  }
+
+  /** A fallen pillar kills the nibblers biting it; the others turn on the player. */
+  private leaveFallenPillar(pillar: Unit) {
+    const near = LocationUtils.closestPointTo(this.location.x, this.location.y, pillar);
+    if (Pathing.dist(this.location.x, this.location.y, near.x, near.y) < 2) this.dead();
+    else this.setAggro(this.region.players[0]);
+  }
+
   attackIfPossible() {
     this.attackStyle = this.attackStyleForNewAttack();
 
     const aggro = this.aggro;
     if (!aggro) return;
     if (this.dying === -1 && aggro.dying > -1) {
-      this.dead(); // cheat way for now. pillar should AOE
+      this.leaveFallenPillar(aggro);
+      return;
     }
     if (this.canAttack() === false) {
       return;
@@ -126,12 +142,17 @@ export class JalNib extends Mob {
 
     const aggroPoint = LocationUtils.closestPointTo(this.location.x, this.location.y, aggro);
     if (
+      !this.walked &&
       !isUnderAggro &&
       Pathing.dist(this.location.x, this.location.y, aggroPoint.x, aggroPoint.y) <= this.attackRange &&
       this.attackDelay <= 0
     ) {
       this.attack() && this.didAttack();
     }
+  }
+
+  hitSound() {
+    return infernoSound("blobHit");
   }
 
   create3dModel() {

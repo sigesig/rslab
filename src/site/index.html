@@ -176,6 +176,10 @@
 
       .record { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; overflow: hidden; }
       .record-label { color: var(--orange); }
+      .record-short { display: none; }
+      .record-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+      .record-progress { margin: 0; padding: 0; border: 0; background: none; cursor: pointer; color: var(--yellow); font: 16px 'OSRS', monospace; text-shadow: var(--shadow); white-space: nowrap; }
+      .record-progress:hover { color: #ffffff; }
       .record-empty { margin: 0; color: var(--grey); font: 16px 'Plain12', monospace; }
       .record-stats { margin: 0; display: flex; flex-direction: column; gap: 2px; font: 16px 'Plain12', monospace; }
       .record-stats div { display: flex; justify-content: space-between; }
@@ -211,7 +215,11 @@
         .gear-pack { grid-auto-rows: 32px; }
         .gear-worn { grid-auto-rows: 36px; row-gap: 1px; }
         .record { flex: 0 0 auto; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 10px 4px; }
-        .record-tries, .record-more { display: none; }
+        .record-tries, .record-more, .record-wide { display: none; }
+        .record-short { display: inline; }
+        .record-head { order: 1; }
+        .record-head .record-label:not(:only-child) { display: none; }
+        .record-stats { white-space: nowrap; }
         .record-stats { flex-direction: row; gap: 14px; }
         .record-stats div { gap: 6px; }
         .record-stats dt { color: var(--grey); }

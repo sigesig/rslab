@@ -1,8 +1,11 @@
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "../assets";
+import { infernoSound } from "../audio";
+import { NpcMagicWeapon } from "../npcShots";
+import { SHOTS } from "../shots";
 "use strict";
 
-import { Mob, EntityNames, Settings, MagicWeapon, UnitBonuses } from "osrs-sdk";
+import { Mob, EntityNames, Settings, UnitBonuses } from "osrs-sdk";
 
 export class JalAkRekMej extends Mob {
   mobName() {
@@ -31,7 +34,7 @@ export class JalAkRekMej extends Mob {
 
   setStats() {
     this.weapons = {
-      magic: new MagicWeapon({ visuals: { spotAnim: { id: INFERNO_ASSETS.spotAnims.babySplitterMage.id } } }),
+      magic: new NpcMagicWeapon(SHOTS.babyMagic, { visuals: { spotAnim: { id: INFERNO_ASSETS.spotAnims.babySplitterMage.id } }, sound: infernoSound("blob"), hitSound: infernoSound("blobMagicLand") }),
     };
 
     // non boosted numbers
@@ -91,6 +94,10 @@ export class JalAkRekMej extends Mob {
 
   attackAnimation(tickPercent: number, context) {
     context.translate(Math.sin(tickPercent * Math.PI * 4) * 2, Math.sin(tickPercent * Math.PI * -2));
+  }
+
+  hitSound() {
+    return infernoSound("blobHit");
   }
 
   create3dModel() {

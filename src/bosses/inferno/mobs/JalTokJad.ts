@@ -5,6 +5,8 @@ import { INFERNO_ASSETS } from "../assets";
 import { infernoSound } from "../audio";
 import { Assets, UnitOptions, ImageLoader, Location, MultiModelProjectileOffsetInterpolator, Location3, MagicWeapon, Mob, Unit, AttackBonuses, DelayedAction, AttackIndicators, SoundCache, Projectile, ArcProjectileMotionInterpolator, RangedWeapon, FollowTargetInterpolator, Region, MeleeWeapon, Collision, Random, UnitBonuses, Sound, GLTFModel, EntityNames } from "osrs-sdk";
 
+import { shotOptions } from "../npcShots";
+import { SHOTS } from "../shots";
 import { YtHurKot } from "./YtHurKot";
 
 
@@ -16,72 +18,58 @@ interface JadUnitOptions extends UnitOptions {
   isZukWave: boolean;
 }
 
-const MageStartSound = infernoSound("fireBreath", 0.1);
-const RangeProjectileSound = infernoSound("fireWaveHit", 0.075);
-const MageProjectileSound = infernoSound("fireWaveCastAndFire", 0.075);
-
 const JAD_PROJECTILE_DELAY = 3;
+const JAD_ROCK_TICKS = 2;
 
+
+/** The attack leaves 3 ticks after the wind-up, with the player's prayer as it is by then. */
+function release(from: Mob, attack: () => void) {
+  DelayedAction.registerDelayedNpcAction(
+    new DelayedAction(() => {
+      if (from.dying === -1) attack();
+    }, JAD_PROJECTILE_DELAY),
+  );
+}
 
 class JadMagicWeapon extends MagicWeapon {
   override attack(from: Mob, to: Unit, bonuses: AttackBonuses = {}): boolean {
-    DelayedAction.registerDelayedAction(
-      new DelayedAction(() => {
-        const overhead = to.prayerController?.matchFeature("magic");
-        from.attackFeedback = AttackIndicators.HIT;
-        if (overhead) {
-          from.attackFeedback = AttackIndicators.BLOCKED;
-        }
-        super.attack(from, to, bonuses);
-      }, JAD_PROJECTILE_DELAY),
-    );
-    // The fireball leaves a tick before the hit is registered, so it flies its two ticks and lands with the hitsplat.
-    DelayedAction.registerDelayedAction(
-      new DelayedAction(() => {
-        const fireball = new Projectile(this, 0, from, to, "magic", {
-          setDelay: 2,
-          visuals: {
-            spotAnim: { id: INFERNO_ASSETS.spotAnims.jadMage.id },
-            motionInterpolator: new ArcProjectileMotionInterpolator(1),
-            projectileSound: MageProjectileSound,
-          },
-        });
-        from.region.addProjectileGraphic(fireball.graphic);
-      }, JAD_PROJECTILE_DELAY - 1),
-    );
-    if (MageStartSound) SoundCache.play(MageStartSound);
+    release(from, () => {
+      from.attackFeedback = to.prayerController?.matchFeature("magic") ? AttackIndicators.BLOCKED : AttackIndicators.HIT;
+      super.attack(from, to, bonuses);
+    });
+    SoundCache.play(infernoSound("fireBreath"));
     return true;
   }
 
   registerProjectile(from: Unit, to: Unit) {
     to.addProjectile(
       new Projectile(this, this.damage, from, to, "magic", {
-        reduceDelay: JAD_PROJECTILE_DELAY,
-        visuals: { hidden: true },
+        setDelay: shotOptions(SHOTS.jadMagic, from, to).setDelay,
+        hitSound: infernoSound("fireWaveHit", 0.075),
+        visuals: {
+          spotAnim: { id: INFERNO_ASSETS.spotAnims.jadMage.id },
+          motionInterpolator: new ArcProjectileMotionInterpolator(1),
+          projectileSound: infernoSound("fireWaveCastAndFire", 0.075),
+        },
       }),
     );
   }
 }
+
 class JadRangeWeapon extends RangedWeapon {
   attack(from: Mob, to: Unit, bonuses: AttackBonuses = {}): boolean {
-    DelayedAction.registerDelayedAction(
-      new DelayedAction(() => {
-        const overhead = to.prayerController?.matchFeature("range");
-        from.attackFeedback = AttackIndicators.HIT;
-        if (overhead) {
-          from.attackFeedback = AttackIndicators.BLOCKED;
-        }
-        super.attack(from, to, bonuses);
-      }, JAD_PROJECTILE_DELAY),
-    );
+    release(from, () => {
+      from.attackFeedback = to.prayerController?.matchFeature("range") ? AttackIndicators.BLOCKED : AttackIndicators.HIT;
+      super.attack(from, to, bonuses);
+    });
     return true;
   }
 
   registerProjectile(from: Unit, to: Unit) {
     to.addProjectile(
       new Projectile(this, this.damage, from, to, "range", {
-        reduceDelay: JAD_PROJECTILE_DELAY,
-        sound: RangeProjectileSound,
+        setDelay: to.isPlayer ? JAD_ROCK_TICKS + 1 : JAD_ROCK_TICKS,
+        sound: infernoSound("fireWaveHit", 0.075),
         visuals: {
           spotAnim: { id: INFERNO_ASSETS.spotAnims.jadRange.id },
           // allows the animation to play out even after hitting
@@ -92,7 +80,6 @@ class JadRangeWeapon extends RangedWeapon {
     );
   }
 }
-
 
 export class JalTokJad extends Mob {
   playerPrayerScan: string | null = null;
@@ -144,32 +131,35 @@ export class JalTokJad extends Mob {
     this.currentStats = JSON.parse(JSON.stringify(this.stats));
   }
 
+  /** Free tiles its healers may come up on: a ring around it, or in front of TzKal-Zuk the strip north of it. */
+  private healerTiles(): Location[] {
+    const { x, y } = this.location;
+    const centre = { x: x + 2, y: y - 2 };
+    const player = this.region.players[0].location;
+    const tiles: Location[] = [];
+    for (let tx = x - 7; tx <= x + 11; tx++) {
+      for (let ty = y - 11; ty <= y + 7; ty++) {
+        const inPlace = this.isZukWave
+          ? tx >= x && tx <= x + 2 && ty <= y - 5 && ty >= y - 8
+          : Math.hypot(tx - centre.x, ty - centre.y) >= 4 && Math.hypot(tx - centre.x, ty - centre.y) <= 8;
+        if (!inPlace || (tx === player.x && ty === player.y)) continue;
+        if (Collision.collidesWithMob(this.region, tx, ty, 1, this) || Collision.collidesWithAnyEntities(this.region, tx, ty, 1)) continue;
+        tiles.push({ x: tx, y: ty });
+      }
+    }
+    return tiles;
+  }
+
   damageTaken() {
     if (this.currentStats.hitpoint < this.stats.hitpoint / 2) {
       if (this.hasProccedHealers === false) {
         this.autoRetaliate = false;
         this.hasProccedHealers = true;
+        const tiles = this.healerTiles();
         for (let i = 0; i < this.healers; i++) {
-          // Spawn healer
-
-          let xOff = 0;
-          let yOff = 0;
-
-          while (Collision.collidesWithMob(this.region, this.location.x + xOff, this.location.y + yOff, 1, this)) {
-            if (this.isZukWave) {
-              xOff = Math.floor(Random.get() * 6);
-              yOff = -Math.floor(Random.get() * 4) - this.size;
-            } else {
-              xOff = Math.floor(Random.get() * 11) - 5;
-              yOff = Math.floor(Random.get() * 15) - 5 - this.size;
-            }
-          }
-
-          const healer = new YtHurKot(
-            this.region,
-            { x: this.location.x + xOff, y: this.location.y + yOff },
-            { aggro: this },
-          );
+          const at = tiles.splice(Math.floor(Random.get() * tiles.length), 1)[0];
+          if (!at) break;
+          const healer = new YtHurKot(this.region, at, { aggro: this }, this.isZukWave ? 1 : 2);
           this.region.addMob(healer);
         }
       }
@@ -241,7 +231,14 @@ export class JalTokJad extends Mob {
   }
 
   hitSound(damaged: boolean) {
-    return infernoSound("dragonHit", 0.1) ?? null;
+    return infernoSound("dragonHit");
+  }
+
+  /** His healers stay at his side while he dies and go when he does. */
+  override removedFromWorld() {
+    for (const mob of [...this.region.mobs, ...this.region.newMobs]) {
+      if (mob instanceof YtHurKot && mob.myJad === this) mob.dying = 0;
+    }
   }
 
   attack() {
@@ -263,6 +260,11 @@ export class JalTokJad extends Mob {
       default:
         return 4;
     }
+  }
+
+  /** The recordings' 6 ticks from the start of its death, which plays a tick after the last hit. */
+  override get deathAnimationLength() {
+    return 7;
   }
 
   override get deathAnimationId() {

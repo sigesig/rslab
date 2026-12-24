@@ -1,8 +1,11 @@
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "../assets";
+import { infernoSound } from "../audio";
+import { NpcRangedWeapon } from "../npcShots";
+import { SHOTS } from "../shots";
 "use strict";
 
-import { Mob, EntityNames, Settings, RangedWeapon, UnitBonuses } from "osrs-sdk";
+import { Mob, EntityNames, Settings, UnitBonuses } from "osrs-sdk";
 
 export class JalAkRekXil extends Mob {
   mobName() {
@@ -31,7 +34,7 @@ export class JalAkRekXil extends Mob {
   }
   setStats() {
     this.weapons = {
-      range: new RangedWeapon({ visuals: { spotAnim: { id: INFERNO_ASSETS.spotAnims.babySplitterRange.id } } }),
+      range: new NpcRangedWeapon(SHOTS.babyRanged, { visuals: { spotAnim: { id: INFERNO_ASSETS.spotAnims.babySplitterRange.id } }, hitSound: infernoSound("blobRangedLand") }),
     };
 
     // non boosted numbers
@@ -91,6 +94,10 @@ export class JalAkRekXil extends Mob {
 
   attackAnimation(tickPercent: number, context) {
     context.translate(Math.sin(tickPercent * Math.PI * 4) * 2, Math.sin(tickPercent * Math.PI * -2));
+  }
+
+  hitSound() {
+    return infernoSound("blobHit");
   }
 
   create3dModel() {

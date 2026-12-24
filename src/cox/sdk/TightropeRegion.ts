@@ -113,6 +113,7 @@ class TightropeController extends MonsterRoomController {
                     option: () => (this.crossing.length ? null : "Cross"),
                     use: () => this.goCross(from, to),
                     model: () => null,
+                    clickHeight: 0.5,
                 }),
             );
         region.addMob(

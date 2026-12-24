@@ -177,7 +177,7 @@ class WardensController extends MonsterRoomController {
                 const ghost = this.osmumten;
                 if (ghost) {
                     ghost.playAnimation(4);
-                    setTimeout(() => this.region.removeMob(ghost), 1200);
+                    this.fx.later(2, () => this.region.removeMob(ghost));
                     this.osmumten = null;
                 }
                 return 0;

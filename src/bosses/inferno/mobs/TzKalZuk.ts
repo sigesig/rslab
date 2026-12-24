@@ -5,8 +5,10 @@ import { INFERNO_ASSETS } from "../assets";
 import { infernoSound } from "../audio";
 import { Assets, MagicWeapon, Unit, Sound, Projectile, Mob, Region, UnitOptions, ImageLoader, Location, Viewport, UnitTypes, UnitBonuses, Model, GLTFModel, EntityNames, Trainer, Settings } from "osrs-sdk";
 
+import { practice } from "../../../site/practice/state";
 import { InfernoSettings } from "../InfernoSettings";
 import { ZukShield } from "../ZukShield";
+import { SHOTS, shotTiming } from "../shots";
 import { find } from "lodash";
 import { JalZek } from "./JalZek";
 import { JalXil } from "./JalXil";
@@ -21,16 +23,19 @@ class ZukWeapon extends MagicWeapon {
     return false;
   }
   registerProjectile(from: Unit, to: Unit) {
-    const sound = infernoSound("fireBlast", 0.03);
-    if (sound && to.isPlayer) {
-      // louder!
-      sound.volume = 0.1;
-    }
+    const loud = to.isPlayer ? 0.1 : 0.03;
+    // It flies for as long as it would to the player, whichever of the two it is thrown at.
+    const { start, end, hitTicks } = shotTiming(SHOTS.zuk, from.location, Trainer.player.location);
     to.addProjectile(
       new ZukProjectile(this, this.damage, from, to, "range", {
-        setDelay: 4,
-        visuals: { spotAnim: { id: INFERNO_ASSETS.spotAnims.zukProjectile.id }, visualDelayTicks: 2 },
-        sound,
+        setDelay: to.isPlayer ? hitTicks + 1 : hitTicks,
+        visuals: {
+          spotAnim: { id: INFERNO_ASSETS.spotAnims.zukProjectile.id },
+          startCycleOffset: start,
+          endCycleOffset: end,
+        },
+        sound: infernoSound("fireBlast", loud),
+        hitSound: infernoSound("fireBlastHit", loud),
       }),
     );
   }
@@ -46,6 +51,10 @@ class ZukProjectile extends Projectile {
   }
 }
 
+/** Ticks from the fight's first to his first blast, and how much sooner he blasts once enraged. */
+const FIRST_BLAST = 13;
+const ENRAGE_GAIN = 3;
+
 export class TzKalZuk extends Mob {
   shield: ZukShield;
   enraged = false;
@@ -56,7 +65,7 @@ export class TzKalZuk extends Mob {
 
   constructor(region: Region, location: Location, options: UnitOptions) {
     super(region, location, options);
-    this.attackDelay = 14;
+    this.attackDelay = FIRST_BLAST;
 
     this.shield = find(region.mobs.concat(region.newMobs), (mob: Unit) => {
       return mob.mobName() === EntityNames.INFERNO_SHIELD;
@@ -72,6 +81,7 @@ export class TzKalZuk extends Mob {
         ],
         action: () => {
           Trainer.clickController.redClick();
+          practice.ease("Skipped to Jad");
           this.setTimer = 400;
 
           this.currentStats.hitpoint = 479;
@@ -87,6 +97,7 @@ export class TzKalZuk extends Mob {
         ],
         action: () => {
           Trainer.clickController.redClick();
+          practice.ease("Skipped to the healers");
           this.setTimer = 400;
 
           this.currentStats.hitpoint = 239;
@@ -151,17 +162,18 @@ export class TzKalZuk extends Mob {
 
     if (this.currentStats.hitpoint < 240 && this.enraged === false) {
       this.enraged = true;
+      this.attackDelay = Math.max(1, this.attackDelay - ENRAGE_GAIN);
 
-      const healer1 = new JalMejJak(this.region, { x: 16, y: 9 }, { aggro: this, spawnDelay: 2 });
+      const healer1 = new JalMejJak(this.region, { x: 16, y: 9 }, { aggro: this, spawnDelay: 5 });
       this.region.addMob(healer1);
 
-      const healer2 = new JalMejJak(this.region, { x: 20, y: 9 }, { aggro: this, spawnDelay: 2 });
+      const healer2 = new JalMejJak(this.region, { x: 20, y: 9 }, { aggro: this, spawnDelay: 5 });
       this.region.addMob(healer2);
 
-      const healer3 = new JalMejJak(this.region, { x: 30, y: 9 }, { aggro: this, spawnDelay: 2 });
+      const healer3 = new JalMejJak(this.region, { x: 30, y: 9 }, { aggro: this, spawnDelay: 5 });
       this.region.addMob(healer3);
 
-      const healer4 = new JalMejJak(this.region, { x: 34, y: 9 }, { aggro: this, spawnDelay: 2 });
+      const healer4 = new JalMejJak(this.region, { x: 34, y: 9 }, { aggro: this, spawnDelay: 5 });
       this.region.addMob(healer4);
     }
 
@@ -284,7 +296,7 @@ export class TzKalZuk extends Mob {
   }
 
   hitSound(damaged: boolean) {
-    return infernoSound("dragonHit", 0.1) ?? null;
+    return infernoSound("dragonHit");
   }
 
   attackAnimation(tickPercent: number, context: OffscreenCanvasRenderingContext2D) {

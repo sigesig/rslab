@@ -7,7 +7,7 @@ import { setParam, usePoll } from "../../boss-kit/hooks";
 import { colosseumLoadout, wavesLoadout } from "./ColosseumLoadout";
 import { colosseumSettings, ColosseumSettingsState } from "./ColosseumSettings";
 import { MODIFIERS, MODIFIER_KEYS, ModifierKey, decodeLevels, encodeLevels, level, modifierGlory } from "./modifiers";
-import { FINAL_WAVE, WAVES, reinforcementsOf } from "./run";
+import { FINAL_WAVE, REINFORCEMENT_TICKS, WAVES, reinforcementsOf } from "./run";
 import { ColosseumRunRegion } from "./RunRegion";
 import { formatWaveTime } from "./WaveTimer";
 import { modifierIcon } from "./icons";
@@ -67,7 +67,7 @@ function Hud({ region }: { region: ColosseumRunRegion }) {
     const run = region.run;
     if (!run) return null;
     const doomOn = level(run.levels, "doom") > 0;
-    const reinforce = !run.isSol && run.phase === "active" ? Math.max(0, 67 - run.waveTicks) : null;
+    const reinforce = !run.isSol && run.phase === "active" ? Math.max(0, REINFORCEMENT_TICKS - run.waveTicks) : null;
     return (
         <div style={{ position: "absolute", left: 10, bottom: 90, color: "white", font: "20px Stats_12", textShadow: "1px 1px 0 black", pointerEvents: "none", zIndex: 1 }}>
             <div>
@@ -185,6 +185,7 @@ export default bossSim({
     },
     loadouts: [wavesLoadout, colosseumLoadout],
     kills: (region) => (region.run?.phase === "won" ? 1 : 0),
+    variant: (region) => (region.startWave === 1 ? "" : region.startWave === FINAL_WAVE ? "Sol only" : `From wave ${region.startWave}`),
     Panel,
     live,
     Overlay,
