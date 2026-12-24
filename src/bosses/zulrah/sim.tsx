@@ -80,6 +80,13 @@ function ZulrahPanel({ region }: { region: ZulrahRegion }) {
 const ACT_PRAYER: Record<Act, PrayStyle | null | "form"> = { ranged: "ranged", magic: "magic", mixed: "magic", melee: null, cloud: "form", snakeling: "form" };
 const FORM_PRAYER: Record<Form, PrayStyle | null> = { serpentine: "ranged", magma: null, tanzanite: "magic" };
 
+/** What the live card adds to the prayer it already names. */
+const NEXT: Record<Form, string | undefined> = {
+    serpentine: undefined,
+    magma: "Step off the tile it stares at",
+    tanzanite: "It mixes in ranged",
+};
+
 /** The phase it's in and, with hints on, the prayer its next act needs. */
 function live(region: ZulrahRegion): LiveInfo | null {
     const fight = region.controller?.fight;
@@ -91,7 +98,7 @@ function live(region: ZulrahRegion): LiveInfo | null {
         colour: FORMS[fight.form].colour,
         hp: { now: fight.zulrah.hp, max: fight.zulrah.maxHp },
         pray: fight.dead || !region.hints ? undefined : prayer === "form" ? FORM_PRAYER[fight.form] : prayer,
-        next: fight.dead || !region.hints ? undefined : fight.phase.jad ? "Jad phase: swaps style every attack" : act === "melee" ? "Tail whip: step off the tile it stares at" : FORMS[fight.form].pray,
+        next: fight.dead || !region.hints ? undefined : fight.phase.jad ? "Jad phase: swaps style every attack" : act === "melee" ? "Tail whip: step off the tile it stares at" : NEXT[fight.form],
     };
 }
 

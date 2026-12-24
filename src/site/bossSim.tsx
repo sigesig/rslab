@@ -16,9 +16,10 @@ import { encodeKit } from "../core/kit";
 import { kitFromAddress, kitLoadout, kitTitle, savedKits } from "./kits";
 import { fightLog } from "./replay/fightLog";
 import { KillCard, ReplaysButton } from "./replay/ReplayPanels";
+import { PanelWindows } from "./PanelWindows";
 import { RunePouchPanel } from "./RunePouchPanel";
 import { fillPouches } from "./runePouch";
-import { AppliedToast, ChoiceButton, LoadingSplash, usePickedOptions } from "./ui";
+import { AppliedToast, ChoiceButton, LoadingSplash } from "./ui";
 import { SetupChoice, choiceValue, pickChoice, startLabel } from "./practice/choices";
 import { PracticeBanner, PracticeToggles, SetupChoices, ShareLink } from "./practice/PracticePanel";
 import { installPractice, practice, rollSeed } from "./practice/state";
@@ -148,6 +149,9 @@ export function GearPicker({ boss, ownKit = true }: { boss: string; ownKit?: boo
         <div className="gear-picker">
             <label>
                 <span>Gear</span>
+                <a className="gear-build" href={builderUrl(boss)}>
+                    Build your own ▸
+                </a>
                 <select value={current} onChange={(event) => pick(event.currentTarget.value)}>
                     {ownKit ? <option value="">Sim kit</option> : null}
                     {GEAR_TIERS.map(({ tier, label }) => {
@@ -174,9 +178,6 @@ export function GearPicker({ boss, ownKit = true }: { boss: string; ownKit?: boo
                     ) : null}
                 </select>
             </label>
-            <a className="gear-build" href={builderUrl(boss)}>
-                Build your own ▸
-            </a>
         </div>
     );
 }
@@ -217,6 +218,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     />
                     <KillCard />
                     <RunePouchPanel />
+                    <PanelWindows />
                     <LoadoutManager
                         loadouts={loadouts}
                         open={loadoutOpen}
@@ -226,8 +228,8 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                         }}
                     />
                 </GameOverlay>
-                <DefaultSidebar>
-                    <SiteHeader card={card} />
+                <DefaultSidebar advancedSettings={false}>
+                    <SiteHeader card={card} choices={options.setup} />
                     {options.live ? <LiveCard region={region} live={options.live} /> : null}
                     <FightButtons region={region} />
                     {options.Panel ? (
@@ -304,10 +306,15 @@ function retryFrom(choices: SetupChoice[], now: string | null): { label: string;
     return { label: `Retry from ${option.label.toLowerCase()}`, go: () => pickChoice(phase, option.value) };
 }
 
-/** Top of every sim's sidebar: the way back to the homescreen and the fight's name. */
-export function SiteHeader({ card }: { card: BossCard }) {
-    const picked = usePickedOptions();
-    const gear = chosenSetup(card.key, new URLSearchParams(window.location.search));
+/** Top of every sim's sidebar: the way back to the homescreen, the fight's name, and any [choices] or gear not at their default. */
+export function SiteHeader({ card, choices = [] }: { card: BossCard; choices?: SetupChoice[] }) {
+    const params = new URLSearchParams(window.location.search);
+    const gear = chosenSetup(card.key, params);
+    const picked = choices.flatMap((choice): [string, string][] => {
+        const value = choiceValue(choice, params);
+        const option = choice.options.find((o) => o.value === value);
+        return option && option !== choice.options[0] ? [[choice.label, option.label]] : [];
+    });
     return (
         <div className="site-header">
             <a href={`index.html#${card.key}`} className="site-back">◂ All bosses</a>

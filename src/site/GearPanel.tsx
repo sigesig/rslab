@@ -78,16 +78,18 @@ export function GearPanel({ setups, chosen, onChoose, builder }: { setups: GearS
                         ))}
                     </ul>
                     <WornStats setup={chosen} />
-                    {builder ? (
-                        <a className="gear-build" href={builder}>
-                            Change it in the loadout builder ▸
-                        </a>
-                    ) : null}
-                    {chosen.source ? (
-                        <a className="gear-source" href={wikiUrl(chosen.source)} target="_blank" rel="noreferrer">
-                            Setup from the OSRS Wiki
-                        </a>
-                    ) : null}
+                    <div className="gear-links">
+                        {builder ? (
+                            <a className="gear-build" href={builder}>
+                                Change it in the builder ▸
+                            </a>
+                        ) : null}
+                        {chosen.source ? (
+                            <a className="gear-source" href={wikiUrl(chosen.source)} target="_blank" rel="noreferrer">
+                                From the OSRS Wiki
+                            </a>
+                        ) : null}
+                    </div>
                 </div>
                 <div className="gear-worn" aria-label="Worn equipment">
                     {WORN_LAYOUT.map((slot, i) => (slot ? <WornSlot key={slot} slot={slot} name={chosen.worn[slot]} /> : <span key={`gap${i}`} />))}

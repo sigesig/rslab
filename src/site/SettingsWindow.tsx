@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { ControlPanelController } from "osrs-sdk";
 import { Modal, RuneScapeButton, RuneScapePanel } from "osrs-sdk-react";
 import { KeysBody } from "./KeysPanel";
-import { OverlaysBody } from "./overlays/OverlaysPanel";
+import { EngineSettings, OverlaysBody } from "./overlays/OverlaysPanel";
 import { PluginsBody } from "./plugins/PluginsPanel";
 import { searchWords, matchesWords } from "../core/settingsSearch";
 import { filterSettings, MISS, showAll } from "./settingsFilter";
@@ -39,10 +39,12 @@ const TABS: { key: SettingsTab; label: string; keywords: string; Body: (props: T
     {
         key: "game",
         label: "Game",
-        keywords: "camera zoom minimap brightness roofs graphics mouse client",
+        keywords: "camera zoom minimap brightness roofs graphics mouse client advanced",
         Body: ({ onClose }) => (
-            <div data-setting="camera zoom minimap brightness roofs graphics mouse">
-                <p className="tab-keys-note">Camera, zoom, the minimap and the rest of the game's own options are in its Settings tab, in the side panel.</p>
+          <>
+            <EngineSettings />
+            <div data-setting="zoom minimap roofs mouse">
+                <p className="tab-keys-note">Panel size and the rest of the game's own options are in its Settings tab, in the side panel.</p>
                 <RuneScapeButton
                     type="button"
                     onClick={() => {
@@ -53,6 +55,7 @@ const TABS: { key: SettingsTab; label: string; keywords: string; Body: (props: T
                     Open the game's Settings tab
                 </RuneScapeButton>
             </div>
+          </>
         ),
     },
 ];
