@@ -30,24 +30,24 @@ export const guide: GuideStep[] = [
         see: "Larvae drop and crawl to it",
         act: "Kill them close to the Doom",
         note: "Use a style they don't pray; demonbane kills in one hit. Each that arrives heals it and adds a Demonic Charge for good.",
-        shot: { query: "seed=1", tick: 44, after: 600 },
+        shot: { query: "seed=1", tick: 60, after: 300, ring: [51, 36, 4] },
     },
     {
         see: "Delve 3+: a blue shield",
         act: "Hit it with demonbane",
         note: "Only demonbane hurts the shield and resets its charge. Kill the larvae that stream in meanwhile.",
-        shot: { query: "delve=5&seed=1", tick: 134, attack: true },
+        shot: { query: "delve=5&seed=1", tick: 242, attack: true },
     },
     {
         see: "Delve 3+: acid blood",
         act: "Don't stand in it",
         note: "Every hit on the Doom sprays it one way. It burns and venoms, and stays between delves until delve 6.",
-        shot: { query: "delve=5&seed=1", tick: 20, attack: true },
+        shot: { query: "delve=5&seed=1", tick: 134, attack: true },
     },
     {
         see: "Delve 5+: it burrows",
         act: "Keep moving, hide behind a rock",
         note: "It zooms 4 tiles past you; from delve 6 it slams after each zoom, and only a rock between you and it blocks the slam.",
-        shot: { query: "delve=5&seed=1", tick: 242, attack: true },
+        shot: { query: "delve=5&seed=1", tick: 271, after: 300, at: 243, attack: true, script: "region.controller.fight.shieldPool = 0; region.controller.fight.breakShield()" },
     },
 ];

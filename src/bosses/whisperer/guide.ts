@@ -42,6 +42,6 @@ export const guide: GuideStep[] = [
         see: "She comes back enraged",
         act: "Swap prayer every 2 shots",
         note: "Ranged first. Keep moving.",
-        shot: { query: "phase=enrage&seed=1", tick: 28, after: 400, script: "const fight = region.controller.fight; fight.beginEnrage()", place: { x: 33, z: 38 }, at: 11, yaw: 3.14, pitch: -0.8, distance: 9 },
+        shot: { query: "phase=enrage&seed=1", tick: 28, after: 400, script: "const fight = region.controller.fight; fight.beginEnrage()", place: { x: 33, z: 34 }, at: 11, yaw: 3.14, pitch: -0.8, distance: 13 },
     },
 ];

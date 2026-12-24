@@ -36,7 +36,7 @@ export const guide: GuideStep[] = [
         act: "Protect from Missiles",
         pray: "ranged",
         note: "Solve one room, cross over, solve the next. Then match the tiles in the last room.",
-        shot: { query: "room=scabaras&seed=1", tick: 30, place: { x: 13, z: 31 }, script: "const { puzzle } = region.controller; puzzle.topUpScarabs?.()", at: 20, after: 300, yaw: -1.57, pitch: -0.8, distance: 9 },
+        shot: { query: "room=scabaras&seed=1", tick: 30, place: { x: 16, z: 37 }, script: "const { puzzle } = region.controller; puzzle.topUpScarabs?.()", at: 20, after: 300, yaw: 0, pitch: -0.9, distance: 8 },
     },
     {
         part: "Kephri",
@@ -156,14 +156,14 @@ export const guide: GuideStep[] = [
         see: "Crocodiles come for the palm",
         act: "Kill them",
         note: "They bite the water back out of it.",
-        shot: { query: "room=crondis&seed=1", tick: 48, place: { x: 28, z: 28 }, script: "const { puzzle } = region.controller; puzzle.waterPalm(); puzzle.water = 50; puzzle.spawnWave()", at: 31, after: 300, yaw: 0, pitch: -0.8, distance: 9 },
+        shot: { query: "room=crondis&seed=1", tick: 45, place: { x: 28, z: 28 }, script: "const { puzzle } = region.controller; puzzle.waterPalm(); puzzle.water = 50; puzzle.spawnWave()", at: 31, after: 300, yaw: 0, pitch: -0.8, distance: 9 },
     },
     {
         part: "Zebak",
         see: "A pot or a rock flies up",
         act: "Pray as the pieces land",
         note: "The pot is Magic, the rock is Missiles. Stay out of his melee range.",
-        shot: { query: "room=zebak&seed=1", tick: 14, place: { x: 19, z: 31 }, at: 7, after: 300, yaw: 0.9, pitch: -0.8, distance: 13 },
+        shot: { query: "room=zebak&seed=1", tick: 16, place: { x: 28, z: 31 }, at: 7, after: 300, yaw: 0.6, pitch: -0.8, distance: 12 },
     },
     {
         part: "Zebak",
