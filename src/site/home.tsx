@@ -9,7 +9,8 @@ import { GearPanel } from "./GearPanel";
 import { installHoverTips } from "./hoverTip";
 import { GuideButton } from "./GuideWindow";
 import { installAccelNotice } from "./accelNotice";
-import { formatTicks, type AttemptSummary, type Bests } from "../core/attempts";
+import { anyBest, formatTicks, isTry, type Bests } from "../core/attempts";
+import { ProgressWindow, savedHistory } from "./ProgressPanel";
 
 type Tab = "all" | "raid" | "boss";
 
@@ -293,20 +294,35 @@ const ago = (at: number) => {
 /** The player's own runs at [card] from the fight pages' local history: best kill, kill and death counts, the last tries. */
 function RecordPanel({ card }: { card: BossCard }) {
     const bests = readJson<Bests>("rs-lab-bests", {});
-    const best = bests[card.key];
-    const history = readJson<Record<string, AttemptSummary[]>>("rs-lab-attempts", {});
+    const best = anyBest(bests, card.key);
+    const history = savedHistory();
+    const [open, setOpen] = useState(false);
     const rooms = new Map(card.rooms?.map((room) => [`${card.key}-${room.query.replace(/^room=/, "")}`, room.name]) ?? []);
     const tries = Object.entries(history)
         .filter(([key]) => key === card.key || rooms.has(key))
         .flatMap(([key, list]) => list.map((entry) => ({ ...entry, room: rooms.get(key) })))
-        .filter((entry) => entry.outcome !== "restart")
+        .filter(isTry)
         .sort((a, b) => b.at - a.at);
     const kills = tries.filter((entry) => entry.outcome === "kill").length;
     const raid = card.kind === "raid";
-    const roomsBeaten = [...rooms.keys()].filter((key) => bests[key]).length;
+    const roomsBeaten = [...rooms.keys()].filter((key) => anyBest(bests, key)).length;
     return (
         <div className="record well">
-            <span className="record-label">Your record</span>
+            <div className="record-head">
+                <span className="record-label">Your record</span>
+                {tries.length > 0 ? (
+                    <button type="button" className="record-progress" onClick={() => setOpen(true)}>
+                        Progress ▸
+                    </button>
+                ) : null}
+            </div>
+            {open ? (
+                <ProgressWindow
+                    title={card.name}
+                    fights={[{ key: card.key, name: card.name }, ...[...rooms].map(([key, name]) => ({ key, name }))]}
+                    onClose={() => setOpen(false)}
+                />
+            ) : null}
             {tries.length === 0 && !best && roomsBeaten === 0 ? (
                 <p className="record-empty">No tries yet.<span className="record-more"> Your best kill time and your last tries show here after a fight.</span></p>
             ) : (
@@ -314,19 +330,19 @@ function RecordPanel({ card }: { card: BossCard }) {
                     <dl className="record-stats">
                         {raid ? (
                             <div>
-                                <dt>Rooms beaten</dt>
+                                <dt>Rooms<span className="record-wide"> beaten</span></dt>
                                 <dd className="record-best">
                                     {roomsBeaten} / {rooms.size}
                                 </dd>
                             </div>
                         ) : (
                             <div>
-                                <dt>Personal best</dt>
-                                <dd className="record-best">{best ? formatTicks(best.ticks) : "-"}</dd>
+                                <dt><span className="record-wide">Personal best</span><span className="record-short">Best</span></dt>
+                                <dd className="record-best">{best ? formatTicks(best.ticks) : "-"}{best?.variant ? <span className="record-wide"> ({best.variant})</span> : null}</dd>
                             </div>
                         )}
                         <div>
-                            <dt>{raid ? "Room clears / deaths" : "Kills / deaths"}</dt>
+                            <dt>{raid ? <><span className="record-wide">Room clears</span><span className="record-short">Clears</span></> : "Kills"} / deaths</dt>
                             <dd>
                                 {kills} / {tries.length - kills}
                             </dd>

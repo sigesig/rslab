@@ -131,24 +131,29 @@ export class JavelinColossus extends Mob {
     if (!this.skyJavelin) return super.attack();
     if (!this.aggro) return false;
     this.addSpotAnim({ id: COLOSSEUM_ASSETS.spotAnims.javelinColossusArtilleryLaunch.id, channel: "launch", delay: LAUNCH_DELAY_CYCLES });
-    DelayedAction.registerDelayedNpcAction(new DelayedAction(() => this.aimSkyJavelin(), SKY_JAVELIN_AIM_TICKS));
+    // All three count from the throw: a delayed action started by another one runs a tick late.
+    let tile: { x: number; y: number } | null = null;
+    let released = false;
+    DelayedAction.registerDelayedNpcAction(new DelayedAction(() => {
+      const player = this.region.players[0];
+      if (this.dying < 0 && player) tile = { x: player.location.x, y: player.location.y };
+    }, SKY_JAVELIN_AIM_TICKS));
+    DelayedAction.registerDelayedNpcAction(new DelayedAction(() => {
+      if (this.dying >= 0 || !tile) return;
+      released = true;
+      this.releaseSkyJavelin(tile);
+    }, SKY_JAVELIN_RELEASE_TICKS));
+    DelayedAction.registerDelayedNpcAction(new DelayedAction(() => {
+      if (released && tile) this.landSkyJavelin(tile);
+    }, SKY_JAVELIN_TICKS));
     return true;
   }
 
-  private aimSkyJavelin() {
-    const player = this.region.players[0];
-    if (this.dying >= 0 || !player) return;
-    const tile = { x: player.location.x, y: player.location.y };
-    DelayedAction.registerDelayedNpcAction(new DelayedAction(() => this.releaseSkyJavelin(tile), SKY_JAVELIN_RELEASE_TICKS - SKY_JAVELIN_AIM_TICKS));
-  }
-
   private releaseSkyJavelin(tile: { x: number; y: number }) {
-    if (this.dying >= 0) return;
     const { artilleryShadow, javelinColossusArtillerySpear } = COLOSSEUM_ASSETS.spotAnims;
     this.region.addEntity(new GraphicsObject(this.region, { ...tile }, artilleryShadow.id, { delay: FALL_DELAY_CYCLES }));
     this.region.addEntity(new GraphicsObject(this.region, { ...tile }, javelinColossusArtillerySpear.id, { delay: FALL_DELAY_CYCLES }));
     playColosseumSound("artilleryFall");
-    DelayedAction.registerDelayedNpcAction(new DelayedAction(() => this.landSkyJavelin(tile), SKY_JAVELIN_TICKS - SKY_JAVELIN_RELEASE_TICKS));
   }
 
   override get attackAnimationId() {
