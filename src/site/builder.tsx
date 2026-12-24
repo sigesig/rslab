@@ -73,7 +73,7 @@ const PRAYER_ICONS = {
 
 const BOOSTS: { boost: Boost; label: string }[] = [
     { boost: "none", label: "No boost" },
-    { boost: "potion", label: "Super combat / ranging / magic potion" },
+    { boost: "potion", label: "Super potions" },
     { boost: "heart", label: "Imbued heart (Magic)" },
     { boost: "overload", label: "Overload (Chambers of Xeric)" },
     { boost: "salts", label: "Smelling salts (Tombs of Amascut)" },
@@ -131,6 +131,7 @@ function Builder() {
         const slot = slotOf(item);
         if (slot) setKit((k) => wear(k, slot, item.id, twoHanded));
     };
+    const full = cell === null && firstFree(kit) < 0;
     const toInventory = (item: GearItem) => {
         setKit((k) => {
             const at = cell ?? firstFree(k);
@@ -378,7 +379,7 @@ function Builder() {
                                             </span>
                                         </button>
                                         {slot ? (
-                                            <button type="button" className="item-inv" title="Put in the inventory (for switches)" onClick={() => toInventory(item)}>
+                                            <button type="button" className="item-inv" disabled={full} title={full ? "The inventory is full" : "Put in the inventory (for switches)"} onClick={() => toInventory(item)}>
                                                 + Inv
                                             </button>
                                         ) : null}

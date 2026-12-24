@@ -49,7 +49,7 @@ function Panel({ region }: { region: GwdRegion }) {
                 {c.killTicks.length ? ` (last ${formatTicks(c.killTicks[c.killTicks.length - 1])}, best ${formatTicks(Math.min(...c.killTicks))})` : ""}
             </p>
             <p style={{ color: "#ffffff", margin: "2px 0" }}>
-                {c.general.member.name} attacks prayed: {c.prayed} / {c.attacks}
+                Prayed {c.prayed} / {c.attacks} attacks
                 {prayed !== null ? ` (${prayed}%)` : ""}
             </p>
             <p style={{ color: "#ffffff", margin: "2px 0" }}>Bodyguards up: {guards.length ? guards.join(", ") : "none"}</p>

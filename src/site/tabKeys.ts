@@ -1,4 +1,5 @@
 import { ControlPanelController, Settings } from "osrs-sdk";
+import { dialogOpen } from "./dialogs";
 import { bind, KeyMap, parseKeys, TabId, tabFor } from "../core/keybinds";
 
 const STORAGE_KEY = "rs-lab-keys";
@@ -67,6 +68,12 @@ function mirrorToEngine() {
     }
 }
 
+/** Hides the keys from the engine's handler for the key press being handled: it is meant for the open window. */
+function muteEngineKeys() {
+    for (const [, setting] of ENGINE_KEYS) Settings[setting] = "";
+    setTimeout(mirrorToEngine, 0);
+}
+
 /** A key bound in the engine's in-game Settings tab becomes ours too. */
 function adoptEngineKeys() {
     let next = keys;
@@ -88,12 +95,21 @@ let installed = false;
 export function installTabKeys() {
     if (installed) return;
     installed = true;
+    const readFromStorage = Settings.readFromStorage.bind(Settings);
+    Settings.readFromStorage = () => {
+        readFromStorage();
+        mirrorToEngine();
+    };
     mirrorToEngine();
     window.addEventListener(
         "keydown",
         (event) => {
             if (Settings.is_keybinding) {
                 setTimeout(adoptEngineKeys, 50);
+                return;
+            }
+            if (dialogOpen()) {
+                muteEngineKeys();
                 return;
             }
             mirrorToEngine();
