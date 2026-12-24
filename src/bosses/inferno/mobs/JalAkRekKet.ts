@@ -1,5 +1,6 @@
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "../assets";
+import { infernoSound } from "../audio";
 "use strict";
 
 import { Mob, EntityNames, Settings, MeleeWeapon, UnitBonuses } from "osrs-sdk";
@@ -32,7 +33,7 @@ export class JalAkRekKet extends Mob {
 
   setStats() {
     this.weapons = {
-      crush: new MeleeWeapon(),
+      crush: new MeleeWeapon({ sound: infernoSound("blob") }),
     };
 
     // non boosted numbers
@@ -92,6 +93,14 @@ export class JalAkRekKet extends Mob {
 
   attackAnimation(tickPercent: number, context) {
     context.translate(Math.sin(tickPercent * Math.PI * 4) * 2, Math.sin(tickPercent * Math.PI * -2));
+  }
+
+  hitSound() {
+    return infernoSound("blobHit");
+  }
+
+  override get deathAnimationLength() {
+    return 4;
   }
 
   create3dModel() {

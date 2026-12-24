@@ -80,7 +80,7 @@ export class InfernoHealerSpark extends Entity {
           this.location.y,
         );
       attemptedVolume = Math.min(1, Math.max(0, Math.sqrt(attemptedVolume)));
-      const hit = infernoSound("fireWaveHit", 0.025 * attemptedVolume);
+      const hit = infernoSound("fireBlastHit", 0.05 * attemptedVolume);
       if (hit) SoundCache.play(hit, true);
       if (
         Collision.collisionMath(this.location.x - 1, this.location.y + 1, 3, this.to.location.x, this.to.location.y, 1)

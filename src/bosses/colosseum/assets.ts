@@ -19,9 +19,9 @@ export const COLOSSEUM_ASSETS = {
     jaguarWarrior: {
       id: gv("npc.colosseum_jaguar_warrior"),
       animations: {
-        // Jaguar warriors use the human Dragon Claws attack and player death.
-        attack: gv("seq.human_dragon_claws_spec"),
-        death: gv("seq.human_death"),
+        attack: gv("seq.npc_jaguar_ranger_claws_attack"),
+        defend: gv("seq.npc_jaguar_human_unarmed_def"),
+        death: gv("seq.npc_jaguar_human_death"),
       },
     },
     manticore: {
@@ -105,11 +105,24 @@ export const COLOSSEUM_ASSETS = {
     beeJarTravel: { id: gv("spotanim.vfx_colosseum_bee_jar_travel") },
     beeJarImpact: { id: gv("spotanim.vfx_colosseum_bee_jar_impact_01") },
     volatilityExplosion: { id: gv("spotanim.vfx_colosseum_human_explosion_01") },
+    volatilityManticore: { id: gv("spotanim.vfx_colosseum_manticore_explosion_01") },
+    volatilityColossus: { id: gv("spotanim.vfx_colosseum_colossi_explosion_01") },
+    volatilityMinotaur: { id: gv("spotanim.vfx_colosseum_minotaur_explosion_01") },
+    volatilityRing: { id: gv("spotanim.fireblast_impact") },
+    doomSting: { id: gv("spotanim.vfx_doom_scorpion_attack_impact_01") },
+    totemArrival: { id: gv("spotanim.smokepuff") },
+    minotaurHeal: { id: gv("spotanim.tzhaar_heal") },
+    fremennikSeerImpact: { id: gv("spotanim.fireblast_impact") },
     fremennikArcherProjectile: { id: gv("spotanim.iron_arrow_travel") },
     fremennikSeerProjectile: { id: gv("spotanim.fireblast_travel") },
-    shockwaveColossusProjectile: { id: gv("spotanim.olm_weak_mage_proj") },
+    shockwaveColossusProjectile: { id: gv("spotanim.vfx_vardorvis_head_projectile_magic_01") },
+    shockwaveColossusImpact: { id: gv("spotanim.akkha_magic_impact") },
+    serpentShamanCast: { id: gv("spotanim.watersurge_casting") },
+    serpentShamanImpact: { id: gv("spotanim.watersurge_impact") },
     serpentShamanProjectile: { id: gv("spotanim.watersurge_travel") },
     javelinColossusProjectile: { id: gv("spotanim.npc_colossi_javelin_01_spearhead") },
+    javelinColossusArtilleryLaunch: { id: gv("spotanim.npc_colossi_javelin_01_artillery_fire") },
+    artilleryShadow: { id: gv("spotanim.gargboss_debris_shadow_90") },
     javelinColossusArtillerySpear: { id: gv("spotanim.npc_colossi_javelin_01_artillery_slow") },
     javelinColossusArtilleryExplosion: { id: gv("spotanim.wild_falloff_meteor_blast_red") },
     solTripleAttackLong: { id: gv("spotanim.npc_colossi_colossi_tripleattack_01_telegraph") },
@@ -118,6 +131,9 @@ export const COLOSSEUM_ASSETS = {
     mageOrb: { id: gv("spotanim.vfx_manticore_01_projectile_magic_01") },
     rangeOrb: { id: gv("spotanim.vfx_manticore_01_projectile_ranged_01") },
     meleeOrb: { id: gv("spotanim.vfx_manticore_01_projectile_melee_01") },
+    mageOrbImpact: { id: gv("spotanim.vfx_manticore_01_projectile_impact_magic_01") },
+    rangeOrbImpact: { id: gv("spotanim.vfx_manticore_01_projectile_impact_ranged_01") },
+    meleeOrbImpact: { id: gv("spotanim.vfx_manticore_01_projectile_impact_melee_01") },
     sandPool: { id: gv("spotanim.vfx_colosseum_sunfire_lightning_01_beam_01") },
     // Sol's crystal laser has direction-specific charge and firing graphics.
     // The orientation is baked into the spotanim animation rather than being

@@ -30,9 +30,9 @@ export const RANGED_MAGIC_MAX = 22;
 export const MELEE_PENETRATION = 0.25;
 export const RANGED_MAGIC_PENETRATION = 0.15;
 
-/** Six auto-attacks, then a special (wiki: "every 7 attacks"); five with Stay Vigilant. */
-const CADENCE = 6;
-const VIGILANT_CADENCE = 5;
+/** Regular attacks between specials (wiki: every 7 regular attacks, every 6 with Stay Vigilant). */
+const CADENCE = 7;
+const VIGILANT_CADENCE = 6;
 const IDLE_SWAP_TICKS = 100;
 
 /** The arena's fixed spots, region-local (ToaRoomsTable / AkkhaCoords / AkkhaShadows). */

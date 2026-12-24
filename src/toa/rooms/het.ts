@@ -7,7 +7,7 @@ import { ToaScaling } from "../scaling.js";
 /**
  * The Path of Het puzzle: a caster statue fires a beam every 9 ticks; mirrors (three loose ones to
  * carry, place, turn and push, plus fixed ones) and breakable barriers decide whether it reaches the
- * shielded statue, which weakens Het's seal for 24 ticks of mining. Orbs of Darkness cross the room
+ * shielded statue, which weakens Het's seal for 15 ticks of mining. Orbs of Darkness cross the room
  * in waves. Port of het/puzzle/*.kt; tiles are region-local (region 14674, plane 0).
  */
 

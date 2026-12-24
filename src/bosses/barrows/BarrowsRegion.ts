@@ -295,6 +295,7 @@ export class BarrowsController extends MonsterRoomController {
                     use: () => {},
                     options,
                     model: () => null,
+                    clickHeight: 1,
                     noOutline: true,
                     passable: true,
                 }),

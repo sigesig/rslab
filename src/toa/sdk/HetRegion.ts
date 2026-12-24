@@ -2,7 +2,7 @@ import { Player, Region } from "osrs-sdk";
 import type { Loadout } from "osrs-sdk";
 import { gv } from "../../assets";
 import { chat } from "../../app/chat";
-import { Tile } from "../../core/tile";
+import { Tile, tileKey } from "../../core/tile";
 import type { Gameval } from "../../generated/gamevals";
 import { raidLoadout } from "../../cox/sdk/CoxLoadout";
 import { toSim, toTrainer, locFacing } from "../../cox/sdk/coords";
@@ -40,7 +40,8 @@ const facing = locFacing;
 class HetController extends MonsterRoomController {
     readonly puzzle: HetPuzzle;
     private readonly errands: Errands;
-    private board: UseMob[] = [];
+    /** The piece each barrier, rubble or mirror on the board is drawn by. */
+    private readonly board = new Map<object, { at: string; mob: UseMob }>();
     private shown = -1;
     private readonly orbMobs = new Map<SimNpc, UseMob>();
 
@@ -100,15 +101,20 @@ class HetController extends MonsterRoomController {
 
     private syncBoard() {
         this.shown = this.puzzle.version;
-        for (const mob of this.board) this.region.removeMob(mob);
-        this.board = [];
-        const add = (mob: UseMob) => {
-            this.board.push(mob);
+        const live = new Set<object>();
+        /** A piece still on its tile keeps its mob: a new one only shows a tick later, so the whole board would blink. */
+        const add = (piece: object, at: Tile, make: () => UseMob) => {
+            live.add(piece);
+            const shown = this.board.get(piece);
+            if (shown?.at === tileKey(at)) return;
+            if (shown) this.region.removeMob(shown.mob);
+            const mob = make();
+            this.board.set(piece, { at: tileKey(at), mob });
             this.region.addMob(mob);
         };
         for (const { at, barrier } of this.puzzle.barriers.values()) {
             const locs = BARRIER_LOCS[barrier.type];
-            add(
+            add(barrier, at, () =>
                 new UseMob(this.region, toTrainer(at), {
                     name: "Barrier",
                     size: 1,
@@ -120,8 +126,9 @@ class HetController extends MonsterRoomController {
                 }),
             );
         }
-        for (const { at, rotation } of this.puzzle.broken)
-            add(
+        for (const rubble of this.puzzle.broken) {
+            const { at, rotation } = rubble;
+            add(rubble, at, () =>
                 new UseMob(this.region, toTrainer(at), {
                     name: "Rubble",
                     size: 1,
@@ -133,9 +140,9 @@ class HetController extends MonsterRoomController {
                     passable: true,
                 }),
             );
+        }
         for (const { at, mirror } of this.puzzle.mirrors.values()) {
-            const model: Gameval = mirror.dirty ? "loc.toa_het_mirror_dirty" : mirror.loose ? "loc.toa_het_mirror" : "loc.toa_het_mirror_fixed";
-            add(
+            add(mirror, at, () =>
                 new UseMob(this.region, toTrainer(at), {
                     name: "Mirror",
                     size: 1,
@@ -150,11 +157,18 @@ class HetController extends MonsterRoomController {
                                   { option: "Push", use: () => this.goTo(at, () => this.puzzle.push(at, toSim(this.player.location))) },
                               ]
                             : [],
-                    model: () => model,
-                    rotation: locFacing(mirror.rotation, true),
+                    model: () => (mirror.dirty ? "loc.toa_het_mirror_dirty" : mirror.loose ? "loc.toa_het_mirror" : "loc.toa_het_mirror_fixed"),
+                    get rotation() {
+                        return locFacing(mirror.rotation, true);
+                    },
                     noOutline: true,
                 }),
             );
+        }
+        for (const [piece, { mob }] of this.board) {
+            if (live.has(piece)) continue;
+            this.region.removeMob(mob);
+            this.board.delete(piece);
         }
     }
 

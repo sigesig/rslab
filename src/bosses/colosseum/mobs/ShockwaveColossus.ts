@@ -1,12 +1,16 @@
 import {
   CacheRenderModel,
   CacheRenderReferences,
-  MagicWeapon,
   Mob,
   UnitBonuses,
 } from "osrs-sdk";
 
 import { COLOSSEUM_ASSETS } from "../assets";
+import { playColosseumSound } from "../audio";
+import { shockwaveShot } from "../shots";
+import { ShotMagicWeapon } from "./weapons";
+
+const IMPACT_HEIGHT = 64;
 
 /** Semantic pose indices mapped to the cache sequences extracted for NPC 12819. */
 export enum ShockwaveColossusAnimations {
@@ -14,13 +18,6 @@ export enum ShockwaveColossusAnimations {
   Walk = 1,
   Attack = 2,
   Death = 3,
-}
-
-class ShockwaveWeapon extends MagicWeapon {
-  override calculateHitDelay(distance: number) {
-    // as observed by testing a each range, +1 because it gets decremented immediately after.
-    return Math.floor((2 * distance + 4) / 7) + 2 + 1;
-  }
 }
 
 export class ShockwaveColossus extends Mob {
@@ -36,14 +33,16 @@ export class ShockwaveColossus extends Mob {
 
   override setStats() {
     this.weapons = {
-      magic: new ShockwaveWeapon({
-        visuals: {
-          spotAnim: {
-            id: COLOSSEUM_ASSETS.spotAnims.shockwaveColossusProjectile.id
+      magic: new ShotMagicWeapon(
+        {
+          shot: shockwaveShot,
+          onShot: (target, shot) => {
+            target.addSpotAnim({ id: COLOSSEUM_ASSETS.spotAnims.shockwaveColossusImpact.id, channel: "impact", height: IMPACT_HEIGHT, delay: shot.end });
+            playColosseumSound("shockwaveLand", shot.end);
           },
-          startCycleOffset: 60,
         },
-      }),
+        { visuals: { spotAnim: { id: COLOSSEUM_ASSETS.spotAnims.shockwaveColossusProjectile.id } } },
+      ),
     };
     this.stats = {
       attack: 120,
@@ -107,6 +106,6 @@ export class ShockwaveColossus extends Mob {
   }
 
   override get deathAnimationLength() {
-    return 3;
+    return 5;
   }
 }

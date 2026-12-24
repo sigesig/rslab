@@ -5,22 +5,29 @@ import {
   Random,
   CacheRenderModel,
   CacheRenderReferences,
-  cacheSound,
   Mob,
-  RangedWeapon,
-  Sound,
   UnitBonuses,
 } from "osrs-sdk";
 import type { Model } from "osrs-sdk";
 
 import { COLOSSEUM_ASSETS } from "../assets";
+import { colosseumSound, playColosseumSound } from "../audio";
+import { JAVELIN_SHOT } from "../shots";
+import { ShotRangedWeapon } from "./weapons";
 import { DOUBLE_DOOM } from "../ColosseumPlayer";
 import { hostOf } from "../host";
 
 /** Every fifth attack is a sky javelin (after every four auto-attacks; Fortis Colosseum/Strategies). */
 export const SKY_JAVELIN_EVERY = 5;
-/** It lands on the tile the player stood on, 6 ticks later. */
+/**
+ * Ticks from the throw (Scim.GG's recordings): it aims at the tile the player stands on then, lets go a tick later
+ * and lands. A colossus that dies before letting go throws nothing.
+ */
+export const SKY_JAVELIN_AIM_TICKS = 2;
+export const SKY_JAVELIN_RELEASE_TICKS = 3;
 export const SKY_JAVELIN_TICKS = 6;
+const FALL_DELAY_CYCLES = 30;
+const LAUNCH_DELAY_CYCLES = 60;
 /** Up to 40 typeless damage to a player still on the tile. */
 export const SKY_JAVELIN_MAX = 40;
 
@@ -31,13 +38,6 @@ export enum JavelinColossusAnimations {
   RangeAttack = 2,
   ArtilleryAttack = 3,
   Death = 4,
-}
-
-class JavelinWeapon extends RangedWeapon {
-  override calculateHitDelay(distance: number) {
-    // observed this always takes 3 ticks to land. add one because it gets decremented immediately
-    return 3 + 1;
-  }
 }
 
 /** The Fortis Colosseum's Javelin Colossus (NPC definition 12817). */
@@ -54,15 +54,10 @@ export class JavelinColossus extends Mob {
 
   override setStats() {
     this.weapons = {
-      range: new JavelinWeapon({
-        visuals: {
-          spotAnim: {
-            id: COLOSSEUM_ASSETS.spotAnims.javelinColossusProjectile.id
-          },
-          startCycleOffset: 60,
-          endCycleOffset: 90,
-        }
-      }),
+      range: new ShotRangedWeapon(
+        { shot: () => JAVELIN_SHOT, onShot: (_target, shot) => playColosseumSound("javelinHit", shot.end) },
+        { visuals: { spotAnim: { id: COLOSSEUM_ASSETS.spotAnims.javelinColossusProjectile.id } } },
+      ),
     };
     this.stats = {
       attack: 200,
@@ -120,7 +115,11 @@ export class JavelinColossus extends Mob {
   }
 
   override get deathAnimationLength() {
-    return 3;
+    return 4;
+  }
+
+  override hitSound(damaged: boolean) {
+    return damaged ? colosseumSound("javelinHurt") : null;
   }
 
   private attacks = 0;
@@ -130,17 +129,31 @@ export class JavelinColossus extends Mob {
     this.attacks++;
     this.skyJavelin = this.attacks % SKY_JAVELIN_EVERY === 0;
     if (!this.skyJavelin) return super.attack();
-    const target = this.aggro;
-    if (!target) return false;
-    const tile = { x: target.location.x, y: target.location.y };
-    this.playAnimation(JavelinColossusAnimations.ArtilleryAttack);
-    const visual = new Projectile(null, 0, this, { ...tile, z: 0 } as never, "range", {
-      setDelay: SKY_JAVELIN_TICKS,
-      visuals: { spotAnim: { id: COLOSSEUM_ASSETS.spotAnims.javelinColossusArtillerySpear.id } },
-    });
-    this.region.addProjectileGraphic(visual.graphic);
-    DelayedAction.registerDelayedNpcAction(new DelayedAction(() => this.landSkyJavelin(tile), SKY_JAVELIN_TICKS));
+    if (!this.aggro) return false;
+    this.addSpotAnim({ id: COLOSSEUM_ASSETS.spotAnims.javelinColossusArtilleryLaunch.id, channel: "launch", delay: LAUNCH_DELAY_CYCLES });
+    // All three count from the throw: a delayed action started by another one runs a tick late.
+    let tile: { x: number; y: number } | null = null;
+    let released = false;
+    DelayedAction.registerDelayedNpcAction(new DelayedAction(() => {
+      const player = this.region.players[0];
+      if (this.dying < 0 && player) tile = { x: player.location.x, y: player.location.y };
+    }, SKY_JAVELIN_AIM_TICKS));
+    DelayedAction.registerDelayedNpcAction(new DelayedAction(() => {
+      if (this.dying >= 0 || !tile) return;
+      released = true;
+      this.releaseSkyJavelin(tile);
+    }, SKY_JAVELIN_RELEASE_TICKS));
+    DelayedAction.registerDelayedNpcAction(new DelayedAction(() => {
+      if (released && tile) this.landSkyJavelin(tile);
+    }, SKY_JAVELIN_TICKS));
     return true;
+  }
+
+  private releaseSkyJavelin(tile: { x: number; y: number }) {
+    const { artilleryShadow, javelinColossusArtillerySpear } = COLOSSEUM_ASSETS.spotAnims;
+    this.region.addEntity(new GraphicsObject(this.region, { ...tile }, artilleryShadow.id, { delay: FALL_DELAY_CYCLES }));
+    this.region.addEntity(new GraphicsObject(this.region, { ...tile }, javelinColossusArtillerySpear.id, { delay: FALL_DELAY_CYCLES }));
+    playColosseumSound("artilleryFall");
   }
 
   override get attackAnimationId() {
@@ -148,6 +161,7 @@ export class JavelinColossus extends Mob {
   }
 
   private landSkyJavelin(tile: { x: number; y: number }) {
+    playColosseumSound("artilleryLand");
     this.region.addEntity(new GraphicsObject(this.region, { ...tile }, COLOSSEUM_ASSETS.spotAnims.javelinColossusArtilleryExplosion.id, {}));
     const player = this.region.players[0];
     if (player && player.dying < 0 && player.location.x === tile.x && player.location.y === tile.y) {

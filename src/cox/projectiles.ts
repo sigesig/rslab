@@ -8,19 +8,23 @@ import type { ProjectileHeights } from "../core/fx.js";
  * quarter units (90 there is 360 here). Flight time stays with each room's tick timing.
  */
 
-/** Olm's magic and ranged autos, spheres and Burn with me, from the mouth 1.5 tiles out of the head. */
-export const OLM_MOUTH: ProjectileHeights = { start: 360, end: 172, delay: 35, angle: 16, progress: 192 };
-export const OLM_SPHERE: ProjectileHeights = { ...OLM_MOUTH, delay: 30 };
-/** Acid smothering a player (drips after). */
-export const OLM_ACID_DRIP: ProjectileHeights = { start: 360, end: 172, delay: 30, angle: 16, progress: 0 };
-/** Spit that lands on a floor tile: acid pools, crystal bombs, siphon shields. */
-export const OLM_TO_FLOOR: ProjectileHeights = { start: 360, end: 0, delay: 30, angle: 16, progress: 0 };
-/** The two flames that fly to the near end of each fire wall row, landing a tick before the wall burns. */
-export const OLM_FLAME_WALL: ProjectileHeights = { start: 360, end: 0, delay: 15, angle: 16, progress: 127 };
-/** Fire running along a row from its near end, starting as the first flame lands there. */
-export const OLM_FLAME_SPREAD: ProjectileHeights = { start: 0, end: 0, delay: 0, angle: 16, progress: 0 };
+/*
+ * The Great Olm's own values, from recorded raids (Scim.GG's Great Olm facts, MIT): every shot leaves the mouth tile
+ * beside the wall, a little higher when the head is turned.
+ */
+const OLM_SHOT = { delay: 32, angle: 5, progress: 0 };
+const OLM_MOUTH_HEIGHT = { front: 340, left: 355, right: 360 } as const;
+/** A shot from Olm's mouth at a player's chest, or landing on a floor tile. */
+export const olmShot = (facing: keyof typeof OLM_MOUTH_HEIGHT, at: "player" | "floor"): ProjectileHeights => ({
+    ...OLM_SHOT,
+    start: OLM_MOUTH_HEIGHT[facing],
+    end: at === "player" ? 160 : 0,
+});
+/** Fire running back along a row towards Olm from its far end: the launch angle for each tile further along. */
+export const OLM_FLAME_SPREAD_ANGLES = [50, 44, 38, 33, 27, 22, 16, 11, 5] as const;
+export const olmFlameSpread = (tiles: number): ProjectileHeights => ({ start: 0, end: 0, delay: 0, angle: OLM_FLAME_SPREAD_ANGLES[tiles - 1] ?? 5, progress: 0 });
 /** A crystal dropping out of the ceiling onto its tile, thrown from the next tile over. */
-export const OLM_FALLING_CRYSTAL: ProjectileHeights = { start: 600, end: 0, delay: 0, angle: 0, progress: 0 };
+export const OLM_FALLING_CRYSTAL: ProjectileHeights = { start: 1000, end: 0, delay: 0, angle: 10, progress: 64 };
 
 /** Tekton's lava sparks: lobbed steeply out of the lava onto the floor. */
 export const TEKTON_SPARK: ProjectileHeights = { start: 0, end: 0, delay: 0, angle: 45, progress: 0 };
