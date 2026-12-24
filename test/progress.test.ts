@@ -96,3 +96,10 @@ test("killers and avoidable hits add up over the tries, and old tries have none"
     assert.deepEqual(avoidableHits(tries), [{ source: "Fire", hits: 1, damage: 90 }, { source: "Acid", hits: 3, damage: 25 }]);
     assert.equal(avoidableHits([entry(1, "death")]), null);
 });
+
+test("a try with many avoidable sources keeps the ones that did the most damage", () => {
+    const small = ["a", "b", "c", "d", "e", "f"].map((source) => ({ source, hits: 5, damage: 10 }));
+    const [saved] = addToHistory([], go(1, "death"), [...small, { source: "Crystal bomb", hits: 1, damage: 60 }]);
+    assert.equal(saved.avoidable?.length, 6);
+    assert.deepEqual(saved.avoidable?.[0], { source: "Crystal bomb", hits: 1, damage: 60 });
+});

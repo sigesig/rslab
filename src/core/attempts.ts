@@ -184,7 +184,7 @@ export interface AttemptSummary {
     /** What hurt most, biggest first. */
     readonly sources?: readonly SourceTotal[];
     readonly killedBy?: string;
-    /** Hits the right prayer or a step would have stopped, by source, most first; missing when it wasn't recorded. */
+    /** Hits the right prayer or a step would have stopped, by source, most damage first; missing when it wasn't recorded. */
     readonly avoidable?: readonly SourceTotal[];
 }
 
@@ -213,7 +213,7 @@ export function addToHistory(history: AttemptSummary[], log: AttemptLog, avoidab
         prayerMissed: stats.prayerMissed,
         sources: stats.bySource.filter((s) => s.damage > 0).slice(0, SOURCES_KEPT),
         killedBy: log.killedBy,
-        avoidable: avoidable?.slice(0, AVOIDABLE_KEPT).map(({ source, damage, hits }) => ({ source, damage, hits })),
+        avoidable: avoidable && [...avoidable].sort((a, b) => b.damage - a.damage).slice(0, AVOIDABLE_KEPT).map(({ source, damage, hits }) => ({ source, damage, hits })),
     };
     const kept = new Map<string, number>();
     return [entry, ...history].filter((e) => {
