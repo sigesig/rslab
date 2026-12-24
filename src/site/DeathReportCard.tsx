@@ -18,10 +18,7 @@ export function DeathReportCard({ report }: { report: DeathReport }) {
                 <p className="death-by">
                     Killed by <b>{killer.source}</b>
                 </p>
-                <p className="death-numbers">
-                    It hit <span className="death-damage">{killer.damage}</span>
-                    {killer.hp !== undefined ? <> and you had {killer.hp} hitpoints</> : null}
-                </p>
+                {killer.hp !== undefined ? <p className="death-numbers">You had {killer.hp} hitpoints left</p> : null}
                 <Advice hit={killer} />
                 {lesson && lesson !== killer ? (
                     <>

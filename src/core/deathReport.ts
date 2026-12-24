@@ -35,7 +35,7 @@ export interface DeathReport {
     readonly killer: ReportHit;
     /** The last hits, oldest first, the killing one last. */
     readonly hits: readonly ReportHit[];
-    /** The hit worth practising: the killing one when it could have been avoided, else the costliest avoidable one before it. */
+    /** The hit worth practising: the last one of the avoidable source that did the most damage, the killing one on a tie. */
     readonly lesson: ReportHit | null;
 }
 
@@ -46,6 +46,7 @@ const LEAD = 8;
 
 /** The engine's attack styles, as deaths.ts files name them. */
 const STYLES: Record<string, string> = { slash: "melee", stab: "melee", crush: "melee", ranged: "range" };
+const NEED_STYLE: Record<Protection, string> = { melee: "melee", missiles: "range", magic: "magic" };
 const STYLE_PROTECTION: Record<string, Protection> = { melee: "melee", range: "missiles", magic: "magic" };
 
 export const PRAYER_NAMES: Record<Protection, string> = {
@@ -63,7 +64,7 @@ const COMMON: Record<string, HitTip> = {
 
 /** [hit] with what could have been done about it. */
 export function explain(hit: HitTaken, tipOf: TipOf): ReportHit {
-    const style = STYLES[hit.style] ?? hit.style;
+    const style = hit.need ? NEED_STYLE[hit.need] : (STYLES[hit.style] ?? hit.style);
     const tip = tipOf(hit.source, style) ?? COMMON[hit.source] ?? null;
     const protection = tip?.pray !== undefined ? tip.pray : tip?.chip ? null : (hit.need ?? STYLE_PROTECTION[style] ?? null);
     const through = protection !== null && hit.up === protection;
@@ -81,7 +82,7 @@ export function deathReport(log: AttemptLog, tipOf: TipOf): DeathReport | null {
     if (landed.length === 0) return null;
     const hits = landed.map((hit) => explain(hit, tipOf));
     const killer = hits[hits.length - 1];
-    return { killer, hits: hits.slice(-HITS_SHOWN), lesson: killer.mistake ? killer : costliest(hits) };
+    return { killer, hits: hits.slice(-HITS_SHOWN), lesson: costliest(hits) };
 }
 
 /** The last hit of the avoidable source that did the most damage. */
@@ -90,7 +91,7 @@ function costliest(hits: readonly ReportHit[]): ReportHit | null {
     for (const hit of hits) {
         if (hit.mistake) totals.set(hit.source, { damage: (totals.get(hit.source)?.damage ?? 0) + hit.damage, last: hit });
     }
-    return [...totals.values()].sort((a, b) => b.damage - a.damage)[0]?.last ?? null;
+    return [...totals.values()].sort((a, b) => b.damage - a.damage || b.last.tick - a.last.tick)[0]?.last ?? null;
 }
 
 /** Avoidable hits of a whole attempt by source, most first (what the progress page counts). */

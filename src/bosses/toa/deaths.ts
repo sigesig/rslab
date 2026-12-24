@@ -52,7 +52,7 @@ export const deaths: Record<string, HitTip> = {
     "Obelisk blast": { act: "Leave the troughs as it breaks", note: "It blasts the side that lost.", pray: null },
     "Divine projectile": { act: "Pray what the message says", note: "Scimitar melee, arrow ranged, spell magic. It turned your prayer off." },
     Lightning: { act: "Step off the marked tile", note: "Skulls in phase two: stand 1 or 2 tiles straight beside one.", pray: null },
-    Slam: { act: "Swap sides after every slam", note: "Right, left, then both: stand in the middle for that one.", pray: null, lead: 10 },
+    Slam: { act: "Swap sides after every slam", note: "One side, the other, then both: stand in the middle for that one.", pray: null, lead: 10 },
     "Siphon blast": { act: "Hit every siphon with melee", note: "Turn them all before they blow.", pray: null, lead: 14 },
     "Akkha's phantom": { act: "Pray the colour of its shot", note: "Green ranged, blue magic." },
     "Kephri's bomb": { act: "Step off the shadow", pray: null },

@@ -86,6 +86,15 @@ test("an unavoidable killing hit points at the costliest mistake before it", () 
     assert.equal(deathReport(died([hit(100, "Roar", 5)]), tipOf)!.lesson, null);
 });
 
+test("a bigger mistake before the killing hit is the one to practise", () => {
+    const report = deathReport(died([hit(95, "Shot", 60, { need: "magic" }), hit(100, "Acid", 5)]), tipOf)!;
+    assert.deepEqual([report.killer.source, report.lesson?.source], ["Acid", "Shot"]);
+});
+
+test("a hit that says which prayer stops it finds the tip for that style", () => {
+    assert.equal(explain(hit(1, "Boss", 20, { need: "melee" }), tipOf).act, "Step back");
+});
+
 test("no report without a death or without a hit", () => {
     assert.equal(deathReport(died([]), tipOf), null);
     assert.equal(deathReport({ ...died([hit(100, "Acid", 9)]), outcome: "kill" }, tipOf), null);

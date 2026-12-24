@@ -107,7 +107,7 @@ export function DeathScreen({
                             title={noPractise ?? `Start again just before ${toPractise.source}, with full hitpoints`}
                             onClick={() => practiseAttack(attempt, toPractise) && clear()}
                         >
-                            {toPractise === report?.killer ? "Practise this attack" : `Practise ${toPractise.source}`}
+                            {toPractise === report?.killer ? "Practise this attack" : "Practise what got you low"}
                         </RuneScapeButton>
                     ) : null}
                     {from ? (
