@@ -131,6 +131,10 @@ export default bossSim({
     },
     loadouts: INFERNO_LOADOUTS,
     kills: (region) => (region.won ? 1 : 0),
+    variant: () => {
+        const wave = intParam(new URLSearchParams(window.location.search), "wave", 1, ZUK_WAVE) ?? 1;
+        return wave === 1 ? "" : `From wave ${wave}`;
+    },
     Panel,
     live,
     Overlay: Hud,
