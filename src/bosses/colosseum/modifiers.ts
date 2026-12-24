@@ -39,7 +39,7 @@ export const MODIFIERS: Record<ModifierKey, ModifierDef> = {
         name: "Bees!",
         maxLevel: 3,
         levels: [
-            "A bee swarm drifts towards you, poisoning for up to 10 a tick while on your tile. 1 hitpoint, back 30 seconds after it dies.",
+            "A bee swarm drifts towards you, stinging for 10-20 a tick while on your tile (half with antipoison). 1 hitpoint, back about 33 seconds after it dies.",
             "Two bee swarms.",
             "Three bee swarms.",
         ],
@@ -93,6 +93,7 @@ export const MODIFIERS: Record<ModifierKey, ModifierDef> = {
         maxLevel: 3,
         levels: ["Your attack range is 2 tiles shorter (manual casts unaffected).", "4 tiles shorter.", "6 tiles shorter."],
         glory: [200, 400, 600],
+        noSol: true,
     },
     reentry: {
         key: "reentry",
@@ -101,7 +102,7 @@ export const MODIFIERS: Record<ModifierKey, ModifierDef> = {
         levels: [
             "Javelin specials leave molten sand where they land until the wave ends.",
             "The sand stays for the run and also covers the tile south-west of the target.",
-            "It also covers the tile west of the target.",
+            "It also covers the tile west of that one.",
         ],
         glory: [150, 300, 450],
         noSol: true,
@@ -132,8 +133,8 @@ export const MODIFIERS: Record<ModifierKey, ModifierDef> = {
         maxLevel: 3,
         levels: [
             "An orb circles the pillars, moving every 2 ticks and resting 7 ticks at each corner.",
-            "It no longer rests and hits harder.",
-            "It moves every tick, rests 2 ticks at corners, hits harder and turns off your prayers.",
+            "It no longer rests.",
+            "It moves every tick, rests 2 ticks at corners and turns off your protection prayer.",
         ],
         glory: [250, 500, 750],
     },
@@ -148,7 +149,7 @@ export const MODIFIERS: Record<ModifierKey, ModifierDef> = {
         key: "totemic",
         name: "Totemic",
         maxLevel: 1,
-        levels: ["Enemies at half health or less raise a healing totem that heals them 30% every few ticks."],
+        levels: ["Each enemy raises a healing totem at half health that heals it 30% every 6 ticks."],
         glory: [200],
     },
     volatility: {
@@ -218,14 +219,14 @@ export function doomLimit(doomLevel: number): number {
     return [Infinity, 15, 10, 5][doomLevel] ?? 5;
 }
 
-/** Prayer drained by Blasphemy for [damage] taken. */
+/** Prayer drained by Blasphemy for [damage] taken: a fifth of it, rounded down, per level. */
 export function blasphemyDrain(blasphemyLevel: number, damage: number): number {
-    return Math.floor((damage * [0, 20, 40, 60][blasphemyLevel]) / 100);
+    return Math.floor(damage / 5) * blasphemyLevel;
 }
 
-/** Base Hitpoints under Frailty. */
+/** Base Hitpoints under Frailty: the cut is what gets rounded down, so 99 becomes 90, 80 and 60. */
 export function frailtyHitpoints(base: number, frailtyLevel: number): number {
-    return Math.floor((base * (100 - [0, 10, 20, 40][frailtyLevel])) / 100);
+    return base - Math.floor((base * [0, 10, 20, 40][frailtyLevel]) / 100);
 }
 
 /** The player's attack range under Myopia (never below 1). Manual casts are unaffected. */
@@ -251,28 +252,30 @@ export function volatilitySide(size: number, volatilityLevel: number): number {
 /** Bee swarms in the arena. */
 export const beeSwarms = (beesLevel: number) => beesLevel;
 
+interface Tile {
+    x: number;
+    y: number;
+}
+
+const SOUTH_WEST = { x: -1, y: 1 };
+const WEST = { x: -1, y: 0 };
+
 /**
- * Molten sand tiles a javelin special leaves at Reentry [reentryLevel], from its [target]: the target, then
- * south-west, then west, each replaced by [fallback] when blocked or already sand.
+ * The tile the next pool of a javelin special's Reentry sand goes on, after [last]: south-west of the target for the
+ * second, west of that one for the third (y grows southward). A blocked or covered tile gives way to a [random] free
+ * one of the eight round [last]; null when there is none.
  */
-export function reentryTiles(
-    reentryLevel: number,
-    target: { x: number; y: number },
-    blocked: (x: number, y: number) => boolean,
-    fallback: () => { x: number; y: number } | null,
-): { x: number; y: number }[] {
-    if (reentryLevel <= 0) return [];
-    const wanted = [target, { x: target.x - 1, y: target.y - 1 }, { x: target.x - 1, y: target.y }].slice(0, reentryLevel);
-    const out: { x: number; y: number }[] = [];
-    for (const tile of wanted) {
-        const taken = (t: { x: number; y: number }) => out.some((o) => o.x === t.x && o.y === t.y);
-        if (!blocked(tile.x, tile.y) && !taken(tile)) out.push(tile);
-        else if (tile !== target) {
-            const other = fallback();
-            if (other && !taken(other)) out.push(other);
+export function nextReentryTile(pool: 2 | 3, last: Tile, blocked: (x: number, y: number) => boolean, random: () => number): Tile | null {
+    const step = pool === 2 ? SOUTH_WEST : WEST;
+    const wanted = { x: last.x + step.x, y: last.y + step.y };
+    if (!blocked(wanted.x, wanted.y)) return wanted;
+    const free: Tile[] = [];
+    for (let dx = -1; dx <= 1; dx++)
+        for (let dy = -1; dy <= 1; dy++) {
+            if (dx === 0 && dy === 0) continue;
+            if (!blocked(last.x + dx, last.y + dy)) free.push({ x: last.x + dx, y: last.y + dy });
         }
-    }
-    return out;
+    return free.length ? free[Math.floor(random() * free.length)] : null;
 }
 
 /** Whether molten sand from javelins (and Volatility III) outlasts the wave. */

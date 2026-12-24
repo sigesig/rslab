@@ -12,6 +12,8 @@ export interface PlayerHooks {
 
 /** Hits worth two Doom stacks (the javelin colossus's sky javelin). */
 export const DOUBLE_DOOM = new WeakSet<Projectile>();
+/** Hits of the modifiers themselves (explosions, bees): Blasphemy takes no prayer for them. */
+export const NO_DRAIN = new WeakSet<Projectile>();
 
 /**
  * The player in the Colosseum: Myopia shortens their reach, Relentless (with [installRelentless]) gets
@@ -47,7 +49,7 @@ export class ColosseumPlayer extends Player {
         super.processIncomingAttacks();
         for (const projectile of landing) {
             if (projectile.damage <= 0) continue;
-            const fromEnemy = projectile.from instanceof Mob;
+            const fromEnemy = projectile.from instanceof Mob && !NO_DRAIN.has(projectile);
             this.hooks?.hurt(projectile.damage, DOUBLE_DOOM.has(projectile) ? 2 : 1, fromEnemy);
         }
     }

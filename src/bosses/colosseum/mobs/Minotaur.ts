@@ -11,11 +11,18 @@ import {
 
 import { COLOSSEUM_ASSETS } from "../assets";
 import { hostOf } from "../host";
+import { playDefend } from "./defend";
 import { level } from "../modifiers";
 
 /** It heals an enemy below 75% of its hitpoints whose centre it sees within 7 tiles (Mod Arcane, via the wiki). */
-export const HEAL_BELOW = 0.75;
+export const healBelow = (max: number) => Math.floor((max * 3) / 4);
 export const HEAL_REACH = 7;
+/** Ticks before it does anything else after a heal (Scim.GG's recordings). */
+const HEAL_HOLD = 10;
+/** It mends itself this much this often from the moment it walks in (Scim.GG's recordings). */
+const REGEN = 5;
+const REGEN_TICKS = 20;
+const HEAL_GRAPHIC_HEIGHT = 128;
 
 const centre = (mob: Mob) => ({ x: mob.location.x + Math.floor(mob.size / 2), y: mob.location.y - Math.floor(mob.size / 2) });
 
@@ -101,10 +108,15 @@ export class Minotaur extends Mob {
   }
 
   override get deathAnimationLength() {
-    return 4;
+    return 5;
   }
 
-  private healing = false;
+  override damageTaken() {
+    playDefend(this, MinotaurAnimations.Defend);
+  }
+
+  private hold = 0;
+  private lived = 0;
 
   private inMeleeRange() {
     const target = this.aggro;
@@ -113,7 +125,7 @@ export class Minotaur extends Mob {
     return Math.max(Math.abs(target.location.x - x), Math.abs(target.location.y - y)) <= 1;
   }
 
-  /** The enemy it would heal on its next swing, if the player isn't next to it. */
+  /** The enemy it would heal now, if the player isn't next to it. */
   private healTarget(): Mob | null {
     const host = hostOf(this.region);
     if (!host) return null;
@@ -121,7 +133,7 @@ export class Minotaur extends Mob {
     return (
       host.enemies().find((mob) => {
         if (mob === this || mob instanceof Minotaur || mob.dying >= 0 || mob.currentStats.hitpoint <= 0) return false;
-        if (mob.currentStats.hitpoint >= mob.stats.hitpoint * HEAL_BELOW) return false;
+        if (mob.currentStats.hitpoint >= healBelow(mob.stats.hitpoint)) return false;
         const to = centre(mob);
         if (Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y)) > HEAL_REACH) return false;
         return LineOfSight.hasLineOfSight(this.region, from.x, from.y, to.x, to.y, 1, HEAL_REACH, true);
@@ -129,19 +141,35 @@ export class Minotaur extends Mob {
     );
   }
 
-  override attackIfPossible() {
-    if (this.attackDelay <= 0 && this.canAttack() && !this.inMeleeRange()) {
+  /** It looks for someone to heal before it moves, from where it stood. */
+  override movementStep() {
+    if (this.hold > 0) this.hold--;
+    if (this.hold === 0 && this.attackDelay <= 0 && !this.isDying() && !this.inMeleeRange()) {
       const target = this.healTarget();
       if (target) {
-        this.healing = true;
         this.playAnimation(MinotaurAnimations.Heal);
+        target.addSpotAnim({ id: COLOSSEUM_ASSETS.spotAnims.minotaurHeal.id, channel: "heal", height: HEAL_GRAPHIC_HEIGHT });
         target.addProjectile(new Projectile(null, -(target.stats.hitpoint - target.currentStats.hitpoint), this, target, "heal", { setDelay: 1 }));
-        this.attackDelay = this.attackSpeed;
-        this.healing = false;
-        return;
+        this.hold = HEAL_HOLD;
       }
     }
-    super.attackIfPossible();
+    super.movementStep();
+  }
+
+  override canAttack() {
+    return this.hold === 0 && super.canAttack();
+  }
+
+  override attackStep() {
+    super.attackStep();
+    if (++this.lived % REGEN_TICKS === 0 && this.dying < 0) {
+      this.currentStats.hitpoint = Math.min(this.stats.hitpoint, this.currentStats.hitpoint + REGEN);
+    }
+  }
+
+  /** Under Red Flag others walk through it as it walks through them. */
+  override get consumesSpace() {
+    return !this.redFlag;
   }
 
   private get redFlag() {

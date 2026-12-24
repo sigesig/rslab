@@ -7,13 +7,16 @@ import {
 } from "osrs-sdk";
 
 import { COLOSSEUM_ASSETS } from "../assets";
+import { colosseumSound } from "../audio";
+import { playDefend } from "./defend";
 
-/** Semantic pose indices for NPC 12810 plus its human attack/death sequences. */
+/** Semantic pose indices for NPC 12810 plus its attack, defend and death sequences. */
 export enum JaguarWarriorAnimations {
   Idle = 0,
   Walk = 1,
   Attack = 2,
-  Death = 3,
+  Defend = 3,
+  Death = 4,
 }
 
 export class JaguarWarrior extends Mob {
@@ -85,6 +88,18 @@ export class JaguarWarrior extends Mob {
 
   override get deathAnimationId() {
     return JaguarWarriorAnimations.Death;
+  }
+
+  override get deathAnimationLength() {
+    return 4;
+  }
+
+  override damageTaken() {
+    playDefend(this, JaguarWarriorAnimations.Defend);
+  }
+
+  override hitSound(damaged: boolean) {
+    return damaged ? colosseumSound("humanHurt") : null;
   }
 
   override create3dModel() {

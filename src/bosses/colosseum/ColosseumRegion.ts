@@ -15,6 +15,9 @@ import { SolarFlareTile } from "./entities/SolarFlareTile";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+/** They appear three ticks after Sol lands and set off on the next. */
+const SOL_FLARE_FIRST_STEP = 4;
+
 /** Sol's arena: four flares, each looping a 5x5 square (upstream trainer). */
 export const SOL_FLARE_PATHS = [
   { location: { x: 21, y: 20 }, startAtIndex: 2 },
@@ -133,6 +136,11 @@ export class ColosseumRegion extends Region {
     return SOL_FLARE_PATHS;
   }
 
+  /** Ticks from the flares' arrival to their first step. */
+  protected solarFlareFirstStep() {
+    return SOL_FLARE_FIRST_STEP;
+  }
+
   setSolarFlareLevel(level: number) {
     colosseumSettings.set({ solarFlareLevel: level });
     this.updateSolarFlares();
@@ -152,7 +160,7 @@ export class ColosseumRegion extends Region {
     const orbs = this.entities.filter((entity) => entity instanceof SolarFlareOrb) as SolarFlareOrb[];
     if (orbs.length === 0) {
       this.solarFlarePaths().forEach(({ location, startAtIndex }) => {
-        this.addEntity(new SolarFlareOrb(this, { ...location }, level, startAtIndex));
+        this.addEntity(new SolarFlareOrb(this, { ...location }, level, startAtIndex, this.solarFlareFirstStep()));
       });
     } else {
       orbs.forEach((orb) => orb.setLevel(level));
