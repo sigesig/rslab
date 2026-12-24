@@ -746,7 +746,7 @@ panel's "Copy link") restart a run anywhere.
 Inferno: waves 1-66 from the wiki's breakdown on three pillars (toggle any off), the nine spawn tiles in a
 random order (`&spawns=` repeats one, "Copy link" in the panel), JalTok-Jad with five healers, three Jads
 three ticks apart, then TzKal-Zuk with the moving glyph (`&shield=west|east`), the 3:30 set timer, Jad at 480
-and the four healers at 240. Each wave comes 9 ticks after the last monster dies. Pillars are the cache's
+and the four healers at 240. Each wave comes 6 ticks after the last body of the one before is gone (recorded). Pillars are the cache's
 Rocky support in its four 25% damage stages; a collapsing pillar takes half the current hitpoints of anyone
 within one tile, and any left standing collapse when wave 66 is cleared (wiki). Nibblers go for the player
 once every pillar is down.
@@ -854,10 +854,14 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - K'ril Tsutsaroth: the melee poison chance is 1 in 8 (Kronos; the wiki only says "a chance").
 - The Great Olm: the penultimate left claw's healing starts two attacks after the swap and lasts two
   attacks (wiki), shown as a chat line rather than the infinity icon. A lone raider's swap marks its
-  landing tile with the portal colour every 2 ticks. Head projectiles start 200 units up (the mouth).
+  landing tile with the portal colour every 2 ticks. Attack order, hit ticks, projectile flights, hands, hazards
+  and sounds follow [Scim.GG](https://github.com/scimgg/scimgg)'s recordings (`docs/encounters/great-olm-facts-spec.md`,
+  MIT). Where they differ from the wiki the recordings are used: fire wall 41-65 (wiki 50-65), leaping flames 5-10
+  (wiki 8-10), bomb radius 3 (wiki 4). Not modelled: the wall alcoves, the claws' regrow bars, the exit
+  crystal and chest.
 - Olm's fire wall: you can't walk through it. **Douse** on a segment (from beside it, inside or outside the
   walls) puts that one tile out and leaves a gap; whoever is still between the walls when they burn out takes
-  50-65. Water carried is poured first (water-filled gourd vial, bucket of water, watering can), else the
+  41-65. Water carried is poured first (water-filled gourd vial, bucket of water, watering can), else the
   lowest-level water or ice spell (or Humidify) the player has the Magic level and runes for, from the rune
   pouch, with a water staff, Kodai wand or Tome of water paying the water runes; the spellbook isn't
   checked. The sim's Olm kit carries two gourd vials of water (the raid's geysers fill them); the wiki's
@@ -865,7 +869,8 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - Tekton: Protect from Melee lets half of a blow through (wiki: 50% prayer penetration). A swing picks its
   two sides (front and right) when it starts and lands one tick later on whoever is still there, so a step
   round to his left or out of melee range dodges it; the wiki only says there is "a small delay", the tick
-  comes from the attack animations' impact sounds (client frames 27-42).
+  comes from the attack animations' impact sounds (client frames 27-42). One swing with nobody in reach
+  sends him back to the anvil (wiki).
 - Muttadiles: the submerged magic and the big one's ranged and magic go through prayer at 25%. The
   magic projectile is a stand-in (Zulrah's fireball). No exit tendrils.
 - Vespine soldiers: fly like Vespula (no melee, 1 hp floor) until 20%, then land: ranged-immune, they
@@ -934,7 +939,9 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   bites 2-5 every 7 ticks), hazard hit 4-12. A hazard hit also drains 2 prayer (wiki strategy page;
   the server drains none). Empty asks no confirmation, and the container can't be used on the palm
   or a waterfall (left-click only, so the wiki's 1-tick-per-trip saving isn't possible).
-- Zebak: timings, boulder and jug placement and wave gaps from the server port. Wiki over server:
+- Zebak: boulder and jug placement and wave gaps from the server port. His ranged and magic attacks hit 8 ticks
+  after he throws, 6 from path level 4, and switch style with the odds Scim.GG recorded on his phantom in
+  the Wardens fight (`docs/encounters/wardens-facts-spec.md`; his own room isn't recorded). Wiki over server:
   acid hurts 1-3, then 3-6, then 6-10 a tick the longer you stand in it (the server: 6-10 from the
   first tick) and poisons for 2; a blood barrage does 8-11 (raid-level scaled), Protect from Magic
   blocks it and otherwise he heals twice the damage (the server: 3-5, heals 5); blood clouds lose
@@ -946,7 +953,9 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   Kept from the server where the wiki gives no rule: the charged shot always lands, shield hits roll
   normal accuracy (wiki: always hit, damage scaled by accuracy; same expected damage), the shield
   doesn't regenerate, a reversed siphon reflects 50 + (max hp - 880) x 90 / 1760 (the wiki says about
-  5.3% of max hp). Enraged lightning picks random free tiles (the server takes the first ones).
+  5.3% of max hp). The enrage is Scim.GG's recording: lightning walks the floor's 38 zones three ticks on,
+  three off, a bolt every hit at most each third tick, rows fall middle first, and Zebak's and Ba-Ba's phantoms
+  speed up only with Insanity. Crondis path levels don't change the Zebak phantom's flight yet.
 - ToA supplies: the spirit's offer shows at the start of the room instead of in the Nexus; supplies go
   into the bag with a "Store" option instead of using them on the bag; silk dressing heals up to 5
   over max hitpoints (server cap); ambrosia cures poison and venom.
@@ -964,8 +973,7 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - Thieving: chests relock 8 ticks after opening, the scavenger eats a grub every 2 ticks and, after a minute unfed, loses a grub's worth every 10 ticks.
 - Ice demon: max hit 30.
 - Skeletal Mystics: punch max 20, spells max 25.
-- Akkha: special attack after six autos (wiki: "every 7 attacks"; the server waits seven), five with
-  Stay Vigilant; his shadows' 70 hitpoints scale with raid level like every ToA npc (the server
+- Akkha: special attack after seven regular attacks, six with Stay Vigilant (wiki, and the server); his shadows' 70 hitpoints scale with raid level like every ToA npc (the server
   leaves them at 70). The hourglasses stop charging while a memory blast plays (wiki) and a slam that
   comes due meanwhile waits for it to end. Memory lights last two ticks each, back to back (the
   server's loc lifetime); the light and orb models skip the engine's one-tick hold on new mobs.
@@ -1025,8 +1033,8 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   with the Kandarin hard diary done (ruby 6.6%, diamond 11%). Explorer's ring, the wiki's bottom
   ring, has no combat stats, so the budget ranged kits leave the ring slot empty.
 - Fight Cave: Tz-Kih drain 1 prayer a hit (wiki); the next wave comes 8 ticks after the last kill and
-  the first 5 ticks in (the Inferno's gaps); Jad's prayer is read 3 ticks after the wind-up and the hit
-  lands on the 4th (the Inferno trainers' timing); next to the player Jad bites a third of the time;
+  the first 5 ticks in (a guess); Jad's prayer is read 3 ticks after the wind-up, a rock lands 2 ticks after
+  that and his fire after its flight, 0-4 ticks by distance (recorded by Scim.GG on the Inferno's Jad); next to the player Jad bites a third of the time;
   Yt-MejKot heals 1-10; healers go back to Jad once the player is 15 tiles away ("too far" on the wiki).
   The cave walls are teal until the loc recolour fix in the cache reader (Zulrah PR) is in.
 - Barrows: the tunnel monsters use the cache's default npc ranges (wander 5, hunt 5, max range 7) and the
@@ -1111,8 +1119,10 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   rows ahead of you, its platform fireballs 12-18 (13-18 to itself when it lands under it), the
   cavern shakes on its 5th and 13th attack for 5-7. The perfect-dodge speedup and wave immunity in
   phase 3, burn, the glyphs' item buffs and the east (second player's) pocket aren't modelled.
-- Fortis Colosseum (wiki, upstream trainer): Volatility explosions hit up to 15 (no wiki number). An offer
-  prefers upgrades of modifiers you hold twice over new ones. Totems heal every 5 ticks after the first.
+- Fortis Colosseum: monster hit ticks, projectile flights, the sky javelin, bees, totems, Reentry, Solarflare,
+  Volatility and the gaps between waves follow Scim.GG's recordings (`docs/encounters/fortis-colosseum-facts-spec.md`,
+  MIT). The wiki says higher Solarflare tiers hit harder; the recordings show 10-20, used for every tier. An offer
+  prefers upgrades of modifiers you hold twice over new ones. The warband's pathing is approximate.
   Sol Heredit's numbers are upstream's, except what [Scim.GG](https://github.com/scimgg/scimgg)'s packet
   captures measured (`docs/encounters/sol-heredit-facts-spec.md`, MIT; `src/bosses/colosseum/solSchedule.ts`):
   specials need 4 regular attacks since the last above 50%, 3 to 25%, 2 below (the fight's and each phase's
@@ -1120,10 +1130,9 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   the triple from 90% to 75%, then grapple or triple evenly; spear and shield hits (and a failed grapple)
   are the higher of two 0-44 rolls; crystals are ready 22-29 ticks after firing, 5 enraged, and enraging
   readies them at once. Their chance law is their fit to the captures, not a known server rule.
-- Inferno: the 9 ticks between waves and the blob's 3-tick scan then 3-tick attack (6 a cycle, as the wiki)
-  are upstream's. Nibbler, bat, blob and ImKot attack sounds and the ranger/mager/melee hit sounds stay silent:
-  upstream recorded them as .ogg files with no cache id, and Jagex's sound list has no name for them.
-  Zuk's healers' sparks use the Tekton meteor spotanims, as upstream does. The wiki gives the pillar collapse
+- Inferno: attack cycles, hit ticks, projectile flights, the melee's dig, the mager's resurrections, Jad and Zuk
+  follow Scim.GG's recordings (`docs/encounters/inferno-facts-spec.md`, `zuk-facts-spec.md`, MIT). A Jad healer
+  heals 10 (recorded; the wiki says 15-24). Monsters don't regenerate hitpoints here. The wiki gives the pillar collapse
   as half the player's hitpoints; monsters next to it take the same half (the wiki only says they are hit).
 - Cerberus (wiki only; no server port): her balls fly like the shared npc magic projanim (172 to 124 units, 51
   cycles in, 46 + 10 a tile), so a hit lands 1 + end/30 ticks after the throw. The triple attack holds her clock: the

@@ -187,7 +187,7 @@ export function zoneTiles(zone: Tile): Tile[] {
     for (let dx = 0; dx < 3; dx++)
         for (let dz = 0; dz < 3; dz++) {
             const t = translate(zone, dx, dz);
-            if (onFloor(t) && !(slopes && ZONE_GAPS.has(tileKey(t)))) out.push(t);
+            if (onFloor(t) && !(slopes && dz === 2 && ZONE_GAPS.has(tileKey(t)))) out.push(t);
         }
     return out;
 }

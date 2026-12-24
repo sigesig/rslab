@@ -14,12 +14,17 @@ import {
     FIRST_SLAM,
     FLOOR_MAX,
     FLOOR_MIN,
+    FLOOR_ROWS,
+    LIGHTNING_ZONES,
     PLAYER_START,
     SIPHON_SPAWN,
     SIPHON_THRESHOLDS,
     WardensFinalFight,
+    rowFallTicks,
     slamDelay,
     slamRate,
+    struckZones,
+    zoneTiles,
 } from "../src/toa/rooms/wardensFinal.js";
 import { ToaScaling } from "../src/toa/scaling.js";
 
@@ -217,4 +222,42 @@ test("a collapse under the player pushes them onto the row in front", () => {
     s.player.tile = first;
     s.run(7);
     assert.equal(s.player.tile.z, first.z - 1);
+});
+
+test("lightning zones cover the whole floor and nothing off it", () => {
+    assert.equal(LIGHTNING_ZONES.length, 38);
+    const covered = new Set<string>();
+    for (const zone of LIGHTNING_ZONES)
+        for (const t of zoneTiles(zone)) {
+            assert.ok(open(t), `${tileKey(t)} is on the floor`);
+            covered.add(tileKey(t));
+        }
+    for (const [z, [west, east]] of Object.entries(FLOOR_ROWS)) for (let x = west; x <= east; x++) assert.ok(covered.has(tileKey(tile(x, Number(z)))), `${x},${z}`);
+});
+
+test("a shadow tick never strikes, nor passes over, more than three zones in a row", () => {
+    const rng = new Rng(5);
+    for (let cycle = 1; cycle <= 9; cycle++) {
+        const struck = new Set(struckZones(cycle, () => rng.next()).map(tileKey));
+        let run = 0;
+        let last: boolean | null = null;
+        for (const zone of LIGHTNING_ZONES) {
+            const now = struck.has(tileKey(zone));
+            run = now === last ? run + 1 : 1;
+            last = now;
+            assert.ok(run <= 3);
+        }
+    }
+    assert.equal(struckZones(1, () => 0.4).length > struckZones(1, () => 0.6).length, true);
+});
+
+test("a falling row drops its middle first and every tile within four ticks", () => {
+    const rng = new Rng(9);
+    for (const z of Object.keys(FLOOR_ROWS).map(Number)) {
+        const falls = rowFallTicks(z, () => rng.next());
+        const [west, east] = FLOOR_ROWS[z];
+        assert.equal(falls.size, east - west + 1);
+        assert.equal(falls.get(32), 0);
+        assert.ok([...falls.values()].every((t) => t >= 0 && t < 4));
+    }
 });
