@@ -17,6 +17,8 @@ export class SimPlayer {
     frozenTicks = 0;
     /** Ticks during which the player can't keep or turn on any prayer. */
     prayerLockTicks = 0;
+    /** Ticks during which the player can't keep or turn on a protection prayer; other prayers stay on. */
+    protectionLockTicks = 0;
     poison = 0;
 
     constructor(

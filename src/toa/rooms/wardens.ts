@@ -515,10 +515,12 @@ export class WardensFight {
     }
 
     private runTimed() {
-        const due = this.timed.filter((t) => t.at <= this.ticks);
-        if (due.length === 0) return;
-        this.timed = this.timed.filter((t) => t.at > this.ticks);
-        for (const t of due) t.run();
+        for (;;) {
+            const due = this.timed.filter((t) => t.at <= this.ticks);
+            if (due.length === 0) return;
+            this.timed = this.timed.filter((t) => t.at > this.ticks);
+            for (const t of due) t.run();
+        }
     }
 
     private hazard(base: number, spread: number): number {

@@ -99,6 +99,8 @@ export const INFERNO_ASSETS = {
     jadMage: { id: gv("spotanim.tzhaar_fire_spit_travel") },
     jadRange: { id: gv("spotanim.tzhaar_rock_smash") },
     healerSpark: { id: gv("spotanim.wild_falloff_meteor_flying") },
+    rebirth: { id: gv("spotanim.tzhaar_heal") },
+    zukImpact: { id: gv("spotanim.fireblast_impact") },
     healerSplat: { id: gv("spotanim.wild_falloff_meteor_blast") },
   },
 } satisfies CacheAssets;

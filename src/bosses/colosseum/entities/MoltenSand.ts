@@ -1,6 +1,7 @@
 import { CacheRenderModel, CacheRenderReferences, CollisionType, Entity, LineOfSightMask, Projectile, Random, Trainer } from "osrs-sdk";
 import type { Location, Region } from "osrs-sdk";
 import { gv } from "../../../assets";
+import { hostOf } from "../host";
 
 /** Up to 15 every two ticks while standing in it (Fortis Colosseum/Strategies#Javelin Colossus). */
 export const SAND_MAX_HIT = 15;
@@ -8,11 +9,9 @@ export const SAND_TICKS = 2;
 
 /**
  * A pool of molten sand from a sky javelin (Reentry) or an explosion (Volatility III). [permanent] pools
- * outlast the wave; the rest go when it ends.
+ * outlast the wave; the rest go when it ends. They only burn while there is something left to fight.
  */
 export class MoltenSand extends Entity {
-    private age = 0;
-
     constructor(
         region: Region,
         location: Location,
@@ -42,12 +41,11 @@ export class MoltenSand extends Entity {
     }
 
     tick() {
-        this.age++;
         const player = Trainer.player;
         if (!player || player.dying >= 0) return;
-        if (this.age % SAND_TICKS !== 0) return;
         if (player.location.x !== this.location.x || player.location.y !== this.location.y) return;
-        const damage = Math.floor(Random.get() * (SAND_MAX_HIT + 1));
+        if (!hostOf(this.region)?.sandBurns()) return;
+        const damage = 1 + Math.floor(Random.get() * SAND_MAX_HIT);
         player.addProjectile(new Projectile(null, damage, player, player, "typeless", { setDelay: 0 }));
     }
 

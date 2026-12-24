@@ -2,12 +2,14 @@
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "../assets";
 import { infernoSound } from "../audio";
-import { Assets, Mob, MeleeWeapon, MagicWeapon, Sound, RangedWeapon, UnitBonuses, Random, AttackIndicators, Unit, Viewport, GLTFModel, EntityNames, Trainer } from "osrs-sdk";
+import { Assets, Mob, MeleeWeapon, Sound, UnitBonuses, Random, AttackIndicators, Unit, Viewport, GLTFModel, EntityNames, Trainer } from "osrs-sdk";
 
 import { JalAkRekKet } from "./JalAkRekKet";
 import { JalAkRekMej } from "./JalAkRekMej";
 import { JalAkRekXil } from "./JalAkRekXil";
 import { InfernoMobDeathStore } from "../InfernoMobDeathStore";
+import { NpcMagicWeapon, NpcRangedWeapon } from "../npcShots";
+import { SHOTS } from "../shots";
 
 export class JalAk extends Mob {
   playerPrayerScan: string | null = null;
@@ -29,13 +31,14 @@ export class JalAk extends Mob {
     this.stunned = 1;
 
     this.weapons = {
-      crush: new MeleeWeapon(),
-      magic: new MagicWeapon({
+      crush: new MeleeWeapon({ sound: infernoSound("blob") }),
+      magic: new NpcMagicWeapon(SHOTS.blobMagic, {
         sound: infernoSound("blob"),
+        hitSound: infernoSound("blobMagicLand"),
         visuals: { spotAnim: { id: INFERNO_ASSETS.spotAnims.splitterMage.id } },
       }),
-      range: new RangedWeapon({
-        sound: infernoSound("blob"),
+      range: new NpcRangedWeapon(SHOTS.blobRanged, {
+        hitSound: infernoSound("blobRangedLand"),
         visuals: { spotAnim: { id: INFERNO_ASSETS.spotAnims.splitterRange.id } },
       }),
     };
@@ -78,9 +81,7 @@ export class JalAk extends Mob {
       },
     };
   }
-  // Since blobs attack on a 6 tick cycle, but these mechanics are odd, i set the
-  // attack speed to 3. The attack code exits early during a scan, so it always is
-  // double the cooldown between actual attacks.
+  /** It reads the player's prayer and shoots 3 ticks later, then reads again 3 ticks after that: a shot every 6. */
   get attackSpeed() {
     return 3;
   }
@@ -113,10 +114,6 @@ export class JalAk extends Mob {
     return this.playerPrayerScan === "magic" ? "range" : "magic";
   }
 
-  canMeleeIfClose() {
-    return "crush" as const;
-  }
-
   magicMaxHit() {
     return 29;
   }
@@ -127,29 +124,39 @@ export class JalAk extends Mob {
     this.hadLOS = this.hasLOS;
     this.setHasLOS();
 
-    if (this.canAttack() === false) {
+    if (this.canAttack() === false || this.attackDelay > 0 || !this.aggro) {
       return;
     }
 
-    this.attackStyle = this.attackStyleForNewAttack();
-
-    // Scan when appropriate
-    if (this.hasLOS && (!this.hadLOS || (!this.playerPrayerScan && this.attackDelay <= 0))) {
-      // we JUST gained LoS, or we are properly queued up for the next scan
-      const unit = this.aggro as Unit;
-      const overhead = unit.prayerController.overhead();
-      this.playerPrayerScan = overhead ? overhead.feature() : "none";
-      this.attackFeedback = AttackIndicators.SCAN;
-
-      this.attackDelay = this.attackSpeed;
-      return;
-    }
-
-    // Perform attack. Blobs can hit through LoS if they got a scan.
-    if (this.playerPrayerScan && this.attackDelay <= 0) {
-      this.attack() && this.didAttack();
+    // Reading a prayer commits it to the shot, line of sight or not, unless the player is out of range by then.
+    if (this.playerPrayerScan) {
+      this.attackStyle = this.attackStyleForNewAttack();
+      const inRange = this.distanceToTarget() <= this.attackRange;
       this.playerPrayerScan = null;
+      if (inRange) {
+        this.attack() && this.didAttack();
+        return;
+      }
     }
+
+    if (!this.hasLOS || this.distanceToTarget() === 0) return;
+    const prayer = (this.aggro as Unit).prayerController?.overhead()?.feature() ?? "none";
+    if (this.isWithinMeleeRange() && prayer !== "melee" && Random.get() < 0.5) {
+      this.attackStyle = "crush";
+      this.attack() && this.didAttack();
+      this.attackDelay = 2 * this.attackSpeed;
+      return;
+    }
+    this.playerPrayerScan = prayer;
+    this.attackFeedback = AttackIndicators.SCAN;
+    this.attackDelay = this.attackSpeed;
+  }
+
+  /** Tiles from its edge to the target; 0 = the target stands under it. */
+  private distanceToTarget() {
+    const { x, y } = (this.aggro as Unit).location;
+    const [nearX, nearY] = this.getClosestTileTo(x, y);
+    return Math.max(Math.abs(nearX - x), Math.abs(nearY - y));
   }
 
   removedFromWorld() {
@@ -173,6 +180,10 @@ export class JalAk extends Mob {
       { aggro: player, cooldown: 4 },
     );
     this.region.addMob(mej as Mob);
+  }
+
+  hitSound() {
+    return infernoSound("blobHit");
   }
 
   create3dModel() {

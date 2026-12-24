@@ -41,6 +41,7 @@ export const OLM_HEAD_SEQS = [
     "seq.olm_head_spawn",
     "seq.olm_head_spawn_enraged",
     "seq.olm_head_death_front",
+    "seq.olm_head_initial",
 ] as const satisfies readonly Gameval[];
 
 export const OLM_LEFT_SEQS = [
@@ -54,12 +55,21 @@ export const OLM_LEFT_SEQS = [
     "seq.olm_hand_left_cast_heal",
     "seq.olm_hand_left_stunned",
     "seq.olm_hand_left_unstunned",
+    "seq.olm_hand_left_initial",
+    "seq.olm_hand_left_gripping_spawn1",
+    "seq.olm_hand_left_gripping_spawn2",
+    "seq.olm_hand_left_gripping_idle",
+    "seq.olm_hand_left_gripping_attack_stun",
+    "seq.olm_hand_left_gripping_attack_heal",
+    "seq.olm_hand_left_gripping_attack_earthshock",
+    "seq.olm_hand_left_gripping_attack_earthquake",
 ] as const satisfies readonly Gameval[];
 
 export const OLM_RIGHT_SEQS = [
     "seq.olm_hand_right_idle",
     "seq.olm_hand_right_spawn",
     "seq.olm_hand_right_death",
+    "seq.olm_hand_right_initial",
 ] as const satisfies readonly Gameval[];
 
 /** A room's scene asset: its rectangle, without the sim-only collision options. */
@@ -68,6 +78,12 @@ const roomAsset = ({ id, plane, x, y, width, height }: { id: number; plane: numb
 const animationsOf = (seqs: readonly Gameval[]) => Object.fromEntries(seqs.map((name, i) => [`s${i}`, gv(name)]));
 
 export const OLM_SPOTANIMS = [
+    "spotanim.olm_firebreath_travel",
+    "spotanim.olm_generic_range_proj",
+    "spotanim.olm_weak_mage_impact",
+    "spotanim.olm_weak_range_impact",
+    "spotanim.olm_weak_melee_impact",
+    "spotanim.olm_firewall_travel_2",
     "spotanim.olm_weak_mage_proj",
     "spotanim.olm_weak_range_proj",
     "spotanim.olm_weak_melee_proj",
@@ -87,6 +103,13 @@ export const OLM_SPOTANIMS = [
     "spotanim.olm_playerswap_3",
     "spotanim.olm_healme_spit",
     "spotanim.olm_healme_spotanim",
+    "spotanim.olm_burnwithme_pl_spot",
+    "spotanim.olm_crystalwave_shatter",
+    "spotanim.raids_olm_central_shattercrystal",
+    "spotanim.gargboss_debris_shadow_120",
+    "spotanim.sp_attackglow_red",
+    "spotanim.failedspell_impact",
+    "spotanim.crumbleundead_impact",
 ] as const satisfies readonly Gameval[];
 
 export const OLM_ROOM_REGION = 12889;
@@ -492,10 +515,15 @@ export const ZEBAK_LOCS = [
 export const ZEBAK_SPOTANIMS = [
     "spotanim.zebak_mage_projanim_initial",
     "spotanim.zebak_range_projanim_initial",
+    "spotanim.zebak_mage_projanim_initial_enraged",
+    "spotanim.zebak_range_projanim_initial_enraged",
     "spotanim.zebak_mage_split",
     "spotanim.zebak_ranged_split",
     "spotanim.zebak_mage_projanim_split",
     "spotanim.zebak_ranged_fragment01",
+    "spotanim.zebak_ranged_fragment02",
+    "spotanim.zebak_ranged_fragment03",
+    "spotanim.zebak_ranged_fragment04",
     "spotanim.fireblast_impact",
     "spotanim.darkbow_smoke_arrow_impact",
     "spotanim.spell_blood_barrage_impact",
@@ -645,6 +673,13 @@ export const WARDENS_SPOTANIMS = [
     "spotanim.projectile_warden_ranged01",
     "spotanim.projectile_warden_tumeken_core",
     "spotanim.spotanim_amascut01_strike01",
+    "spotanim.spotanim_amascut01_sucking01",
+    "spotanim.spotanim_amascut01_sucking01_enraged01",
+    "spotanim.spotanim_amascut01_sucking01_flash01",
+    "spotanim.spotanim_wardens01_idle05",
+    "spotanim.zebak_ranged_fragment02",
+    "spotanim.zebak_ranged_fragment03",
+    "spotanim.zebak_ranged_fragment04",
     "spotanim.spotanim_amascut01_strike01_highlight01",
     "spotanim.spotanim_wardens01_dronestrike01_fire01",
     "spotanim.spotanim_wardens01_explosion01_explode01",

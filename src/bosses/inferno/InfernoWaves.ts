@@ -2,7 +2,6 @@
 
 import { Random, Region, Player, Entity, Mob, Collision, UnitOptions, Location, Unit } from "osrs-sdk";
 
-import { shuffle } from "lodash";
 import { SPAWN_POINTS, WAVES } from "./waves";
 
 import { JalMejRah } from "./mobs/JalMejRah";
@@ -78,24 +77,15 @@ export class InfernoWaves {
 
   static spawnNibblers(n: number, region: Region, pillar: Entity) {
     const mobs: Mob[] = [];
-    const nibblerSpawns = shuffle([
-      { x: 8 + 11, y: 13 + 14 },
-      { x: 9 + 11, y: 13 + 14 },
-      { x: 10 + 11, y: 13 + 14 },
-      { x: 8 + 11, y: 12 + 14 },
-      { x: 9 + 11, y: 12 + 14 },
-      { x: 10 + 11, y: 12 + 14 },
-      { x: 8 + 11, y: 11 + 14 },
-      { x: 9 + 11, y: 11 + 14 },
-      { x: 10 + 11, y: 11 + 14 },
-    ]);
+    // Anywhere in the 3x3 behind the pillars, two of them on one tile now and then.
+    const spot = () => ({ x: 19 + Math.floor(Random.get() * 3), y: 25 + Math.floor(Random.get() * 3) });
 
     // Nibblers go for a pillar; with every pillar down they go for the player.
     const options: UnitOptions = { aggro: (pillar as unknown as Unit | undefined) ?? region.players[0] };
 
     Array(n)
       .fill(0)
-      .forEach(() => mobs.push(new JalNib(region, nibblerSpawns.shift()!, options)));
+      .forEach(() => mobs.push(new JalNib(region, spot(), options)));
     return mobs;
   }
 

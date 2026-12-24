@@ -6,7 +6,7 @@ import { SHAMAN_SEQS, SPAWN_SEQS } from "../../assets";
 import { JUMP_FLIGHT, SHAMAN_SEQ, SHAMAN_SIZE, ShamanFight } from "../rooms/shamans";
 import { CoxScaling } from "../scaling";
 import { shamansLoadout } from "./CoxLoadout";
-import { toSim, toTrainer } from "./coords";
+import { REGION_SIZE, toSim, toTrainer } from "./coords";
 import { MonsterMob, beside, fixedMax } from "./MonsterMob";
 import { MonsterRoomController, thrownDelay } from "./MonsterRoom";
 import { RoomRegion } from "./RoomRegion";
@@ -27,7 +27,8 @@ class ShamansController extends MonsterRoomController {
         const s = CoxScaling.SOLO_MAXED;
         const free = (corner: Tile, size: number) => {
             const t = toTrainer(corner);
-            return !region.isMapBlocked(t.x, t.y, size);
+            const inside = corner.x >= 0 && corner.z >= 0 && corner.x + size <= REGION_SIZE && corner.z + size <= REGION_SIZE;
+            return inside && !region.isMapBlocked(t.x, t.y, size);
         };
         this.fight = new ShamanFight(this.fx, s, spots, {
             free,

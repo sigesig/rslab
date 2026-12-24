@@ -15,7 +15,7 @@ export type FxEvent =
     | { kind: "hit"; target: SimPlayer; damage: number; source?: string }
     | { kind: "teleport"; player: SimPlayer; to: Tile }
     | { kind: "npc-anim"; npc: SimNpc; seq: string }
-    | { kind: "sound"; name: string; at?: SimNpc | Tile };
+    | { kind: "sound"; name: string; at?: SimNpc | Tile; range?: number; delay?: number };
 
 /**
  * Projectile shape like the client's: start and end heights in full cache units (128 a tile) above the floor
@@ -113,9 +113,12 @@ export class Fx {
         this.events.push({ kind: "npc-anim", npc, seq });
     }
 
-    /** A cache sound (synth.<name>): an area sound around [at], or heard at full volume without it. */
-    sound(name: string, at?: SimNpc | Tile): void {
-        this.events.push({ kind: "sound", name, at });
+    /**
+     * A cache sound (synth.<name>): an area sound around [at] heard [range] tiles away, or at full volume without
+     * [at]; [delay] in 20 ms client cycles.
+     */
+    sound(name: string, at?: SimNpc | Tile, range?: number, delay?: number): void {
+        this.events.push({ kind: "sound", name, at, range, delay });
     }
 
     /** Runs [run] at the start of the tick [ticks] from now, after due hits land. */
