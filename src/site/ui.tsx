@@ -1,33 +1,11 @@
-import React, { useEffect, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useState } from "react";
 import { INTERFACE_ASSETS } from "osrs-sdk";
 import type { TrainerLoadingState } from "osrs-sdk";
-import { SpriteFrame } from "osrs-sdk-react";
+import { RuneScapeButton, SpriteFrame } from "osrs-sdk-react";
 
 export interface ChoiceOption<T> {
     value: T;
     label: string;
-}
-
-/** What the sidebar's option groups have picked, shown under the fight's name ("Awakened", "Skip to fight"). */
-const picked = new Map<string, string>();
-const listeners = new Set<() => void>();
-let snapshot: [string, string][] = [];
-const pickedStore = {
-    subscribe(listener: () => void) {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-    },
-    get: () => snapshot,
-    set(label: string, value: string | null) {
-        if (value === null) picked.delete(label);
-        else picked.set(label, value);
-        snapshot = [...picked];
-        listeners.forEach((listener) => listener());
-    },
-};
-
-export function usePickedOptions() {
-    return useSyncExternalStore(pickedStore.subscribe, pickedStore.get, pickedStore.get);
 }
 
 const APPLIED_KEY = "rs-lab-applied";
@@ -73,11 +51,6 @@ export function ChoiceGroup<T extends string | number | undefined | null>({
     live?: boolean;
 }) {
     const [pending, setPending] = useState<T | typeof NONE>(NONE);
-    const current = options.find((option) => option.value === value);
-    useEffect(() => {
-        pickedStore.set(label, current?.label ?? null);
-        return () => pickedStore.set(label, null);
-    }, [label, current?.label]);
     const longest = Math.max(...options.map((option) => option.label.length));
     const fit = options.length <= 3 ? options.length : options.length === 4 ? 2 : 3;
     const cols = columns ?? (longest > LONG_LABEL ? 1 : longest > SHORT_LABEL ? Math.min(fit, 2) : fit);
@@ -136,6 +109,36 @@ export function ChoiceButton({ on, busy, radio, onClick, children }: { on: boole
                 </span>
             </SpriteFrame>
         </button>
+    );
+}
+
+/** A tight grid of [options] with the picked one lit, for rooms and waves; [columns] to a row. */
+export function PickGrid<T extends string | number>({ value, options, onPick, columns = 3 }: { value: T; options: ChoiceOption<T>[]; onPick: (value: T) => void; columns?: number }) {
+    return (
+        <div className="room-grid" role="radiogroup" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+            {options.map((option) => (
+                <ChoiceButton key={option.value} radio on={option.value === value} onClick={() => option.value !== value && onPick(option.value)}>
+                    {option.label}
+                </ChoiceButton>
+            ))}
+        </div>
+    );
+}
+
+const COPIED_MS = 1600;
+
+/** Copies [url] and says so on the button itself. */
+export function CopyLinkButton({ url, children }: { url: () => string; children: React.ReactNode }) {
+    const [copied, setCopied] = useState(false);
+    const copy = async () => {
+        await navigator.clipboard.writeText(url());
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), COPIED_MS);
+    };
+    return (
+        <RuneScapeButton type="button" onClick={copy}>
+            {copied ? "Link copied" : children}
+        </RuneScapeButton>
     );
 }
 

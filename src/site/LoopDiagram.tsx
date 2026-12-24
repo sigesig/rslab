@@ -79,25 +79,43 @@ function Chain({ steps }: { steps: Step[] }) {
     );
 }
 
+const ARROW_GAP = 9;
+const ARC_SAMPLES = 120;
+
+/** The stretch of the ring from one node to the next that neither node's box covers, or null when they all but touch. */
+function arcBetween(at: (angle: number) => { x: number; y: number }, start: number, end: number, startWidth: number, endWidth: number) {
+    const covers = (centre: number, width: number, p: { x: number; y: number }) => {
+        const c = at(centre);
+        return Math.abs(p.x - c.x) < width / 2 + ARROW_GAP && Math.abs(p.y - c.y) < NODE_H / 2 + ARROW_GAP;
+    };
+    const free = Array.from({ length: ARC_SAMPLES + 1 }, (_, i) => at(start + ((end - start) * i) / ARC_SAMPLES)).filter(
+        (p) => !covers(start, startWidth, p) && !covers(end, endWidth, p),
+    );
+    const from = free[0];
+    const to = free[free.length - 1];
+    return from && Math.hypot(to.x - from.x, to.y - from.y) >= ARROW_GAP ? { from, to } : null;
+}
+
 function Ring({ steps, icon }: { steps: Step[]; icon: string }) {
-    const height = 200;
+    const height = 156;
     const cx = WIDTH / 2;
     const cy = height / 2;
-    const rx = 230;
-    const ry = 70;
+    const rx = 250;
+    const ry = 56;
     const angle = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / steps.length;
     const at = (a: number) => ({ x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) });
-    const trim = Math.min(0.55, Math.PI / steps.length - 0.12);
+    const arrows = steps.map((step, i) => {
+        const next = (i + 1) % steps.length;
+        return arcBetween(at, angle(i), angle(i + 1), nodeWidth(step), nodeWidth(steps[next]));
+    });
     return (
         <svg className="loop well" viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label={`${steps.map((s) => s.label).join(", then ")}, then again`}>
             <defs>
                 <Arrowhead />
             </defs>
-            {steps.map((_, i) => {
-                const from = at(angle(i) + trim);
-                const to = at(angle(i + 1) - trim);
-                return <path key={i} d={`M ${from.x} ${from.y} A ${rx} ${ry} 0 0 1 ${to.x} ${to.y}`} className="loop-arrow" markerEnd="url(#loop-head)" />;
-            })}
+            {arrows.map((arrow, i) =>
+                arrow ? <path key={i} d={`M ${arrow.from.x} ${arrow.from.y} A ${rx} ${ry} 0 0 1 ${arrow.to.x} ${arrow.to.y}`} className="loop-arrow" markerEnd="url(#loop-head)" /> : null,
+            )}
             <image href={icon} x={cx - 25} y={cy - 25} width={50} height={50} className="loop-icon" />
             {steps.map((step, i) => {
                 const p = at(angle(i));
