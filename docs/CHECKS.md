@@ -7,7 +7,7 @@ npm run check
 
 It opens every sim in a headless browser, plays about a minute of each scene, presses the buttons and prints one line per
 scene: `ok`, or `FAIL` with what is wrong. It ends with an error when anything is, so a deploy can wait for it. A full run
-takes about twelve minutes on four cores. Something every sim has wrong is printed once. It needs the cache from `npm run assets` (`.cache-render`) and Playwright.
+takes about fifteen minutes on four cores. Something every sim has wrong is printed once. It needs the cache from `npm run assets` (`.cache-render`) and Playwright.
 
 | Command | What it does |
 |---|---|
