@@ -52,8 +52,16 @@ const ENRAGE_THRESHOLD = 0.25;
 export const MELEE_MAX = 38;
 const MELEE_HIT_DELAY = 1;
 export const MISSILE_MAX = 16;
-export const SPLIT_DELAY = 4;
-export const SPLIT_HIT_DELAY = 5;
+/**
+ * Launch to split, and split to hit, by path level tier: recorded on his phantom in the Wardens fight
+ * (Scim.GG), where only path level 4 and up shortens the two flights, by a tick each.
+ */
+export const SPLIT_DELAYS = [4, 4, 3] as const;
+export const SPLIT_HIT_DELAYS = [4, 4, 3] as const;
+/** Percent chance that he changes style after one, two, ... six or more shots of it (recorded, phantom). */
+const STYLE_CHANGE = [20, 23, 26, 29, 34, 41];
+const FRAGMENTS = ["spotanim.zebak_ranged_fragment01", "spotanim.zebak_ranged_fragment02", "spotanim.zebak_ranged_fragment03", "spotanim.zebak_ranged_fragment04"] as const;
+const SOUND_RANGE = 15;
 /** Where his split orb bursts above the arena, in cache units. */
 const SPLIT_HEIGHT = 700;
 const BLEED_CHANCE = 4;
@@ -239,6 +247,7 @@ export class ZebakFight {
     wavesFromSouth = true;
     bleedUntil = -1;
     private usingMage: boolean;
+    private shots = 0;
     private specialPending = false;
     private thresholdsCrossed = 0;
     private specialId = 0;
@@ -317,10 +326,12 @@ export class ZebakFight {
     }
 
     private runTimed() {
-        const due = this.timed.filter((t) => t.at <= this.ticks);
-        if (due.length === 0) return;
-        this.timed = this.timed.filter((t) => t.at > this.ticks);
-        for (const t of due) if (!this.dead) t.run();
+        for (;;) {
+            const due = this.timed.filter((t) => t.at <= this.ticks);
+            if (due.length === 0) return;
+            this.timed = this.timed.filter((t) => t.at > this.ticks);
+            for (const t of due) if (!this.dead) t.run();
+        }
     }
 
     // ---- collision
@@ -399,11 +410,19 @@ export class ZebakFight {
 
     private auto() {
         this.nextAttack = this.ticks + this.attackSpeed;
-        if (this.fx.random.nextInt(3) === 0) this.usingMage = !this.usingMage;
         const beside = !this.swimming && isBeside(ZEBAK_TILE, ZEBAK_SIZE, this.player.tile);
         this.style = beside && this.fx.random.nextInt(3) === 0 ? "melee" : this.usingMage ? "magic" : "ranged";
-        if (this.style === "melee") this.melee();
-        else this.split(this.style);
+        if (this.style === "melee") {
+            this.melee();
+            return;
+        }
+        if (this.shots > 0 && this.fx.random.nextInt(100) < STYLE_CHANGE[Math.min(this.shots, STYLE_CHANGE.length) - 1]) {
+            this.usingMage = !this.usingMage;
+            this.shots = 0;
+        }
+        this.shots++;
+        this.style = this.usingMage ? "magic" : "ranged";
+        this.split(this.style);
     }
 
     private melee() {
@@ -418,13 +437,24 @@ export class ZebakFight {
 
     private split(style: "ranged" | "magic") {
         const mage = style === "magic";
+        const split = SPLIT_DELAYS[this.tier];
+        const hit = SPLIT_HIT_DELAYS[this.tier];
+        const short = SPLIT_DELAYS[0] - split;
         this.anim(this.enraged ? "seq.npc_zebak01_attack_ranged_enraged" : "seq.npc_zebak01_attack_ranged");
-        this.fx.projectile(MOUTH, BASE, mage ? "spotanim.zebak_mage_projanim_initial" : "spotanim.zebak_range_projanim_initial", SPLIT_DELAY, { start: 200, end: SPLIT_HEIGHT, delay: 60, angle: 30 });
-        this.after(SPLIT_DELAY, () => {
+        this.fx.sound(mage ? "synth.toa_zebak_red_projectile_04" : "synth.toa_zebak_whoosh_projectile_02");
+        this.fx.sound(mage ? "synth.toa_zebak_redirected_jug_break_01" : "synth.toa_zebak_redirected_projectile_02", undefined, undefined, 120 - 30 * short);
+        if (this.enraged)
+            this.after(1, () => {
+                for (const roar of ["synth.toa_zebak_ranged_enranged_gulp_02", "synth.toa_zebak_ranged_enranged_roar_01", "synth.toa_zebak_neutral_projectile_02"]) this.fx.sound(roar, this.zebak, SOUND_RANGE);
+            });
+        const initial = this.tier > 0 ? (mage ? "spotanim.zebak_mage_projanim_initial_enraged" : "spotanim.zebak_range_projanim_initial_enraged") : mage ? "spotanim.zebak_mage_projanim_initial" : "spotanim.zebak_range_projanim_initial";
+        this.fx.projectile(MOUTH, BASE, initial, split, { start: 200, end: SPLIT_HEIGHT, delay: 30, angle: 20 });
+        this.after(split, () => {
             if (!this.fighting) return;
             this.fx.spot(mage ? "spotanim.zebak_mage_split" : "spotanim.zebak_ranged_split", SPLIT_HELPER, SPLIT_HEIGHT);
-            this.fx.projectile(BASE, this.player, mage ? "spotanim.zebak_mage_projanim_split" : "spotanim.zebak_ranged_fragment01", SPLIT_HIT_DELAY, { start: SPLIT_HEIGHT, end: 90, angle: 127 });
-            this.after(SPLIT_HIT_DELAY, () => {
+            this.fx.projectile(BASE, this.player, mage ? "spotanim.zebak_mage_projanim_split" : this.fx.random.pick(FRAGMENTS), hit - 1, { start: SPLIT_HEIGHT, end: 90, angle: 127 });
+            this.fx.sound("synth.toa_zebak_projectile_impact_01", undefined, undefined, 90 - 30 * short);
+            this.after(hit, () => {
                 if (!this.fighting) return;
                 this.fx.spot(mage ? "spotanim.fireblast_impact" : "spotanim.darkbow_smoke_arrow_impact", this.player, 90);
                 this.hooks.missile(style, this.scaling.maxHit(MISSILE_MAX));

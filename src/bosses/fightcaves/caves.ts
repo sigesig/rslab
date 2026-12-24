@@ -257,9 +257,17 @@ export function jadStyle(rng: Rng, adjacent: boolean): JadStyle {
 /** Ticks after a bite before Jad attacks again (wiki: melee every 4 ticks instead of 8). */
 export const JAD_MELEE_SPEED = 4;
 
-/** Ticks from Jad's wind-up to the moment the prayer counts (guess: the Inferno trainers' 3), and to the hit landing. */
+/**
+ * Ticks from Jad's wind-up to the moment the prayer counts, and from there to a rock landing. Recorded on the
+ * Inferno's Jad (Scim.GG, docs/encounters/inferno-facts-spec.md), who uses the same attacks.
+ */
 export const JAD_PRAYER_TICKS = 3;
-export const JAD_LAND_TICKS = 4;
+export const JAD_ROCK_TICKS = 2;
+
+/** Ticks his fire flies once the prayer counted: 2 cycles and 8 a tile from his middle, 30 cycles a tick (recorded). */
+export function jadFireTicks(distance: number): number {
+    return Math.floor((2 + 8 * (distance + 2)) / 30);
+}
 
 /** Below this many hitpoints Jad calls his healers (wiki). */
 export const JAD_HEALER_HP = 150;

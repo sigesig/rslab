@@ -40,6 +40,7 @@ const STAT_NAMES: Record<Stat, "attack" | "strength" | "defence" | "range" | "ma
 
 /** A launch delay never eats the whole flight: a short throw still shows for this many client cycles. */
 const MIN_FLIGHT_CYCLES = 10;
+const CYCLE_MS = 20;
 
 /** Raid-wide prayer rules for the page: [leak] is the share of a prayed npc hit that still lands (ToA Quiet Prayers). */
 export const prayerRules = { leak: 0 };
@@ -52,14 +53,6 @@ export interface SeqPlayer {
     play(seq: string): void;
 }
 
-/** Spotanims that sit on the player rather than on the floor. */
-const ON_PLAYER: ReadonlySet<string> = new Set([
-    "spotanim.olm_playerswap_0",
-    "spotanim.olm_playerswap_1",
-    "spotanim.olm_playerswap_2",
-    "spotanim.olm_playerswap_3",
-]);
-
 /**
  * The seam between engine-neutral room logic and the engine for one player: copies the engine
  * player into a [SimPlayer] before logic runs, then turns the logic's [FxEvent]s into engine hits,
@@ -69,6 +62,7 @@ export class FxBridge {
     readonly sim: SimPlayer;
     readonly poison = new Poison();
     private prayerLock = 0;
+    private protectionLock = 0;
     /** Set once the room is won: attacks the fight still makes don't reach the player. */
     holdFire = false;
 
@@ -97,6 +91,15 @@ export class FxBridge {
             for (const prayer of this.player.prayerController.activePrayers()) prayer.deactivate();
             p.overhead = null;
         }
+        if (this.protectionLock > 0) {
+            this.protectionLock--;
+            this.dropProtection();
+            p.overhead = null;
+        }
+    }
+
+    private dropProtection() {
+        for (const name of Object.values(PROTECTIONS)) this.player.prayerController.findPrayerByName(name)?.deactivate();
     }
 
     /**
@@ -156,7 +159,7 @@ export class FxBridge {
                     this.unitOf(e.npc)?.play?.(e.seq);
                     break;
                 case "sound":
-                    sfx(e.name as Parameters<typeof sfx>[0], e.at ? this.soundTile(e.at) : undefined);
+                    sfx(e.name as Parameters<typeof sfx>[0], e.at ? this.soundTile(e.at) : undefined, e.range, (e.delay ?? 0) * CYCLE_MS);
                     break;
                 default:
                     rest.push(e);
@@ -178,9 +181,7 @@ export class FxBridge {
     private push() {
         const stats = this.player.currentStats;
         const sim = this.sim;
-        if (sim.overhead === null) {
-            for (const name of Object.values(PROTECTIONS)) this.player.prayerController.findPrayerByName(name)?.deactivate();
-        }
+        if (sim.overhead === null) this.dropProtection();
         stats.prayer = Math.min(stats.prayer ?? 0, sim.stats.prayer);
         for (const stat of ["attack", "strength", "defence", "ranged", "magic"] as Stat[]) {
             const lost = sim.baseStats[stat] - sim.stats[stat];
@@ -191,6 +192,11 @@ export class FxBridge {
         if (sim.poison > 0) {
             this.poison.apply(sim.poison);
             sim.poison = 0;
+        }
+        if (sim.protectionLockTicks > 0) {
+            this.protectionLock = Math.max(this.protectionLock, sim.protectionLockTicks);
+            sim.protectionLockTicks = 0;
+            this.dropProtection();
         }
         if (sim.prayerLockTicks > 0) {
             this.prayerLock = Math.max(this.prayerLock, sim.prayerLockTicks);
@@ -260,7 +266,7 @@ export class FxBridge {
 
     private spot(spot: string, at: SimPlayer | Tile, height = 0, delay = 0) {
         const id = gv(spot as Gameval);
-        if (at instanceof SimPlayer || ON_PLAYER.has(spot)) {
+        if (at instanceof SimPlayer) {
             this.player.addSpotAnim({ id, channel: "room" });
             return;
         }

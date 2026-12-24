@@ -3,9 +3,11 @@
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "../assets";
 import { infernoSound } from "../audio";
-import { Assets, MultiModelProjectileOffsetInterpolator, Location3, Mob, MeleeWeapon, RangedWeapon, Sound, UnitBonuses, Projectile, GLTFModel, EntityNames } from "osrs-sdk";
+import { Assets, MultiModelProjectileOffsetInterpolator, Location3, Mob, MeleeWeapon, Sound, UnitBonuses, Projectile, GLTFModel, EntityNames } from "osrs-sdk";
 
 import { InfernoMobDeathStore } from "../InfernoMobDeathStore";
+import { NpcRangedWeapon } from "../npcShots";
+import { SHOTS } from "../shots";
 
 // draw the projectiles coming from the shoulders but converging on the target.
 // the projectile is already rotated towards the target so we only need to offset on the x direction
@@ -40,15 +42,12 @@ export class JalXil extends Mob {
 
   setStats() {
     this.stunned = 1;
-``
     this.weapons = {
       crush: new MeleeWeapon(),
-      range: new RangedWeapon({
-        reduceDelay: -2,
+      range: new NpcRangedWeapon(SHOTS.ranger, {
         visuals: {
           spotAnim: { id: INFERNO_ASSETS.spotAnims.xilProjectile.id },
-          projectileSound: infernoSound("mageRanger", 0.1),
-          visualDelayTicks: 3,
+          projectileSound: infernoSound("mageRanger"),
         },
       }),
     };
@@ -105,7 +104,7 @@ export class JalXil extends Mob {
   }
 
   hitSound(damaged: boolean) {
-    return infernoSound("rangerMagerHit", 0.25) ?? null;
+    return infernoSound("mageRangerHit");
   }
 
   shouldChangeAggro(projectile: Projectile) {

@@ -78,8 +78,8 @@ export const JAD_WAVE = 67;
 export const TRIPLE_JAD_WAVE = 68;
 export const ZUK_WAVE = 69;
 
-/** Ticks between the last kill of a wave and the next spawn (upstream trainer: 8, plus one for late bloblets). */
-export const NEXT_WAVE_TICKS = 9;
+/** Ticks between the last body of a wave disappearing and the next spawn (all 106 waves Scim.GG recorded). */
+export const NEXT_WAVE_TICKS = 6;
 
 /** The nine monster spawn tiles (upstream trainer grid: region-local x - 6, y = 60 - local y). */
 export const SPAWN_POINTS: readonly { x: number; y: number }[] = [

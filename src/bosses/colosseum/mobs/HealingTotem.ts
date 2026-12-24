@@ -1,13 +1,17 @@
-import { CacheRenderModel, CacheRenderReferences, MeleeWeapon, Mob, Projectile, UnitBonuses } from "osrs-sdk";
+import { CacheRenderModel, CacheRenderReferences, DelayedAction, MeleeWeapon, Mob, Projectile, UnitBonuses } from "osrs-sdk";
+import { npcShotOptions } from "../../../boss-kit/npcShot";
 import { COLOSSEUM_ASSETS } from "../assets";
+import { TOTEM_SHOT } from "../shots";
+import { SolHeredit } from "./SolHeredit";
 
-/** It first heals about 5 ticks after appearing (Fortis Colosseum/Strategies#Modifiers). */
-export const TOTEM_FIRST_HEAL = 5;
-/** "Every few ticks": our guess. */
-export const TOTEM_HEAL_TICKS = 5;
-/** Ticks the snake takes to reach its target; a totem destroyed before then heals nothing. */
-export const TOTEM_FLIGHT_TICKS = 2;
+/** Ticks from its arrival to its first snake, between snakes, and a snake's flight (Scim.GG's recordings). */
+export const TOTEM_FIRST_HEAL = 7;
+export const TOTEM_HEAL_TICKS = 6;
+/** A totem destroyed before its snake lands heals nothing. */
+export const TOTEM_FLIGHT_TICKS = TOTEM_SHOT.hitTicks;
 export const TOTEM_HEAL_SHARE = 0.3;
+/** Sol gets a flat amount (Fortis Colosseum/Strategies). */
+export const TOTEM_SOL_HEAL = 75;
 
 export enum TotemAnimations {
     Idle = 0,
@@ -44,6 +48,10 @@ export class HealingTotem extends Mob {
         };
     }
 
+    override get consumesSpace() {
+        return false;
+    }
+
     override canMove() {
         return false;
     }
@@ -52,16 +60,22 @@ export class HealingTotem extends Mob {
         const target = this.target;
         if (!target || this.isDying() || target.dying >= 0 || target.currentStats.hitpoint <= 0) return;
         if (--this.healIn > 0) return;
-        this.healIn = TOTEM_HEAL_TICKS;
         if (target.currentStats.hitpoint >= target.stats.hitpoint) return;
+        this.healIn = TOTEM_HEAL_TICKS;
         this.playAnimation(TotemAnimations.Attack);
-        const heal = Math.floor(target.stats.hitpoint * TOTEM_HEAL_SHARE);
+        const heal = target instanceof SolHeredit ? TOTEM_SOL_HEAL : Math.floor(target.stats.hitpoint * TOTEM_HEAL_SHARE);
+        const flight = npcShotOptions(TOTEM_SHOT, this, target);
         target.addProjectile(
             new Projectile(null, -heal, this, target, "heal", {
-                setDelay: TOTEM_FLIGHT_TICKS,
+                ...flight,
                 cancelOnDeath: true,
-                visuals: { spotAnim: { id: COLOSSEUM_ASSETS.spotAnims.totemProjectile.id } },
+                visuals: { ...flight.visuals, spotAnim: { id: COLOSSEUM_ASSETS.spotAnims.totemProjectile.id } },
             }),
+        );
+        DelayedAction.registerDelayedNpcAction(
+            new DelayedAction(() => {
+                if (this.dying < 0 && target.dying < 0) target.addSpotAnim({ id: COLOSSEUM_ASSETS.spotAnims.totemImpact.id, channel: "heal" });
+            }, TOTEM_FLIGHT_TICKS),
         );
     }
 
