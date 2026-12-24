@@ -346,7 +346,7 @@ export class ApmekenPuzzle {
         this.fx.spot("spotanim.fireblast_impact", at);
         if (chebyshev(this.player.tile, at) <= 1) {
             const roll = this.fx.roll(this.scaling.hazard(EXPLOSION, EXPLOSION_SPREAD));
-            this.fx.hazard(this.player, Math.ceil((roll * health) / max));
+            this.fx.hazard(this.player, Math.ceil((roll * health) / max), 0, "Volatile baboon");
         }
     }
 
@@ -394,7 +394,7 @@ export class ApmekenPuzzle {
         }
         if (!this.player.alive || !this.pools.has(tileKey(this.player.tile))) return;
         this.fx.message(MESSAGES.venom);
-        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(POOL_DAMAGE, POOL_SPREAD)));
+        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(POOL_DAMAGE, POOL_SPREAD)), 0, "Venom pool");
     }
 
     // ---- Apmeken's Sight
@@ -437,7 +437,7 @@ export class ApmekenPuzzle {
             return;
         }
         const damage = Math.ceil((FAILURE_DAMAGE * missed) / issue.required);
-        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(damage, 0)));
+        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(damage, 0)), 0, "Missed repairs");
         if (issue.kind === "roof") {
             this.fx.message(MESSAGES.roofFailure, "ff3045");
             this.fx.spot("spotanim.toa_path_apmeken_rubble", this.player.tile);
@@ -450,7 +450,7 @@ export class ApmekenPuzzle {
 
     private wrong(message: string, at: Tile, spot: string) {
         this.fx.message(message, "ff3045");
-        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(FAILURE_DAMAGE, 0)));
+        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(FAILURE_DAMAGE, 0)), 0, "Wrong repair");
         this.fx.spot(spot, at);
     }
 

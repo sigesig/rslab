@@ -453,7 +453,7 @@ export class AkkhaFight {
             this.fx.later(landing, () => {
                 if (struck || !tiles.some((at) => sameTile(at, this.player.tile))) return;
                 struck = true;
-                this.hazard(BLAST_DAMAGE, BLAST_SPREAD);
+                this.hazard(BLAST_DAMAGE, BLAST_SPREAD, "Memory blast");
                 this.applyEffect(q);
             });
         }
@@ -489,7 +489,7 @@ export class AkkhaFight {
             const orb = this.trailOrbs[hit];
             this.trailOrbs.splice(hit, 1);
             this.fx.spot(QUADRANT_FX[orb.quadrant].spot, orb.npc.tile, QUADRANT_FX[orb.quadrant].height);
-            this.hazard(ORB_DAMAGE, ORB_SPREAD);
+            this.hazard(ORB_DAMAGE, ORB_SPREAD, "Trailing orb");
             this.applyEffect(orb.quadrant);
         }
         if (tick >= TRAIL_STOP && this.trailOrbs.length === 0) this.trailRunning = false;
@@ -521,8 +521,8 @@ export class AkkhaFight {
 
     // ---- quadrant effects
 
-    private hazard(base: number, spread: number) {
-        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(base, spread)));
+    private hazard(base: number, spread: number, source: string) {
+        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(base, spread)), 0, source);
     }
 
     private applyEffect(q: Quadrant) {
@@ -532,7 +532,7 @@ export class AkkhaFight {
                 this.darknessReady = this.ticks + DARKNESS_COOLDOWN;
                 this.fx.message("You have been consumed by darkness!");
                 for (const stat of COMBAT_STATS) this.player.drain(stat, DARKNESS_DRAIN);
-                for (let i = 1; i <= DARKNESS_HITS; i++) this.fx.later(i, () => this.hazard(DARKNESS_DAMAGE, 0));
+                for (let i = 1; i <= DARKNESS_HITS; i++) this.fx.later(i, () => this.hazard(DARKNESS_DAMAGE, 0, "Darkness"));
                 return;
             case "lightning":
                 this.fx.message("You have been struck by lightning and can't use protection prayers!");
@@ -555,7 +555,7 @@ export class AkkhaFight {
                 this.fx.message("You have been set alight!");
                 for (let i = 1; i <= BURN_HITS; i++)
                     this.fx.later(i * BURN_INTERVAL, () => {
-                        this.hazard(BURN_DAMAGE, 0);
+                        this.hazard(BURN_DAMAGE, 0, "Burning");
                         this.fx.spot("spotanim.firebolt_impact", this.player);
                         if (i === BURN_HITS) this.fx.message("The fire around you goes out.");
                     });
@@ -723,7 +723,7 @@ export class AkkhaFight {
     }
 
     private unstableHit() {
-        this.fx.hazard(this.player, this.unstableDamage(this.fx.roll(range(0, ORB_SPREAD)), this.player.protects("magic")));
+        this.fx.hazard(this.player, this.unstableDamage(this.fx.roll(range(0, ORB_SPREAD)), this.player.protects("magic")), 0, "Unstable orb", "magic");
     }
 
     private swap() {

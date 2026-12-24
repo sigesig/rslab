@@ -81,7 +81,7 @@ export class SolSandPool extends Entity {
     }
     if (this.age >= 2 && player.location.x === this.location.x && player.location.y === this.location.y) {
       const damage = 5 + Math.floor(Random.get() * 5);
-      player.addProjectile(new Projectile(null, damage, player, player, "typeless", { setDelay: 0 }));
+      player.addProjectile(new Projectile(null, damage, player, player, "typeless", { setDelay: 0, source: "Light pool" } as ProjectileOptions));
     }
   }
 

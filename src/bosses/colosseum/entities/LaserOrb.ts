@@ -14,6 +14,7 @@ import {
   Trainer,
   GraphicsObject,
   DelayedAction,
+  ProjectileOptions,
 } from "osrs-sdk";
 
 import _ from "lodash";
@@ -225,7 +226,7 @@ export class LaserOrb extends Entity {
     if (this.firingFreeze === 3) {
       if (this.isInLineWithPlayer()) {
         const damage = 60 + Math.floor(Random.get() * 20);
-        player.addProjectile(new Projectile(null, damage, player, player, "typeless", { setDelay: 0 }));
+        player.addProjectile(new Projectile(null, damage, player, player, "typeless", { setDelay: 0, source: "Laser crystal" } as ProjectileOptions));
       }
     }
 

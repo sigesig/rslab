@@ -212,6 +212,7 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     {options.Overlay ? <options.Overlay region={region} /> : null}
                     <DeathScreen
                         region={region}
+                        boss={card.key}
                         beforeRetry={() => rollSeed(region)}
                         notes={options.deathNotes as ((region: Region) => string[]) | undefined}
                         retryFrom={() => retryFrom(options.setup ?? [], options.phaseNow ? options.phaseNow(region) : null)}

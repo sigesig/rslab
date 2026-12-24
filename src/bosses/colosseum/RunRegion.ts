@@ -1,5 +1,5 @@
 import { Collision, DelayedAction, GraphicsObject, Manticore, Mob, Player, Projectile, Random, TileMarker, Unit, Viewport } from "osrs-sdk";
-import type { Loadout, Location, Location3 } from "osrs-sdk";
+import type { Loadout, Location, Location3, ProjectileOptions } from "osrs-sdk";
 
 import { chat } from "../../app/chat";
 import { COLOSSEUM_ASSETS } from "./assets";
@@ -645,7 +645,7 @@ export class ColosseumRunRegion extends ColosseumRegion implements ColosseumHost
         const player = this.player;
         if (player.dying < 0 && Collision.collisionMath(area.x, area.y, side, player.location.x, player.location.y, 1)) {
           const damage = VOLATILITY_MIN_HIT + Math.floor(Random.get() * (VOLATILITY_MAX_HIT - VOLATILITY_MIN_HIT + 1));
-          const blast = new Projectile(null, damage, unit, player, "typeless", { setDelay: 0 });
+          const blast = new Projectile(null, damage, unit, player, "typeless", { setDelay: 0, source: "Volatility blast" } as ProjectileOptions);
           NO_DRAIN.add(blast);
           player.addProjectile(blast);
         }

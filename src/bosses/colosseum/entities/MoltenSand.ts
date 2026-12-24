@@ -1,5 +1,5 @@
 import { CacheRenderModel, CacheRenderReferences, CollisionType, Entity, LineOfSightMask, Projectile, Random, Trainer } from "osrs-sdk";
-import type { Location, Region } from "osrs-sdk";
+import type { Location, Region, ProjectileOptions } from "osrs-sdk";
 import { gv } from "../../../assets";
 import { hostOf } from "../host";
 
@@ -46,7 +46,7 @@ export class MoltenSand extends Entity {
         if (player.location.x !== this.location.x || player.location.y !== this.location.y) return;
         if (!hostOf(this.region)?.sandBurns()) return;
         const damage = 1 + Math.floor(Random.get() * SAND_MAX_HIT);
-        player.addProjectile(new Projectile(null, damage, player, player, "typeless", { setDelay: 0 }));
+        player.addProjectile(new Projectile(null, damage, player, player, "typeless", { setDelay: 0, source: "Molten sand" } as ProjectileOptions));
     }
 
     create3dModel() {

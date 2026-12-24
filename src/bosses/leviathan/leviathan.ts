@@ -665,7 +665,7 @@ export class LeviathanFight {
         this.fx.later(1, () => {
             if (this.dead || !this.besidePool(this.player.tile)) return;
             if (this.player.protects("melee")) return;
-            this.hurt(this.hooks.roll("melee", this.rules.biteMax), "bite");
+            this.hurt(this.hooks.roll("melee", this.rules.biteMax), "bite", 0, "melee");
         });
     }
 
@@ -695,13 +695,13 @@ export class LeviathanFight {
             this.fx.spot(ORBS[style].impact, this.player, 100);
             this.fx.sound(style === "ranged" ? "synth.dt2_levboss_ranged_impact_sound_01" : style === "magic" ? "synth.dt2_levboss_magic_impact_sound_01" : "synth.dt2_levboss_melee_impact_sound_01");
         }
-        this.hurt(damage, "orb");
+        this.hurt(damage, "orb", 0, PROTECTION[style]);
     }
 
-    private hurt(damage: number, source: DamageSource, delay = 0) {
+    private hurt(damage: number, source: DamageSource, delay = 0, need?: Protection) {
         if (damage <= 0) return;
         this.taken[source] += damage;
-        this.fx.hazard(this.player, damage, delay, source);
+        this.fx.hazard(this.player, damage, delay, source, need);
     }
 
     /** The roar after a volley (or on its own when enraged): rocks fall, one lands for good on the player. */

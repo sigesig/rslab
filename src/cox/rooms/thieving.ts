@@ -107,7 +107,7 @@ export class ThievingFight {
         chest.openUntil = this.cycle + RELOCK_TICKS;
         if (chest.contents === "poison") {
             if (Math.max(Math.abs(player.tile.x - chest.tile.x), Math.abs(player.tile.z - chest.tile.z)) <= 1)
-                this.fx.hazard(player, POISON_MIN + this.fx.random.nextInt(POISON_MAX - POISON_MIN + 1));
+                this.fx.hazard(player, POISON_MIN + this.fx.random.nextInt(POISON_MAX - POISON_MIN + 1), 0, "Poison chest");
             this.fx.message("A cloud of poison bursts out of the chest.");
             return null;
         }

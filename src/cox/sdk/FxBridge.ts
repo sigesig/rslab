@@ -134,7 +134,7 @@ export class FxBridge {
         for (const e of events) {
             switch (e.kind) {
                 case "hit":
-                    this.player.addProjectile(new Projectile(null, e.damage, this.player, this.player, "typeless", { setDelay: 0, source: e.source } as ProjectileOptions));
+                    this.player.addProjectile(new Projectile(null, e.damage, this.player, this.player, "typeless", { setDelay: 0, source: e.source, prayer: e.prayer } as ProjectileOptions));
                     break;
                 case "teleport":
                     this.player.setLocation(toTrainer(e.to));

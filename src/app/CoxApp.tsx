@@ -478,6 +478,7 @@ function CoxApp({ card }: { card: BossCard }) {
                 ) : null}
                 <DeathScreen
                     region={trainer.region}
+                    boss={site.raid}
                     beforeRetry={() => rollSeed(trainer.region)}
                     retry={() => (attemptsLeft(RAID) === 0 ? "New raid" : RAID ? "Retry room" : "Try again")}
                     onDeath={countDeath}

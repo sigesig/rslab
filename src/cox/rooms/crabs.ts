@@ -181,7 +181,7 @@ export class CrabsFight {
         const next = { x: this.orb.tile.x + step.x, z: this.orb.tile.z + step.z };
         if (same(next, player.tile)) {
             const percent = ORB_PERCENT_MIN + this.fx.random.nextInt(ORB_PERCENT_MAX - ORB_PERCENT_MIN + 1);
-            this.fx.hazard(player, Math.floor((player.hp * percent) / 100));
+            this.fx.hazard(player, Math.floor((player.hp * percent) / 100), 0, "Energy orb");
             this.reset();
             return;
         }

@@ -1,4 +1,4 @@
-import { SimNpc, SimPlayer } from "../../core/actors.js";
+import { Protection, SimNpc, SimPlayer } from "../../core/actors.js";
 import { Fx } from "../../core/fx.js";
 import { Tile, chebyshev, sameTile, tile, tileKey, translate } from "../../core/tile.js";
 
@@ -567,7 +567,7 @@ export class MuspahFight {
         const mouth = launchTile(boss.tile, player.tile, SPIT_FORWARD);
         this.fx.projectile(mouth, player, "spotanim.projectile_muspah_attack_ranged_01", RANGED_FLIGHT, RANGED_PROJECTILE);
         const damage = player.protects("missiles") ? 0 : this.roll("ranged", this.rules.rangedMax);
-        this.landed(damage, RANGED_FLIGHT);
+        this.landed(damage, RANGED_FLIGHT, "missiles");
     }
 
     private magic(): void {
@@ -589,7 +589,7 @@ export class MuspahFight {
             this.fx.later(MAGIC_LAND - MAGIC_CHECK, () => {
                 const damage = player.protects("magic") ? Math.floor(rolled / 2) : rolled;
                 this.fx.spot("spotanim.impact_muspah_attack_magic_01", player);
-                this.landed(damage, 0);
+                this.landed(damage, 0, "magic");
                 this.corrupt(CORRUPTION_BASE);
             });
         });
@@ -597,7 +597,7 @@ export class MuspahFight {
 
     private landedLater(damage: number, delay: number, corrupt: boolean): void {
         this.fx.later(delay, () => {
-            this.landed(damage, 0);
+            this.landed(damage, 0, "magic");
             if (corrupt) this.corrupt(CORRUPTION_BASE);
         });
     }
@@ -609,12 +609,12 @@ export class MuspahFight {
         this.fx.anim(this.boss, "seq.npc_muspah_attack_melee_01");
         const rolled = this.roll("melee", max);
         const damage = this.player.protects("melee") ? Math.floor((rolled * penetration) / 100) : rolled;
-        this.landed(damage, MELEE_DELAY);
+        this.landed(damage, MELEE_DELAY, "melee");
     }
 
     /** One of its attacks lands for [damage] after [delay]; in the shield phase Soul Split heals the shield and each attack drains it. */
-    private landed(damage: number, delay: number): void {
-        this.fx.hazard(this.player, damage, delay, "Phantom Muspah");
+    private landed(damage: number, delay: number, need: Protection): void {
+        this.fx.hazard(this.player, damage, delay, "Phantom Muspah", need);
         if (this.form !== "shield") return;
         const run = () => {
             if (this.form !== "shield") return;

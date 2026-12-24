@@ -85,7 +85,7 @@ export class InfernoHealerSpark extends Entity {
       if (
         Collision.collisionMath(this.location.x - 1, this.location.y + 1, 3, this.to.location.x, this.to.location.y, 1)
       ) {
-        this.weapon.attack(this.from, this.to as Unit, {});
+        this.weapon.attack(this.from, this.to as Unit, {}, { source: "Healer sparks" } as ProjectileOptions);
       }
     } else if (this.age == 3) {
       this.dying = 0;
