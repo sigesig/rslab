@@ -212,6 +212,7 @@ A try is a kill or a death in a normal fight: practice runs (`practice.active`),
 and never push a try out. Each version of a fight has its own 20 tries and its own best: every non-default `setup` choice that isn't
 a start names one, plus `variant` in `bossSim(...)` (Inferno and Colosseum start waves) and the ToA raid level. Prayer mistakes are a
 share of the attacks that asked for a prayer and damage is per minute, so an early death doesn't read as a good try.
+Each try also keeps what killed you and its avoidable hits (`mistakes` in `src/core/deathReport.ts`), added up above the charts.
 
 ## Replays: mouse and take-over
 

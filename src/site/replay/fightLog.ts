@@ -4,7 +4,8 @@ import type { Protection } from "../../core/actors";
 import type { HitPrayer } from "../../core/fx";
 import { addToHistory, bestKey, hadCombat, newAttempt, noteCombat, takeOverAttempt, updateBest } from "../../core/attempts";
 import type { AttemptLog, AttemptSummary, Best, Bests, BestResult, Outcome } from "../../core/attempts";
-import { hurt } from "../../core/deathReport";
+import { hurt, mistakes } from "../../core/deathReport";
+import { tipsOf } from "../deathTips";
 import type { StateHistory } from "../../core/stateHistory";
 import { Recording } from "./recorder";
 import type { PointerTrack } from "./recorder";
@@ -89,6 +90,9 @@ export function overheadNow(player: Player | undefined = Trainer.player): Protec
 
 /** What was up as each hit on the player was rolled (its projectile made). */
 const upAtRoll = new WeakMap<Projectile, Protection | null>();
+
+/** The boss folder of [sim]: raid rooms ("cox-tekton") share their raid's. */
+const cardOf = (sim: string) => sim.replace(/^(cox|toa)-.*/, "$1");
 
 type Listener = () => void;
 
@@ -267,7 +271,7 @@ class FightLog {
             }
         }
         const all = readJson<Record<string, AttemptSummary[]>>(HISTORY_KEY, {});
-        writeJson(HISTORY_KEY, { ...all, [this.sim]: addToHistory(all[this.sim] ?? [], attempt.log) });
+        writeJson(HISTORY_KEY, { ...all, [this.sim]: addToHistory(all[this.sim] ?? [], attempt.log, mistakes(attempt.log, tipsOf(cardOf(this.sim)))) });
         this.finishedAttempts = [attempt, ...this.finishedAttempts];
         this.finishedAttempts.slice(VIDEOS_KEPT).forEach((old) => {
             old.history = null;

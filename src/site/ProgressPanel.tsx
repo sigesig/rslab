@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { HISTORY_LENGTH, formatTicks } from "../core/attempts";
 import type { AttemptSummary } from "../core/attempts";
-import { COMPARE_FROM, compareHalves, damagePerMinute, missedShare, stretch, triesOf, variantsOf } from "../core/progress";
+import { COMPARE_FROM, avoidableHits, compareHalves, damagePerMinute, killers, missedShare, stretch, triesOf, variantsOf } from "../core/progress";
 import type { Stretch } from "../core/progress";
 
 const HISTORY_KEY = "rs-lab-attempts";
@@ -31,6 +31,7 @@ const CSS = `
 .progress-compare td { text-align: right; padding: 1px 6px; font-variant-numeric: tabular-nums; }
 .progress-compare th:first-child { text-align: left; }
 .progress-compare td:last-child { width: 92px; }
+.progress-work span { color: #ff981f; margin-right: 6px; }
 .progress-better { color: #0dc10d; }
 .progress-worse { color: #ff5a4a; }
 .progress-dim { color: #9f9f9f; }
@@ -133,6 +134,7 @@ export function ProgressPanel({ fights, variant }: { fights: ProgressFight[]; va
             ) : (
                 <>
                     <Compare tries={tries} />
+                    <WorkOn tries={tries} />
                     <Charts key={`${fight.key}|${shown}`} tries={tries} />
                 </>
             )}
@@ -140,6 +142,29 @@ export function ProgressPanel({ fights, variant }: { fights: ProgressFight[]; va
                 {practice > 0 ? `${practice} practice ${practice === 1 ? "run" : "runs"} left out. ` : ""}
                 Slow motion, invincible, late starts, skipped phases and taken-over replays don't count, and neither do restarts. Saved in this browser only.
             </p>
+        </div>
+    );
+}
+
+const WORK_ON_SHOWN = 3;
+
+/** What ends these tries and which hits needn't have landed, worst first. */
+function WorkOn({ tries }: { tries: AttemptSummary[] }) {
+    const deaths = killers(tries).slice(0, WORK_ON_SHOWN);
+    const hits = (avoidableHits(tries) ?? []).slice(0, WORK_ON_SHOWN);
+    if (deaths.length === 0 && hits.length === 0) return null;
+    return (
+        <div className="progress-well progress-work">
+            {deaths.length > 0 ? (
+                <p>
+                    <span>Killed by</span> {deaths.map((d) => `${d.source} (${d.deaths}x)`).join(", ")}
+                </p>
+            ) : null}
+            {hits.length > 0 ? (
+                <p>
+                    <span>Avoidable damage</span> {hits.map((h) => `${h.source} (${h.damage} in ${h.hits} ${h.hits === 1 ? "hit" : "hits"})`).join(", ")}
+                </p>
+            ) : null}
         </div>
     );
 }
@@ -268,7 +293,7 @@ function describe(entry: AttemptSummary): string[] {
     const checks = entry.prayerChecks ?? 0;
     const sources = entry.sources ?? [];
     return [
-        `${entry.outcome === "kill" ? "Kill in" : "Died after"} ${formatTicks(entry.ticks)}`,
+        `${entry.outcome === "kill" ? "Kill in" : "Died after"} ${formatTicks(entry.ticks)}${entry.killedBy ? ` to ${entry.killedBy}` : ""}`,
         checks > 0 ? `Missed ${entry.prayerMissed} of ${checks} prayers` : "",
         `${entry.taken} damage taken${sources.length ? `, most from ${sources.map((s) => `${s.source} (${s.damage})`).join(", ")}` : ""}`,
     ].filter(Boolean);
