@@ -182,7 +182,9 @@ counted) and Copy link, which copies the page address with the fight's live `&se
 the same fight. Every fight is random by default: a fresh seed on load, Restart, Try again and Retry room
 (raids keep their layout seed, but each room's rolls are fresh). A link's `&seed=` plays once and leaves
 the address, so a reload or a changed option is random again; **Same seed** replays the current fight. A yellow PRACTICE banner shows over the game view while any of these is on, and
-`practice.active` (state.ts) says so to code that saves personal bests. Late starts that need the
+`practice.active` (state.ts) says so to code that saves personal bests. A shortcut
+taken mid-fight (right-clicking Zuk or Sol to skip a phase, some of Sol's attacks off) calls `practice.ease(...)`,
+which marks the fight as practice until the next reset. Late starts that need the
 fight to exist first go in `applyStart`, which runs after each tick until it returns true, and again
 after every reset. Starts: Duke (brew, fight, near enrage; old `&awake=1` still works), Whisperer
 (figure, fight, near enrage), Vardorvis, Leviathan and Araxxor (near enrage), Muspah (near shield),

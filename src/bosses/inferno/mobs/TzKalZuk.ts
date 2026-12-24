@@ -5,6 +5,7 @@ import { INFERNO_ASSETS } from "../assets";
 import { infernoSound } from "../audio";
 import { Assets, MagicWeapon, Unit, Sound, Projectile, Mob, Region, UnitOptions, ImageLoader, Location, Viewport, UnitTypes, UnitBonuses, Model, GLTFModel, EntityNames, Trainer, Settings } from "osrs-sdk";
 
+import { practice } from "../../../site/practice/state";
 import { InfernoSettings } from "../InfernoSettings";
 import { ZukShield } from "../ZukShield";
 import { find } from "lodash";
@@ -72,6 +73,7 @@ export class TzKalZuk extends Mob {
         ],
         action: () => {
           Trainer.clickController.redClick();
+          practice.ease("Skipped to Jad");
           this.setTimer = 400;
 
           this.currentStats.hitpoint = 479;
@@ -87,6 +89,7 @@ export class TzKalZuk extends Mob {
         ],
         action: () => {
           Trainer.clickController.redClick();
+          practice.ease("Skipped to the healers");
           this.setTimer = 400;
 
           this.currentStats.hitpoint = 239;

@@ -138,7 +138,7 @@ export function ProgressPanel({ fights, variant }: { fights: ProgressFight[]; va
             )}
             <p className="progress-dim">
                 {practice > 0 ? `${practice} practice ${practice === 1 ? "run" : "runs"} left out. ` : ""}
-                Slow motion, invincible, late starts and taken-over replays don't count, and neither do restarts. Saved in this browser only.
+                Slow motion, invincible, late starts, skipped phases and taken-over replays don't count, and neither do restarts. Saved in this browser only.
             </p>
         </div>
     );
