@@ -6,7 +6,7 @@ export const guide: GuideStep[] = [
         see: "Mushrooms by the walls",
         act: "Pick 12 of them",
         note: "Dodge the ice that falls on you and stay out of the big eyes' sight.",
-        shot: { query: "phase=prep&seed=1", tick: 10, after: 200, ring: [51, 69, 7], place: { x: 23, z: 51 }, at: 7, yaw: -0.3, pitch: -0.7, distance: 8 },
+        shot: { query: "phase=prep&seed=1", tick: 10, after: 200, ring: [34, 46, 6], place: { x: 23, z: 51 }, at: 7, yaw: -0.3, pitch: -0.7, distance: 8 },
     },
     {
         see: "Steam from the vents",

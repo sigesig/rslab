@@ -13,7 +13,7 @@ export const guide: GuideStep[] = [
         see: "Tendrils at the edge",
         act: "Step out of the axes' path",
         note: "The axes fly 3 ticks later. Take the safe tile and step back.",
-        shot: { query: "phase=start&page=2&seed=1", tick: 15, after: 400, ring: [85, 37, 8], script: "const fight = region.controller.fight; fight.started = true; fight.throwAxes()", place: { x: 40, z: 22 }, at: 13, yaw: 0, pitch: -0.8, distance: 13 },
+        shot: { query: "phase=start&page=2&seed=1", tick: 15, after: 400, ring: [85, 18, 8], script: "const fight = region.controller.fight; fight.started = true; fight.throwAxes()", place: { x: 40, z: 22 }, at: 13, yaw: 0, pitch: -0.8, distance: 13 },
     },
     {
         see: "The ground cracks under you",

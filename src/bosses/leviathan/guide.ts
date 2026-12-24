@@ -35,6 +35,6 @@ export const guide: GuideStep[] = [
         see: "Last fifth: the pathfinder comes",
         act: "Stay close to them",
         note: "Orbs every 2 ticks and darkness everywhere else.",
-        shot: { query: "phase=enrage&seed=1", tick: 24, after: 300, ring: [43, 35, 6], script: "const fight = region.controller.fight; fight.interrupt(); fight.enrage(false)", place: { x: 26, z: 38 }, at: 11, yaw: -1.57, pitch: -0.8, distance: 12 },
+        shot: { query: "phase=enrage&seed=1", tick: 24, after: 300, ring: [43, 20, 6], script: "const fight = region.controller.fight; fight.interrupt(); fight.enrage(false)", place: { x: 26, z: 38 }, at: 11, yaw: -1.57, pitch: -0.8, distance: 12 },
     },
 ];

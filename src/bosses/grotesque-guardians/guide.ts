@@ -21,7 +21,7 @@ export const guide: GuideStep[] = [
         see: "Shadows on the roof",
         act: "Leave the shadows",
         note: "Rocks hit 3x3 for up to 22, and stun you for 6 seconds on a direct hit.",
-        shot: { query: "seed=1&phase=dusk", tick: 11, after: 100, ring: [43, 45, 6], ...CAMERA, distance: 12 },
+        shot: { query: "seed=1&phase=dusk", tick: 11, after: 100, ring: [43, 24, 6], ...CAMERA, distance: 12 },
     },
     {
         see: "Dusk's wing glows",

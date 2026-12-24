@@ -210,7 +210,7 @@ export const guide: GuideStep[] = [
         see: "Dark orbs",
         act: "Step out of their line",
         note: "They move in straight lines.",
-        shot: { query: "room=het&seed=1&page=2", tick: 48, place: { x: 33, z: 24 }, at: 7, after: 300, ring: [52, 20, 4], yaw: 0, pitch: -1.0, distance: 9 },
+        shot: { query: "room=het&seed=1&page=2", tick: 48, place: { x: 33, z: 24 }, at: 7, after: 300, ring: [44, 35, 5], yaw: 0, pitch: -1.0, distance: 9 },
     },
     {
         part: "Akkha",

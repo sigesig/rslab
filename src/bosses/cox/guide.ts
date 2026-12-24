@@ -331,7 +331,7 @@ export const guide: GuideStep[] = [
         see: "The left claw glows (last hands)",
         act: "Stop hitting it",
         note: "Every hit heals it for 16 ticks. Work on the right claw.",
-        shot: { query: "room=olm&seed=5", tick: 10, place: { x: 34, z: 43 }, script: "const fight = region.controller.fight; fight.fx.anim(fight.left, 'seq.olm_hand_left_cast_heal')", at: 7, after: 100, yaw: -1.57, pitch: -0.85, distance: 12, ring: [84, 30, 8] },
+        shot: { query: "room=olm&seed=5", tick: 10, place: { x: 34, z: 43 }, script: "const fight = region.controller.fight; fight.fx.anim(fight.left, 'seq.olm_hand_left_cast_heal')", at: 7, after: 100, yaw: -1.57, pitch: -0.85, distance: 12, ring: [83, 22, 8] },
     },
     {
         part: "Great Olm",

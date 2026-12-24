@@ -30,7 +30,7 @@ export const guide: GuideStep[] = [
         see: "The tail slams",
         act: "Run through the wave",
         note: "Cut through it diagonally so it touches you as short as possible.",
-        shot: { query: "phase=tail&page=2&seed=1", tick: 43, after: 0, ring: [68, 82, 12], yaw: 0, pitch: -0.8, distance: 8 },
+        shot: { query: "phase=tail&page=2&seed=1", tick: 43, after: 0, ring: [70, 39, 10], yaw: 0, pitch: -0.8, distance: 8 },
     },
     {
         see: "Last phase: the big wave",

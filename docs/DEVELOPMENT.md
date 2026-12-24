@@ -146,7 +146,7 @@ the game's clock and steps the ticks by hand, so a picture is of the same moment
   with that name).
 - `script`: code run with `region` and `player`, for a moment that chance decides (`region.controller.fight` is the
   fight). `at`: the tick `place`, `walk`, `attack` and `script` happen on.
-- `yaw`, `pitch`, `distance`, `hidePlayer`: the camera. `ring`: a yellow ring round the cue.
+- `yaw`, `pitch`, `distance`, `hidePlayer`: the camera. `ring`: a yellow ring round the cue, `[x, y, radius]` in percent of the picture's width.
 
 To find a tick, play the seed and log the fight's attacks with their `globalTickCounter`. After changing a fight's
 timing, take its pictures again and look at them: the tick may now show something else.
