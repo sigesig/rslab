@@ -101,6 +101,8 @@ function LevelWindow({ edit, onClose }: { edit: LevelEdit; onClose: () => void }
                     value={text}
                     autoFocus
                     onFocus={(event) => event.currentTarget.select()}
+                    // The engine's own tab keys would otherwise take the digits when they are bound to the number row.
+                    onKeyDown={(event) => event.key !== "Escape" && event.stopPropagation()}
                     onChange={(event) => setText(event.currentTarget.value)}
                 />
                 <button type="submit" disabled={!valid}>
