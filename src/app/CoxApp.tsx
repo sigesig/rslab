@@ -58,6 +58,7 @@ import { KillCard, ReplaysButton } from "../site/replay/ReplayPanels";
 import { OverlayHud } from "../site/overlays/OverlayHud";
 import { PracticeBanner, PracticeToggles, ShareLink } from "../site/practice/PracticePanel";
 import { practice, rollSeed } from "../site/practice/state";
+import { PanelWindows } from "../site/PanelWindows";
 import { RunePouchPanel } from "../site/RunePouchPanel";
 import { AppliedToast, ChoiceButton, LoadingSplash } from "../site/ui";
 import { GEAR_ITEMS } from "../generated/gear-items";
@@ -489,9 +490,10 @@ function CoxApp({ card }: { card: BossCard }) {
                 />
                 <KillCard />
                 <RunePouchPanel />
+                <PanelWindows />
                 <LoadoutManager loadouts={pageLoadouts} open={loadoutOpen} onClose={() => setLoadoutOpen(false)} />
             </GameOverlay>
-            <DefaultSidebar>
+            <DefaultSidebar advancedSettings={false}>
                 <Sidebar card={card} region={trainer.region as SeededRegion} loadoutOpen={loadoutOpen} onLoadoutToggle={() => setLoadoutOpen((o) => !o)} />
             </DefaultSidebar>
         </TrainerApp>

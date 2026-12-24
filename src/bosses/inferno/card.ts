@@ -19,7 +19,7 @@ export const card: BossCard = {
     ],
     rooms: [
         { name: "Wave 1", query: "wave=1" },
-        { name: "Wave 50 (mager + ranger)", query: "wave=50" },
+        { name: "Wave 50 (mage, ranger)", query: "wave=50" },
         { name: "Wave 66", query: "wave=66" },
         { name: "JalTok-Jad", query: "wave=67" },
         { name: "Triple Jad", query: "wave=68" },

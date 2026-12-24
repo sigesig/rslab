@@ -10,7 +10,7 @@ const CSS = `
 @font-face { font-family: 'GuidePlain11'; src: url(fonts/RuneScape-Plain-11.woff2) format("woff2"); }
 .guide-shade { position: fixed; inset: 0; z-index: 20000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); }
 .guide-window {
-  position: relative; width: min(900px, calc(100vw - 24px)); max-height: calc(100vh - 24px); display: flex; flex-direction: column;
+  position: relative; box-sizing: border-box; width: min(950px, calc(100vw - 24px)); max-height: calc(100vh - 24px); display: flex; flex-direction: column;
   border-style: solid; border-width: 30px 25px; border-image: url(site-sprites/steel-border.png) 30 25 fill / 30px 25px repeat;
   background: #3e3529 url(site-sprites/backing-dark.png) repeat; image-rendering: pixelated;
   color: #fff; text-shadow: 1px 1px 0 #000; font: 16px 'GuidePlain12', monospace;
@@ -91,7 +91,7 @@ export function GuideWindow({ card, onClose }: { card: BossCard; onClose: () => 
     return createPortal(
         <div className="guide-shade" onClick={(event) => event.currentTarget === event.target && onClose()}>
             <style>{CSS}</style>
-            <div className="guide-window" role="dialog" aria-label={`${card.name} guide`}>
+            <div className="guide-window" role="dialog" aria-modal="true" aria-label={`${card.name} guide`}>
                 <div className="guide-title">{card.name}: see it, do it</div>
                 <button type="button" className="guide-close" aria-label="Close" onClick={onClose}>
                     ✕

@@ -2,6 +2,7 @@ import React from "react";
 import { Modal, RuneScapeButton, RuneScapePanel, useSettingsStore } from "osrs-sdk-react";
 import { bossSim } from "../../site/bossSim";
 import type { LiveInfo } from "../../site/LiveCard";
+import { ChoiceButton, CopyLinkButton, Heading, PickGrid } from "../../site/ui";
 import { setParam, usePoll } from "../../boss-kit/hooks";
 import { colosseumLoadout, wavesLoadout } from "./ColosseumLoadout";
 import { colosseumSettings, ColosseumSettingsState } from "./ColosseumSettings";
@@ -93,12 +94,12 @@ function Overlay({ region }: { region: ColosseumRunRegion }) {
 
 type AttackSetting = "useShields" | "useSpears" | "useTriple" | "useGrapple" | "usePhaseTransitions";
 
-function AttackCheckbox({ text, setting }: { text: string; setting: AttackSetting }) {
+function AttackToggle({ text, setting }: { text: string; setting: AttackSetting }) {
     const settings = useSettingsStore(colosseumSettings) as ColosseumSettingsState;
     return (
-        <label style={{ display: "block", fontSize: 13 }}>
-            <input type="checkbox" checked={settings[setting]} onChange={(event) => colosseumSettings.set({ [setting]: event.currentTarget.checked })} /> {text}
-        </label>
+        <ChoiceButton on={settings[setting]} onClick={() => colosseumSettings.set({ [setting]: !settings[setting] })}>
+            {text}
+        </ChoiceButton>
     );
 }
 
@@ -128,7 +129,7 @@ function Panel({ region }: { region: ColosseumRunRegion }) {
         const mods = encodeLevels(run.levels);
         if (mods) url.searchParams.set("mods", mods);
         else url.searchParams.delete("mods");
-        void navigator.clipboard?.writeText(url.href);
+        return url.href;
     };
     return (
         <div style={{ fontSize: 13 }}>
@@ -144,26 +145,24 @@ function Panel({ region }: { region: ColosseumRunRegion }) {
                     Splits: {run.splits.map((ticks) => formatWaveTime(ticks)).join(", ")}
                 </p>
             ) : null}
-            <RuneScapeButton type="button" onClick={share}>Copy link to this wave</RuneScapeButton>
-            <p style={{ color: "#ff981f", margin: "8px 0 2px" }}>Start at wave</p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                {PRACTICE.map((wave) => (
-                    <RuneScapeButton key={wave} type="button" disabled={region.startWave === wave} onClick={() => setParam("wave", wave === 1 ? null : String(wave))}>
-                        {wave === FINAL_WAVE ? "Sol" : wave}
-                    </RuneScapeButton>
-                ))}
-            </div>
+            <CopyLinkButton url={share}>Copy link to this wave</CopyLinkButton>
+            <Heading>Start at wave</Heading>
+            <PickGrid
+                value={region.startWave}
+                options={PRACTICE.map((wave) => ({ value: wave, label: wave === FINAL_WAVE ? "Sol" : String(wave) }))}
+                onPick={(wave) => setParam("wave", wave === 1 ? null : String(wave))}
+            />
             {run.isSol ? (
                 <>
-                    <p style={{ color: "#ff981f", margin: "8px 0 2px" }}>Sol's attacks</p>
-                    <AttackCheckbox text="Shields" setting="useShields" />
-                    <AttackCheckbox text="Spears" setting="useSpears" />
-                    <AttackCheckbox text="Triple parry" setting="useTriple" />
-                    <AttackCheckbox text="Grapple" setting="useGrapple" />
-                    <AttackCheckbox text="Phase transitions" setting="usePhaseTransitions" />
-                    <label style={{ display: "block", fontSize: 13 }}>
-                        <input type="checkbox" checked={settings.showSolarFlareTiles} onChange={(event) => region.setShowSolarFlareTiles(event.currentTarget.checked)} /> Show flare paths
-                    </label>
+                    <Heading>Sol's attacks</Heading>
+                    <AttackToggle text="Shields" setting="useShields" />
+                    <AttackToggle text="Spears" setting="useSpears" />
+                    <AttackToggle text="Triple parry" setting="useTriple" />
+                    <AttackToggle text="Grapple" setting="useGrapple" />
+                    <AttackToggle text="Phase transitions" setting="usePhaseTransitions" />
+                    <ChoiceButton on={settings.showSolarFlareTiles} onClick={() => region.setShowSolarFlareTiles(!settings.showSolarFlareTiles)}>
+                        Show flare paths
+                    </ChoiceButton>
                     <p style={{ color: "#9f9f9f", margin: "2px 0" }}>Right-click Sol to jump to a phase.</p>
                 </>
             ) : null}

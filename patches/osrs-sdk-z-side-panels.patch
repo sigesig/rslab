@@ -1,0 +1,1517 @@
+--- a/src/sdk/ui/KeyBindingButton.ts
++++ b/src/sdk/ui/KeyBindingButton.ts
+@@ -39,7 +39,7 @@
+     context.textBaseline = "middle";
+     context.textAlign = "center";
+     context.fillText(
+-      this.label(),
++      this.label() === "Escape" ? "Esc" : this.label(),
+       panelX + (this.xOffset + 30) * scale,
+       panelY + (this.yOffset + 30) * scale,
+     );
+--- a/src/sdk/controlpanels/CombatControls.ts
++++ b/src/sdk/controlpanels/CombatControls.ts
+@@ -16,6 +16,13 @@
+ import { PlayerStats } from "../PlayerStats";
+ import { Trainer } from "../Trainer";
+ 
++const ATTACK_STYLE_OFFSETS: Location[] = [
++  { x: 25, y: 45 },
++  { x: 105, y: 45 },
++  { x: 25, y: 100 },
++  { x: 105, y: 100 },
++];
++
+ export class CombatControls extends BaseControls {
+   private playerStats: PlayerStats;
+ 
+@@ -25,6 +32,10 @@
+   selectedAutoRetailButtonImage: HTMLImageElement = ImageLoader.createImage(SelectedAutoRetaliateButtonImage);
+   specialAttackBarBackground: HTMLImageElement = ImageLoader.createImage(SpecialAttackBarBackground);
+ 
++  get label() {
++    return "Combat Options";
++  }
++
+   get panelImageReference() {
+     return InventoryPanel;
+   }
+@@ -41,28 +52,41 @@
+     this.playerStats = playerStats;
+   }
+ 
++  /** The style button at [x], [y] (panel pixels); bare hands have none. */
++  private styleAt(x: number, y: number): AttackStyle | undefined {
++    const index = ATTACK_STYLE_OFFSETS.findIndex((offset) => offset.x < x && x < offset.x + 70 && offset.y < y && y < offset.y + 48);
++    return index < 0 ? undefined : Trainer.player.equipment.weapon?.attackStyles()[index];
++  }
++
++  private overAutoRetaliate(x: number, y: number) {
++    return x > 25 && x < 25 + this.autoRetailButtonImage.width && y > 155 && y < 155 + this.autoRetailButtonImage.height;
++  }
++
++  override hoverAction(x: number, y: number) {
++    const scale = Settings.controlPanelScale;
++    const weapon = Trainer.player.equipment.weapon;
++    const style = this.styleAt(x / scale, y / scale);
++    if (weapon && style) {
++      return [
++        { text: "Select ", fillStyle: "white" },
++        { text: weapon.attackStyleName(style), fillStyle: "#FF911F" },
++      ];
++    }
++    if (this.overAutoRetaliate(x / scale, y / scale)) return [{ text: "Toggle Auto Retaliate", fillStyle: "white" }];
++    return null;
++  }
++
+   panelClickDown(x: number, y: number) {
+     const scale = Settings.controlPanelScale;
+ 
+     x = x / scale;
+     y = y / scale;
+ 
+-    const attackStyleOffsets = [
+-      { x: 25, y: 45 },
+-      { x: 105, y: 45 },
+-      { x: 25, y: 100 },
+-      { x: 105, y: 100 },
+-    ];
+     const weapon = Trainer.player.equipment.weapon;
+-    const attackStyles = weapon.attackStyles();
+-
+-    attackStyleOffsets.slice(0, attackStyles.length).forEach((offset: Location, index: number) => {
+-      if (offset.x < x && x < offset.x + 70 && offset.y < y && y < offset.y + 48) {
+-        AttackStylesController.controller.setWeaponAttackStyle(weapon, attackStyles[index]);
+-      }
+-    });
++    const style = this.styleAt(x, y);
++    if (weapon && style) AttackStylesController.controller.setWeaponAttackStyle(weapon, style);
+ 
+-    if (x > 28 && x < 175 && y > 160 && y < 200) {
++    if (this.overAutoRetaliate(x, y)) {
+       Trainer.player.autoRetaliate = !Trainer.player.autoRetaliate;
+     }
+     if (
+@@ -130,30 +154,12 @@
+ 
+     const weapon = Trainer.player.equipment.weapon;
+ 
+-    if (!weapon) {
+-      return;
+-    }
+-
+-    context.font = 21 * scale + "px Stats_11";
+-    context.textAlign = "center";
+-
+-    context.fillStyle = "#000";
+-    context.fillText(upperFirst(weapon.itemName), x + 101 * scale, y + 31 * scale);
+-
+-    context.fillStyle = "#FF9700";
+-    context.fillText(upperFirst(weapon.itemName), x + 100 * scale, y + 30 * scale);
+-
+-    const attackStyleOffsets = [
+-      { x: 25, y: 45 },
+-      { x: 105, y: 45 },
+-      { x: 25, y: 100 },
+-      { x: 105, y: 100 },
+-    ];
++    this.drawLabel(context, weapon ? upperFirst(weapon.itemName) : "Unarmed", x, y, 100, 30, { size: 21, maxWidth: 172 });
+ 
+-    const attackStyles = weapon.attackStyles();
++    const attackStyles = weapon?.attackStyles() ?? [];
+ 
+     attackStyles.forEach((style: AttackStyle, index: number) => {
+-      const offsets = attackStyleOffsets[index];
++      const offsets = ATTACK_STYLE_OFFSETS[index];
+       const attackStyleImage = weapon.attackStyleImage(style);
+       if (offsets && attackStyleImage) {
+         this.drawAttackStyleButton(context, weapon, style, attackStyleImage, x + offsets.x * scale, y + offsets.y * scale);
+@@ -171,14 +177,8 @@
+       autoRetailateImage.height * scale,
+     );
+ 
+-    context.font = 19 * scale + "px Stats_11";
+-    context.textAlign = "center";
+-
+-    context.fillStyle = "#000";
+-    context.fillText("Auto Retaliate", x + 116 * scale, y + 183 * scale);
+-
+-    context.fillStyle = "#FF9700";
+-    context.fillText("Auto Retaliate", x + 115 * scale, y + 182 * scale);
++    this.drawLabel(context, "Auto Retaliate", x, y, 115, 175, { size: 19 });
++    this.drawLabel(context, Trainer.player.autoRetaliate ? "(On)" : "(Off)", x, y, 115, 190);
+ 
+     const canSpec =
+       Trainer.player.equipment.weapon && Trainer.player.equipment.weapon.hasSpecialAttack();
+--- a/src/sdk/controlpanels/BaseControls.ts
++++ b/src/sdk/controlpanels/BaseControls.ts
+@@ -8,6 +8,11 @@
+   tabImage: HTMLImageElement = ImageLoader.createImage(this.tabImageReference);
+   selected = false;
+ 
++  /** The tab's name, shown when the mouse is over it. */
++  get label(): string {
++    return "";
++  }
++
+   get keyBinding(): string {
+     return "";
+   }
+@@ -56,6 +61,32 @@
+     // Override me
+   }
+ 
++  /** Centred text with the game's one pixel drop shadow; [x], [y] and [size] in panel pixels. */
++  protected drawLabel(
++    context: CanvasRenderingContext2D,
++    text: string,
++    panelX: number,
++    panelY: number,
++    x: number,
++    y: number,
++    { fillStyle = "#FF9700", size = 16, font = "Stats_11", maxWidth }: { fillStyle?: string; size?: number; font?: string; maxWidth?: number } = {},
++  ) {
++    const scale = Settings.controlPanelScale;
++    context.save();
++    context.textAlign = "center";
++    context.textBaseline = "alphabetic";
++    context.font = `${size * scale}px ${font}`;
++    const width = context.measureText(text).width;
++    if (maxWidth && width > maxWidth * scale) {
++      context.font = `${(size * scale * maxWidth * scale) / width}px ${font}`;
++    }
++    context.fillStyle = "#000";
++    context.fillText(text, panelX + (x + 1) * scale, panelY + (y + 1) * scale);
++    context.fillStyle = fillStyle;
++    context.fillText(text, panelX + x * scale, panelY + y * scale);
++    context.restore();
++  }
++
+   draw(context: CanvasRenderingContext2D, ctrl: ControlPanelController, x: number, y: number) {
+     const scale = Settings.controlPanelScale;
+     if (this.panelImage) {
+--- a/src/sdk/controlpanels/AncientsSpellbookControls.ts
++++ b/src/sdk/controlpanels/AncientsSpellbookControls.ts
+@@ -8,7 +8,26 @@
+ import { ItemName } from "../ItemName";
+ import { Trainer } from "../Trainer";
+ 
++/** The spell icons' grid in the panel image, four to a row. */
++const CELL = { x: 17, y: 7, stepX: 48, stepY: 36, size: 24 };
++const COLUMNS = 4;
++const SPELL_COUNT = 26;
++
++const SPELLS = [
++  { name: "Blood Barrage", itemName: ItemName.BLOOD_BARRAGE, cell: 23, cast: () => new BloodBarrageSpell() },
++  { name: "Ice Barrage", itemName: ItemName.ICE_BARRAGE, cell: 24, cast: () => new IceBarrageSpell() },
++];
++
++const cellOrigin = (cell: number) => ({
++  x: CELL.x + (cell % COLUMNS) * CELL.stepX,
++  y: CELL.y + Math.floor(cell / COLUMNS) * CELL.stepY,
++});
++
+ export class AncientsSpellbookControls extends BaseControls {
++  get label() {
++    return "Magic";
++  }
++
+   get panelImageReference() {
+     return AncientsPanel;
+   }
+@@ -26,30 +45,44 @@
+     return true;
+   }
+ 
+-  panelClickDown(x: number, y: number) {
+-    Trainer.player.manualSpellCastSelection = null;
++  private spellAt(x: number, y: number) {
+     const scale = Settings.controlPanelScale;
++    return SPELLS.find(({ cell }) => {
++      const at = cellOrigin(cell);
++      return x / scale >= at.x && x / scale < at.x + CELL.size && y / scale >= at.y && y / scale < at.y + CELL.size;
++    });
++  }
+ 
+-    x = x / scale;
+-    y = y / scale;
+-    if (x >= 21 && x <= 42 && y >= 229 && y <= 249) {
+-      Trainer.player.manualSpellCastSelection = new IceBarrageSpell();
+-    } else if (x >= 166 && x <= 187 && y >= 194 && y <= 214) {
+-      Trainer.player.manualSpellCastSelection = new BloodBarrageSpell();
+-    }
++  panelClickDown(x: number, y: number) {
++    Trainer.player.manualSpellCastSelection = this.spellAt(x, y)?.cast() ?? null;
++  }
++
++  override hoverAction(x: number, y: number) {
++    const spell = this.spellAt(x, y);
++    if (!spell) return null;
++    return [
++      { text: "Cast ", fillStyle: "white" },
++      { text: spell.name, fillStyle: "#00FF00" },
++    ];
+   }
+ 
+   draw(context, ctrl: ControlPanelController, x: number, y: number) {
+     super.draw(context, ctrl, x, y);
+-    context.fillStyle = "#D1BB7773";
+-
+     const scale = Settings.controlPanelScale;
+-    if (Trainer.player.manualSpellCastSelection) {
+-      if (Trainer.player.manualSpellCastSelection.itemName === ItemName.ICE_BARRAGE) {
+-        context.fillRect(x + 20 * scale, y + 225 * scale, 21 * scale, 21 * scale);
+-      } else if (Trainer.player.manualSpellCastSelection.itemName === ItemName.BLOOD_BARRAGE) {
+-        context.fillRect(x + 164 * scale, y + 188 * scale, 21 * scale, 21 * scale);
+-      }
++
++    // Only the barrages can be cast here; the rest of the book is dimmed, as the game dims what you can't cast.
++    context.fillStyle = "#3e3529c0";
++    for (let cell = 0; cell < SPELL_COUNT; cell++) {
++      if (SPELLS.some((spell) => spell.cell === cell)) continue;
++      const at = cellOrigin(cell);
++      context.fillRect(x + at.x * scale, y + at.y * scale, CELL.size * scale, CELL.size * scale);
++    }
++
++    const selected = SPELLS.find((spell) => spell.itemName === Trainer.player.manualSpellCastSelection?.itemName);
++    if (selected) {
++      const at = cellOrigin(selected.cell);
++      context.fillStyle = "#D1BB7773";
++      context.fillRect(x + at.x * scale, y + at.y * scale, CELL.size * scale, CELL.size * scale);
+     }
+   }
+ }
+--- a/src/sdk/controlpanels/EquipmentControls.ts
++++ b/src/sdk/controlpanels/EquipmentControls.ts
+@@ -9,7 +9,28 @@
+ import { ImageLoader } from "../utils/ImageLoader";
+ import { BaseControls } from "./BaseControls";
+ 
++const SLOT_SIZE = 36;
++const SLOTS: { type: EquipmentTypes; x: number; y: number }[] = [
++  { type: EquipmentTypes.HELMET, x: 84, y: 11 },
++  { type: EquipmentTypes.BACK, x: 43, y: 50 },
++  { type: EquipmentTypes.NECK, x: 84, y: 50 },
++  { type: EquipmentTypes.AMMO, x: 124, y: 50 },
++  { type: EquipmentTypes.WEAPON, x: 28, y: 89 },
++  { type: EquipmentTypes.CHEST, x: 84, y: 89 },
++  { type: EquipmentTypes.OFFHAND, x: 140, y: 89 },
++  { type: EquipmentTypes.LEGS, x: 84, y: 129 },
++  { type: EquipmentTypes.GLOVES, x: 28, y: 169 },
++  { type: EquipmentTypes.FEET, x: 84, y: 169 },
++  { type: EquipmentTypes.RING, x: 140, y: 169 },
++];
++
++/** The panel image's four buttons: equipment stats, then price checker, items kept on death and call follower. */
++const BUTTONS = { x: 13, y: 214, width: 40, height: 41, step: 45, count: 4 };
++
+ export class EquipmentControls extends BaseControls {
++  /** Opens the equipment stats window; the page sets it, and the button is dimmed without one. */
++  onViewStats: (() => void) | null = null;
++
+   static instance: EquipmentControls | null = null;
+ 
+   constructor() {
+@@ -33,6 +54,10 @@
+     this.equipmentInteractions.unshift(interaction);
+   }
+ 
++  get label() {
++    return "Worn Equipment";
++  }
++
+   get panelImageReference() {
+     return EquipmentPanel;
+   }
+@@ -45,48 +70,36 @@
+     return Settings.equipment_key;
+   }
+ 
++  private slotAt(x: number, y: number): EquipmentTypes | null {
++    const slot = SLOTS.find((s) => x > s.x && x < s.x + SLOT_SIZE && y > s.y && y < s.y + SLOT_SIZE);
++    return slot ? slot.type : null;
++  }
++
++  private overStats(x: number, y: number) {
++    return !!this.onViewStats && x >= BUTTONS.x && x < BUTTONS.x + BUTTONS.width && y >= BUTTONS.y && y < BUTTONS.y + BUTTONS.height;
++  }
++
++  override hoverAction(x: number, y: number) {
++    const scale = Settings.controlPanelScale;
++    if (this.overStats(x / scale, y / scale)) return [{ text: "View equipment stats", fillStyle: "white" }];
++    const slot = this.slotAt(x / scale, y / scale);
++    const item = slot === null ? null : Trainer.player.equipment[EQUIPMENT_TYPE_TO_SLOT[slot]];
++    if (!item) return null;
++    return [
++      { text: "Remove ", fillStyle: "white" },
++      { text: item.itemName, fillStyle: "#FF911F" },
++    ];
++  }
++
+   override panelClickDown(x: number, y: number) {
+     const scale = Settings.controlPanelScale;
+-    x = x / scale;
+-    y = y / scale;
+-    let clicked: EquipmentTypes | null = null;
+-
+-    if (x > 84 && y > 11 && x < 84 + 36 && y < 11 + 36) {
+-      // helmet
+-      clicked = EquipmentTypes.HELMET;
+-    } else if (x > 43 && y > 50 && x < 43 + 36 && y < 50 + 36) {
+-      // cape
+-      clicked = EquipmentTypes.BACK;
+-    } else if (x > 84 && y > 50 && x < 84 + 36 && y < 50 + 36) {
+-      // necklace
+-      clicked = EquipmentTypes.NECK;
+-    } else if (x > 124 && y > 50 && x < 124 + 36 && y < 50 + 36) {
+-      // ammo
+-      clicked = EquipmentTypes.AMMO;
+-    } else if (x > 28 && y > 89 && x < 28 + 36 && y < 89 + 36) {
+-      // weapon
+-      clicked = EquipmentTypes.WEAPON;
+-    } else if (x > 84 && y > 89 && x < 84 + 36 && y < 89 + 36) {
+-      // chest
+-      clicked = EquipmentTypes.CHEST;
+-    } else if (x > 140 && y > 89 && x < 140 + 36 && y < 89 + 36) {
+-      // offhand
+-      clicked = EquipmentTypes.OFFHAND;
+-    } else if (x > 84 && y > 129 && x < 84 + 36 && y < 129 + 36) {
+-      // legs
+-      clicked = EquipmentTypes.LEGS;
+-    } else if (x > 28 && y > 169 && x < 28 + 36 && y < 169 + 36) {
+-      // gloves
+-      clicked = EquipmentTypes.GLOVES;
+-    } else if (x > 84 && y > 169 && x < 84 + 36 && y < 169 + 36) {
+-      // feet
+-      clicked = EquipmentTypes.FEET;
+-    } else if (x > 140 && y > 169 && x < 140 + 36 && y < 169 + 36) {
+-      // ring
+-      clicked = EquipmentTypes.RING;
++    if (this.overStats(x / scale, y / scale)) {
++      this.onViewStats();
++      return;
+     }
++    const clicked = this.slotAt(x / scale, y / scale);
+     this.clickedSlot = clicked;
+-    if (clicked) {
++    if (clicked !== null) {
+       InputController.controller.queueAction(() => {
+         this.equipmentInteractions[0](clicked);
+       });
+@@ -148,32 +161,18 @@
+     super.draw(context, ctrl, x, y);
+     const scale = Settings.controlPanelScale;
+ 
+-    this.drawEquipment(context, x, y, 84, 11, scale, EquipmentTypes.HELMET);
+-    this.drawEquipment(context, x, y, 43, 50, scale, EquipmentTypes.BACK);
+-    this.drawEquipment(context, x, y, 84, 50, scale, EquipmentTypes.NECK);
+-    this.drawEquipment(context, x, y, 124, 50, scale, EquipmentTypes.AMMO);
+-    this.drawEquipment(context, x, y, 28, 89, scale, EquipmentTypes.WEAPON);
+-    this.drawEquipment(context, x, y, 84, 89, scale, EquipmentTypes.CHEST);
+-    this.drawEquipment(context, x, y, 140, 89, scale, EquipmentTypes.OFFHAND);
+-    this.drawEquipment(context, x, y, 84, 129, scale, EquipmentTypes.LEGS);
+-    this.drawEquipment(context, x, y, 28, 169, scale, EquipmentTypes.GLOVES);
+-    this.drawEquipment(context, x, y, 84, 169, scale, EquipmentTypes.FEET);
+-    this.drawEquipment(context, x, y, 140, 169, scale, EquipmentTypes.RING);
+-
+-    const weight = `Weight: ${Trainer.player.weight.toFixed(3)}kg`
+-
+-    context.font = 16 * scale + "px Stats_11";
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      weight,
+-      x + 56 * scale,
+-      y + 268 * scale,
+-    );
+-    context.fillStyle = "#FFFFff";
+-    context.fillText(
+-      weight,
+-      x + 55 * scale,
+-      y + 267 * scale,
+-    );
++    SLOTS.forEach((slot) => this.drawEquipment(context, x, y, slot.x, slot.y, scale, slot.type));
++
++    context.fillStyle = "#3e3529b0";
++    for (let button = this.onViewStats ? 1 : 0; button < BUTTONS.count; button++) {
++      context.fillRect(
++        x + (BUTTONS.x + button * BUTTONS.step) * scale,
++        y + BUTTONS.y * scale,
++        BUTTONS.width * scale,
++        BUTTONS.height * scale,
++      );
++    }
++
++    this.drawLabel(context, `Weight: ${Trainer.player.weight.toFixed(3)}kg`, x, y, 102, 268, { fillStyle: "#FFFFFF" });
+   }
+ }
+--- a/src/sdk/controlpanels/InventoryControls.ts
++++ b/src/sdk/controlpanels/InventoryControls.ts
+@@ -19,6 +19,13 @@
+ const MS_PER_ANTI_DRAG = 20; // per client tick
+ const DRAG_RADIUS = 5;
+ 
++/** A stack's number the way the game writes it: 100,000 and up as 100K in white, ten million and up as 10M in green. */
++export function stackLabel(quantity: number): { text: string; fillStyle: string } {
++  if (quantity >= 10_000_000) return { text: `${Math.floor(quantity / 1_000_000)}M`, fillStyle: "#00FF80" };
++  if (quantity >= 100_000) return { text: `${Math.floor(quantity / 1000)}K`, fillStyle: "#FFFFFF" };
++  return { text: String(quantity), fillStyle: "#FFFF00" };
++}
++
+ export class InventoryControls extends BaseControls {
+   antiDragTimerAt = 0;
+ 
+@@ -32,6 +39,10 @@
+   // every tick
+   inventoryCache: Item[] = [];
+ 
++  get label() {
++    return "Inventory";
++  }
++
+   get panelImageReference() {
+     return InventoryPanel;
+   }
+@@ -228,8 +239,8 @@
+         // Viewport.viewport.context.fillRect(itemX, itemY, 32, 32)
+         const sprite = inventoryItem.inventorySprite;
+ 
+-        const xOff = Math.floor((32 - sprite.width) / 2);
+-        const yOff = Math.floor((32 - sprite.height) / 2);
++        const xOff = Math.floor((32 - sprite.width) / 2) * scale;
++        const yOff = Math.floor((32 - sprite.height) / 2) * scale;
+         if (inventoryItem === this.clickedDownItem) {
+           context.globalAlpha = 0.4;
+           if (this.draggedItem) {
+@@ -249,12 +260,12 @@
+         }
+ 
+         if (inventoryItem.quantity !== undefined) {
+-          const label = String(inventoryItem.quantity);
++          const { text: label, fillStyle } = stackLabel(inventoryItem.quantity);
+           context.font = 16 * scale + "px Stats_11";
+           context.textAlign = "left";
+           context.fillStyle = "#000";
+           context.fillText(label, itemX + 1 * scale, itemY + 10 * scale);
+-          context.fillStyle = "#FFFF00";
++          context.fillStyle = fillStyle;
+           context.fillText(label, itemX, itemY + 9 * scale);
+         }
+ 
+--- a/src/sdk/controlpanels/PrayerControls.ts
++++ b/src/sdk/controlpanels/PrayerControls.ts
+@@ -1,13 +1,52 @@
+ import PrayerPanel from "../../assets/images/panels/prayer.png";
++import CheckedImage from "../../assets/images/interface/checked_selected.png";
++import UncheckedImage from "../../assets/images/interface/check_unselected.png";
+ import PrayerTab from "../../assets/images/tabs/prayer.png";
+ import { BaseControls } from "./BaseControls";
+ import { Settings } from "../Settings";
+ import { ControlPanelController } from "../ControlPanelController";
+ import { Trainer } from "../Trainer";
+ import { InputController } from "../Input";
++import { BasePrayer } from "../BasePrayer";
++import { ImageLoader } from "../utils/ImageLoader";
++import { MapController } from "../MapController";
++
++const COLUMNS = 5;
++/** The icons' grid in the panel image: every prayer's cell is a square this wide. */
++const GRID = { x: 9.5, y: 14, pitch: 37 };
++/** Where the panel image has "99 / 99" (and, while choosing quick-prayers, the Done button goes). */
++const POINTS = { x: 90, y: 244, width: 52, height: 18 };
++/** Bare panel of the same size as [POINTS], to cover it with. */
++const BARE_X = 14;
++const DONE = { x: 91, y: 243, width: 50, height: 18 };
++
++const QUICK_PRAYERS_KEY = "osrs-sdk:quick-prayers";
++const DEFAULT_QUICK_PRAYERS = ["Protect from Magic", "Rigour"];
++
++function readQuickPrayers(): string[] {
++  try {
++    const saved = JSON.parse(window.localStorage.getItem(QUICK_PRAYERS_KEY) ?? "null");
++    return Array.isArray(saved) ? saved.filter((name) => typeof name === "string") : DEFAULT_QUICK_PRAYERS;
++  } catch {
++    return DEFAULT_QUICK_PRAYERS;
++  }
++}
++
++/** The engine calls the prayer "Protect from Range"; the game writes "Protect from Missiles". */
++const displayName = (prayer: BasePrayer) => (prayer.name === "Protect from Range" ? "Protect from Missiles" : prayer.name);
+ 
+ export class PrayerControls extends BaseControls {
+   hasQuickPrayersActivated = false;
++  /** While on, clicking a prayer picks it for the quick-prayer orb instead of praying it. */
++  isChoosingQuickPrayers = false;
++  quickPrayers: string[] = readQuickPrayers();
++
++  private checkedImage: HTMLImageElement = ImageLoader.createImage(CheckedImage);
++  private uncheckedImage: HTMLImageElement = ImageLoader.createImage(UncheckedImage);
++
++  get label() {
++    return "Prayer";
++  }
+ 
+   get panelImageReference() {
+     return PrayerPanel;
+@@ -29,38 +68,71 @@
+   }
+ 
+   activateQuickPrayers() {
+-    this.hasQuickPrayersActivated = true;
+-    Trainer.player.prayerController.prayers.forEach((prayer) => {
+-      if (prayer.name === "Protect from Magic") {
+-        prayer.activate(Trainer.player);
+-      }
+-      if (prayer.name === "Rigour") {
+-        prayer.activate(Trainer.player);
+-      }
+-    });
++    const player = Trainer.player;
++    if (player.currentStats.prayer <= 0) return;
++    const chosen = player.prayerController.prayers.filter((prayer) => this.quickPrayers.includes(prayer.name));
++    chosen.forEach((prayer) => prayer.activate(player));
++    this.hasQuickPrayersActivated = chosen.some((prayer) => player.stats.prayer >= prayer.levelRequirement());
++  }
++
++  /** The orb goes out once nothing is prayed any more: points gone, prayers clicked off one by one, or a new fight. */
++  override onWorldTick() {
++    if (!this.hasQuickPrayersActivated) return;
++    if (Trainer.player.prayerController.prayers.some((prayer) => prayer.isActive || prayer.nextActiveState)) return;
++    this.hasQuickPrayersActivated = false;
++    MapController.controller.updateOrbsMask(null, null);
++  }
++
++  /** The orb's "Setup Quick-prayers": opens this tab with a tick box on every prayer. */
++  chooseQuickPrayers() {
++    this.isChoosingQuickPrayers = true;
++    ControlPanelController.controller.selectedControl = this;
++  }
++
++  private toggleQuickPrayer(prayer: BasePrayer) {
++    if (this.quickPrayers.includes(prayer.name)) {
++      this.quickPrayers = this.quickPrayers.filter((name) => name !== prayer.name);
++    } else {
++      const conflicts = Trainer.player.prayerController.prayers
++        .filter((other) => other.groups.some((group) => prayer.groups.includes(group)))
++        .map((other) => other.name);
++      this.quickPrayers = [...this.quickPrayers.filter((name) => !conflicts.includes(name)), prayer.name];
++    }
++    try {
++      window.localStorage.setItem(QUICK_PRAYERS_KEY, JSON.stringify(this.quickPrayers));
++    } catch {
++      // Private windows may refuse storage; the choice still holds for this page.
++    }
++  }
++
++  /** The prayer whose cell holds [x], [y] (panel pixels), or null in the margins around the grid. */
++  private prayerAt(x: number, y: number): BasePrayer | null {
++    const column = Math.floor((x - GRID.x) / GRID.pitch);
++    const row = Math.floor((y - GRID.y) / GRID.pitch);
++    if (column < 0 || column >= COLUMNS || row < 0) return null;
++    return Trainer.player.prayerController.prayers[row * COLUMNS + column] ?? null;
++  }
++
++  private overDone(x: number, y: number) {
++    return x >= DONE.x && x < DONE.x + DONE.width && y >= DONE.y && y < DONE.y + DONE.height;
+   }
+ 
+   panelClickDown(x: number, y: number) {
+     const scale = Settings.controlPanelScale;
++    const clickedPrayer = this.prayerAt(x / scale, y / scale);
+ 
+-    x = x / scale;
+-    y = y / scale;
+-
+-    const gridX = x - 14;
+-    const gridY = y - 22;
++    if (this.isChoosingQuickPrayers) {
++      if (clickedPrayer) this.toggleQuickPrayer(clickedPrayer);
++      else if (this.overDone(x / scale, y / scale)) this.isChoosingQuickPrayers = false;
++      return;
++    }
+ 
+-    const clickedPrayer =
+-      Trainer.player.prayerController.prayers[Math.floor(gridY / 35) * 5 + Math.floor(gridX / 35)];
+     if (clickedPrayer && Trainer.player.currentStats.prayer > 0) {
+       InputController.controller.queueClientAction(() => {
+         if (Trainer.player.currentStats.prayer <= 0 || !clickedPrayer.toggleClient(Trainer.player)) return;
+ 
+         InputController.controller.queueAction(() => {
+           clickedPrayer.toggleServer(Trainer.player);
+-
+-          if (this.hasQuickPrayersActivated && Trainer.player.prayerController.activePrayers().length === 0) {
+-            ControlPanelController.controls.PRAYER.hasQuickPrayersActivated = false;
+-          }
+         });
+       });
+     }
+@@ -68,13 +140,13 @@
+ 
+   override hoverAction(x: number, y: number) {
+     const scale = Settings.controlPanelScale;
+-    const gridX = x / scale - 14;
+-    const gridY = y / scale - 22;
+-    const prayer = Trainer.player.prayerController.prayers[Math.floor(gridY / 35) * 5 + Math.floor(gridX / 35)];
++    if (this.isChoosingQuickPrayers && this.overDone(x / scale, y / scale)) return [{ text: "Done", fillStyle: "white" }];
++    const prayer = this.prayerAt(x / scale, y / scale);
+     if (!prayer) return null;
++    const verb = this.isChoosingQuickPrayers ? "Toggle " : prayer.isLit ? "Deactivate " : "Activate ";
+     return [
+-      { text: prayer.isLit ? "Deactivate " : "Activate ", fillStyle: "white" },
+-      { text: prayer.name, fillStyle: "yellow" },
++      { text: verb, fillStyle: "white" },
++      { text: displayName(prayer), fillStyle: "#FF911F" },
+     ];
+   }
+ 
+@@ -86,34 +158,51 @@
+     super.draw(context, ctrl, x, y);
+     const scale = Settings.controlPanelScale;
+ 
+-    Trainer.player.prayerController.prayers.forEach((prayer, index) => {
+-      const x2 = index % 5;
+-      const y2 = Math.floor(index / 5);
+-
+-      if (prayer.isLit) {
+-        context.beginPath();
+-        context.fillStyle = "#D1BB7773";
+-        context.arc(
+-          x + 10 * scale + (x2 + 0.5) * 36.8 * scale,
+-          y + (16 + (y2 + 0.5) * 37) * scale,
+-          18 * scale,
+-          0,
+-          2 * Math.PI,
+-        );
+-        context.fill();
+-      }
+-      if (Trainer.player.stats.prayer < prayer.levelRequirement()) {
+-        context.beginPath();
+-        context.fillStyle = "#00000073";
+-        context.arc(
+-          x + 10 * scale + (x2 + 0.5) * 36.8 * scale,
+-          y + (16 + (y2 + 0.5) * 37) * scale,
+-          18 * scale,
+-          0,
+-          2 * Math.PI,
++    const player = Trainer.player;
++
++    const disc = (index: number, fillStyle: string) => {
++      context.beginPath();
++      context.fillStyle = fillStyle;
++      context.arc(
++        x + (GRID.x + ((index % COLUMNS) + 0.5) * GRID.pitch) * scale,
++        y + (GRID.y + (Math.floor(index / COLUMNS) + 0.5) * GRID.pitch) * scale,
++        18 * scale,
++        0,
++        2 * Math.PI,
++      );
++      context.fill();
++    };
++
++    player.prayerController.prayers.forEach((prayer, index) => {
++      if (prayer.isLit && !this.isChoosingQuickPrayers) disc(index, "#D1BB7773");
++      if (player.stats.prayer < prayer.levelRequirement()) disc(index, "#00000073");
++      if (this.isChoosingQuickPrayers) {
++        const box = this.quickPrayers.includes(prayer.name) ? this.checkedImage : this.uncheckedImage;
++        context.drawImage(
++          box,
++          x + (GRID.x + (index % COLUMNS) * GRID.pitch) * scale,
++          y + (GRID.y + Math.floor(index / COLUMNS) * GRID.pitch) * scale,
++          14 * scale,
++          14 * scale,
+         );
+-        context.fill();
+       }
+     });
++
++    // The panel image has "99 / 99" painted in: cover it with bare panel and write the real points.
++    context.drawImage(
++      this.panelImage,
++      BARE_X, POINTS.y, POINTS.width, POINTS.height,
++      x + POINTS.x * scale, y + POINTS.y * scale, POINTS.width * scale, POINTS.height * scale,
++    );
++    if (this.isChoosingQuickPrayers) {
++      context.fillStyle = "#4b4135";
++      context.fillRect(x + DONE.x * scale, y + DONE.y * scale, DONE.width * scale, DONE.height * scale);
++      context.strokeStyle = "#0e0c09";
++      context.lineWidth = scale;
++      context.strokeRect(x + DONE.x * scale, y + DONE.y * scale, DONE.width * scale, DONE.height * scale);
++      this.drawLabel(context, "Done", x, y, DONE.x + DONE.width / 2, DONE.y + 14);
++    } else {
++      this.drawLabel(context, `${player.currentStats.prayer} / ${player.stats.prayer}`, x, y, 116, 259, { font: "Stats_12", fillStyle: "#FF981F" });
++    }
+   }
+ }
+--- a/src/sdk/controlpanels/SettingsControls.ts
++++ b/src/sdk/controlpanels/SettingsControls.ts
+@@ -27,9 +27,30 @@
+ import { KeyBindingButton } from "../ui/KeyBindingButton";
+ import { Component } from "../ui/Component";
+ 
++const BUTTON_SIZE = 40;
++
++/** What each control does, for the hover text (the icons alone don't say). */
++const HINTS: { x: number; y: number; width: number; height: number; text: () => string }[] = [
++  { x: 20, y: 20, width: 36, height: 36, text: () => `Sound effects: ${Settings.playsAudio ? "on" : "off"}` },
++  { x: 20, y: 60, width: 36, height: 36, text: () => `Area sounds: ${Settings.playsAreaAudio ? "on" : "off"}` },
++  { x: 66, y: 16, width: 28, height: 70, text: () => "Size of the side panel" },
++  { x: 94, y: 16, width: 30, height: 70, text: () => "Extra ping, in milliseconds" },
++  { x: 140, y: 20, width: BUTTON_SIZE, height: BUTTON_SIZE, text: () => `Tick sound: ${Settings.metronome ? "on" : "off"}` },
++  { x: 22, y: 170, width: BUTTON_SIZE, height: BUTTON_SIZE, text: () => "Change the Inventory key" },
++  { x: 82, y: 170, width: BUTTON_SIZE, height: BUTTON_SIZE, text: () => "Change the Magic key" },
++  { x: 142, y: 170, width: BUTTON_SIZE, height: BUTTON_SIZE, text: () => "Change the Prayer key" },
++  { x: 22, y: 220, width: BUTTON_SIZE, height: BUTTON_SIZE, text: () => "Change the Worn Equipment key" },
++  { x: 82, y: 220, width: BUTTON_SIZE, height: BUTTON_SIZE, text: () => "Change the Combat Options key" },
++  { x: 142, y: 220, width: BUTTON_SIZE, height: BUTTON_SIZE, text: () => (Settings.menuVisible ? "Hide the sidebar" : "Show the sidebar") },
++];
++
+ export class SettingsControls extends BaseControls {
+   static instance: SettingsControls | null = null;
+ 
++  get label() {
++    return "Settings";
++  }
++
+   get panelImageReference() {
+     return InventoryPanel;
+   }
+@@ -77,7 +98,7 @@
+     ),
+ 
+     new ToggleButton(
+-      "Metronome",
++      "Ticks",
+       140,
+       20,
+       () => Settings.metronome,
+@@ -217,6 +238,13 @@
+     Settings.persistToStorage();
+   }
+ 
++  override hoverAction(x: number, y: number) {
++    const px = x / Settings.controlPanelScale;
++    const py = y / Settings.controlPanelScale;
++    const hint = HINTS.find((h) => px >= h.x && px < h.x + h.width && py >= h.y && py < h.y + h.height);
++    return hint ? [{ text: hint.text(), fillStyle: "white" }] : null;
++  }
++
+   draw(context, ctrl: ControlPanelController, x: number, y: number) {
+     super.draw(context, ctrl, x, y);
+     const scale = Settings.controlPanelScale;
+@@ -231,7 +259,7 @@
+     context.fillStyle = "#FFFF00";
+     context.font = 16 * scale + "px OSRS";
+     context.textAlign = "center";
+-    context.fillText(String(Math.round((Settings.maxUiScale - 1.0) * 100)) + "%", x + 79 * scale, y + 48 * scale);
++    context.fillText(String(Math.round(Settings.maxUiScale * 100)) + "%", x + 79 * scale, y + 48 * scale);
+     context.drawImage(
+       this.greenDownImage,
+       x + 74 * scale,
+@@ -239,7 +267,7 @@
+       this.greenDownImage.width * scale,
+       this.greenDownImage.height * scale,
+     );
+-    context.fillText("UI", x + 80 * scale, y + 81 * scale);
++    context.fillText("Size", x + 80 * scale, y + 81 * scale);
+ 
+     context.drawImage(
+       this.redUpImage,
+--- a/src/sdk/controlpanels/StatsControls.ts
++++ b/src/sdk/controlpanels/StatsControls.ts
+@@ -3,9 +3,58 @@
+ import { ControlPanelController } from "../ControlPanelController";
+ import { Settings } from "../Settings";
+ import { Trainer } from "../Trainer";
++import { MapController } from "../MapController";
++import { PlayerStats } from "../PlayerStats";
+ import { BaseControls } from "./BaseControls";
+ 
++/** What the page's level dialog is told: the skill's name and the level it has now. */
++export interface EditableSkill {
++  name: string;
++  level: number;
++}
++
++interface SkillCell {
++  name: string;
++  /** The stat the sims use; skills without one are shown at 99 and can't be changed. */
++  stat?: keyof PlayerStats;
++}
++
++const COLUMNS = 3;
++const GRID = { x: 10, y: 8, stepX: 63, stepY: 32 };
++const UNUSED_LEVEL = 99;
++
++/** The panel image's skills, row by row; the last cell is the total level. */
++const SKILLS: SkillCell[] = [
++  { name: "Attack", stat: "attack" },
++  { name: "Hitpoints", stat: "hitpoint" },
++  { name: "Mining" },
++  { name: "Strength", stat: "strength" },
++  { name: "Agility", stat: "agility" },
++  { name: "Smithing" },
++  { name: "Defence", stat: "defence" },
++  { name: "Herblore" },
++  { name: "Fishing" },
++  { name: "Ranged", stat: "range" },
++  { name: "Thieving" },
++  { name: "Cooking" },
++  { name: "Prayer", stat: "prayer" },
++  { name: "Crafting" },
++  { name: "Firemaking" },
++  { name: "Magic", stat: "magic" },
++  { name: "Fletching" },
++  { name: "Woodcutting" },
++  { name: "Runecraft" },
++  { name: "Slayer" },
++  { name: "Farming" },
++  { name: "Construction" },
++  { name: "Hunter" },
++];
++
+ export class StatsControls extends BaseControls {
++  get label() {
++    return "Skills";
++  }
++
+   get panelImageReference() {
+     return StatsPanel;
+   }
+@@ -18,99 +67,44 @@
+     return true;
+   }
+ 
+-  levelPrompt(skill: string): number {
+-    const newLvl = parseInt(prompt("What level would you like to set your " + skill + "?", "99"));
+-    if (isNaN(newLvl)) {
+-      return -1;
+-    }
+-    if (newLvl > 0 && newLvl < 100) {
+-      return newLvl;
+-    }
+-    return -1;
+-  }
++  /** Asks for a new level; the page can set its own dialog, else the browser's prompt is used. */
++  onEditLevel: ((skill: EditableSkill, setLevel: (level: number) => void) => void) | null = null;
+ 
+-  panelClickUp(x: number, y: number) {
++  private cellAt(x: number, y: number): SkillCell | null {
+     const scale = Settings.controlPanelScale;
++    const column = Math.floor((x / scale - GRID.x) / GRID.stepX);
++    const row = Math.floor((y / scale - GRID.y) / GRID.stepY);
++    if (column < 0 || column >= COLUMNS || row < 0) return null;
++    return SKILLS[row * COLUMNS + column] ?? null;
++  }
++
++  private setLevel(stat: keyof PlayerStats, level: number) {
++    if (!Number.isInteger(level) || level < 1 || level > 99) return;
++    Trainer.player.stats[stat] = level;
++    Trainer.player.currentStats[stat] = level;
++    Settings.player_stats = Trainer.player.stats;
++    Settings.persistToStorage();
++    MapController.controller.updateOrbsMask(Trainer.player.currentStats, Trainer.player.stats);
++  }
++
++  override hoverAction(x: number, y: number) {
++    const cell = this.cellAt(x, y);
++    if (!cell?.stat) return null;
++    return [
++      { text: "Set ", fillStyle: "white" },
++      { text: `${cell.name} level`, fillStyle: "#FF911F" },
++    ];
++  }
+ 
+-    x = x / scale;
+-    y = y / scale;
+-
+-    if (x > 9 && x < 73) {
+-      if (y > 12 && y < 44) {
+-        const newLvl = this.levelPrompt("attack");
+-        if (newLvl > 0) {
+-          Trainer.player.stats.attack = newLvl;
+-          Trainer.player.currentStats.attack = newLvl;
+-          Settings.player_stats = Trainer.player.stats;
+-          Settings.persistToStorage();
+-        }
+-      } else if (y > 44 && y < 76) {
+-        // str
+-
+-        const newLvl = this.levelPrompt("strength");
+-        if (newLvl > 0) {
+-          Trainer.player.stats.strength = newLvl;
+-          Trainer.player.currentStats.strength = newLvl;
+-          Settings.player_stats = Trainer.player.stats;
+-          Settings.persistToStorage();
+-        }
+-      } else if (y > 76 && y < 108) {
+-        // def
+-        const newLvl = this.levelPrompt("defence");
+-        if (newLvl > 0) {
+-          Trainer.player.stats.defence = newLvl;
+-          Trainer.player.currentStats.defence = newLvl;
+-          Settings.player_stats = Trainer.player.stats;
+-          Settings.persistToStorage();
+-        }
+-      } else if (y > 108 && y < 140) {
+-        // ranged
+-        const newLvl = this.levelPrompt("range");
+-        if (newLvl > 0) {
+-          Trainer.player.stats.range = newLvl;
+-          Trainer.player.currentStats.range = newLvl;
+-          Settings.player_stats = Trainer.player.stats;
+-          Settings.persistToStorage();
+-        }
+-      } else if (y > 140 && y < 172) {
+-        //prayer
+-        const newLvl = this.levelPrompt("prayer");
+-        if (newLvl > 0) {
+-          Trainer.player.stats.prayer = newLvl;
+-          Trainer.player.currentStats.prayer = newLvl;
+-          Settings.player_stats = Trainer.player.stats;
+-          Settings.persistToStorage();
+-        }
+-      } else if (y > 172 && y < 204) {
+-        //magic
+-        const newLvl = this.levelPrompt("magic");
+-        if (newLvl > 0) {
+-          Trainer.player.stats.magic = newLvl;
+-          Trainer.player.currentStats.magic = newLvl;
+-          Settings.player_stats = Trainer.player.stats;
+-          Settings.persistToStorage();
+-        }
+-      }
+-    } else if (x > 74 && x < 138) {
+-      if (y > 12 && y < 44) {
+-        // hp
+-        const newLvl = this.levelPrompt("hitpoint");
+-        if (newLvl > 0) {
+-          Trainer.player.stats.hitpoint = newLvl;
+-          Trainer.player.currentStats.hitpoint = newLvl;
+-          Settings.player_stats = Trainer.player.stats;
+-          Settings.persistToStorage();
+-        }
+-      } else if (y > 44 && y < 76) {
+-        // agility
+-        const newLvl = this.levelPrompt("agility");
+-        if (newLvl > 0) {
+-          Trainer.player.stats.agility = newLvl;
+-          Trainer.player.currentStats.agility = newLvl;
+-          Settings.player_stats = Trainer.player.stats;
+-          Settings.persistToStorage();
+-        }
+-      }
++  panelClickUp(x: number, y: number) {
++    const cell = this.cellAt(x, y);
++    if (!cell?.stat) return;
++    const stat = cell.stat;
++    const current = Trainer.player.stats[stat];
++    if (this.onEditLevel) {
++      this.onEditLevel({ name: cell.name, level: current }, (level) => this.setLevel(stat, level));
++    } else {
++      this.setLevel(stat, parseInt(prompt(`${cell.name} level (1-99)`, String(current))));
+     }
+   }
+ 
+@@ -121,208 +115,18 @@
+   draw(context, ctrl: ControlPanelController, x: number, y: number) {
+     super.draw(context, ctrl, x, y);
+ 
+-    const scale = Settings.controlPanelScale;
+-
+-    context.font = 16 * scale + "px Stats_11";
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.currentStats.attack),
+-      x + 49 * scale,
+-      y + 22 * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.currentStats.attack),
+-      x + 48 * scale,
+-      y + 21 * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(String(Trainer.player.stats.attack), x + 61 * scale, y + 36 * scale);
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(String(Trainer.player.stats.attack), x + 60 * scale, y + 35 * scale);
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.currentStats.strength),
+-      x + 49 * scale,
+-      y + (22 + 32) * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.currentStats.strength),
+-      x + 48 * scale,
+-      y + (21 + 32) * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.stats.strength),
+-      x + 61 * scale,
+-      y + (36 + 32) * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.stats.strength),
+-      x + 60 * scale,
+-      y + (35 + 32) * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.currentStats.defence),
+-      x + 49 * scale,
+-      y + (22 + 64) * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.currentStats.defence),
+-      x + 48 * scale,
+-      y + (21 + 64) * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.stats.defence),
+-      x + 61 * scale,
+-      y + (36 + 64) * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.stats.defence),
+-      x + 60 * scale,
+-      y + (35 + 64) * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.currentStats.range),
+-      x + 49 * scale,
+-      y + (22 + 96) * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.currentStats.range),
+-      x + 48 * scale,
+-      y + (21 + 96) * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.stats.range),
+-      x + 61 * scale,
+-      y + (36 + 96) * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.stats.range),
+-      x + 60 * scale,
+-      y + (35 + 96) * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.currentStats.prayer),
+-      x + 49 * scale,
+-      y + (22 + 128) * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.currentStats.prayer),
+-      x + 48 * scale,
+-      y + (21 + 128) * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.stats.prayer),
+-      x + 61 * scale,
+-      y + (36 + 128) * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.stats.prayer),
+-      x + 60 * scale,
+-      y + (35 + 128) * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.currentStats.magic),
+-      x + 49 * scale,
+-      y + (22 + 160) * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.currentStats.magic),
+-      x + 48 * scale,
+-      y + (21 + 160) * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.stats.magic),
+-      x + 61 * scale,
+-      y + (36 + 160) * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.stats.magic),
+-      x + 60 * scale,
+-      y + (35 + 160) * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.currentStats.hitpoint),
+-      x + (49 + 63) * scale,
+-      y + 22 * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.currentStats.hitpoint),
+-      x + (48 + 63) * scale,
+-      y + 21 * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.stats.hitpoint),
+-      x + (61 + 63) * scale,
+-      y + 36 * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.stats.hitpoint),
+-      x + (60 + 63) * scale,
+-      y + 35 * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.currentStats.agility),
+-      x + (49 + 63) * scale,
+-      y + (22 + 32) * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.currentStats.agility),
+-      x + (48 + 63) * scale,
+-      y + (21 + 32) * scale,
+-    );
+-
+-    context.fillStyle = "#000";
+-    context.fillText(
+-      String(Trainer.player.stats.agility),
+-      x + (61 + 63) * scale,
+-      y + (36 + 32) * scale,
+-    );
+-    context.fillStyle = "#FFFF00";
+-    context.fillText(
+-      String(Trainer.player.stats.agility),
+-      x + (60 + 63) * scale,
+-      y + (35 + 32) * scale,
+-    );
++    const player = Trainer.player;
++    let total = 0;
++    SKILLS.forEach((cell, index) => {
++      const level = cell.stat ? player.stats[cell.stat] : UNUSED_LEVEL;
++      const current = cell.stat ? player.currentStats[cell.stat] : UNUSED_LEVEL;
++      const left = GRID.x + (index % COLUMNS) * GRID.stepX;
++      const top = GRID.y + Math.floor(index / COLUMNS) * GRID.stepY;
++      const fillStyle = "#FFFF00";
++      this.drawLabel(context, String(current), x, y, left + 38, top + 14, { fillStyle });
++      this.drawLabel(context, String(level), x, y, left + 51, top + 27, { fillStyle });
++      total += level;
++    });
++    this.drawLabel(context, String(total), x, y, 164, 257, { fillStyle: "#FFFF00" });
+   }
+ }
+--- a/src/sdk/controlpanels/StandardSpellbookControls.ts
++++ b/src/sdk/controlpanels/StandardSpellbookControls.ts
+@@ -3,6 +3,10 @@
+ import { BaseControls } from "./BaseControls";
+ 
+ export class StandardSpellbookControls extends BaseControls {
++  get label() {
++    return "Magic";
++  }
++
+   get panelImageReference() {
+     return InventoryPanel;
+   }
+--- a/src/sdk/MapController.ts
++++ b/src/sdk/MapController.ts
+@@ -316,11 +316,23 @@
+       // prayer
+       menuOptions = [
+         {
+-          text: [{ text: "Activate Quick-prayers", fillStyle: "white" }],
++          text: [
++            {
++              text: ControlPanelController.controls.PRAYER.hasQuickPrayersActivated
++                ? "Deactivate Quick-prayers"
++                : "Activate Quick-prayers",
++              fillStyle: "white",
++            },
++          ],
+           action: () => {
+             this.toggleQuickprayers();
++            this.updateOrbsMask(null, null);
+           },
+         },
++        {
++          text: [{ text: "Setup Quick-prayers", fillStyle: "white" }],
++          action: () => ControlPanelController.controls.PRAYER.chooseQuickPrayers(),
++        },
+       ];
+     } else if (x > 15 && x < 67 && y > 122 && y < 149) {
+       intercepted = true;
+@@ -428,7 +440,7 @@
+     ctx.textAlign = "center";
+ 
+     this.generateMaskedMap();
+-    ctx.drawImage(this.mapCanvas, offset + 52 * scale, 8, 152 * scale, 152 * scale);
++    ctx.drawImage(this.mapCanvas, offset + 52 * scale, 8 * scale, 152 * scale, 152 * scale);
+ 
+     // draw compass
+     ctx.save();
+@@ -436,7 +448,7 @@
+     ctx.rotate(Viewport.viewport.getMapRotation());
+     ctx.translate(-50.5 * scale, -23.5 * scale);
+     if (this.compassImage) {
+-      ctx.drawImage(this.compassImage, 25 * scale, -2, 51 * scale, 51 * scale);
++      ctx.drawImage(this.compassImage, 25 * scale, -2 * scale, 51 * scale, 51 * scale);
+     }
+     ctx.restore();
+ 
+@@ -444,7 +456,7 @@
+     ctx.drawImage(
+       this.hovering == MapHover.XP ? this.mapXpHoverButton : this.mapXpButton,
+       offset,
+-      26,
++      26 * scale,
+       27 * scale,
+       27 * scale,
+     );
+--- a/src/sdk/ContextMenu.ts
++++ b/src/sdk/ContextMenu.ts
+@@ -85,6 +85,14 @@
+ 
+       this.height = 22 + (this.linesOfText.length - 1) * 20;
+ 
++      // Like the game's, the menu opens fully on screen however close to an edge the click was.
++      const { width: canvasWidth, height: canvasHeight } = context.canvas;
++      const half = this.width / 2;
++      this.location = {
++        x: Math.round(Math.max(half + 1, Math.min(canvasWidth - half - 1, this.location.x))),
++        y: Math.round(Math.max(1, Math.min(canvasHeight - this.height - 1, this.location.y))),
++      };
++
+       context.fillStyle = "#5f5445";
+       context.fillRect(this.location.x - this.width / 2, this.location.y, this.width, this.height);
+ 
+@@ -160,6 +168,6 @@
+ 
+   clicked(x: number, y: number) {
+     const index = Math.floor((y - this.location.y) / 20);
+-    this.linesOfText[index].action();
++    this.linesOfText[index]?.action();
+   }
+ }
+--- a/src/sdk/ControlPanelController.ts
++++ b/src/sdk/ControlPanelController.ts
+@@ -146,7 +146,8 @@
+       return { x: 15, y: mapHeight + spacer };
+     } else {
+       return {
+-        x: width - 231 * scale + 28,
++        // One column left of the open panel, which starts 188 in.
++        x: width - (188 + 26) * scale,
+         y: height - 72 * scale,
+       };
+     }
+@@ -199,6 +200,8 @@
+   }
+ 
+   hoverAction(e: MouseEvent): MultiColorTextBlock[] | null {
++    const tab = this.tabAt(e.offsetX, e.offsetY);
++    if (tab) return tab.isAvailable && tab.label ? [{ text: tab.label, fillStyle: "white" }] : null;
+     if (!this.selectedControl) return null;
+     const scale = Settings.controlPanelScale;
+     const panelPosition = this.controlPosition(this.selectedControl);
+@@ -214,7 +217,18 @@
+     }
+     return this.selectedControl.hoverAction(e.offsetX - panelPosition.x, e.offsetY - panelPosition.y);
+   }
++
++  private tabAt(x: number, y: number): BaseControls | null {
++    const scale = this.getTabScale();
++    const index = this.controls.findIndex((_, i) => {
++      const tab = this.tabPosition(i);
++      return tab.x <= x && x < tab.x + 33 * scale && tab.y <= y && y < tab.y + 36 * scale;
++    });
++    return index < 0 ? null : this.controls[index];
++  }
++
+   controlPanelRightClick(e: MouseEvent): boolean {
++    if (!this.selectedControl) return false;
+     let intercepted = false;
+ 
+     const scale = Settings.controlPanelScale;
+@@ -284,6 +298,8 @@
+       if (tabPosition.x <= x && x < tabPosition.x + 33 * scale) {
+         if (tabPosition.y <= y && y < tabPosition.y + 36 * scale) {
+           intercepted = true;
++          // Greyed out tabs (quests, friends, music...) have nothing behind them.
++          if (!control.isAvailable) return;
+           if (this.controls[index] === this.selectedControl) {
+             this.selectedControl = null;
+             return;
+@@ -384,9 +400,17 @@
+     });
+ 
+     if (selectedPosition) {
+-      context.strokeStyle = "#00FF0073";
+-      context.lineWidth = 3;
+-      context.strokeRect(selectedPosition.x, selectedPosition.y, 33 * scale, 36 * scale);
++      // The game lights the open tab's stone up red.
++      context.save();
++      context.globalCompositeOperation = "color";
++      context.globalAlpha = 0.75;
++      context.fillStyle = "#a0140a";
++      const inset = 2 * scale;
++      context.fillRect(selectedPosition.x + inset, selectedPosition.y + inset, 33 * scale - 2 * inset, 36 * scale - 2 * inset);
++      context.globalCompositeOperation = "source-over";
++      context.globalAlpha = 0.35;
++      context.fillRect(selectedPosition.x + inset, selectedPosition.y + inset, 33 * scale - 2 * inset, 36 * scale - 2 * inset);
++      context.restore();
+     }
+   }
+ }
+--- a/packages/osrs-sdk-react/src/components/DefaultSidebar.tsx
++++ b/packages/osrs-sdk-react/src/components/DefaultSidebar.tsx
+@@ -4,9 +4,12 @@
+ import { RuneScapeButton } from "./RuneScapeButton";
+ import { RuneScapePanel } from "./RuneScapePanel";
+ 
+-export type DefaultSidebarProps = HTMLAttributes<HTMLElement>;
++export type DefaultSidebarProps = HTMLAttributes<HTMLElement> & {
++  /** Whether to offer the engine's own settings dialog; a page with its own settings window leaves it out. */
++  advancedSettings?: boolean;
++};
+ 
+-export function DefaultSidebar({ children, style, ...props }: DefaultSidebarProps) {
++export function DefaultSidebar({ advancedSettings = true, children, style, ...props }: DefaultSidebarProps) {
+   const settings = useSettingsSnapshot();
+   const [advancedSettingsOpen, setAdvancedSettingsOpen] = useState(false);
+ 
+@@ -28,12 +31,12 @@
+       >
+         <RuneScapePanel style={{ boxSizing: "border-box", flexShrink: 0, minHeight: "100%", width: "100%" }}>
+           <div>{children}</div>
+-          <div>
++          {advancedSettings ? <div>
+             <hr />
+             <RuneScapeButton onClick={() => setAdvancedSettingsOpen(true)} style={{ width: "100%" }} type="button">
+               Advanced settings
+             </RuneScapeButton>
+-          </div>
++          </div> : null}
+         </RuneScapePanel>
+       </aside>
+       <AdvancedSettingsPanel onClose={() => setAdvancedSettingsOpen(false)} open={advancedSettingsOpen} />
+--- a/packages/osrs-sdk-react/src/components/LoadoutManager.tsx
++++ b/packages/osrs-sdk-react/src/components/LoadoutManager.tsx
+@@ -106,6 +106,13 @@
+     onClose();
+   };
+ 
++  useEffect(() => {
++    if (!open) return;
++    const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
++    window.addEventListener("keydown", onKey);
++    return () => window.removeEventListener("keydown", onKey);
++  });
++
+   const getLoadoutSubstitutes: GetLoadoutSubstitutes = (slot, currentRegistry) => {
+     if (getSubstitutes) return getSubstitutes(slot, currentRegistry);
+     if (!currentRegistry) return [];
+@@ -117,7 +124,7 @@
+   };
+ 
+   return (
+-    <Modal open={open}>
++    <Modal open={open} onClick={(event) => event.currentTarget === event.target && close()}>
+       <RuneScapePanel
+         style={{
+           minWidth: 320,
+@@ -150,7 +157,7 @@
+           <p>No loadout templates configured.</p>
+         )}
+         <RuneScapeButton type="button" onClick={close}>
+-          {hasPendingChanges ? "Close + Reset" : "Close"}
++          {hasPendingChanges ? "Close and restart" : "Close"}
+         </RuneScapeButton>
+       </RuneScapePanel>
+     </Modal>
+--- a/packages/osrs-sdk-react/src/components/Dropdown.tsx
++++ b/packages/osrs-sdk-react/src/components/Dropdown.tsx
+@@ -73,8 +73,8 @@
+         <div
+           ref={menuRef}
+           style={{
+-            backgroundColor: "#282828",
+-            border: "1px solid #8f8f8f",
++            backgroundColor: "#3e3529",
++            border: "1px solid #000",
+             display: "flex",
+             flexDirection: "column",
+             gap: 2,
+--- a/packages/osrs-sdk-react/src/components/Loadout.tsx
++++ b/packages/osrs-sdk-react/src/components/Loadout.tsx
+@@ -35,7 +35,7 @@
+   { key: "ring", label: "Ring", left: 140, top: 169 },
+ ];
+ 
+-const slotSize = 60;
++const slotSize = 44;
+ const referenceSlotSize = 36;
+ const equipmentAnchor = equipmentSlotCoordinates[0];
+ const scaledEquipmentSlots = equipmentSlotCoordinates.map((slot) => ({
+@@ -64,8 +64,9 @@
+ 
+ const slotStyle: React.CSSProperties = {
+   alignItems: "center",
+-  backgroundColor: "#111",
+-  border: "1px solid #8f8f8f",
++  backgroundColor: "#3e3529",
++  border: "1px solid #000",
++  boxShadow: "inset 1px 1px 0 #1e1a15, inset -1px -1px 0 #5a4d3c",
+   boxSizing: "border-box",
+   color: "#ffffff",
+   display: "flex",
+@@ -98,7 +99,7 @@
+       style={{ maxHeight: "90%", maxWidth: "90%", imageRendering: "pixelated" }}
+     />
+   ) : (
+-    <span>{itemId ?? "-"}</span>
++    <span>{itemId ?? ""}</span>
+   );
+ 
+   if (substituteItemIds.length === 0) return trigger;
+@@ -108,7 +109,7 @@
+       menuStyle={{
+         display: "grid",
+         gridTemplateColumns: "24px 1fr",
+-        width: slotSize * 2,
++        width: 190,
+       }}
+       trigger={trigger}
+     >

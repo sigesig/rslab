@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Trainer } from "osrs-sdk";
 import type { Region } from "osrs-sdk";
 import { Modal, RuneScapeButton, RuneScapePanel } from "osrs-sdk-react";
+import { onlyDialog, takesKeys } from "./dialogs";
 import { AttemptCard } from "./replay/AttemptCard";
 import { useLastDeath, WatchButton } from "./replay/ReplayPanels";
 
@@ -49,7 +50,6 @@ export function DeathScreen({
     retryAction?: () => boolean;
 }) {
     const [over, clear] = useGameOver(region, onDeath);
-    // Enter on the focused button fires both the key and the click: only the first one resets.
     const retryFight = () => {
         if (retryAction?.()) return;
         if (region.players.length === 0) {
@@ -58,10 +58,11 @@ export function DeathScreen({
         }
         clear();
     };
+    const buttons = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (!over) return;
         const onKey = (event: KeyboardEvent) => {
-            if (event.key !== "Enter" && event.key !== " ") return;
+            if ((event.key !== "Enter" && event.key !== " ") || takesKeys(event.target) || !onlyDialog(buttons.current)) return;
             event.preventDefault();
             retryFight();
         };
@@ -82,7 +83,7 @@ export function DeathScreen({
                     </p>
                 ))}
                 {attempt ? <AttemptCard attempt={attempt} /> : null}
-                <div className="death-buttons">
+                <div className="death-buttons" ref={buttons}>
                     <RuneScapeButton type="button" autoFocus onClick={retryFight}>
                         {typeof retry === "function" ? retry() : retry}
                     </RuneScapeButton>
