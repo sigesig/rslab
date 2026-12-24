@@ -3,15 +3,24 @@
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "../assets";
 import { infernoSound } from "../audio";
-import { Assets, RangedWeapon, Unit, AttackBonuses, ProjectileOptions, Player, Mob, Sound, UnitBonuses, GLTFModel, EntityNames } from "osrs-sdk";
+import { Assets, Unit, AttackBonuses, ProjectileOptions, Player, Mob, Sound, UnitBonuses, GLTFModel, EntityNames } from "osrs-sdk";
 
 import { InfernoMobDeathStore } from "../InfernoMobDeathStore";
+import { NpcRangedWeapon } from "../npcShots";
+import { SHOTS } from "../shots";
 
-class JalMejRahWeapon extends RangedWeapon {
+class JalMejRahWeapon extends NpcRangedWeapon {
   attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions = {}): boolean {
     super.attack(from, to, bonuses, options);
     const player = to as Player;
-    player.currentStats.run -= 300;
+    // Wiki: Protect from Missiles stops the drain of 3 run energy and of a point of each combat stat.
+    if (player.prayerController?.overhead()?.feature() === "range") return true;
+    player.currentStats.run = Math.max(0, player.currentStats.run - 300);
+    if (this.damage > 0) {
+      for (const stat of ["attack", "strength", "defence", "range", "magic"] as const) {
+        player.currentStats[stat] = Math.max(0, player.currentStats[stat] - 1);
+      }
+    }
     return true;
   }
 }
@@ -33,7 +42,7 @@ export class JalMejRah extends Mob {
     this.stunned = 1;
 
     this.weapons = {
-      range: new JalMejRahWeapon({ sound: infernoSound("bat", 0.5), visuals: { spotAnim: { id: INFERNO_ASSETS.spotAnims.harpieProjectile.id } } }),
+      range: new JalMejRahWeapon(SHOTS.bat, { sound: infernoSound("bat"), visuals: { spotAnim: { id: INFERNO_ASSETS.spotAnims.harpieProjectile.id } } }),
     };
 
     // non boosted numbers
@@ -92,6 +101,10 @@ export class JalMejRah extends Mob {
 
   attackAnimation(tickPercent: number, context) {
     context.translate(Math.sin(tickPercent * Math.PI * 4) * 2, Math.sin(tickPercent * Math.PI * -2));
+  }
+
+  hitSound() {
+    return infernoSound("batHit");
   }
 
   create3dModel() {
