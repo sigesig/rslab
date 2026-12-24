@@ -60,6 +60,11 @@ scripts keep it as is.
   `patches/osrs-sdk-texture-anim.patch` scrolls animated cache textures the way the client does (the fire and infernal
   capes' lava, lava pools, waterfalls): the asset build keeps each texture's direction and speed, and the model moves
   the texture `speed` of its 128 pixels each 20 ms client cycle.
+  `patches/osrs-sdk-z-side-panels.patch` (named to apply last) makes the side panels read like the game's: hover names,
+  one grid for where a prayer or spell is drawn and clicked, real numbers over the painted-in ones, quick-prayer
+  setup, skills and total level, unarmed combat options. The page fills two hooks (`src/site/PanelWindows.tsx`): "View
+  equipment stats" and a skill's level. It also fits the Loadout window to a laptop screen and lets the sidebar drop
+  "Advanced settings" (those options live in Settings > Game).
 - The asset build reads the cache through `scripts/reader` (the pinned osrscachereader plus
   loc recolours and regions stitched across map squares).
 - Tick eating: npc hits are capped at the player's hitpoints when they are rolled, not when they land, so food

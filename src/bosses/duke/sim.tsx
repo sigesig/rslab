@@ -114,12 +114,12 @@ function Panel({ region }: { region: DukeRegion }) {
             {fight && fight.phase === "asleep" ? (
                 <>
                     {PREP_LABELS.filter(([key]) => fight.stock[key] > 0).map(([key, label]) => (
-                        <p key={key} style={{ color: "#9f9f9f", margin: "0 0 0 8px" }}>
+                        <p key={key} style={{ color: "#9f9f9f", margin: 0 }}>
                             {label}: {fight.stock[key]}
                         </p>
                     ))}
                     {fight.vats.map((vat, i) => (
-                        <p key={i} style={{ color: vat.stage === "ready" ? "#00ff00" : "#9f9f9f", margin: "0 0 0 8px" }}>
+                        <p key={i} style={{ color: vat.stage === "ready" ? "#00ff00" : "#9f9f9f", margin: 0 }}>
                             {i === 0 ? "West" : "East"} vat:{" "}
                             {vat.stage === "ready"
                                 ? "ready"
@@ -145,7 +145,7 @@ function Panel({ region }: { region: DukeRegion }) {
                 <p style={{ color: fight.perfect ? "#00ff00" : "#ff0000", margin: "6px 0 2px" }}>{fight.perfect ? "Perfect kill so far" : "Not a perfect kill"}</p>
             ) : null}
             {taken.map((s) => (
-                <p key={s.key} style={{ color: "#9f9f9f", margin: "0 0 0 8px" }}>
+                <p key={s.key} style={{ color: "#9f9f9f", margin: 0 }}>
                     {s.label}: {fight!.taken[s.key]}
                 </p>
             ))}

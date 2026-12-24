@@ -28,14 +28,24 @@ export class VorkathSpellbook extends StandardSpellbookControls {
         return Settings.spellbook_key;
     }
 
+    private onSlot(x: number, y: number) {
+        const px = x / Settings.controlPanelScale;
+        const py = y / Settings.controlPanelScale;
+        return px >= SLOT.x && px <= SLOT.x + SLOT.size && py >= SLOT.y && py <= SLOT.y + SLOT.size;
+    }
+
+    override hoverAction(x: number, y: number) {
+        if (!this.onSlot(x, y)) return null;
+        return [
+            { text: "Cast ", fillStyle: "white" },
+            { text: "Crumble Undead", fillStyle: "#00FF00" },
+        ];
+    }
+
     override panelClickDown(x: number, y: number) {
         const player = Trainer.player;
         player.manualSpellCastSelection = null as unknown as CrumbleUndead;
-        const scale = Settings.controlPanelScale;
-        const px = x / scale;
-        const py = y / scale;
-        const inSlot = px >= SLOT.x && px <= SLOT.x + SLOT.size && py >= SLOT.y && py <= SLOT.y + SLOT.size;
-        if (!inSlot) return;
+        if (!this.onSlot(x, y)) return;
         if (canCast(player)) player.manualSpellCastSelection = new CrumbleUndead(false);
         else if (player.stats.magic < CRUMBLE_LEVEL) chat.push(`You need a Magic level of ${CRUMBLE_LEVEL} to cast this spell.`);
         else chat.push("You do not have enough runes to cast this spell.");

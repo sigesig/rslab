@@ -602,7 +602,7 @@ export class SolHeredit extends Mob {
   }
 
   private doFirstSpear() {
-    if (this.down) return;
+    if (this.down || !this.aggro) return;
     const LINE_LENGTH = 7;
     // slam under boss
     this.fillRect(this.location.x, this.location.y - this.size, this.location.x + this.size, this.location.y);
@@ -659,7 +659,7 @@ export class SolHeredit extends Mob {
   }
 
   private doSecondSpear() {
-    if (this.down) return;
+    if (this.down || !this.aggro) return;
     const LINE_LENGTH = 7;
     // slam under boss
     this.fillRect(
@@ -716,12 +716,12 @@ export class SolHeredit extends Mob {
   }
 
   private doFirstShield() {
-    if (this.down) return;
+    if (this.down || !this.aggro) return;
     this.fillRect(this.location.x - 7, this.location.y - 12, this.location.x + 12, this.location.y + 7, 4);
   }
 
   private doSecondShield() {
-    if (this.down) return;
+    if (this.down || !this.aggro) return;
     this.fillRect(this.location.x - 7, this.location.y - 12, this.location.x + 12, this.location.y + 7, 5);
   }
 
