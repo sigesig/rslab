@@ -12,9 +12,11 @@ import {
     JUG_ROLL,
     MISSILE_MAX,
     PLAYER_START,
+    ROAR_AUTOS,
     ROAR_NEXT_AUTO,
     ROAR_SCREAM_DELAY,
     ROCK_STEPS,
+    SCREAM_NEXT_AUTO,
     SPLIT_DELAYS,
     SPLIT_HIT_DELAYS,
     WAVE_ROW_TICKS,
@@ -145,8 +147,11 @@ test("specials alternate roar and waves", () => {
     assert.deepEqual(seen, [first, first === "roar" ? "waves" : "roar"]);
 });
 
-function startRoar(seed = 7, invocations: string[] = []) {
-    const s = setup({ seed, invocations });
+/** Ticks from the start of a roar special to his scream: the first auto, the rest of them, then the scream. */
+const screamAfter = (speed: number, autos: number) => ROAR_NEXT_AUTO + speed * (autos - 1) + ROAR_SCREAM_DELAY;
+
+function startRoar(seed = 7, invocations: string[] = [], path = 0) {
+    const s = setup({ seed, invocations, path });
     s.fight.nextSpecialIsRoar = true;
     hurtTo(s.fight, 0.8);
     s.run(FIRST_ATTACK + 1);
@@ -165,14 +170,14 @@ test("Great Roar throws 3 boulders, acid behind each, and jugs with one solve pe
     assert.ok(behind.length >= 2, "acid sits two east of the boulders");
 });
 
-test("the roar comes 32 ticks after the throw: 3 waves, pushes anyone not behind a boulder", () => {
+test("the roar comes after his 4th attack: 3 waves, pushes anyone not behind a boulder", () => {
     const { fight, run, player, hits, begin } = startRoar();
     run(3);
     for (const k of [...fight.poison.keys()]) fight.removePoison(tile(+k.split(",")[0], +k.split(",")[1]));
     player.tile = tile(37, 40);
     const before = hits().length;
-    run(1 + ROAR_SCREAM_DELAY + 3 - (fight.ticks - begin));
-    assert.equal(fight.ticks - begin, 1 + ROAR_SCREAM_DELAY + 3);
+    run(screamAfter(7, 4) + 3 - (fight.ticks - begin));
+    assert.equal(fight.ticks - begin, screamAfter(7, 4) + 3);
     assert.ok(hits().length > before, "first roar wave hit");
     assert.ok(hits().slice(before).some((d) => d >= 20));
     assert.ok(fight.boulders.every((b) => b.hp === 100), "boulders take 50 a wave");
@@ -185,7 +190,7 @@ test("standing in a boulder's strip (1-3 tiles east, same row) is safe from the 
     const b = fight.boulderPlan[0];
     player.tile = translate(b, 1, 0);
     const before = hits().length;
-    run(1 + ROAR_SCREAM_DELAY + 8 - (fight.ticks - begin));
+    run(screamAfter(7, 4) + 8 - (fight.ticks - begin));
     assert.equal(hits().length, before);
     assert.ok(fight.inSafeStrip(translate(b, 3, 0), false));
     assert.ok(!fight.inSafeStrip(translate(b, 4, 0), false));
@@ -195,6 +200,28 @@ test("standing in a boulder's strip (1-3 tiles east, same row) is safe from the 
 test("next auto 10 ticks after the roar starts", () => {
     const { fight, begin } = startRoar();
     assert.equal(fight.nextAttack, begin + ROAR_NEXT_AUTO);
+});
+
+test("he screams 2 ticks after his 4th attack, 3rd the second time, and attacks 15 after it, at any speed", () => {
+    for (const path of [0, 2, 4]) {
+        const { fight, run, events, player } = startRoar(7, [], path);
+        player.hp = 10000;
+        const speed = fight.attackSpeed;
+        for (const autos of ROAR_AUTOS) {
+            const from = events.length;
+            const begin = fight.ticks;
+            const screams = () => events.slice(from).filter((e) => e.kind === "npc-anim" && e.seq === "seq.npc_zebak01_attack_roar").length;
+            run(screamAfter(speed, autos) - 1);
+            assert.equal(screams(), 0, `path ${path}, ${autos} attacks: too early`);
+            run(1);
+            assert.equal(screams(), 1, `path ${path}, ${autos} attacks: scream`);
+            assert.equal(fight.nextAttack - begin, screamAfter(speed, autos) - ROAR_SCREAM_DELAY + SCREAM_NEXT_AUTO);
+            for (let i = 0; i < 60 && fight.special; i++) run(1);
+            fight.nextSpecialIsRoar = true;
+            fight.specialsQueued = 1;
+            for (let i = 0; i < 60 && !fight.special; i++) run(1);
+        }
+    }
 });
 
 test("linesUp: never straight west of the jug's row or close beside it", () => {
