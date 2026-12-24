@@ -4,6 +4,7 @@ import type { Protection } from "../../core/actors";
 import type { HitPrayer } from "../../core/fx";
 import { addToHistory, bestKey, hadCombat, newAttempt, noteCombat, takeOverAttempt, updateBest } from "../../core/attempts";
 import type { AttemptLog, AttemptSummary, Best, Bests, BestResult, Outcome } from "../../core/attempts";
+import { hurt } from "../../core/deathReport";
 import type { StateHistory } from "../../core/stateHistory";
 import { Recording } from "./recorder";
 import type { PointerTrack } from "./recorder";
@@ -185,7 +186,7 @@ class FightLog {
             return;
         }
         if (player && player.currentStats.hitpoint <= 0) {
-            current.attempt.log.killedBy = [...current.attempt.log.taken].reverse().find((hit) => hit.damage > 0)?.source;
+            current.attempt.log.killedBy = [...current.attempt.log.taken].reverse().find(hurt)?.source;
             this.end("death");
         }
     }

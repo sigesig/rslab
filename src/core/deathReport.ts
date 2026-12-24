@@ -75,10 +75,13 @@ export function explain(hit: HitTaken, tipOf: TipOf): ReportHit {
     return { ...hit, mistake, protection, through, act, note: tip?.note, lead: tip?.lead ?? LEAD };
 }
 
+/** It took hitpoints: not a splash, nor the second half of a double hit on someone already dead. */
+export const hurt = (hit: HitTaken) => hit.damage > 0 && hit.hp !== 0;
+
 /** What ended [log], or null when it wasn't a death to a hit. */
 export function deathReport(log: AttemptLog, tipOf: TipOf): DeathReport | null {
     if (log.outcome !== "death") return null;
-    const landed = log.taken.filter((hit) => hit.damage > 0 && hit.tick > log.endTick - REPORT_WINDOW);
+    const landed = log.taken.filter((hit) => hurt(hit) && hit.tick > log.endTick - REPORT_WINDOW);
     if (landed.length === 0) return null;
     const hits = landed.map((hit) => explain(hit, tipOf));
     const killer = hits[hits.length - 1];

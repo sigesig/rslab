@@ -78,6 +78,11 @@ test("the report ends on the killing hit and leaves out splashes and old hits", 
     assert.equal(report.lesson, report.killer);
 });
 
+test("a hit landing on someone already dead didn't kill them", () => {
+    const report = deathReport(died([hit(100, "Acid", 6, { hp: 6 }), hit(100, "Roar", 6, { hp: 0 })]), tipOf)!;
+    assert.deepEqual([report.killer.source, report.hits.length], ["Acid", 1]);
+});
+
 test("an unavoidable killing hit points at the costliest mistake before it", () => {
     const taken = [hit(88, "Acid", 9), hit(90, "Shot", 25, { need: "magic" }), hit(92, "Acid", 9), hit(94, "Acid", 9), hit(100, "Roar", 5)];
     const report = deathReport(died(taken), tipOf)!;
