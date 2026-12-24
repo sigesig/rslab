@@ -6,7 +6,7 @@ export const deaths: Record<string, HitTip> = {
     Tekton: { act: "Step round to his left after he swings", note: "The blow lands a tick later. Protect from Melee only halves it.", pray: null },
     "Lava sparks": { act: "Step 2 tiles from where they land", note: "They burst on every tile around it.", pray: null },
     // Vasa Nistirio
-    "Teleport blast": { act: "Protect from Magic, eat straight after", note: "It takes nearly all your hitpoints and he hits again soon after.", pray: null, chip: true },
+    "Teleport blast": { act: "Eat as soon as it lands", note: "You're held without prayers: it takes all but 5 of your hitpoints.", chip: true },
     "Flame barrier": { act: "Don't touch the entrance flame", pray: null },
     // Guardians
     Guardian: { act: "Step in, hit, step back", note: "Do it on their clock and they never swing at you." },
@@ -31,7 +31,7 @@ export const deaths: Record<string, HitTip> = {
     "Olm's ranged": { act: "Protect from Missiles", note: "He stays on one style until the shot changes.", pray: "missiles" },
     "Red sphere": { act: "Protect from Melee as it lands", note: "It turned your prayer off. A wrong one takes half your hitpoints." },
     "Green sphere": { act: "Protect from Missiles as it lands", note: "It turned your prayer off. A wrong one takes half your hitpoints." },
-    "Blue sphere": { act: "Protect from Magic as it lands", note: "It turned your prayer off. A wrong one takes half your hitpoints." },
+    "Purple sphere": { act: "Protect from Magic as it lands", note: "It turned your prayer off. A wrong one takes half your hitpoints." },
     "Marked crystal": { act: "Keep moving until they stop", note: "Each crystal falls on the tile you stood on 2 ticks before.", pray: null },
     "Crystal bomb": { act: "Get 4 tiles away", note: "It hits harder the closer you are.", pray: null, lead: 10 },
     "Falling crystal": { act: "Step out of the shadow", note: "The tiles around it hurt a little too.", pray: null },

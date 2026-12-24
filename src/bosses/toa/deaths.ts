@@ -3,14 +3,14 @@ import type { HitTip } from "../../core/deathReport.js";
 /** Every room of the raid. */
 export const deaths: Record<string, HitTip> = {
     // Akkha
-    "Memory blast": { act: "Leave the quadrant that's next", note: "They go off in the order they lit up.", pray: null, lead: 14 },
+    "Memory blast": { act: "Stand in the quadrant that lit up", note: "The other three blast. Follow the lights in the order they showed.", pray: null, lead: 14 },
     "Trailing orb": { act: "Never step back on your trail", note: "Each tile you leave gets an orb.", pray: null },
     "Unstable orb": { act: "Move out of the orb's line", note: "Protect from Magic softens it.", pray: null },
     Darkness: { act: "Dodge the shadow quadrant's blast", pray: null },
     Burning: { act: "Dodge the fire quadrant's blast", pray: null },
     // Ba-Ba
     "Falling rock": { act: "Step off your tile", note: "One falls with every swing.", pray: null },
-    "Thrown rock": { act: "Eat before the next one", note: "She throws it at you whatever you do.", chip: true },
+    "Thrown rock": { act: "Stand beside the fallen rubble", note: "A closed sarcophagus or a baboon next to you takes it too.", pray: null },
     Shockwave: { act: "Get away from the ring's centre", note: "Outside the rings you're safe.", pray: null },
     Baboon: { act: "Kill the baboons", note: "Any hit kills one.", pray: null },
     "Sarcophagus blast": { act: "Leave the skulls' path", note: "Each one fires straight ahead.", pray: null },

@@ -707,7 +707,7 @@ const SPHERES: Array<{ spot: string; impact: string; prayer: Protection; message
 ];
 
 /** What each sphere is called in the post-fight numbers, by the prayer that stops it. */
-const SPHERE_NAMES: Record<Protection, string> = { melee: "Red sphere", missiles: "Green sphere", magic: "Blue sphere" };
+const SPHERE_NAMES: Record<Protection, string> = { melee: "Red sphere", missiles: "Green sphere", magic: "Purple sphere" };
 
 const MAGIC_SOUND = "synth.dragonslayer_dragonball";
 const SHOT_SOUND = "synth.bane_tolna_spit";
