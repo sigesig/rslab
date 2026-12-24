@@ -6,6 +6,7 @@ import { deathReport } from "../core/deathReport";
 import { onlyDialog, takesKeys } from "./dialogs";
 import { DeathReportCard } from "./DeathReportCard";
 import { tipsOf } from "./deathTips";
+import { drillFor } from "./drills/drills";
 import { practiseAttack, whyNoPractise } from "./practiseAttack";
 import { AttemptCard } from "./replay/AttemptCard";
 import { useLastDeath, WatchButton } from "./replay/ReplayPanels";
@@ -84,7 +85,8 @@ export function DeathScreen({
     const [showStats, setShowStats] = useState(false);
     useEffect(() => setShowStats(false), [attempt]);
     const toPractise = report ? (report.lesson ?? report.killer) : null;
-    const noPractise = attempt && toPractise ? whyNoPractise(attempt, toPractise) : null;
+    const drill = toPractise ? drillFor(boss, toPractise.source, toPractise.style) : null;
+    const noPractise = attempt && toPractise && !drill ? whyNoPractise(attempt, toPractise) : null;
     return (
         <Modal open={over} style={{ backgroundColor: "rgba(60, 0, 0, 0.55)" }}>
             <RuneScapePanel className="death-panel">
@@ -104,8 +106,8 @@ export function DeathScreen({
                         <RuneScapeButton
                             type="button"
                             disabled={noPractise !== null}
-                            title={noPractise ?? `Start again just before ${toPractise.source}, with full hitpoints`}
-                            onClick={() => practiseAttack(attempt, toPractise) && clear()}
+                            title={drill ? `Opens the drill: ${drill.name}` : (noPractise ?? `Start again just before ${toPractise.source}, with full hitpoints`)}
+                            onClick={() => (drill ? drill.go() : practiseAttack(attempt, toPractise) && clear())}
                         >
                             {toPractise === report?.killer ? "Practise this attack" : "Practise what got you low"}
                         </RuneScapeButton>

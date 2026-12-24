@@ -13,7 +13,7 @@ Practice OSRS boss fights in your browser, tick for tick, with real game models 
   the Leviathan, the Whisperer, Duke Sucellus, Araxxor, the Hueycoatl, Tormented Demons, Yama
 - Classics: Fight Caves, Barrows, the Inferno and Fortis Colosseum
 - Gear setups by budget and a loadout builder with DPS, practice modes (slow motion, invincible, start at a phase),
-  share links, replays and personal bests, tick and prayer overlays, community tile packs, game sounds
+  drills that repeat one mechanic with a score, share links, replays and personal bests, tick and prayer overlays, community tile packs, game sounds
 
 ## Run it yourself
 

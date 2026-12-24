@@ -11,6 +11,7 @@ import { GuideButton } from "./GuideWindow";
 import { installAccelNotice } from "./accelNotice";
 import { anyBest, formatTicks, isTry, type Bests } from "../core/attempts";
 import { ProgressWindow, savedHistory } from "./ProgressPanel";
+import { DrillsButton } from "./drills/DrillsWindow";
 
 type Tab = "all" | "raid" | "boss";
 
@@ -253,6 +254,16 @@ function Dossier({ card, gear, onGear }: { card: BossCard; gear?: GearSetup; onG
                 {gear && !soon ? <GearPanel setups={setups} chosen={gear} onChoose={onGear} builder={`builder.html?boss=${card.key}&gear=${gear.key}`} /> : null}
                 {soon ? null : <RecordPanel card={card} />}
                 <div className="side-buttons">
+                    {soon ? null : (
+                        <DrillsButton
+                            card={card}
+                            render={(open, count) => (
+                                <button type="button" className="stone-button guide-open" onClick={open}>
+                                    Drills: {count}
+                                </button>
+                            )}
+                        />
+                    )}
                     {soon ? null : (
                         <GuideButton
                             card={card}

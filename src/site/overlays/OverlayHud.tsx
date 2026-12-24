@@ -23,15 +23,19 @@ const RESULT_ORDER: CheckResult[] = ["missed", "flicked", "prayed"];
 
 const FLASH_MS = 1400;
 
-/** Everything the site draws over the game view for training: metronome, fight timer, prayer strip, off-prayer flashes. */
-export function OverlayHud() {
+/**
+ * Everything the site draws over the game view for training: metronome, fight timer, prayer strip, off-prayer flashes.
+ * [first] goes on top of the left column.
+ */
+export function OverlayHud({ first }: { first?: React.ReactNode }) {
     const settings = useSyncExternalStore(overlaySettings.subscribe, overlaySettings.get, overlaySettings.get);
     const feed = useSyncExternalStore(overlayFeed.subscribe, overlayFeed.get, overlayFeed.get);
     const showCorner = settings.metronome || settings.fightTimer;
     return (
         <>
-            {showCorner || settings.prayerStrip || settings.dpsPanel ? (
+            {first || showCorner || settings.prayerStrip || settings.dpsPanel ? (
                 <div className="hud">
+                    {first}
                     {showCorner ? (
                         <div className="hud-box hud-row">
                             {settings.metronome ? <Metronome tick={feed.ticks} cycle={settings.metronomeCycle} /> : null}

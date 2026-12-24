@@ -5,6 +5,7 @@ import { usePoll } from "../../boss-kit/hooks";
 import { startChoice } from "../../site/practice/choices";
 import { CerberusRegion, formatSeconds } from "./CerberusRegion";
 import { HITPOINTS, LAVA_BELOW, SOULS_BELOW, besideBox, SIZE } from "./cerberus";
+import { Souls, TripleAttack } from "./drillRuns";
 
 /** Practice starts: her hitpoints and attack count set so the chosen special is her next attack. */
 const STARTS: Record<string, { hp: number; attacks: number }> = {
@@ -78,6 +79,10 @@ export default bossSim({
     live,
     kills: (region) => (region.controller?.fight.dead ? 1 : 0),
     setup: [START],
+    drills: {
+        triple: (region) => new TripleAttack(region.controller!.fight),
+        souls: (region) => new Souls(region.controller!.fight),
+    },
     applyStart: (region, start) => {
         const fight = region.controller?.fight;
         const at = STARTS[start];
