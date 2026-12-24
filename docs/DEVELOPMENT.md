@@ -1,6 +1,7 @@
 # Development notes
 
-How the site is built, how to add a boss, and per-boss details and guessed numbers.
+How the site is built, how to add a boss, and per-boss details and guessed numbers. Before a deploy, `npm run check`
+plays every sim and looks for the bugs the site has had: [CHECKS.md](CHECKS.md).
 
 Some encounter data was generated from a private OpenRune server project (`scripts/gen-sounds.mjs` and
 `scripts/gen-wardens.mjs` read its files). The output is committed in `src/generated/`; without those files the two
