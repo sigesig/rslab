@@ -58,6 +58,8 @@ const FIRST_LOAD_MS = 1200;
 const LOAD_MS = 200;
 /** The page shows a drawing only once the next one starts, and a new graphic takes a few to load, so the picture is drawn this often. */
 const DRAWS = 5;
+/** The game's clock moves this much between those drawings: graphics on a unit fall to its feet when redrawn without time passing. */
+const BETWEEN_DRAWS_MS = 20;
 const SHOWN_MS = 60;
 /** Graphics only play out while they are drawn, so ones left from before the drawn ticks are taken away at this age. */
 const GRAPHIC_TICKS = 8;
@@ -190,7 +192,10 @@ async function shoot({ key, query, shots }) {
             }, shot.after ?? DEFAULT_AFTER_MS);
             for (let i = 1; i < DRAWS; i++) {
                 await page.waitForTimeout(SHOWN_MS);
-                await page.evaluate(() => window.guideShots.draw());
+                await page.evaluate((ms) => {
+                    window.guideShots.run(ms);
+                    window.guideShots.draw();
+                }, BETWEEN_DRAWS_MS);
             }
             await page.waitForTimeout(SHOWN_MS);
             await page.screenshot({ path: join(out, `guide-${key}-${shot.n}.jpg`), type: "jpeg", quality: 85, clip: { x: 0, y: 30, width: 830, height: 440 } });

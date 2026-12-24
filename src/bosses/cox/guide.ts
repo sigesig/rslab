@@ -324,7 +324,7 @@ export const guide: GuideStep[] = [
         see: "A swirl on you, one on the floor",
         act: "Stand next to the other one",
         note: "It swaps you there after 8 ticks and hurts more the further it is.",
-        shot: { query: "room=olm&seed=4", tick: 11, place: { x: 34, z: 43 }, script: "const fight = region.controller.fight; fight.hazards.portals([[fight.players()[0], null]], false)", at: 7, after: 300, yaw: -1.57, pitch: -0.9, distance: 9 },
+        shot: { query: "room=olm&seed=4", tick: 11, place: { x: 34, z: 43 }, script: "const fight = region.controller.fight; fight.hazards.portals([[fight.players()[0], null]], false)", at: 7, after: 300, yaw: -1.57, pitch: -0.9, distance: 14 },
     },
     {
         part: "Great Olm",
