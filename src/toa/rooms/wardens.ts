@@ -556,7 +556,7 @@ export class WardensFight {
             const at = translate(OBELISK_CENTRE, GOD[god].orbSide * ORB_SPAWN_OFFSET, 0);
             const orb: Orb = { npc: new SimNpc("npc.toa_wardens_energy", at, 1), god, path: lanePath(god, index), step: 0, ending: false, dying: false };
             if (orbBlockTiles(god).some((t) => sameTile(t, this.player.tile))) {
-                this.fx.hazard(this.player, BLOCK_DAMAGE);
+                this.fx.hazard(this.player, BLOCK_DAMAGE, 0, "Obelisk orb");
                 orb.ending = true;
             }
             this.orbs.push(orb);
@@ -576,7 +576,7 @@ export class WardensFight {
             }
             orb.npc.tile = orb.path[orb.step++];
             if (sameTile(orb.npc.tile, this.player.tile)) {
-                this.fx.hazard(this.player, BLOCK_DAMAGE);
+                this.fx.hazard(this.player, BLOCK_DAMAGE, 0, "Obelisk orb");
                 orb.ending = true;
             } else if (orb.step === orb.path.length) {
                 this.addCharge(orb.god, this.orbCharge);
@@ -609,7 +609,7 @@ export class WardensFight {
         for (let t = UFO_DAMAGE_FIRST; t <= UFO_DAMAGE_LAST; t++) {
             this.after(t, () => {
                 if (!live()) return;
-                if (origins.some((o) => inside(this.player.tile, o, PYRAMID_SIZE))) this.fx.hazard(this.player, this.hazard(PYRAMID_DAMAGE, PYRAMID_SPREAD));
+                if (origins.some((o) => inside(this.player.tile, o, PYRAMID_SIZE))) this.fx.hazard(this.player, this.hazard(PYRAMID_DAMAGE, PYRAMID_SPREAD), 0, "Pyramid");
             });
         }
         this.after(UFO_REMOVE, () => this.clearPyramids(god));
@@ -638,7 +638,7 @@ export class WardensFight {
         });
         this.after(SHOT_DAMAGE_TICK, () => {
             const solo = god === "elidinis" ? Math.min(ELIDINIS_SHOT_CAP, this.hazard(ELIDINIS_SHOT, 0)) : Math.min(TUMEKEN_SHOT_CAP, this.hazard(TUMEKEN_SHOT, 0));
-            this.fx.hazard(this.player, solo);
+            this.fx.hazard(this.player, solo, 0, "Charged shot");
         });
     }
 
@@ -675,7 +675,7 @@ export class WardensFight {
         this.fx.anim(this.obelisk, "seq.fx_obelisk_wardens01_charge");
         const blast = blastTiles(loser);
         for (const { tile: t, delay } of blast) this.fx.spot("spotanim.obelisk_explode_energy", t, 0, delay);
-        if (blast.some(({ tile: t }) => sameTile(t, this.player.tile))) this.fx.hazard(this.player, this.hazard(BLAST_DAMAGE, 0));
+        if (blast.some(({ tile: t }) => sameTile(t, this.player.tile))) this.fx.hazard(this.player, this.hazard(BLAST_DAMAGE, 0), 0, "Obelisk blast");
         this.after(WALK_DELAY, () => this.walkIn(winner));
         this.after(TRANSITION_DELAY, () => {
             this.fx.message(`As ${GOD[loser].name} falls, ${GOD[winner].name} powers up!`, GOD[winner].colour);
@@ -763,7 +763,7 @@ export class WardensFight {
                 const max = this.scaling.maxHit(DIVINE_MAX, false);
                 const rolled = this.fx.roll({ min: DIVINE_MIN, max: Math.max(DIVINE_MIN, max) });
                 const damage = prayed ? this.scaling.prayed(rolled) : rolled;
-                if (damage > 0) this.fx.hazard(this.player, damage);
+                if (damage > 0) this.fx.hazard(this.player, damage, 0, "Divine projectile", protection);
             });
         });
     }
@@ -1032,7 +1032,7 @@ export class WardensFight {
 
     private strikeHit() {
         const penetration = this.invocation("penetration");
-        this.fx.hazard(this.player, this.hazard(penetration ? PENETRATION_DAMAGE : STRIKE_DAMAGE, STRIKE_SPREAD));
+        this.fx.hazard(this.player, this.hazard(penetration ? PENETRATION_DAMAGE : STRIKE_DAMAGE, STRIKE_SPREAD), 0, "Lightning");
         if (penetration) {
             this.player.drain("defence", PENETRATION_DEFENCE_DRAIN);
             this.player.prayerLockTicks = PRAYER_LOCK_TICKS;

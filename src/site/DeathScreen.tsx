@@ -1,8 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Trainer } from "osrs-sdk";
 import type { Region } from "osrs-sdk";
 import { Modal, RuneScapeButton, RuneScapePanel } from "osrs-sdk-react";
+import { deathReport } from "../core/deathReport";
 import { onlyDialog, takesKeys } from "./dialogs";
+import { DeathReportCard } from "./DeathReportCard";
+import { tipsOf } from "./deathTips";
+import { practiseAttack, whyNoPractise } from "./practiseAttack";
 import { AttemptCard } from "./replay/AttemptCard";
 import { useLastDeath, WatchButton } from "./replay/ReplayPanels";
 
@@ -27,9 +31,10 @@ export function useGameOver(region: Region, onDeath?: () => void): [boolean, () 
     return [over, () => setOver(false)];
 }
 
-/** Over the stopped game view after a death: what happened, then "Try again" (Enter or Space too). */
+/** Over the stopped game view after a death: what killed you and what to do about it, then "Try again" (Enter or Space too). */
 export function DeathScreen({
     region,
+    boss,
     notes,
     retry = "Try again",
     beforeRetry,
@@ -38,6 +43,8 @@ export function DeathScreen({
     retryAction,
 }: {
     region: Region;
+    /** Whose src/bosses/<key>/deaths.ts explains the hits. */
+    boss: string;
     notes?: (region: Region) => string[];
     retry?: string | (() => string);
     /** Runs just before the reset (the boss pages roll a new seed, so a retry isn't the same fight again). */
@@ -73,26 +80,47 @@ export function DeathScreen({
     const [from, setFrom] = useState<{ label: string; go: () => void } | null>(null);
     useEffect(() => setFrom(over ? (retryFrom?.(region) ?? null) : null), [over]);
     const attempt = useLastDeath();
+    const report = useMemo(() => (attempt ? deathReport(attempt.log, tipsOf(boss)) : null), [attempt, boss]);
+    const [showStats, setShowStats] = useState(false);
+    useEffect(() => setShowStats(false), [attempt]);
+    const toPractise = report ? (report.lesson ?? report.killer) : null;
+    const noPractise = attempt && toPractise ? whyNoPractise(attempt, toPractise) : null;
     return (
         <Modal open={over} style={{ backgroundColor: "rgba(60, 0, 0, 0.55)" }}>
-            <RuneScapePanel style={{ maxWidth: 460, textAlign: "center" }}>
+            <RuneScapePanel className="death-panel">
                 <p className="death-title">Oh dear, you are dead!</p>
+                {report ? <DeathReportCard report={report} /> : null}
                 {lines.map((text) => (
                     <p key={text} className="death-line">
                         {text}
                     </p>
                 ))}
-                {attempt ? <AttemptCard attempt={attempt} /> : null}
+                {attempt && (showStats || !report) ? <AttemptCard attempt={attempt} /> : null}
                 <div className="death-buttons" ref={buttons}>
                     <RuneScapeButton type="button" autoFocus onClick={retryFight}>
                         {typeof retry === "function" ? retry() : retry}
                     </RuneScapeButton>
+                    {attempt && toPractise ? (
+                        <RuneScapeButton
+                            type="button"
+                            disabled={noPractise !== null}
+                            title={noPractise ?? `Start again just before ${toPractise.source}, with full hitpoints`}
+                            onClick={() => practiseAttack(attempt, toPractise) && clear()}
+                        >
+                            {toPractise === report?.killer ? "Practise this attack" : "Practise what got you low"}
+                        </RuneScapeButton>
+                    ) : null}
                     {from ? (
                         <RuneScapeButton type="button" onClick={from.go}>
                             {from.label}
                         </RuneScapeButton>
                     ) : null}
                     {attempt ? <WatchButton attempt={attempt} /> : null}
+                    {attempt && report ? (
+                        <RuneScapeButton type="button" aria-expanded={showStats} onClick={() => setShowStats(!showStats)}>
+                            {showStats ? "Hide fight stats" : "Fight stats"}
+                        </RuneScapeButton>
+                    ) : null}
                 </div>
                 <p className="death-hint">Enter or Space also starts again. Gear and settings stay as they are.</p>
             </RuneScapePanel>

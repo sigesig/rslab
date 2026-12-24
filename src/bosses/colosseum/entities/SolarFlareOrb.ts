@@ -2,6 +2,7 @@
 
 import _ from "lodash";
 
+import type { ProjectileOptions } from "osrs-sdk";
 import { DelayedAction, Entity, Region, CollisionType, LineOfSightMask, Random, Projectile, Pathing, Location, Trainer, UILayerProjector } from "osrs-sdk";
 
 import { SolarFlareModel } from "../rendering/SolarFlareModel";
@@ -92,7 +93,7 @@ export class SolarFlareOrb extends Entity {
       // Queue after player processing so the hitsplat lands next tick.
       DelayedAction.registerDelayedAction(
         new DelayedAction(
-          () => player.addProjectile(new Projectile(null, damage, player, player, "typeless", { setDelay: 0 })),
+          () => player.addProjectile(new Projectile(null, damage, player, player, "typeless", { setDelay: 0, source: "Solar flare" } as ProjectileOptions)),
           0,
         ),
       );

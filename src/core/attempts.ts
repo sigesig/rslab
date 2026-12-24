@@ -1,3 +1,5 @@
+import type { Protection } from "./actors.js";
+
 export const TICK_SECONDS = 0.6;
 
 export type Outcome = "kill" | "death" | "restart";
@@ -7,6 +9,12 @@ export interface HitTaken {
     readonly source: string;
     readonly style: string;
     readonly damage: number;
+    /** Hitpoints as it landed. */
+    readonly hp?: number;
+    /** The protection prayer that stops it, when the sim says so itself (its style alone doesn't tell). */
+    readonly need?: Protection;
+    /** The protection prayer that was up when the hit was rolled; null for none. */
+    readonly up?: Protection | null;
 }
 
 export interface HitDealt {
@@ -31,6 +39,8 @@ export interface AttemptLog {
     readonly taken: HitTaken[];
     readonly dealt: HitDealt[];
     readonly prayers: PrayerCheck[];
+    /** The source of the hit that ended it, for a death. */
+    killedBy?: string;
     practice: boolean;
     readonly gear: string;
     /** The version of the fight played when it isn't the usual one ("Awakened", "From wave 69"), else "". */

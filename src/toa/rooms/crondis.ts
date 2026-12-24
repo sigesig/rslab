@@ -341,12 +341,12 @@ export class CrondisPuzzle {
     // ---- hazards
 
     /** A spear or acid hit; [cooldown] ticks pass before the next hazard may hit. */
-    private hazardHit(cooldown: number) {
+    private hazardHit(cooldown: number, source: string) {
         if (this.hazardReady > this.ticks) return;
         this.hazardReady = this.ticks + cooldown;
         this.hazardHits.push(this.ticks);
         this.spill();
-        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(HAZARD_DAMAGE, HAZARD_SPREAD)));
+        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(HAZARD_DAMAGE, HAZARD_SPREAD)), 0, source);
         this.player.drain("defence", DEFENCE_DRAIN);
         this.player.drain("prayer", PRAYER_DRAIN);
         this.hooks.agility(AGILITY_DRAIN);
@@ -407,7 +407,7 @@ export class CrondisPuzzle {
         const dz = at.z - trail.base.z;
         const ahead = trail.north ? dz : -dz;
         if (ahead < 1 || ahead > ACID_LENGTH) return;
-        if (CrondisPuzzle.burns(trail, ahead)) this.hazardHit(ACID_COOLDOWN);
+        if (CrondisPuzzle.burns(trail, ahead)) this.hazardHit(ACID_COOLDOWN, "Acid trap");
     }
 
     /** Tiles an acid trail burns this tick (for the overlay and tests). */
@@ -461,7 +461,7 @@ export class CrondisPuzzle {
     private tickSpears() {
         this.shown = this.elapsed++;
         const at = this.player.tile;
-        if (this.activeSpears().some((s) => s.z === at.z && at.x >= s.x && at.x <= s.x + 2)) this.hazardHit(SPEAR_COOLDOWN);
+        if (this.activeSpears().some((s) => s.z === at.z && at.x >= s.x && at.x <= s.x + 2)) this.hazardHit(SPEAR_COOLDOWN, "Spear trap");
     }
 
     // ---- crocodiles

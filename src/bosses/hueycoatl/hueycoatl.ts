@@ -475,7 +475,7 @@ export class HueyFight {
             this.rains++;
             if (prayed) this.prayed++;
             this.fx.spot(RAIN_IMPACT[style], this.player);
-            this.fx.hazard(this.player, this.fx.roll(prayed ? RAIN_PRAYED : RAIN_HIT), 0, "Rain");
+            this.fx.hazard(this.player, this.fx.roll(prayed ? RAIN_PRAYED : RAIN_HIT), 0, "Rain", PROTECTION[style]);
         });
         return { kind: "rain", style };
     }
