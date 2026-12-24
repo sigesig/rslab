@@ -4,7 +4,7 @@ import type { Region } from "osrs-sdk";
 import { Modal, RuneScapeButton, RuneScapePanel } from "osrs-sdk-react";
 import type { Round } from "../../core/drills";
 import { onlyDialog, takesKeys } from "../dialogs";
-import { practice, rollSeed } from "../practice/state";
+import { rollSeed } from "../practice/state";
 import { drillUrl } from "./drills";
 import { drillSession } from "./session";
 
@@ -24,16 +24,15 @@ function Pips({ rounds, total }: { rounds: readonly Round[]; total: number }) {
     );
 }
 
-/** Over the game view during a drill: what to do, the rounds so far and how the last one went. */
+/** Top left of the game view during a drill: what to do, the rounds so far and how the last one went. */
 export function DrillHud() {
     const { card, tally } = useDrill();
-    useSyncExternalStore(practice.subscribe, practice.snapshot);
     if (!card) return null;
     const last = tally.rounds[tally.rounds.length - 1];
     return (
-        <div className="drill-hud" role="status" style={{ top: practice.flags.length > 0 ? 42 : 8 }}>
+        <div className="hud-box drill-hud" role="status">
             <p className="drill-name">
-                {card.name} <b>{tally.ok}</b> / {tally.rounds.length} clean
+                {card.name} <b>{last ? `${tally.ok} / ${tally.rounds.length} clean` : ""}</b>
             </p>
             <Pips rounds={tally.rounds} total={card.rounds} />
             {last ? <p className={last.ok ? "drill-note-ok" : "drill-note-bad"}>{last.note}</p> : <p>{card.start ?? card.goal}</p>}

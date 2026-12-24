@@ -9,6 +9,6 @@ export const drills: DrillCard[] = [
         rounds: 15,
         round: "attack",
         query: { wave: "12" },
-        sources: ["Sol Heredit"],
+        sources: ["Ground slam", "Sol Heredit"],
     },
 ];

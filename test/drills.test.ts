@@ -201,5 +201,5 @@ test("Sol's drill closes a round when his next attack starts, and holds him at f
     assert.equal(sol.currentStats.hitpoint, 1500);
     assert.deepEqual(at(6), [{ ok: true, note: "Dodged" }]);
     at(3, 20);
-    assert.deepEqual(at(7), [{ ok: false, note: "Hit for 20" }]);
+    assert.deepEqual(at(7), [{ ok: false, note: "A slam hit you" }]);
 });

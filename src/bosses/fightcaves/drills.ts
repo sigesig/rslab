@@ -8,7 +8,8 @@ export const drills: DrillCard[] = [
         clean: "The right prayer is on when his attack lands.",
         rounds: 15,
         round: "attack",
-        query: { wave: "63" },
+        // In this rotation he walks out in sight of where you start; in most he stays behind the rocks until you move.
+        query: { wave: "63", rotation: "7" },
         sources: ["TzTok-Jad"],
     },
 ];

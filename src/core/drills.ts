@@ -3,7 +3,7 @@ import type { CombatStyle, Protection, SimNpc } from "./actors.js";
 /** One repeat of a drill's mechanic. */
 export interface Round {
     readonly ok: boolean;
-    /** What happened, in a few words: "Magic blocked", "Hit for 23". */
+    /** What happened, in a few words: "Magic blocked", "Dodged". */
     readonly note: string;
     /** An extra count some drills keep (hits on the boss during the acid walk). */
     readonly points?: number;

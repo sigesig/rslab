@@ -220,9 +220,8 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <LoadingSplash state={loading} title={card.name} />
                     <AppliedToast ready={loading?.status === "ready"} />
                     <Chatbox />
-                    <OverlayHud />
+                    <OverlayHud first={drillSession.card ? <DrillHud /> : null} />
                     <PracticeBanner />
-                    <DrillHud />
                     <DrillResults boss={card.key} region={region} />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
                     <DeathScreen
