@@ -7,8 +7,10 @@ import { Tile, chebyshev, sameTile, tile, tileKey, translate } from "../../core/
  * The Doom of Mokhaiotl, a delve boss: every kill opens a burrow hole one delve level deeper, where it comes back
  * with more hitpoints and more mechanics, up to level 8, after which deep delves repeat level 8. Port of the lab
  * server's content/bosses/doom-of-mokhaiotl (projectile shapes and timings), checked against the OSRS Wiki (Doom of
- * Mokhaiotl, Doom of Mokhaiotl/Strategies), which wins where the two differ. Tiles are region-local (region 14180,
- * plane 0), x east and z north. Guessed numbers are listed in docs/DEVELOPMENT.md under the Doom.
+ * Mokhaiotl, Doom of Mokhaiotl/Strategies), which wins where the two differ, and against the packet captures and
+ * recordings Scim.GG measured (docs/encounters/doom-facts-spec.md, MIT), which win over both for ticks and tiles.
+ * Tiles are region-local (region 14180, plane 0), x east and z north. Guessed numbers are listed in
+ * docs/DEVELOPMENT.md under the Doom.
  */
 
 export type OrbStyle = "magic" | "ranged" | "melee";
@@ -20,10 +22,6 @@ export const PROTECTION: Record<OrbStyle, Protection> = { melee: "melee", ranged
 export interface AcidSpread {
     /** Tiles splattered per damaging hit. */
     readonly bleeds: number;
-    /** Percent of the later splatters that land in the wider scatter box. */
-    readonly scatter: number;
-    readonly scatterAlong: Range;
-    readonly scatterLateral: number;
 }
 
 export interface Delve {
@@ -38,6 +36,8 @@ export interface Delve {
     /** Orbs the rock throw's debris fires after it lands. */
     readonly rockShots: number;
     readonly debris: Range;
+    /** Hardest orb it fires while burrowed (car phase). */
+    readonly burrowedMax: number;
     readonly beam: number;
     /** Ticks a melee punish pushes the Doom's next attack back. */
     readonly punishDelay: number;
@@ -62,30 +62,26 @@ export interface Delve {
     readonly centreRock: boolean;
 }
 
-const CORE_ALONG = range(2, 6);
-const CORE_LATERAL = 2;
-const WIDE: AcidSpread = { bleeds: 3, scatter: 40, scatterAlong: range(1, 9), scatterLateral: 4 };
-
 /**
  * Per delve level. Hitpoints, attack speed, orb max hits (where the infobox gives one), beam, shockwave slams,
  * trample and punish delay are the wiki's; orb travel, debris counts, burrow rocks, larva rates and rush speeds the
  * server port's.
  */
 export const DELVES: readonly Delve[] = [
-    { level: 1, hitpoints: 525, attackSpeed: 6, orbMax: 47, orbTravel: 150, meleeOrbs: false, rockShots: 1, debris: range(7, 8), beam: 60, punishDelay: 8, slams: 1, shieldCrawls: true, larvae: "plain", acid: null, shieldLarvaRate: null, larvaCount: 1, burrowRocks: range(25, 29), trample: 10, carSlams: 0, shotTravel: 90, rushSpeed: 4, doubleRock: false, giantLarva: false, centreRock: true },
-    { level: 2, hitpoints: 550, attackSpeed: 6, orbMax: 50, orbTravel: 150, meleeOrbs: true, rockShots: 2, debris: range(10, 12), beam: 60, punishDelay: 8, slams: 1, shieldCrawls: true, larvae: "single", acid: null, shieldLarvaRate: null, larvaCount: 1, burrowRocks: range(25, 29), trample: 10, carSlams: 0, shotTravel: 90, rushSpeed: 4, doubleRock: false, giantLarva: false, centreRock: true },
-    { level: 3, hitpoints: 575, attackSpeed: 5, orbMax: 50, orbTravel: 120, meleeOrbs: true, rockShots: 2, debris: range(12, 15), beam: 60, punishDelay: 7, slams: 2, shieldCrawls: false, larvae: "single", acid: { bleeds: 2, scatter: 0, scatterAlong: CORE_ALONG, scatterLateral: CORE_LATERAL }, shieldLarvaRate: range(7, 9), larvaCount: 1, burrowRocks: range(25, 29), trample: 10, carSlams: 0, shotTravel: 90, rushSpeed: 4, doubleRock: false, giantLarva: false, centreRock: true },
-    { level: 4, hitpoints: 600, attackSpeed: 5, orbMax: 53, orbTravel: 120, meleeOrbs: true, rockShots: 3, debris: range(15, 18), beam: 80, punishDelay: 7, slams: 2, shieldCrawls: false, larvae: "coloured", acid: WIDE, shieldLarvaRate: range(7, 9), larvaCount: 1, burrowRocks: range(25, 29), trample: 10, carSlams: 0, shotTravel: 90, rushSpeed: 4, doubleRock: false, giantLarva: false, centreRock: true },
-    { level: 5, hitpoints: 625, attackSpeed: 5, orbMax: 53, orbTravel: 90, meleeOrbs: true, rockShots: 3, debris: range(17, 20), beam: 80, punishDelay: 7, slams: 3, shieldCrawls: false, larvae: "coloured", acid: WIDE, shieldLarvaRate: range(5, 7), larvaCount: 2, burrowRocks: range(25, 29), trample: 10, carSlams: 0, shotTravel: 90, rushSpeed: 4, doubleRock: false, giantLarva: false, centreRock: true },
-    { level: 6, hitpoints: 650, attackSpeed: 5, orbMax: 57, orbTravel: 90, meleeOrbs: true, rockShots: 3, debris: range(18, 21), beam: 99, punishDelay: 7, slams: 3, shieldCrawls: false, larvae: "coloured", acid: WIDE, shieldLarvaRate: range(5, 7), larvaCount: 2, burrowRocks: range(21, 23), trample: 20, carSlams: 3, shotTravel: 90, rushSpeed: 4, doubleRock: false, giantLarva: false, centreRock: true },
-    { level: 7, hitpoints: 650, attackSpeed: 4, orbMax: 57, orbTravel: 90, meleeOrbs: true, rockShots: 3, debris: range(20, 24), beam: 99, punishDelay: 6, slams: 4, shieldCrawls: false, larvae: "coloured", acid: WIDE, shieldLarvaRate: range(4, 6), larvaCount: 2, burrowRocks: range(22, 23), trample: 30, carSlams: 3, shotTravel: 30, rushSpeed: 6, doubleRock: false, giantLarva: false, centreRock: true },
-    { level: 8, hitpoints: 675, attackSpeed: 4, orbMax: 65, orbTravel: 90, meleeOrbs: true, rockShots: 3, debris: range(16, 26), beam: 99, punishDelay: 6, slams: 5, shieldCrawls: false, larvae: "coloured", acid: { bleeds: 4, scatter: 40, scatterAlong: range(1, 12), scatterLateral: 6 }, shieldLarvaRate: range(4, 6), larvaCount: 1, burrowRocks: range(15, 16), trample: 40, carSlams: 3, shotTravel: 30, rushSpeed: 8, doubleRock: true, giantLarva: true, centreRock: false },
+    { level: 1, hitpoints: 525, attackSpeed: 6, orbMax: 47, orbTravel: 150, meleeOrbs: false, rockShots: 1, debris: range(7, 8), burrowedMax: 0, beam: 60, punishDelay: 8, slams: 1, shieldCrawls: true, larvae: "plain", acid: null, shieldLarvaRate: null, larvaCount: 1, burrowRocks: range(25, 29), trample: 10, carSlams: 0, shotTravel: 90, rushSpeed: 4, doubleRock: false, giantLarva: false, centreRock: true },
+    { level: 2, hitpoints: 550, attackSpeed: 6, orbMax: 50, orbTravel: 150, meleeOrbs: true, rockShots: 2, debris: range(10, 12), burrowedMax: 0, beam: 60, punishDelay: 8, slams: 1, shieldCrawls: true, larvae: "single", acid: null, shieldLarvaRate: null, larvaCount: 1, burrowRocks: range(25, 29), trample: 10, carSlams: 0, shotTravel: 90, rushSpeed: 4, doubleRock: false, giantLarva: false, centreRock: true },
+    { level: 3, hitpoints: 575, attackSpeed: 5, orbMax: 50, orbTravel: 120, meleeOrbs: true, rockShots: 2, debris: range(12, 15), burrowedMax: 0, beam: 60, punishDelay: 7, slams: 2, shieldCrawls: false, larvae: "single", acid: { bleeds: 2 }, shieldLarvaRate: range(7, 9), larvaCount: 1, burrowRocks: range(25, 29), trample: 10, carSlams: 0, shotTravel: 90, rushSpeed: 4, doubleRock: false, giantLarva: false, centreRock: true },
+    { level: 4, hitpoints: 600, attackSpeed: 5, orbMax: 53, orbTravel: 120, meleeOrbs: true, rockShots: 3, debris: range(15, 18), burrowedMax: 0, beam: 80, punishDelay: 7, slams: 2, shieldCrawls: false, larvae: "coloured", acid: { bleeds: 3 }, shieldLarvaRate: range(7, 9), larvaCount: 1, burrowRocks: range(25, 29), trample: 10, carSlams: 0, shotTravel: 90, rushSpeed: 4, doubleRock: false, giantLarva: false, centreRock: true },
+    { level: 5, hitpoints: 625, attackSpeed: 5, orbMax: 53, orbTravel: 90, meleeOrbs: true, rockShots: 3, debris: range(17, 20), burrowedMax: 0, beam: 80, punishDelay: 7, slams: 3, shieldCrawls: false, larvae: "coloured", acid: { bleeds: 3 }, shieldLarvaRate: range(5, 7), larvaCount: 2, burrowRocks: range(25, 29), trample: 10, carSlams: 0, shotTravel: 90, rushSpeed: 4, doubleRock: false, giantLarva: false, centreRock: true },
+    { level: 6, hitpoints: 650, attackSpeed: 5, orbMax: 57, orbTravel: 90, meleeOrbs: true, rockShots: 3, debris: range(18, 21), burrowedMax: 55, beam: 99, punishDelay: 7, slams: 3, shieldCrawls: false, larvae: "coloured", acid: { bleeds: 3 }, shieldLarvaRate: range(5, 7), larvaCount: 2, burrowRocks: range(21, 23), trample: 20, carSlams: 3, shotTravel: 90, rushSpeed: 4, doubleRock: false, giantLarva: false, centreRock: true },
+    { level: 7, hitpoints: 650, attackSpeed: 4, orbMax: 57, orbTravel: 90, meleeOrbs: true, rockShots: 3, debris: range(20, 24), burrowedMax: 56, beam: 99, punishDelay: 6, slams: 4, shieldCrawls: false, larvae: "coloured", acid: { bleeds: 3 }, shieldLarvaRate: range(4, 6), larvaCount: 2, burrowRocks: range(22, 23), trample: 30, carSlams: 3, shotTravel: 30, rushSpeed: 6, doubleRock: false, giantLarva: false, centreRock: true },
+    { level: 8, hitpoints: 675, attackSpeed: 4, orbMax: 65, orbTravel: 90, meleeOrbs: true, rockShots: 3, debris: range(22, 26), burrowedMax: 58, beam: 99, punishDelay: 6, slams: 5, shieldCrawls: false, larvae: "coloured", acid: { bleeds: 4 }, shieldLarvaRate: range(4, 6), larvaCount: 1, burrowRocks: range(15, 16), trample: 40, carSlams: 3, shotTravel: 30, rushSpeed: 8, doubleRock: true, giantLarva: true, centreRock: false },
 ];
 
 /** Delve 9 and deeper: level 8's mechanics on 625 hitpoints (wiki). */
 export const DEEP_LEVEL = 9;
 export const DEEP_HITPOINTS = 625;
-export const delveOf = (level: number): Delve => (level >= DEEP_LEVEL ? { ...DELVES[7], level, hitpoints: DEEP_HITPOINTS } : DELVES[Math.max(1, level) - 1]);
+export const delveOf = (level: number): Delve => (level >= DEEP_LEVEL ? { ...DELVES[7], level, hitpoints: DEEP_HITPOINTS, burrowedMax: 60 } : DELVES[Math.max(1, level) - 1]);
 /** Wiki: combat level 558 at delve 1, 50 more each level up to 908. */
 export const combatLevelOf = (level: number) => 558 + 50 * (Math.min(level, 8) - 1);
 
@@ -93,11 +89,11 @@ export const SIZE = 5;
 /** The Doom's south-west tile (server spawn 1309, 9571) and centre. */
 export const BOSS_SW = tile(29, 35);
 export const CENTRE = translate(BOSS_SW, 2, 2);
-/** Just inside the south wall, where the gap lets you in. */
-export const PLAYER_START = tile(31, 27);
-/** The floor (server floor box round the spawn: x -10..14, z -12..14). */
-export const FLOOR = { minX: 19, maxX: 43, minZ: 23, maxZ: 49 } as const;
-export const onFloor = (t: Tile) => t.x >= FLOOR.minX && t.x <= FLOOR.maxX && t.z >= FLOOR.minZ && t.z <= FLOOR.maxZ;
+/** Where the descent lands you (packets). */
+export const PLAYER_START = tile(31, 30);
+/** The floor: a 25x25 square less two tiles cut from its south-west corner (cache collision). */
+export const FLOOR = { minX: 19, maxX: 43, minZ: 25, maxZ: 49 } as const;
+export const onFloor = (t: Tile) => t.x >= FLOOR.minX && t.x <= FLOOR.maxX && t.z >= FLOOR.minZ && t.z <= FLOOR.maxZ && !(t.x === FLOOR.minX && t.z <= FLOOR.minZ + 1);
 
 /** Jagex bearings: 0 south, 512 west, 1024 north, 1536 east. */
 export const FULL_TURN = 2048;
@@ -115,18 +111,27 @@ export const TONGUE_MAX = 40;
 export const TONGUE_SPEED = 4;
 /** Protect from Melee takes half off the tongue. */
 export const TONGUE_PRAYED = 0.5;
-/** Standard attacks are 60/40 orb vs rock throw when not beside it (server weights). */
-const ROCK_THROW_WEIGHT = 40;
-/** A rock throw is followed 2 ticks later by a melee charge half the time (server). */
+/** Percent of its turns that are rock throws: after a standard attack 44 of 85 recorded, after a rock throw 4 of 45. */
+const ROCK_THROW_ODDS = 52;
+const ROCK_THROW_AGAIN = 9;
+/** A melee charge starts 2 ticks after 33 of the 58 rock throws recorded, never the one before a shockwave. */
 const CHARGE_AFTER_ROCK = 2;
+const CHARGE_ODDS = 57;
 const MELEE_CHARGE_TICKS = 13;
-const BEAM_RECOVERY = 2;
-const BEAM_HIT_DELAY = 2;
+/** The beam lands the tick after it fires; the next attack comes 10 ticks after a melee charge's beam. */
+const BEAM_RECOVERY = 10;
+const BEAM_HIT_DELAY = 1;
 /** Shield phase at 75% hitpoints after at least 2 attacks; 500 shield points; 17 ticks of charge. */
 export const SHIELD_AT = 0.75;
 export const SHIELD_POOL = 500;
 export const SHIELD_CHARGE = 17;
 const SHIELD_ENTRY = 2;
+/** Its own beam ends the shield 2 ticks later; breaking the shield ends it at once. */
+const SHIELD_AFTER_BEAM = 2;
+/** A broken shield costs the Doom 4 + 1 per 2 ticks it stood, at most 50, 7 ticks after it breaks. */
+const BREAK_COST = 4;
+const BREAK_COST_MAX = 50;
+const BREAK_COST_DELAY = 7;
 /** Larva hits on the Doom (5-10), on the shield (100). */
 const LARVA_BLAST_BOSS = range(5, 10);
 const LARVA_BLAST_SHIELD = 100;
@@ -138,9 +143,9 @@ const SHIELD_LARVA_RING = range(6, 12);
 const SHIELD_LARVA_ANCHOR = range(8, 10);
 const SHIELD_LARVA_FIRST = 5;
 const LARVA_ARCS = [171, 342, FULL_TURN / 2];
-/** Larvae crawl a tile every other tick and give up after 33 ticks when nothing lets them reach the Doom. */
+/** Larvae crawl a tile every other tick and are gone 30 ticks after they drop. */
 const LARVA_STEP_TICKS = 2;
-const LARVA_STRANDED = 33;
+const LARVA_LIFE = 30;
 /** Wiki: 10 healed and 1 damage, both +1 per Demonic Charge stack; giant larvae triple the base. */
 const LARVA_HEAL = 10;
 const LARVA_DAMAGE = 1;
@@ -154,12 +159,17 @@ const DEBRIS_RADIUS = 4;
 export const DEBRIS_DAMAGE = range(0, 21);
 export const ROCK_DAMAGE = range(10, 21);
 const SECOND_ROCK = 3;
+/** What the second rock of a double throw marks. */
+const SECOND_DEBRIS = range(15, 20);
 /** Shockwave: 79 fight ticks in on delves 1-4; slams 15 ticks after the volatile earth. */
 const SHOCKWAVE_AFTER = 79;
 const SHOCKWAVE_CHARGE = 15;
 /** Wiki: 30-42 per shockwave. */
 export const SLAM_DAMAGE = range(30, 42);
-const NODE_COUNT = range(12, 24);
+const NODE_COUNT = range(14, 27);
+/** Ticks from the volatile earth to the first wave, and how long before that wave its last attack can start. */
+const FIRST_WAVE = 21;
+const QUIET_BEFORE_WAVE = 10;
 /** Car phase. */
 const BURROW_TICKS = 5;
 const BURROW_ROCKS_LAND = 6;
@@ -170,18 +180,20 @@ const RUSH_GAP = 14;
 const EMERGE_DELAY = 4;
 const CAR_SLAM_DELAY = 6;
 const NEXT_RUSH = 4;
-const POST_EMERGE_ROCK = 5;
+const POST_EMERGE_ATTACK = 5;
 const CAR_SLAM_RADIUS2 = 250;
 const CRUMBLE_RANGE = 15;
 export const CAR_SLAM_DAMAGE = range(25, 39);
 /** Acid blood: 3-7 venom damage a tick while you stand in it. */
 const ACID_BURN = range(3, 7);
+/** A spray lands 3 tiles from the centre first, then each time within 2 of the tile one further out than the last. */
 const ACID_FIRST = 3;
-/** Holy water when the Doom dies to (or during) a melee punish, delves 1-8: 28 hitpoints, 14 prayer, 25% spec (wiki). */
+const ACID_REACH = 2;
+/** Holy water when the Doom dies to (or during) a melee punish, delves 1-8: 32 hitpoints, 24 prayer, 25% spec (Jagex, 6 August 2025; the captures' prayer rises by 24). */
 const HOLY_DROPLETS = 7;
 const HOLY_SPREAD = 4;
-const HOLY_HEAL = 28;
-const HOLY_PRAYER = 14;
+const HOLY_HEAL = 32;
+const HOLY_PRAYER = 24;
 const HOLY_SPEC = 25;
 /** The Doom digs out 4 ticks after you arrive and attacks 6 ticks after that (server). */
 const SPAWN_DELAY = 4;
@@ -201,6 +213,12 @@ const NODE_OFFSETS: readonly [number, number][] = [
 
 const OCTANTS: readonly [number, number][] = [[0, -1], [-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0], [1, -1]];
 const CARDINALS: readonly [number, number][] = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+/** The order the game's path search tries steps in: west, east, south, north, south-west, south-east, north-west, north-east. */
+const PATH_ORDER: readonly [number, number][] = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+/** A diagonal step needs both its straight halves open. */
+const stepOpen = (from: Tile, dx: number, dz: number, open: (t: Tile) => boolean) => dx === 0 || dz === 0 || (open(translate(from, dx, 0)) && open(translate(from, 0, dz)));
+/** The rocks' projectiles alternate magic and ranged, the thrown rock's style first. */
+const shotStyle = (thrown: OrbStyle, i: number): OrbStyle => (i % 2 === 0 ? thrown : thrown === "magic" ? "ranged" : "magic");
 
 export const ORB_SPOT: Record<OrbStyle, string> = {
     magic: "spotanim.vfx_standard_projectile_magic",
@@ -318,8 +336,10 @@ export interface Acid {
 export interface DoomWorld {
     /** Open floor: no wall on it (rocks are the fight's own). */
     walkable(t: Tile): boolean;
-    /** An accuracy-rolled hit of [style] for 0..[max] against the player's defences. */
-    roll(style: OrbStyle | "slash", max: number): number;
+    /** A hit of [style] for up to [max]: accuracy-rolled against the player's defences, or [sure] (its orbs never miss). */
+    roll(style: OrbStyle | "slash", max: number, sure?: boolean): number;
+    /** Whether hits already in the air will kill [npc]: a larva doesn't leak then. */
+    doomed?(npc: SimNpc): boolean;
     envenom(): void;
     /** The player's visible melee strength bonus (the punish bonus is a fifth of it). */
     strengthBonus(): number;
@@ -339,7 +359,7 @@ interface Job {
 }
 
 /** Where the boss is in its loop: the server's rotation steps (after the car phase, after a shockwave). */
-type Step = "open" | "postEmerge" | "postShockwave";
+type Step = "open" | "volley" | "postShockwave";
 
 export interface Charge {
     kind: "melee" | "shield" | "burrow";
@@ -382,7 +402,9 @@ export class DoomFight {
     /** The tick it was punished, for holy water on a kill in the same breath. */
     punishedAt = -10;
     shieldPool = 0;
-    private stashedHp = 0;
+    private shieldedAt = 0;
+    /** The shield is over (broken, or by its own beam) and it is digging in. */
+    private shieldOver = false;
     shieldsUsed = 0;
     nextAttack = 0;
     /** Attacks this delve (the shield waits for 2) and since the last rotation step. */
@@ -394,7 +416,13 @@ export class DoomFight {
     /** Ticks until the shockwave's slams start, once volatile earth is out. */
     shockwaveAt = -1;
     slamming = false;
-    private forced: "rock" | "earth" | null = null;
+    /** The rock throw it still owes before a shockwave. */
+    private owesRock = false;
+    private lastWasRock = false;
+    /** Style of the rock projectile landing on a tick: an orb landing with it takes the same (no two styles at once). */
+    private readonly rockLandings = new Map<number, OrbStyle>();
+    /** Last tick the earthen shield still covers the player. */
+    private coveredUntil = -1;
     private readonly jobs: Job[] = [];
     private acidDirection: [number, number] = [0, 1];
     /** Ticks the player can't be hurt (burrowing grace). */
@@ -463,7 +491,10 @@ export class DoomFight {
         this.waveDone = false;
         this.shockwaveAt = -1;
         this.slamming = false;
-        this.forced = null;
+        this.owesRock = false;
+        this.lastWasRock = false;
+        this.shieldOver = false;
+        this.rockLandings.clear();
         this.shieldsUsed = 0;
         this.car = null;
         this.dying = false;
@@ -525,6 +556,7 @@ export class DoomFight {
 
     tick(): void {
         this.ticks++;
+        if (this.inEarthShield(this.player.tile)) this.coveredUntil = this.ticks + 1;
         for (const job of this.jobs.filter((j) => j.at <= this.ticks)) {
             this.jobs.splice(this.jobs.indexOf(job), 1);
             if (job.delve === this.level) job.run();
@@ -537,7 +569,6 @@ export class DoomFight {
         }
         this.fightTicks++;
         this.larvaTick();
-        this.shieldTick();
         this.chargeTick();
         if (this.form === "fight" && !this.charge && !this.slamming) this.attack();
     }
@@ -549,13 +580,9 @@ export class DoomFight {
         return edgeDistance(this.boss.tile, SIZE, this.player.tile);
     }
 
-    /** The player stands beside one of its sides, where the tongue reaches. */
+    /** The player stands within a tile of it, corners included, where the tongue reaches. */
     beside(): boolean {
-        const p = this.player.tile;
-        const b = this.boss.tile;
-        const insideX = p.x >= b.x && p.x < b.x + SIZE;
-        const insideZ = p.z >= b.z && p.z < b.z + SIZE;
-        return (insideZ && (p.x === b.x - 1 || p.x === b.x + SIZE)) || (insideX && (p.z === b.z - 1 || p.z === b.z + SIZE));
+        return this.distance() === 1;
     }
 
     private attack() {
@@ -564,34 +591,23 @@ export class DoomFight {
             this.startShield();
             return;
         }
-        if (this.level < 5 && !this.waveDone && this.fightTicks >= SHOCKWAVE_AFTER && this.shockwaveAt < 0) {
+        if (this.level < 5 && !this.waveDone && this.fightTicks >= SHOCKWAVE_AFTER) {
             this.waveDone = true;
             this.volatileEarth();
-            this.forced = "rock";
+            this.step = "volley";
+            this.owesRock = true;
             this.nextAttack = this.ticks + 5;
             return;
         }
-        if (this.forced === "earth") {
-            this.forced = null;
-            this.volatileEarth();
-            this.nextAttack = this.ticks + 1;
-            return;
-        }
-        if (this.step === "postShockwave" && this.stepAttacks === 1 && this.forced === null) {
-            this.standard();
-            return;
-        }
-        const scripted = this.forced === "rock";
-        if (scripted) {
-            this.forced = null;
-            this.rockThrow(false);
-            return;
-        }
+        const lastTurn = this.shockwaveAt < 0 ? Infinity : this.shockwaveAt + FIRST_WAVE - SHOCKWAVE_CHARGE - QUIET_BEFORE_WAVE;
+        if (this.ticks > lastTurn) return;
         if (this.beside()) {
             this.tongue();
             return;
         }
-        if (this.fx.random.nextInt(100) < ROCK_THROW_WEIGHT) this.rockThrow(true);
+        const mustThrow = this.owesRock && this.ticks + this.delve.attackSpeed > lastTurn;
+        const odds = this.lastWasRock ? ROCK_THROW_AGAIN : ROCK_THROW_ODDS;
+        if (mustThrow || this.fx.random.nextInt(100) < odds) this.rockThrow(this.step !== "volley");
         else this.standard();
     }
 
@@ -620,13 +636,15 @@ export class DoomFight {
     private standard() {
         this.fx.anim(this.boss, "seq.dom_standard_range_attack");
         this.nextAttack = this.ticks + this.delve.attackSpeed;
+        this.lastWasRock = false;
         const styles: OrbStyle[] = this.delve.meleeOrbs ? ["magic", "ranged", "melee"] : ["magic", "ranged"];
-        this.orb(this.fx.random.pick(styles), this.centre, ORB_SHAPE.delay, this.delve.orbTravel, ORB_SHAPE);
+        const withRock = this.rockLandings.get(this.ticks + orbTicks(ORB_SHAPE.delay, this.delve.orbTravel));
+        this.orb(withRock ?? this.fx.random.pick(styles), this.centre, ORB_SHAPE.delay, this.delve.orbTravel, ORB_SHAPE);
         this.counted();
     }
 
     /** An orb from [from] that hits on impact unless its prayer is up then. */
-    private orb(style: OrbStyle, from: Tile, delay: number, travel: number, shape: { start: number; end: number; angle: number; progress?: number }) {
+    private orb(style: OrbStyle, from: Tile, delay: number, travel: number, shape: { start: number; end: number; angle: number; progress?: number }, max = this.delve.orbMax) {
         const ticks = orbTicks(delay, travel);
         this.fx.projectile(from, this.player, ORB_SPOT[style], ticks, { ...shape, delay, travel });
         this.fx.sound(ORB_SPIT[style], this.boss);
@@ -640,7 +658,7 @@ export class DoomFight {
             this.orbsLanded++;
             this.fx.spot(ORB_IMPACT[style], this.player, 100);
             this.fx.sound(ORB_IMPACT_SOUND[style]);
-            this.hurt(this.world.roll(style, this.delve.orbMax), "orb");
+            this.hurt(this.world.roll(style, max, true), "orb");
         });
     }
 
@@ -663,8 +681,12 @@ export class DoomFight {
         }
         const split = this.level >= 5 ? SPLIT_TICKS - 1 : SPLIT_TICKS;
         this.after(split, () => this.split(style, aim, null, delve.doubleRock));
+        for (const at of delve.doubleRock ? [split, split + SECOND_ROCK] : [split])
+            for (let i = 0; i < delve.rockShots; i++) this.rockLandings.set(this.ticks + at + ROCK_LANDS + orbTicks(0, delve.shotTravel + i * 30), shotStyle(style, i));
+        this.lastWasRock = true;
+        this.owesRock = false;
         this.counted();
-        if (mayCharge && this.step === "open") this.after(CHARGE_AFTER_ROCK, () => this.fx.random.bool() && this.meleeCharge());
+        if (mayCharge && this.fx.random.nextInt(100) < CHARGE_ODDS) this.after(CHARGE_AFTER_ROCK, () => this.meleeCharge());
     }
 
     private split(style: OrbStyle, aim: Tile, exclude: Set<string> | null, another: boolean) {
@@ -683,12 +705,11 @@ export class DoomFight {
         }
         const keys = new Set(tiles.map(tileKey));
         this.after(ROCK_LANDS, () => {
-            if (keys.has(tileKey(this.player.tile)) && !sameTile(this.player.tile, at)) this.hurt(this.fx.roll(DEBRIS_DAMAGE), "rock", 1);
+            if (keys.has(tileKey(this.player.tile)) && !sameTile(this.player.tile, at)) this.hurt(this.fx.roll(DEBRIS_DAMAGE), "rock");
             this.placeRock(at, true);
             for (let i = 0; i < delve.rockShots; i++) {
                 const from = this.fx.random.pick(tiles);
-                const shot: OrbStyle = i % 2 === 0 ? style : style === "magic" ? "ranged" : "magic";
-                this.orb(shot, from, 0, delve.shotTravel + i * 30, { start: 100, end: 100, angle: 0 });
+                this.orb(shotStyle(style, i), from, 0, delve.shotTravel + i * 30, { start: 100, end: 100, angle: 0 });
             }
         });
         if (another) this.after(SECOND_ROCK, () => this.split(style, aim, keys, false));
@@ -704,7 +725,7 @@ export class DoomFight {
                 if (onFloor(t) && this.world.walkable(t) && !exclude?.has(tileKey(t))) around.push(t);
             }
         const own = exclude?.has(tileKey(at)) ? [] : [at];
-        return [...own, ...this.fx.random.shuffle(around).slice(0, Math.max(0, this.fx.roll(this.delve.debris) - own.length))];
+        return [...own, ...this.fx.random.shuffle(around).slice(0, Math.max(0, this.fx.roll(exclude ? SECOND_DEBRIS : this.delve.debris) - own.length))];
     }
 
     /** A rock lands on [at]: whoever stands there is knocked aside and hurt. */
@@ -717,7 +738,7 @@ export class DoomFight {
         if (sameTile(this.player.tile, at)) {
             const free = this.freeAround(at, 1);
             if (free) this.fx.teleport(this.player, free);
-            this.hurt(this.fx.roll(ROCK_DAMAGE), "rock", 1);
+            this.hurt(this.fx.roll(ROCK_DAMAGE), "rock");
         }
     }
 
@@ -770,14 +791,14 @@ export class DoomFight {
         if (charge.kind === "melee") {
             this.charge = null;
             this.praysDistance = false;
-            this.nextAttack = this.ticks + BEAM_RECOVERY + 1;
+            this.nextAttack = this.ticks + BEAM_RECOVERY;
         } else if (charge.kind === "shield") {
             this.charge = null;
-            this.after(1, () => this.endShield());
+            this.after(SHIELD_AFTER_BEAM, () => this.endShield());
         } else this.charge = { kind: "burrow", startedAt: this.ticks, endsAt: this.ticks + BURROW_CHARGE };
     }
 
-    /** The Special Beam Cannon: a fixed hit of the delve's beam damage 2 ticks after it fires. */
+    /** The Special Beam Cannon: a fixed hit of the delve's beam damage the tick after it fires. */
     private beam() {
         if (this.form !== "burrowed") this.fx.anim(this.boss, "seq.dom_beam_fire");
         const from = this.centre;
@@ -807,6 +828,7 @@ export class DoomFight {
     bossHit(rolled: number, style: OrbStyle, demonbane: boolean): number {
         if (!this.present) return 0;
         if (this.form === "shielded") {
+            if (this.shieldBroken) return 0;
             if (!demonbane) {
                 this.fx.message("The demonic shield resists your attack!", "a53fff");
                 return 0;
@@ -816,10 +838,7 @@ export class DoomFight {
             if (this.charge?.kind === "shield") {
                 this.fx.anim(this.boss, "seq.dom_beam_cancel");
                 if (this.shieldPool > 0) this.charge = { kind: "shield", startedAt: this.ticks, endsAt: this.ticks + SHIELD_CHARGE };
-                else {
-                    this.charge = null;
-                    this.after(1, () => this.endShield());
-                }
+                else this.breakShield();
             }
             return dealt;
         }
@@ -844,7 +863,8 @@ export class DoomFight {
         this.punishedAt = this.ticks;
         this.punishes++;
         this.fx.anim(this.boss, "seq.dom_beam_cancel");
-        this.nextAttack = this.ticks + this.delve.punishDelay;
+        // The hit lands the tick after the swing its delay is counted from.
+        this.nextAttack = this.ticks - 1 + this.delve.punishDelay;
         this.punishBonus();
     }
 
@@ -859,13 +879,11 @@ export class DoomFight {
 
     private bossTyped(damage: number) {
         if (this.form === "shielded") {
+            if (this.shieldBroken) return;
             const dealt = Math.min(this.shieldPool, damage);
             this.shieldPool -= dealt;
             this.bossSplats.push(dealt);
-            if (this.shieldPool <= 0 && this.charge?.kind === "shield") {
-                this.charge = null;
-                this.after(1, () => this.endShield());
-            }
+            if (this.shieldPool <= 0 && this.charge?.kind === "shield") this.breakShield();
             return;
         }
         const dealt = Math.min(this.boss.hp, damage);
@@ -885,7 +903,8 @@ export class DoomFight {
         this.charge = { kind: "shield", startedAt: this.ticks, endsAt: Number.MAX_SAFE_INTEGER };
         this.after(SHIELD_ENTRY, () => {
             this.form = "shielded";
-            this.stashedHp = this.boss.hp;
+            this.shieldedAt = this.ticks;
+            this.shieldOver = false;
             this.shieldPool = SHIELD_POOL;
             this.charge = { kind: "shield", startedAt: this.ticks, endsAt: this.ticks + SHIELD_CHARGE };
             this.fx.message("The Doom of Mokhaiotl raises a demonic shield!", "a53fff");
@@ -893,20 +912,34 @@ export class DoomFight {
         });
     }
 
-    private shieldTick() {
-        if (this.form === "shielded" && this.charge?.kind === "shield" && this.shieldPool <= 0) {
-            this.charge = null;
-            this.after(1, () => this.endShield());
-        }
+    /** From the hit that breaks the shield until it is underground (or fighting again) nothing can be aimed at it. */
+    get shieldBroken(): boolean {
+        return this.form === "shielded" && this.shieldPool <= 0;
+    }
+
+    /** Broken, it digs in at once, and pays for how long the shield stood: 4 + 1 every 2 ticks, never its last hitpoint. */
+    private breakShield() {
+        this.charge = null;
+        const cost = Math.min(BREAK_COST_MAX, BREAK_COST + Math.floor((this.ticks - this.shieldedAt) / 2));
+        this.after(BREAK_COST_DELAY, () => {
+            const dealt = Math.min(cost, this.boss.hp - 1);
+            if (dealt <= 0) return;
+            this.boss.hp -= dealt;
+            this.bossSplats.push(dealt);
+        });
+        this.endShield();
     }
 
     private endShield() {
-        if (this.form !== "shielded") return;
-        this.form = "fight";
+        if (this.form !== "shielded" || this.shieldOver) return;
+        this.shieldOver = true;
         this.charge = null;
-        this.boss.hp = this.stashedHp;
-        if (this.level >= 5) this.burrow();
-        else this.nextAttack = this.ticks;
+        if (this.level >= 5) {
+            this.burrow();
+            return;
+        }
+        this.form = "fight";
+        this.nextAttack = this.ticks + 1;
     }
 
     private shieldLarvae() {
@@ -915,7 +948,7 @@ export class DoomFight {
         let anchor: Tile | null = null;
         const next = (wait: number) =>
             this.after(wait, () => {
-                if (this.form !== "shielded" || !this.present) return;
+                if (this.form !== "shielded" || this.shieldOver || !this.present) return;
                 const side = this.ringTiles(SHIELD_LARVA_RING).filter((t) => t.x <= this.centre.x);
                 let at = anchor ? this.pickNear(side, anchor) : null;
                 if (!at) {
@@ -991,47 +1024,66 @@ export class DoomFight {
 
     private larvaTick() {
         for (const larva of this.larvae) {
-            if (!larva.alive || this.ticks < larva.nextStep) continue;
-            if (this.ticks - larva.bornAt >= LARVA_STRANDED && this.form === "burrowed") {
-                larva.gone = true;
-                continue;
-            }
-            larva.nextStep = this.ticks + LARVA_STEP_TICKS;
+            if (!larva.alive) continue;
             const target = translate(this.centre, -(larva.size - 1), -(larva.size - 1));
             if (sameTile(larva.npc.tile, target)) {
                 this.reach(larva);
                 continue;
             }
-            const next = this.larvaStep(larva.npc.tile, target);
+            if (this.ticks - larva.bornAt >= LARVA_LIFE) {
+                larva.gone = true;
+                continue;
+            }
+            if (this.ticks < larva.nextStep) continue;
+            larva.nextStep = this.ticks + LARVA_STEP_TICKS;
+            const next = this.larvaStep(larva.npc.tile, target, larva.size);
             if (next) larva.npc.tile = next;
-            if (sameTile(larva.npc.tile, target)) this.after(1, () => this.reach(larva));
         }
         for (let i = this.larvae.length - 1; i >= 0; i--) if (this.larvae[i].gone && !this.larvae[i].npc.alive) this.larvae.splice(i, 1);
     }
 
-    /** One step towards [to], round rocks, straight through the Doom. */
-    private larvaStep(from: Tile, to: Tile): Tile | null {
-        const sx = Math.sign(to.x - from.x);
-        const sz = Math.sign(to.z - from.z);
-        const options = [translate(from, sx, sz), translate(from, sx, 0), translate(from, 0, sz)].filter((t) => !sameTile(t, from));
-        for (const t of options) if (!this.rocks.has(tileKey(t)) && this.world.walkable(t)) return t;
-        return null;
+    /** The first step of the game's path search to [to]: west, east, south, north, then the diagonals, round the rocks. */
+    private larvaStep(from: Tile, to: Tile, size: number): Tile | null {
+        const open = (t: Tile) => {
+            for (let dx = 0; dx < size; dx++)
+                for (let dz = 0; dz < size; dz++) {
+                    const at = translate(t, dx, dz);
+                    if (!onFloor(at) || !this.world.walkable(at) || this.rocks.has(tileKey(at))) return false;
+                }
+            return true;
+        };
+        // Searched back from the target, a tile's step is the first neighbour (in the search's order) one nearer to it.
+        const left = new Map<string, number>([[tileKey(to), 0]]);
+        const queue = [to];
+        for (let head = 0; head < queue.length && !left.has(tileKey(from)); head++)
+            for (const [dx, dz] of PATH_ORDER) {
+                const t = translate(queue[head], dx, dz);
+                if (left.has(tileKey(t)) || !(sameTile(t, from) || open(t)) || !stepOpen(t, -dx, -dz, open)) continue;
+                left.set(tileKey(t), left.get(tileKey(queue[head]))! + 1);
+                queue.push(t);
+            }
+        const distance = left.get(tileKey(from));
+        if (distance === undefined) return null;
+        // Straight along the longer way until level, then diagonally.
+        const long = Math.abs(to.x - from.x) >= Math.abs(to.z - from.z) ? [Math.sign(to.x - from.x), 0] : [0, Math.sign(to.z - from.z)];
+        const nearer = ([dx, dz]: readonly number[]) => left.get(tileKey(translate(from, dx, dz))) === distance - 1 && open(translate(from, dx, dz)) && stepOpen(from, dx, dz, open);
+        if (Math.abs(to.x - from.x) !== Math.abs(to.z - from.z) && nearer(long)) return translate(from, long[0], long[1]);
+        const step = PATH_ORDER.find(nearer);
+        return step ? translate(from, step[0], step[1]) : null;
     }
 
     private reach(larva: Larva) {
-        if (!larva.alive || !this.present) return;
-        const target = translate(this.centre, -(larva.size - 1), -(larva.size - 1));
-        if (!sameTile(larva.npc.tile, target)) return;
+        if (this.shieldBroken || this.world.doomed?.(larva.npc)) return;
         larva.gone = true;
         larva.npc.hp = 0;
         const potency = larva.potency;
         const heal = LARVA_HEAL * potency + this.charges;
-        if (this.form === "shielded") this.stashedHp = Math.min(this.delve.hitpoints, this.stashedHp + heal);
+        if (this.form === "shielded") this.shieldPool = Math.min(SHIELD_POOL, this.shieldPool + heal);
         else this.boss.heal(heal);
         this.bossHeals.push(heal);
         const cap = potency > 1 ? LARVA_DAMAGE_CAP_GIANT : this.delve.giantLarva ? LARVA_DAMAGE_CAP_DEEP : LARVA_DAMAGE_CAP;
         this.fx.spot("spotanim.vfx_demonic_grub_player_impact01", this.player);
-        this.hurt(Math.min(cap, LARVA_DAMAGE * potency + this.charges), "larva", 1);
+        this.hurt(Math.min(cap, LARVA_DAMAGE * potency + this.charges), "larva", { throughGrace: true });
         this.charges += potency;
         this.fx.message(`A larva reaches the Doom: it heals ${heal}. Demonic Charge: ${this.charges}.`, "ff3045");
     }
@@ -1055,22 +1107,21 @@ export class DoomFight {
         return dealt;
     }
 
-    /** A dead larva bursts: on the Doom (5-10, or 100 off the shield) if the blast covers it, else on the player. */
+    /** A dead larva bursts the tick after: on the player in it, or a tick later on the Doom (5-10, or 100 off the shield) if the blast covers it. */
     private explode(larva: Larva) {
         larva.gone = true;
         this.world.playOn(larva.npc, "seq.npc_demonic_grub_death");
         const blast: Tile[] = [];
         for (let dx = -1; dx <= larva.size; dx++) for (let dz = -1; dz <= larva.size; dz++) blast.push(translate(larva.npc.tile, dx, dz));
-        for (const t of blast) this.fx.spot("spotanim.vfx_dom_burrowed_explosion_aoe", t);
-        if (!this.present) return;
-        if (blast.some((t) => this.underBoss(t))) {
-            const shielded = this.form === "shielded";
-            const immune = this.praysDistance || this.form === "burrowed" || this.ticks < this.graceUntil;
-            const damage = shielded ? LARVA_BLAST_SHIELD : this.fx.roll(LARVA_BLAST_BOSS);
-            if (!immune) this.after(1, () => this.present && this.bossTyped(damage));
-            return;
-        }
-        if (blast.some((t) => sameTile(t, this.player.tile))) this.hurt(this.fx.roll(LARVA_BLAST_PLAYER), "larva", 1);
+        this.after(1, () => {
+            for (const t of blast) this.fx.spot("spotanim.vfx_dom_burrowed_explosion_aoe", t);
+            if (!this.present) return;
+            if (blast.some((t) => this.underBoss(t))) {
+                this.after(1, () => this.present && this.bossTyped(this.form === "shielded" ? LARVA_BLAST_SHIELD : this.fx.roll(LARVA_BLAST_BOSS)));
+                return;
+            }
+            if (blast.some((t) => sameTile(t, this.player.tile))) this.hurt(this.fx.roll(LARVA_BLAST_PLAYER), "larva");
+        });
     }
 
     underBoss(t: Tile): boolean {
@@ -1108,7 +1159,7 @@ export class DoomFight {
             tile: translate(shieldCentre, -1, -1),
             target: translate(this.earthDestination, -1, -1),
             stepEvery: this.delve.shieldCrawls ? 2 : 1,
-            since: this.ticks,
+            since: this.ticks + 1,
             dissolving: false,
         };
         const others = this.nodes.filter((n) => !n.popped && !n.gone);
@@ -1124,7 +1175,7 @@ export class DoomFight {
 
     private earthShieldTick() {
         const s = this.earthShield;
-        if (!s || s.dissolving) return;
+        if (!s || s.dissolving || this.ticks <= s.since) return;
         this.clearAcid(translate(s.tile, 1, 1));
         if (sameTile(s.tile, s.target)) {
             this.dissolveShield();
@@ -1164,12 +1215,10 @@ export class DoomFight {
             for (const node of this.nodes) if (!node.popped && !node.gone) this.world.playOn(node.npc, "seq.area_node_death");
             this.after(2, () => this.nodes.forEach((n) => (n.gone = true)));
             this.dissolveShield();
-            if (this.level >= 5) {
-                this.step = "postShockwave";
-                this.stepAttacks = 0;
-                this.forced = "rock";
-                this.nextAttack = this.ticks + this.delve.attackSpeed;
-            } else this.nextAttack = this.ticks + 1;
+            this.step = this.level >= 5 ? "postShockwave" : "open";
+            this.stepAttacks = 0;
+            this.owesRock = false;
+            this.nextAttack = this.ticks;
         });
     }
 
@@ -1182,15 +1231,14 @@ export class DoomFight {
                 this.fx.spot(this.fx.random.pick(RIPPLES), t, 0, Math.max(0, chebyshev(c, t) - 2) * 3);
             }
         this.fx.sound("synth.delve_boss_attack_slam_impact_01");
-        if (this.inEarthShield(this.player.tile)) return;
-        this.hurt(this.fx.roll(SLAM_DAMAGE), "shockwave", 1);
+        if (this.ticks <= this.coveredUntil) return;
+        this.hurt(this.fx.roll(SLAM_DAMAGE), "shockwave");
     }
 
     // ---------------------------------------------------------------- the car phase (delve 5+)
 
     /** It burrows: rocks fall round it, then it charges its beam underground and zooms at the player. */
     private burrow() {
-        this.form = "fight";
         this.nextAttack = Number.MAX_SAFE_INTEGER;
         this.fx.anim(this.boss, "seq.dom_burrow");
         this.world.bossSpot("spotanim.vfx_dom_burrow");
@@ -1265,7 +1313,7 @@ export class DoomFight {
                 trampled = true;
                 const free = this.freeAround(this.player.tile, SIZE + 1, swept);
                 if (free) this.fx.teleport(this.player, free);
-                this.hurt(this.delve.trample, "car", 1);
+                this.hurt(this.delve.trample, "car");
             }
             this.boss.tile = chunk[chunk.length - 1];
             this.fx.anim(this.boss, "seq.dom_burrowed_movement");
@@ -1277,7 +1325,7 @@ export class DoomFight {
 
     private burrowShot() {
         const styles: OrbStyle[] = ["magic", "ranged", "melee"];
-        this.orb(this.fx.random.pick(styles), this.centre, 0, 90, ORB_SHAPE);
+        this.orb(this.fx.random.pick(styles), this.centre, 0, 90, ORB_SHAPE, this.delve.burrowedMax);
     }
 
     private arrive(number: number, last: boolean) {
@@ -1328,7 +1376,7 @@ export class DoomFight {
             this.fx.spot(this.fx.random.pick(RIPPLES), tile(x, z), 0, Math.max(0, chebyshev(c, tile(x, z)) - 2) * 3);
         }
         this.fx.sound("synth.delve_boss_attack_slam_impact_01");
-        if (slammed.has(tileKey(this.player.tile))) this.hurt(this.fx.roll(CAR_SLAM_DAMAGE), "car", 1);
+        if (slammed.has(tileKey(this.player.tile))) this.hurt(this.fx.roll(CAR_SLAM_DAMAGE), "car");
     }
 
     private crumble() {
@@ -1345,15 +1393,14 @@ export class DoomFight {
         this.form = "fight";
         this.charge = null;
         this.car = null;
-        this.step = "postEmerge";
+        this.step = "volley";
         this.stepAttacks = 0;
         this.fx.anim(this.boss, "seq.dom_burrowed_emerge");
         this.world.bossSpot("spotanim.vfx_dom_burrowed_emerge");
-        this.forced = "rock";
-        this.nextAttack = this.ticks + POST_EMERGE_ROCK;
-        this.after(POST_EMERGE_ROCK + 1, () => {
-            if (this.form === "fight" && this.present) this.forced = "earth";
-        });
+        this.lastWasRock = false;
+        this.owesRock = true;
+        this.nextAttack = this.ticks + POST_EMERGE_ATTACK;
+        this.after(POST_EMERGE_ATTACK + 1, () => this.present && this.volatileEarth());
     }
 
     // ---------------------------------------------------------------- acid blood
@@ -1363,17 +1410,22 @@ export class DoomFight {
         if (!spread) return;
         const c = this.centre;
         const [dx, dz] = this.acidDirection;
+        const open = (t: Tile) => onFloor(t) && this.world.walkable(t) && !this.rocks.has(tileKey(t));
+        let last = translate(c, dx * ACID_FIRST, dz * ACID_FIRST);
         for (let i = 0; i < spread.bleeds; i++) {
-            let along = ACID_FIRST;
-            let lateral = 0;
             if (i > 0) {
-                const wide = this.fx.random.nextInt(100) < spread.scatter;
-                along = this.fx.roll(wide ? spread.scatterAlong : CORE_ALONG);
-                const reach = wide ? spread.scatterLateral : CORE_LATERAL;
-                lateral = this.fx.roll(range(-reach, reach));
+                const around = translate(last, dx, dz);
+                const reach: Tile[] = [];
+                for (let ax = -ACID_REACH; ax <= ACID_REACH; ax++)
+                    for (let az = -ACID_REACH; az <= ACID_REACH; az++) {
+                        const t = translate(around, ax, az);
+                        if ((ax !== 0 || az !== 0) && open(t) && !sameTile(t, this.player.tile)) reach.push(t);
+                    }
+                if (reach.length === 0) return;
+                last = this.fx.random.pick(reach);
             }
-            const t = translate(c, dx * along - dz * lateral, dz * along + dx * lateral);
-            if (!onFloor(t)) continue;
+            const t = last;
+            if (!open(t)) continue;
             const rotation = this.fx.random.nextInt(4);
             const travel = 15 + 3 * chebyshev(c, t);
             this.fx.projectile(c, t, "spotanim.vfx_doom_boss_blood_projectile", orbTicks(0, travel), { start: 100, end: 0, delay: 0, travel, angle: 0 });
@@ -1396,7 +1448,7 @@ export class DoomFight {
         if (!acid || acid.hidden) return;
         if (this.ticks < this.graceUntil) return;
         this.world.envenom();
-        this.hurt(this.fx.roll(ACID_BURN), "acid", 1);
+        this.hurt(this.fx.roll(ACID_BURN), "acid");
     }
 
     // ---------------------------------------------------------------- holy water
@@ -1411,7 +1463,7 @@ export class DoomFight {
             const t = translate(c, this.fx.random.nextInt(HOLY_SPREAD * 2 + 1) - HOLY_SPREAD, this.fx.random.nextInt(HOLY_SPREAD * 2 + 1) - HOLY_SPREAD);
             if (onFloor(t) && !tiles.some((u) => sameTile(u, t))) tiles.push(t);
         }
-        let restored = false;
+        const share = (total: number, i: number) => Math.floor((total * (i + 1)) / tiles.length) - Math.floor((total * i) / tiles.length);
         tiles.forEach((t, i) => {
             const endTime = (i + 1) * 30;
             this.fx.projectile(c, t, "spotanim.holy_water_travel", i + 1, { start: 600, end: 0, delay: 0, travel: endTime, angle: 10 });
@@ -1422,11 +1474,7 @@ export class DoomFight {
                 run: () => {
                     this.fx.spot("spotanim.watersplash", t);
                     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) this.clearAcid(translate(t, dx, dz));
-                    if (!restored && chebyshev(t, this.player.tile) <= 1) {
-                        restored = true;
-                        this.world.restore(HOLY_HEAL, HOLY_PRAYER, HOLY_SPEC);
-                        this.fx.message("The holy water restores you.", "00ff00");
-                    }
+                    this.world.restore(share(HOLY_HEAL, i), share(HOLY_PRAYER, i), share(HOLY_SPEC, i));
                 },
             });
         });
@@ -1434,16 +1482,17 @@ export class DoomFight {
 
     // ---------------------------------------------------------------- damage
 
-    private hurt(damage: number, source: keyof DoomFight["taken"], delay = 0) {
+    /** Lands this tick; nothing does while it digs in, except a larva it takes in ([throughGrace]). */
+    private hurt(damage: number, source: keyof DoomFight["taken"], { throughGrace = false } = {}) {
         if (damage <= 0) return;
-        if (this.ticks < this.graceUntil) return;
+        if (this.ticks < this.graceUntil && !throughGrace) return;
         this.taken[source] += damage;
-        this.fx.hazard(this.player, damage, delay, source);
+        this.fx.hazard(this.player, damage, 0, source);
     }
 
     /** Ticks until the shockwave's first slam lands, or null. */
     get slamIn(): number | null {
-        return this.shockwaveAt < 0 ? null : Math.max(0, this.shockwaveAt + 6 - this.ticks);
+        return this.shockwaveAt < 0 ? null : Math.max(0, this.shockwaveAt + FIRST_WAVE - SHOCKWAVE_CHARGE - this.ticks);
     }
 }
 

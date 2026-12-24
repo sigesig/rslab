@@ -12,7 +12,7 @@ import { addTakeoverRoot } from "../../site/replay/takeover";
 /**
  * Projectiles as Kronos sends them (heights x4 from its quarter units; delay, angle and start offset in client
  * cycles), in projanim form: Kronos' duration (base + perTile x (distance - 1)) is length + step x distance here.
- * The hit lands on the tick the projectile arrives (the site's rule), not Kronos' earlier 16 ms count.
+ * Ticks to the hit: [shotTiming].
  */
 const TORNADO: Projanim = { start: 172, end: 124, delay: 51, angle: 15, progress: 64, length: 60, step: 8 };
 const SKREE_BOLT: Projanim = { start: 400, end: 124, delay: 31, angle: 16, progress: 64, length: 46, step: 10 };
@@ -26,6 +26,13 @@ const nameOf = (weapon: unknown) => String((weapon as { itemName?: string } | nu
 class KreeMagic extends MagicWeapon {
     override _defenceRoll(from: Unit, to: Unit, bonuses: never) {
         return RangedWeapon.prototype._defenceRoll.call(this, from, to, bonuses);
+    }
+}
+
+/** His claw is magical melee (infobox): Protect from Melee stops it, but it rolls against your magic defence. */
+class KreeClaw extends MeleeWeapon {
+    override _defenceRoll(from: Unit, to: Unit, bonuses: never) {
+        return MagicWeapon.prototype._defenceRoll.call(this, from, to, bonuses);
     }
 }
 
@@ -66,7 +73,7 @@ function knockBack(c: GwdController, mob: GwdMob) {
 
 const ranged = fixedMax(new RangedWeapon(), KREE_MAX.ranged);
 const magic = fixedMax(new KreeMagic(), KREE_MAX.magic);
-const claw = fixedMax(new MeleeWeapon(), KREE_MAX.melee);
+const claw = fixedMax(new KreeClaw(), KREE_MAX.melee);
 
 /** Both tornadoes reach anywhere in the room; the claw only while nobody targets him and he's beside you. */
 function kreeAttack(c: GwdController, mob: GwdMob): boolean {
@@ -162,6 +169,8 @@ const MEMBERS: GwdMember[] = [
                 impact: "spotanim.godwars_armadyl_bolt_hit_spotanim",
                 impactHeight: 124,
                 impactSound: "synth.godwars_armadyl_magic_impact",
+                miss: "spotanim.failedspell_impact",
+                splashes: true,
             }),
     },
     {

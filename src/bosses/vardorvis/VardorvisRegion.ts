@@ -18,7 +18,7 @@ import {
     AXE_SIZE,
     Axe,
     BOSS_SIZE,
-    MELEE_PRAYED,
+    axeTile,
     MODES,
     PLAYER_START,
     VardorvisFight,
@@ -99,13 +99,48 @@ const BONUSES = {
     other: { meleeStrength: 10, rangedStrength: 0, magicDamage: 1, prayer: 0 },
 };
 
+/** His swing hurts the tick after it starts. */
+const MELEE_LANDS = 1;
+const DART_CYCLES = 30;
 const AXE_STUB_TICKS = 2;
 const UNREACHABLE_TICKS = ATTACK_RATE * 2;
 
 /** Vardorvis runs: two tiles a tick when he has ground to cover. */
 class VardorvisMob extends MonsterMob {
+    private leap: { from: { x: number; y: number }; cycle: number } | null = null;
+
     override get canRun() {
         return true;
+    }
+
+    /** Where the engine draws a unit between client ticks. */
+    private get drawn() {
+        return this as unknown as { renderFromLocation: { x: number; y: number }; renderPositionTimestamp: number };
+    }
+
+    /** A dart: drawn as one straight leap over the tick. */
+    override setLocation(at: { x: number; y: number }) {
+        const from = { ...this.perceivedLocation };
+        super.setLocation(at);
+        this.perceivedLocation = { ...from };
+        this.drawn.renderFromLocation = { ...from };
+        this.leap = { from, cycle: 0 };
+    }
+
+    override clientTick(tickPercent: number, tickTimestamp?: number) {
+        const leap = this.leap;
+        if (leap) {
+            const share = Math.min(1, ++leap.cycle / DART_CYCLES);
+            this.drawn.renderFromLocation = { ...this.perceivedLocation };
+            this.perceivedLocation = {
+                ...this.perceivedLocation,
+                x: leap.from.x + (this.location.x - leap.from.x) * share,
+                y: leap.from.y + (this.location.y - leap.from.y) * share,
+            };
+            this.drawn.renderPositionTimestamp = tickTimestamp ?? window.performance.now();
+            if (share >= 1 || this.visualPath.length > 0) this.leap = null;
+        }
+        super.clientTick(tickPercent, tickTimestamp);
     }
 
     override movementStep() {
@@ -151,7 +186,7 @@ class VardorvisController extends MonsterRoomController {
             walk: "seq.npc_vardorvis_01_walk_forward_01",
             death: "seq.npc_vardorvis_01_death_01",
             regenTicks: 1_000_000,
-            stationary: () => fight.dashing,
+            stationary: () => fight.rooted,
             attack: (mob) => this.attack(mob),
             hit: (rolled) => {
                 const dealt = fight.hitBoss(rolled);
@@ -285,8 +320,11 @@ class VardorvisController extends MonsterRoomController {
         }
         const at = toTrainer(axe.at!);
         const mob = this.props.get(axe.npc);
-        if (!mob) this.addProp(axe.npc, new PropMob(this.region, at, { name: "Axe", npc: "npc.vardorvis_axe", seqs: AXE_SEQS, size: AXE_SIZE }));
-        else if (mob.location.x !== at.x || mob.location.y !== at.y) mob.glide(at);
+        if (!mob) {
+            const thrown = new PropMob(this.region, toTrainer(axeTile(axe.anchor, 0)), { name: "Axe", npc: "npc.vardorvis_axe", seqs: AXE_SEQS, size: AXE_SIZE });
+            this.addProp(axe.npc, thrown);
+            thrown.glide(at);
+        } else if (mob.location.x !== at.x || mob.location.y !== at.y) mob.glide(at);
     }
 
     private syncHeads() {
@@ -301,7 +339,7 @@ class VardorvisController extends MonsterRoomController {
     /** He launches a crack under a player he hasn't been able to reach for two of his attack cycles (wiki). */
     private checkReach() {
         const f = this.fight;
-        if (!f.started || f.dead || f.dashing || f.strangle !== null || beside(this.boss, this.player)) {
+        if (!f.started || f.dead || f.rooted || f.strangle !== null || beside(this.boss, this.player)) {
             this.stuck = 0;
             return;
         }
@@ -316,13 +354,16 @@ class VardorvisController extends MonsterRoomController {
         if (plan === null) return false;
         if (plan === "dash") {
             this.bridge.apply(this.playProps(this.fx.drain()));
-            return true;
+            const at = toTrainer(this.fight.boss.tile);
+            if (at.x !== mob.location.x || at.y !== mob.location.y) mob.setLocation(at);
+            return false;
         }
-        mob.play("seq.npc_vardorvis_01_melee_01");
-        const damage = this.bridge.npcHit(mob, this.weapon, "slash", "melee", MELEE_PRAYED);
-        this.fight.meleeLanded(damage, 1);
+        if (plan === "melee") mob.play("seq.npc_vardorvis_01_melee_01");
+        const damage = this.bridge.npcHit(mob, this.weapon, "slash", "melee", this.fight.rules.meleePrayed, MELEE_LANDS);
+        this.fight.meleeLanded(damage, MELEE_LANDS);
         this.bridge.apply(this.playProps(this.fx.drain()));
-        return true;
+        // The fight counts the ticks to the hidden swing of a Strangle itself.
+        return plan !== "entangle";
     }
 
     /** Seconds from the first hit, for the kill time. */
@@ -352,7 +393,7 @@ export class VardorvisRegion extends RoomRegion {
         const rules = MODES[this.mode];
         this.controller.fx.message(
             this.mode === "awakened"
-                ? `Awakened Vardorvis: ${rules.hitpoints} hitpoints, axes hit ${rules.axeMax} and come every ${rules.axeInterval} ticks.`
+                ? `Awakened Vardorvis: ${rules.hitpoints} hitpoints, axes hit ${rules.axe.max} and come every ${rules.axeInterval} ticks.`
                 : `Vardorvis: ${rules.hitpoints} hitpoints. Attack him to start; the tendrils close the arena.`,
             "ff981f",
         );

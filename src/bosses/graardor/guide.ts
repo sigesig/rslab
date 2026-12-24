@@ -35,6 +35,6 @@ export const guide: GuideStep[] = [
         see: "Graardor dies, the sergeants come",
         act: "Steelwill, then Grimspike, then Strongstack",
         pray: "magic",
-        note: "Protect from Magic for Steelwill first. Everything is back 1:30 after Graardor died.",
+        note: "Protect from Magic for Steelwill first. Everything is back about 1:35 after Graardor falls.",
     },
 ];

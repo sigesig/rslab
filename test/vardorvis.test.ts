@@ -13,12 +13,12 @@ import {
     VardorvisFight,
     VardorvisMode,
     axeCount,
+    axeTile,
     barrierPieces,
     dartCount,
-    heading,
     inInterior,
-    planDarts,
 } from "../src/bosses/vardorvis/vardorvis.js";
+import { planDart } from "../src/bosses/vardorvis/spikes.js";
 
 function setup(opts: { mode?: VardorvisMode; seed?: number; at?: Tile } = {}) {
     const fx = new Fx(new Rng(opts.seed ?? 3));
@@ -53,19 +53,21 @@ test("strength rises and defence falls in a straight line with his hitpoints (in
     assert.equal(awakened.defence, 181);
 });
 
-test("axe counts follow his hitpoints (wiki), one more when awakened", () => {
-    assert.equal(axeCount(700, "normal", true), 1);
-    assert.equal(axeCount(690, "normal", false), 2);
-    assert.equal(axeCount(690, "normal", true), 3);
-    assert.equal(axeCount(231, "normal", false), 2);
-    assert.equal(axeCount(230, "normal", false), 3);
-    assert.equal(axeCount(1390, "awakened", true), 2);
-    assert.equal(axeCount(1000, "awakened", false), 3);
-    assert.equal(axeCount(1000, "awakened", true), 4);
-    assert.equal(axeCount(461, "awakened", false), 4);
+test("axe counts follow his hitpoints", () => {
+    assert.equal(axeCount(700, "normal", 0), 1);
+    assert.equal(axeCount(690, "normal", 0.9), 2);
+    assert.equal(axeCount(690, "normal", 0), 3);
+    assert.equal(axeCount(231, "normal", 0.9), 2);
+    assert.equal(axeCount(230, "normal", 0.9), 3);
+    assert.equal(axeCount(1390, "awakened", 0), 2);
+    assert.equal(axeCount(1200, "awakened", 0), 3);
+    assert.equal(axeCount(800, "awakened", 0.4), 4);
+    assert.equal(axeCount(800, "awakened", 0.6), 3);
+    assert.equal(axeCount(300, "awakened", 0.8), 4);
+    assert.equal(axeCount(300, "awakened", 0.9), 3);
 });
 
-test("nothing happens until he is hit; the first axes come 9 ticks after the first hit", () => {
+test("nothing happens until he is hit; the first axes come one wave after his first swing", () => {
     const { fight, run } = setup();
     run(30);
     assert.equal(fight.started, false);
@@ -74,53 +76,79 @@ test("nothing happens until he is hit; the first axes come 9 ticks after the fir
     fight.hitBoss(5);
     assert.equal(fight.started, true);
     assert.equal(fight.barrierUp, true);
-    run(8);
-    assert.equal(fight.axes.length, 0, "first axes come 9 ticks after the first hit");
+    run(13);
+    assert.equal(fight.axes.length, 0);
     run(1);
     assert.equal(fight.axes.length, 1, "above 690 hitpoints a single axe");
+    const awakened = setup({ mode: "awakened" });
+    awakened.fight.hitBoss(30);
+    awakened.run(8);
+    assert.equal(awakened.fight.axes.length, 0);
+    awakened.run(1);
+    assert.equal(awakened.fight.axes.length, 3);
 });
 
-test("an axe flies 7 tiles across the arena in four ticks and hits once, with a 5-hit bleed", () => {
+test("an axe leaves its tendril after 3 ticks, crosses in 5 and hits whoever ends a tick in its way, once", () => {
     const { fight, run, player } = setup({ seed: 11 });
     fight.hitBoss(1);
-    player.tile = translate(SPAWN, -4, -4);
-    run(9);
+    player.tile = translate(SPAWN, 0, 30);
+    run(14);
     const axe = fight.axes[0];
-    const { hx, hz } = heading(axe.anchor);
-    const spawn = translate(SPAWN, axe.anchor.dx + hx * 2, axe.anchor.dz + hz * 2);
-    player.tile = translate(spawn, hx * 3 + 1, hz * 3 + 1);
-    const hits: number[] = [];
-    for (let i = 0; i < 11; i++) {
-        player.hp = 99;
+    run(2);
+    assert.equal(axe.at, null);
+    const seen: Tile[] = [];
+    const boss = fight.boss.hp;
+    for (let leg = 0; leg < 6; leg++) {
+        if (leg === 4) player.tile = translate(axeTile(axe.anchor, 4), 1, 1);
         run(1);
-        if (player.hp < 99) hits.push(99 - player.hp);
+        if (leg < 5) seen.push(axe.at!);
+        assert.equal(fight.bleeding, leg >= 4, `leg ${leg}`);
     }
-    assert.equal(fight.axes.length, 0, "the axe is gone after its last leg");
-    assert.ok(hits.length >= 1, "the axe reached the player");
-    assert.ok(hits[0] <= 35);
-    assert.ok(hits.slice(1).every((h) => h === 3), `then only bleed hits of 3: ${hits}`);
-    assert.equal(fight.bleeding, true);
+    assert.deepEqual(seen, [1, 2, 3, 4, 5].map((leg) => axeTile(axe.anchor, leg)));
+    assert.equal(fight.axes.length, 0);
+    assert.equal(fight.boss.hp, boss, "an axe never heals him");
 });
 
-test("bleed: 3 every 3 ticks standing still, every tick while running", () => {
-    const still = setup({ seed: 5 });
-    (still.fight as unknown as { bleed: unknown }).bleed = { amount: 3, ticks: 15, clock: 0 };
-    still.player.hp = 99;
-    still.run(15);
-    assert.equal(99 - still.player.hp, 15, "five hits of 3 while standing");
-    const running = setup({ seed: 5 });
-    (running.fight as unknown as { bleed: unknown }).bleed = { amount: 3, ticks: 15, clock: 0 };
-    running.player.hp = 99;
-    for (let i = 0; i < 15; i++) {
-        running.player.tile = translate(running.player.tile, i % 2 === 0 ? 2 : -2, 0);
-        running.run(1);
-    }
-    assert.equal(99 - running.player.hp, 45, "a hit every tick spent running");
+test("stepping onto a tile the axe is moving off is safe", () => {
+    const { fight, run, player } = setup({ seed: 11 });
+    fight.hitBoss(1);
+    player.tile = translate(SPAWN, 0, 30);
+    run(14);
+    const axe = fight.axes[0];
+    run(3 + 2);
+    // Ends the tick where the axe stood and still stands, then it moves on.
+    const before = axeTile(axe.anchor, 2);
+    const now = axeTile(axe.anchor, 3);
+    const shared = [0, 1, 2].flatMap((dx) => [0, 1, 2].map((dz) => translate(before, dx, dz))).find((t) => t.x >= now.x && t.x < now.x + 3 && t.z >= now.z && t.z < now.z + 3)!;
+    player.tile = shared;
+    run(1);
+    assert.equal(fight.bleeding, false);
+});
+
+test("bleed: hits 6, 11 and 16 ticks after the axe, and 2 ticks after each tick you run", () => {
+    const ticksOf = (runsOn: number[]) => {
+        const { fight, player, run } = setup({ seed: 5 });
+        run(1);
+        const start = fight.ticks;
+        (fight as unknown as { bleed: unknown }).bleed = { amount: 3, hitAt: start, due: [6, 11, 16].map((t) => start + t) };
+        const hits: number[] = [];
+        for (let t = 0; t <= 20; t++) {
+            player.hp = 99;
+            if (t > 0) run(1);
+            if (player.hp < 99) hits.push(t);
+            if (runsOn.includes(t)) player.tile = translate(player.tile, t % 2 ? 2 : -2, 0);
+        }
+        return hits;
+    };
+    assert.deepEqual(ticksOf([]), [6, 11, 16]);
+    // Scim.GG's P2 196 and N2 42.
+    assert.deepEqual(ticksOf([4, 8, 12, 16]), [6, 10, 11, 14, 16]);
+    assert.deepEqual(ticksOf([0, 7, 12]), [2, 6, 9, 11, 14, 16]);
 });
 
 test("a haemostatic dressing stops the bleed and reports it", () => {
     const { fight, run, player } = setup({ seed: 5 });
-    (fight as unknown as { bleed: unknown }).bleed = { amount: 3, ticks: 15, clock: 0 };
+    (fight as unknown as { bleed: unknown }).bleed = { amount: 3, hitAt: 0, due: [3, 11, 16] };
     player.hp = 99;
     run(3);
     assert.equal(fight.stopBleed(), true);
@@ -138,53 +166,92 @@ test("his hits heal him half the damage", () => {
     assert.equal(fight.boss.hp, 600 + 15);
 });
 
-test("darting spikes: one dart above 500, two above 130, three below; first dart leaves half an X with one under the player", () => {
-    assert.equal(dartCount(700, 700), 1);
-    assert.equal(dartCount(500, 700), 2);
-    assert.equal(dartCount(130, 700), 3);
-    assert.equal(dartCount(1000, 1400), 2);
-    const rng = new Rng(9);
-    const plan = planDarts(3, (items) => rng.shuffle(items));
-    assert.equal(plan.length, 3);
-    assert.deepEqual(plan[0][0], { dx: 0, dz: 0, delay: 6 });
-    assert.equal(plan[0].length, 5);
-    assert.equal(plan[1].length, 4);
-    assert.equal(plan[2].length, 2);
-    const flanks = [...plan[0].slice(1), ...plan[1]].map((m) => `${m.dx},${m.dz}`);
-    assert.equal(new Set(flanks).size, 8, "the two darts share no tile: together they make the X");
+test("dart counts: by hitpoints in the normal fight, awakened three only once enraged", () => {
+    assert.deepEqual([700, 501, 500, 131, 130].map((hp) => dartCount(hp, "normal", false)), [1, 1, 2, 2, 3]);
+    assert.deepEqual([1400, 933, 932, 259].map((hp) => dartCount(hp, "awakened", false)), [1, 1, 2, 2]);
+    assert.equal(dartCount(259, "awakened", true), 3);
 });
 
-test("a dash lands beside the player and the spikes hit 3 ticks later, halved by Protect from Melee", () => {
-    const { fight, run, player, fx } = setup({ seed: 21, at: translate(SPAWN, 2, -1) });
-    fight.hitBoss(5);
-    for (let i = 0; i < 40 && fight.nextAttack() !== "dash"; i++) run(1);
-    assert.equal(fight.dashing, true);
-    for (let i = 0; i < 3 && fight.cracks.length === 0; i++) run(1);
-    const cracked = fight.ticks;
-    assert.notDeepEqual(fight.boss.tile, SPAWN, "darted next to the player");
+test("two darts across a player who stands still crack the recorded X (Scim.GG P1 235)", () => {
+    const floor = { open: inInterior, inside: inInterior };
+    // Their template tiles minus (1088, 3392): from 1132, 3421 across a player on 1131, 3421.
+    const at = (x: number, z: number) => tile(x - 1088, z - 3392);
+    const player = at(1131, 3421);
+    const first = planDart(0, at(1132, 3421), player, floor, [], () => 0.99);
+    assert.deepEqual(first.to, at(1129, 3420));
+    const key = (m: { tile: Tile; delay: number }) => `${m.tile.x},${m.tile.z},${m.delay}`;
+    assert.deepEqual(first.marks.map(key).sort(), ([[1133, 3422, 3], [1132, 3420, 3], [1131, 3421, 6], [1130, 3422, 9], [1129, 3420, 12]] as const).map(([x, z, delay]) => key({ tile: at(x, z), delay })).sort());
+    const second = planDart(1, first.to, player, floor, first.marks.map((m) => m.tile), () => 0.99);
+    assert.deepEqual(second.to, at(1132, 3421));
+    assert.deepEqual(second.marks.map(key).sort(), ([[1129, 3422, 3], [1130, 3420, 3], [1132, 3422, 9], [1133, 3420, 12]] as const).map(([x, z, delay]) => key({ tile: at(x, z), delay })).sort());
+});
+
+/** Swings as the engine does, whenever he may, and returns [tick, plan] of each. */
+function swings(s: ReturnType<typeof setup>, ticks: number, each?: () => void) {
+    const list: [number, string][] = [];
+    let next = 0;
+    for (let i = 0; i < ticks; i++) {
+        s.run(1);
+        each?.();
+        s.player.hp = 99;
+        if (s.fight.ticks < next) continue;
+        const plan = s.fight.nextAttack();
+        if (!plan) continue;
+        list.push([s.fight.ticks, plan]);
+        if (plan === "melee" || plan === "hidden") next = s.fight.ticks + 5;
+    }
+    return list;
+}
+
+test("he dashes after 5 attacks awakened and 6 normally, and swings again the tick after his last dart", () => {
+    for (const [mode, hp, attacks, darts] of [
+        ["awakened", 1300, 5, 1],
+        ["awakened", 900, 5, 2],
+        ["normal", 650, 6, 1],
+    ] as const) {
+        const s = setup({ mode, seed: 21, at: translate(SPAWN, 2, 1) });
+        s.fight.hitBoss(5);
+        s.fight.boss.hp = hp;
+        const list = swings(s, 60, () => ((s.fight.boss.hp = hp), (s.fight as unknown as { strangleDue: boolean }).strangleDue = false));
+        const at = list.findIndex(([, plan]) => plan === "dash");
+        assert.equal(at, attacks, `${mode}: ${list}`);
+        assert.equal(list[at][0] - list[at - 1][0], 5);
+        assert.equal(list[at + 1][0] - list[at][0], darts, `${mode} at ${hp}`);
+    }
+});
+
+test("spikes hit 3 ticks after the dart, through prayer, and heal him half a tick later", () => {
+    const { fight, run, player } = setup({ mode: "awakened", seed: 21, at: translate(SPAWN, 2, 1) });
+    fight.hitBoss(100);
+    run(1);
+    (fight as unknown as { sinceDash: number }).sinceDash = 5;
+    assert.equal(fight.nextAttack(), "dash");
+    const at = fight.ticks;
     assert.ok(fight.cracks.some((c) => c.tile.x === player.tile.x && c.tile.z === player.tile.z), "a crack under the player");
     player.overhead = "melee";
     player.hp = 99;
-    let hitAt = -1;
-    for (let i = 0; i < 5; i++) {
-        run(1);
-        if (hitAt < 0 && player.hp < 99) hitAt = fight.ticks;
-    }
-    assert.equal(hitAt - cracked, 3, "spikes hit 3 ticks after the dart");
-    assert.ok(99 - player.hp <= 12, `prayed spike hit ${99 - player.hp}`);
-    assert.ok(fx.liveLocs.length === 0);
+    const hp = fight.boss.hp;
+    run(2);
+    assert.equal(player.hp, 99);
+    run(1);
+    assert.equal(fight.ticks - at, 3);
+    const hit = 99 - player.hp;
+    assert.ok(hit > 0 && hit <= 40);
+    assert.equal(fight.boss.hp, hp);
+    run(1);
+    assert.equal(fight.boss.hp, hp + Math.floor(hit / 2));
 });
 
-test("standing beside the tendrils makes him dart in place: one crack, never under the player", () => {
-    const edge = tile(ARENA.minX + 1, SPAWN.z);
+test("against the tendrils he hops along them in place: one crack, never under the player", () => {
+    const edge = tile(ARENA.maxX - 1, SPAWN.z + 1);
     const { fight, run, player } = setup({ seed: 2, at: edge });
-    fight.boss.tile = translate(edge, 1, 0);
+    fight.boss.tile = translate(edge, -2, -1);
     fight.hitBoss(5);
-    for (let i = 0; i < 60 && fight.nextAttack() !== "dash"; i++) run(1);
-    assert.equal(fight.dashing, true);
-    run(2);
-    assert.deepEqual(fight.boss.tile, translate(edge, 1, 0));
-    assert.equal(fight.cracks.length, 1);
+    run(1);
+    (fight as unknown as { sinceDash: number }).sinceDash = 6;
+    assert.equal(fight.nextAttack(), "dash");
+    assert.deepEqual(fight.boss.tile, translate(edge, -2, 0));
+    assert.deepEqual(fight.cracks.map((c) => c.tile), [translate(edge, -1, 0)]);
     assert.ok(!fight.cracks.some((c) => c.tile.x === player.tile.x && c.tile.z === player.tile.z));
 });
 
@@ -192,20 +259,24 @@ test("head gaze below 570: blocked with Protect from Missiles, else 10 prayer an
     const { fight, run, player, messages } = setup({ seed: 1 });
     fight.hitBoss(200);
     player.stats.prayer = 50;
-    fight.meleeLanded(0, 1);
     run(1);
+    fight.nextAttack();
     assert.equal(fight.heads.length, 1);
+    run(0);
+    run(2);
     assert.ok(messages.includes(MESSAGES.gaze));
-    run(3);
+    assert.equal(player.stats.prayer, 50);
+    run(1);
     assert.equal(player.stats.prayer, 40);
     assert.equal(player.prayerLockTicks, 3);
     assert.ok(messages.includes(MESSAGES.lockout));
-    assert.ok(fight.extraDelay > 0, "he holds his next swing until 2 ticks after it lands");
+    assert.equal(fight.heads.length, 0, "gone as it lands");
     const blocked = setup({ seed: 1 });
     blocked.fight.hitBoss(200);
     blocked.player.overhead = "missiles";
     blocked.player.stats.prayer = 50;
-    blocked.fight.meleeLanded(0, 1);
+    blocked.run(1);
+    blocked.fight.nextAttack();
     blocked.run(4);
     assert.equal(blocked.player.stats.prayer, 50);
 });
@@ -213,8 +284,10 @@ test("head gaze below 570: blocked with Protect from Missiles, else 10 prayer an
 test("awakened heads below half come in pairs, one of each style", () => {
     const { fight, run } = setup({ mode: "awakened", seed: 8 });
     fight.hitBoss(800);
-    fight.meleeLanded(0, 1);
-    run(2);
+    run(1);
+    fight.nextAttack();
+    assert.equal(fight.heads.length, 1);
+    run(1);
     assert.equal(fight.heads.length, 2);
     assert.notEqual(fight.heads[0].style, fight.heads[1].style);
 });
@@ -282,7 +355,7 @@ test("the fight ends: barrier drops 5 ticks after he dies, no more axes", () => 
     assert.equal(fight.axes.length, 0);
 });
 
-test("out of reach, he launches one crack under the player that strikes 4 ticks later unless they step off", () => {
+test("out of reach, he launches one crack under the player that strikes 3 ticks later unless they step off", () => {
     const { fight, run, player } = setup({ seed: 4, at: translate(SPAWN, -3, -3) });
     fight.hitBoss(5);
     player.hp = 99;
@@ -297,4 +370,25 @@ test("out of reach, he launches one crack under the player that strikes 4 ticks 
     player.tile = translate(player.tile, 1, 0);
     run(6);
     assert.equal(player.hp, 99, "stepping off the crack dodges it");
+});
+
+test("a Strangle: he hits as he entangles, again 3 ticks later, then every 5, and stays put until it is over", () => {
+    const s = setup({ mode: "awakened", seed: 6, at: translate(SPAWN, 2, 1) });
+    s.fight.hitBoss(400);
+    s.run(1);
+    Object.assign(s.fight, { strangleDue: true, afterStrangle: true });
+    assert.equal(s.fight.nextAttack(), "entangle");
+    const start = s.fight.ticks;
+    const list = swings(s, 9);
+    assert.deepEqual(list.map(([t, plan]) => [t - start, plan]), [[3, "hidden"], [8, "melee"]]);
+    assert.equal(s.fight.strangle, null);
+});
+
+test("enraged from the attack after the one that finds him below the threshold", () => {
+    const { fight, run } = setup({ mode: "awakened", at: translate(SPAWN, 2, 1) });
+    fight.hitBoss(1400 - 279);
+    run(1);
+    assert.equal(fight.enraged, false);
+    fight.nextAttack();
+    assert.equal(fight.enraged, true);
 });

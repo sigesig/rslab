@@ -496,7 +496,7 @@ export class AraxxorFight {
         const maxZ = Math.max(from.z, to.z) + BALL_SIZE - 1;
         if (ball.struck || p.x < minX || p.x > maxX || p.z < minZ || p.z > maxZ) return;
         ball.struck = true;
-        this.fx.hazard(this.player, this.fx.roll(BALL_DAMAGE), 1, "Acid ball");
+        this.fx.hazard(this.player, this.fx.roll(BALL_DAMAGE), 0, "Acid ball");
         this.world.envenom();
     }
 

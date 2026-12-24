@@ -22,6 +22,9 @@ export const JUDGE_SEQS = ["seq.demon_update_ready", "seq.demon_update_walk", "s
 
 export const METEOR_SEQS = ["seq.vfx_yama_meteor_impact_03"] as const satisfies readonly Gameval[];
 
+/** The player hopping the lava stones and falling out of the portal at the judge. */
+export const YAMA_PLAYER_SEQS = ["seq.human_yama_shortjump01", "seq.human_yama_portal_fall_on_face"] as const satisfies readonly Gameval[];
+
 /** The glyph floor locs: lit fire, lit shadow, spent fire, spent shadow, and off (the map's own). */
 export const GLYPH_LOCS = {
     fire: "loc.floorkit_summoning03_full02",
@@ -89,5 +92,6 @@ export const ASSETS = {
         yamaMeteor: { id: gv("npc.yama_meteor_npc"), animations: animationsOf(METEOR_SEQS) },
     },
     locs: Object.fromEntries(([...Object.values(GLYPH_LOCS), STONE_LOC] as Gameval[]).map((name) => [keyOf(name), { id: gv(name) }])),
+    playerAnimations: Object.fromEntries(YAMA_PLAYER_SEQS.map((name) => [keyOf(name), { id: gv(name) }])),
     spotAnims: Object.fromEntries(YAMA_SPOTANIMS.map((name) => [keyOf(name), { id: gv(name) }])),
 } as const satisfies CacheAssets;

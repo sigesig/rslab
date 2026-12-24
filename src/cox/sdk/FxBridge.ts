@@ -105,7 +105,7 @@ export class FxBridge {
      * drawn arriving, the same count [Fx.hazard] and [Fx.later] use. A matching protection prayer multiplies the
      * damage by [protectedFactor] (plus the page's prayer leak, see [prayerRules]).
      */
-    npcHit(from: Unit, weapon: Weapon, style: string, protection: Protection, protectedFactor: number, delay = 0): number {
+    npcHit(from: Unit, weapon: Weapon, style: string, protection: Protection, protectedFactor: number, delay = 0, noSplash = false): number {
         if (this.holdFire) return 0;
         const bonuses = {
             attackStyle: style,
@@ -121,6 +121,7 @@ export class FxBridge {
         let damage = Math.max(0, weapon.damage);
         damage -= justiciarBlock(this.player, style, damage);
         if (protectedFactor !== 1 && this.sim.protects(protection)) damage = Math.floor(damage * Math.min(1, protectedFactor + prayerRules.leak));
+        if (noSplash && (!weapon.lastHitHit || this.sim.overhead === protection)) return 0;
         this.player.addProjectile(new Projectile(weapon, damage, from, this.player, style, { setDelay: Math.max(0, delay) + 1, visuals: { hidden: true } }));
         return damage;
     }

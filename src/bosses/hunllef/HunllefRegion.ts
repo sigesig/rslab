@@ -1,7 +1,7 @@
 import { CacheRenderModel, CacheRenderReferences, CardinalDirection, CollisionType, Entity, LineOfSightMask, MagicWeapon, Player, RangedWeapon, Region } from "osrs-sdk";
 import type { Loadout, Location, Weapon } from "osrs-sdk";
 import { Tile, translate } from "../../core/tile";
-import { toTrainer } from "../../cox/sdk/coords";
+import { locFacing, toTrainer } from "../../cox/sdk/coords";
 import { MonsterMob, MonsterSpec } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
@@ -128,6 +128,11 @@ class FloorTile extends Entity {
 
     get animationIndex() {
         return 0;
+    }
+
+    /** The map lays every tile at orientation 0. */
+    override getPerceivedRotation() {
+        return locFacing(0);
     }
 
     override create3dModel() {

@@ -102,8 +102,11 @@ export const BALL_DELAY = 51;
 export const BALL_LENGTH = -5;
 export const BALL_STEP = 10;
 export const ballCycles = (distance: number) => BALL_DELAY + BALL_LENGTH + BALL_STEP * Math.max(1, distance);
-/** The hit lands 1 + end/30 ticks after the throw (the server's rule); the ball is drawn arriving by then. */
-export const ballTicks = (distance: number) => 1 + Math.floor(ballCycles(distance) / 30);
+/**
+ * The hit lands floor(end / 30) ticks after the throw, which is the wiki's magic hit delay (1 + (1 + distance) / 3) and
+ * what Scim.GG's captures show for npc shots; the ball is drawn arriving on that tick.
+ */
+export const ballTicks = (distance: number) => Math.max(1, Math.floor(ballCycles(distance) / 30));
 export const ballHeights = (distance: number, start = 172): ProjectileHeights => ({
     start,
     end: 124,

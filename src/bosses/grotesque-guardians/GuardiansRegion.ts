@@ -414,7 +414,7 @@ export class GuardiansController extends MonsterRoomController {
             case "dawn-ranged": {
                 const mob = this.dawn;
                 if (!mob) break;
-                const delay = thrownDelay(this.distanceTo(mob)) + 1;
+                const delay = thrownDelay(this.distanceTo(mob));
                 for (let orb = 0; orb < 2; orb++) {
                     this.fx.projectile(this.fight.dawn, this.bridge.sim, "spotanim.gargboss_standard_ranged_projectile", delay, { ...DAWN_ORB, delay: DAWN_ORB.delay + orb * 8 });
                     bridge.npcHit(mob, this.dawnRanged, "range", "missiles", DAWN_RANGED_PRAYED, delay);
@@ -431,7 +431,7 @@ export class GuardiansController extends MonsterRoomController {
             case "enraged-ranged": {
                 const mob = this.mobOf("dusk");
                 if (!mob) break;
-                const delay = thrownDelay(this.distanceTo(mob)) + 1;
+                const delay = thrownDelay(this.distanceTo(mob));
                 this.fx.projectile(this.fight.dusk, this.bridge.sim, "spotanim.gargboss_standard_ranged_projectile", delay, ENRAGED_ORB);
                 this.fx.projectile(this.fight.dusk, this.bridge.sim, "spotanim.gargboss_standard_ranged_projectile", delay, { ...ENRAGED_ORB, delay: ENRAGED_ORB.delay + 8 });
                 bridge.npcHit(mob, this.firstOrb, "range", "missiles", ORB_PRAYED, delay);

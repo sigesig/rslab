@@ -1,6 +1,7 @@
 import { CacheRenderModel, CacheRenderReference, CacheRenderReferences, Location, Mob, Region } from "osrs-sdk";
 import type { UILayerProjector } from "osrs-sdk";
 import { gv } from "../../assets";
+import { ClickBox, ClickBoxModel } from "./ClickBoxModel";
 import { locFacing } from "./coords";
 import type { Gameval } from "../../generated/gamevals";
 
@@ -10,8 +11,10 @@ export interface UseMobSpec {
     /** The one option it offers (left click), or null when it offers none right now. */
     option: () => string | null;
     use: () => void;
-    /** What it looks like: an npc or loc gameval, a bare cache model ("model:<id>"), or null to draw nothing. */
+    /** What it looks like: an npc or loc gameval, a bare cache model ("model:<id>"), or null to draw nothing (it then needs a [clickBox] to be clicked). */
     model: () => UseModel | null;
+    /** The box to click where the map draws the thing itself (no [model]). */
+    clickBox?: ClickBox;
     pose?: () => number;
     /** Fixed facing in radians (a loc's orientation, see locFacing); a loc model without one faces as orientation 0. */
     rotation?: number;
@@ -155,6 +158,7 @@ export class UseMob extends Mob {
 
     override create3dModel() {
         const model = this.spec?.model();
+        if (!model && this.spec?.clickBox) return new ClickBoxModel(this.spec.clickBox, this);
         return model ? CacheRenderModel.forRenderable(this, reference(model)) : (null as never);
     }
 }

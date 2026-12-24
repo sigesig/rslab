@@ -1,6 +1,7 @@
-import { Player, Random, Unit, Weapon } from "osrs-sdk";
+import { Collision, Player, Random, Unit, Weapon } from "osrs-sdk";
 import type { Loadout, Location } from "osrs-sdk";
 import { Protection, SimNpc } from "../../core/actors";
+import type { Rng } from "../../core/rng";
 import { Tile } from "../../core/tile";
 import { Projanim } from "../../core/projanims";
 import { shotTiming } from "./timing";
@@ -24,6 +25,8 @@ export interface GwdMember extends Omit<MonsterSpec, "attack" | "regenTicks"> {
     hitpoints: number;
     /** Region-local spawn tile (x east, z north) of its south-west corner. */
     spawn: Tile;
+    /** Where it comes back on a respawn, when that isn't always [spawn]. */
+    respawn?: (random: Rng) => Tile;
     /** Ticks its death animation runs (cache seq length); the engine default is 4. */
     deathTicks?: number;
     /** Counts as a demon for demonbane weapons (K'ril and his bodyguards). */
@@ -37,11 +40,17 @@ export interface GwdMember extends Omit<MonsterSpec, "attack" | "regenTicks"> {
  */
 export type GwdFinish = "general" | "room" | "trip";
 
-/** Wiki infobox: generals respawn 150 ticks after death, with their dead bodyguards. */
+/**
+ * Wiki infobox: generals respawn after 150 ticks, with their dead bodyguards. The count starts when the body is
+ * gone: Graardor's is removed 8 ticks into his death and he is back 149 later (packet captures by Scim.GG).
+ */
 export const GWD_RESPAWN_TICKS = 150;
 
 /** "This altar can only be used once every 10 minutes and only while the player isn't in combat." */
 const ALTAR_COOLDOWN_TICKS = 1000;
+/** Tiles up the altars' body and the big doors reach (cache models), for clicking them. */
+const ALTAR_TALL = 2;
+const DOOR_TALL = 2.5;
 /** Guess: out of combat once nothing has hit you and you've hit nothing for 10 seconds. */
 const OUT_OF_COMBAT_TICKS = 17;
 
@@ -67,6 +76,8 @@ export interface GwdChamber {
     members: readonly GwdMember[];
     altar: GwdAltar;
     door: GwdDoor;
+    /** The most ticks after the general that dead bodyguards come back on a respawn (they come together). */
+    bodyguardLag?: number;
     /** Where a "next kill" starts: inside, waiting for the respawn (defaults to the door's inside tile). */
     waitTile?: Tile;
     /** Runs once the controller is built, for a chamber's own rules (Kree'arra's flyers refuse melee). */
@@ -97,7 +108,20 @@ export class GwdMob extends MonsterMob {
         readonly member: GwdMember,
         spec: MonsterSpec,
     ) {
-        super(region, toTrainer(member.spawn), npc, spec);
+        super(region, toTrainer(npc.tile), npc, spec);
+    }
+
+    /** The room's npcs walk through and stand on each other (captured at Graardor; the wiki stacks the other rooms' too). */
+    override get consumesSpace() {
+        return false;
+    }
+
+    /** Taking no space, only this keeps it from stepping onto the player it fights: it stops beside them. */
+    override getNextMovementStep() {
+        const target = this.aggro as Unit;
+        const covers = (x: number, y: number) => Collision.collisionMath(x, y, this.size, target.location.x, target.location.y, target.size);
+        const step = super.getNextMovementStep();
+        return covers(step.dx, step.dy) && !covers(this.location.x, this.location.y) ? { dx: this.location.x, dy: this.location.y } : step;
     }
 
     override get deathAnimationLength() {
@@ -128,9 +152,16 @@ export interface ShotOptions {
     launch?: Gameval;
     impact?: Gameval;
     impactHeight?: number;
+    /** The graphic on you instead of [impact] when it misses or is prayed against. */
+    miss?: Gameval;
+    /** A spell that fails shows only its [miss] graphic, no zero hitsplat. */
+    splashes?: boolean;
     /** A cache sound on you when it lands (the cache gives most of these attacks none). */
     impactSound?: Synth;
 }
+
+/** Where a failed spell's puff shows, in 1/128ths of a tile. */
+const SPLASH_HEIGHT = 124;
 
 type Synth = Extract<Gameval, `synth.${string}`>;
 
@@ -156,6 +187,9 @@ export class GwdController extends MonsterRoomController {
     altarUsed = -1_000_000;
     private lastHp: number;
     private lastGeneralHp = 0;
+    private bodyguardsAt = -1;
+    /** The npc you last clicked on, while an altar or door click still has you walking. */
+    private left: Unit | null = null;
 
     constructor(
         region: GwdRegion,
@@ -222,6 +256,7 @@ export class GwdController extends MonsterRoomController {
 
     protected step() {
         this.ops.tick();
+        this.left = this.player.aggro ? (this.player.aggro as Unit) : this.ops.busy ? this.left : null;
         const hp = this.player.currentStats.hitpoint;
         if (hp < this.lastHp || this.player.aggro) this.lastCombat = this.ticks;
         this.lastHp = hp;
@@ -233,6 +268,10 @@ export class GwdController extends MonsterRoomController {
         if (this.respawnAt >= 0 && this.ticks >= this.respawnAt) {
             this.respawnAt = -1;
             this.spawnAll(true);
+        }
+        if (this.bodyguardsAt >= 0 && this.ticks >= this.bodyguardsAt) {
+            this.bodyguardsAt = -1;
+            this.spawnBodyguards();
         }
         for (const slot of this.slots) {
             const mob = slot.mob;
@@ -248,29 +287,40 @@ export class GwdController extends MonsterRoomController {
         const ticks = this.generalSince >= 0 ? this.ticks - this.generalSince : this.ticks;
         this.killTicks.push(ticks);
         this.fx.message(`${this.general.member.name} is dead. Kill time: ${formatTicks(ticks)}.`, "00ff00");
-        if (this.rules.finish === "trip") this.respawnAt = this.ticks + GWD_RESPAWN_TICKS;
+        if (this.rules.finish === "trip") this.respawnAt = this.ticks + (this.general.member.deathTicks ?? 0) + GWD_RESPAWN_TICKS - 1;
     }
 
     /** Puts every npc due back on its spawn tile: all of them at the start, the general and dead bodyguards on a respawn. */
     private spawnAll(respawn: boolean) {
-        for (const slot of this.slots) {
-            if (slot.mob && slot.npc.alive) continue;
-            if (slot.mob) this.remove(slot.npc);
-            slot.npc = new SimNpc(slot.member.npc, slot.member.spawn, slot.member.hitpoints);
-            slot.diedAt = -1;
-            const member = slot.member;
-            const mob = new GwdMob(this.region as RoomRegion, slot.npc, member, {
-                ...member,
-                regenTicks: 100,
-                attack: (m) => member.attack(this, m as GwdMob),
-            });
-            slot.mob = this.add(mob);
-            mob.aggro = this.player;
-        }
+        this.spawn(this.general, respawn);
         this.generalSince = this.ticks;
         this.region.setBoss(this.general.mob);
         this.lastGeneralHp = this.general.npc.hp;
+        const lag = respawn ? this.fx.random.nextInt((this.chamber.bodyguardLag ?? 0) + 1) : 0;
+        if (lag > 0) this.bodyguardsAt = this.ticks + lag;
+        else this.spawnBodyguards();
         if (respawn) this.fx.message(`${this.general.member.name} and the bodyguards are back.`, "ff981f");
+    }
+
+    private spawnBodyguards() {
+        for (const slot of this.bodyguards) if (!slot.mob || !slot.npc.alive) this.spawn(slot, false);
+    }
+
+    private spawn(slot: Slot, respawn: boolean) {
+        if (slot.mob) this.remove(slot.npc);
+        const member = slot.member;
+        slot.npc = new SimNpc(member.npc, (respawn && member.respawn?.(this.fx.random)) || member.spawn, member.hitpoints);
+        slot.diedAt = -1;
+        const mob = new GwdMob(this.region as RoomRegion, slot.npc, member, {
+            ...member,
+            regenTicks: 100,
+            attack: (m) => member.attack(this, m as GwdMob),
+        });
+        // An npc under you stays put while your click is on it; it still does once you've left it for the altar or door.
+        const stalled = (mob as unknown as { isRedXStalled(): boolean }).isRedXStalled.bind(mob);
+        Object.assign(mob, { isRedXStalled: () => stalled() || (this.left === mob && this.ops.busy && mob.covers(this.player)) });
+        slot.mob = this.add(mob);
+        mob.aggro = this.player;
     }
 
     /** The general's (or a bodyguard's) swing at you beside it: lands this tick, Protect from Melee blocks it. */
@@ -298,10 +348,13 @@ export class GwdController extends MonsterRoomController {
             progress: o.type.progress,
             travel: end - o.type.delay,
         });
-        if (o.impactSound) sfx(o.impactSound, undefined, 15, end * 20);
-        if (o.impact) this.player.addSpotAnim({ id: gv(o.impact), channel: "gwd-impact", delay: end, height: (o.impactHeight ?? 0) / 128 });
         this.count(mob, o.protection);
-        this.took(mob, this.bridge.npcHit(mob, o.weapon, o.style, o.protection, 0, ticks));
+        const prayed = this.bridge.sim.overhead === o.protection;
+        this.took(mob, this.bridge.npcHit(mob, o.weapon, o.style, o.protection, 0, ticks, o.splashes));
+        const landed = o.weapon.lastHitHit && !prayed;
+        if (o.impactSound && (landed || !o.miss)) sfx(o.impactSound, undefined, 15, end * 20);
+        const graphic = landed ? o.impact : (o.miss ?? o.impact);
+        if (graphic) this.player.addSpotAnim({ id: gv(graphic), channel: "gwd-impact", delay: end, height: (graphic === o.miss ? SPLASH_HEIGHT : (o.impactHeight ?? 0)) / 128 });
         this.bridge.apply(this.fx.drain());
         return true;
     }
@@ -346,17 +399,19 @@ export class GwdController extends MonsterRoomController {
             chat.push("You recharge your Prayer points.");
         };
         region.addMob(
-            new UseMob(region, toTrainer({ x: altar.x, z: altar.z + altar.height - 1 }), {
+            new UseMob(region, toTrainer(altar), {
                 name: altar.name,
                 size: altar.width,
                 option: () => "Pray",
                 use: () => this.ops.start(from, pray),
                 model: () => null,
+                clickBox: { width: altar.width, depth: altar.height, height: ALTAR_TALL },
                 noOutline: true,
                 passable: true,
             }),
         );
         const door = this.chamber.door;
+        const northSouth = door.inside.x !== door.at.x;
         region.addMob(
             new UseMob(region, toTrainer(door.at), {
                 name: "Big door",
@@ -364,6 +419,7 @@ export class GwdController extends MonsterRoomController {
                 option: () => "Open",
                 use: () => this.ops.start([toTrainer(door.inside)], () => chat.push("The door only opens from outside.")),
                 model: () => null,
+                clickBox: northSouth ? { width: 1, depth: 3, height: DOOR_TALL, north: -1 } : { width: 3, depth: 1, height: DOOR_TALL, east: -1 },
                 noOutline: true,
                 passable: true,
             }),
