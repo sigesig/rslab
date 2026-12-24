@@ -2,8 +2,8 @@ import { Player, Random, Region, Settings, Trainer, Unit, World } from "osrs-sdk
 import type { Projectile } from "osrs-sdk";
 import type { Protection } from "../../core/actors";
 import type { HitPrayer } from "../../core/fx";
-import { addToHistory, hadCombat, newAttempt, noteCombat, takeOverAttempt, updateBest } from "../../core/attempts";
-import type { AttemptLog, AttemptSummary, Bests, BestResult, Outcome } from "../../core/attempts";
+import { addToHistory, bestKey, hadCombat, newAttempt, noteCombat, takeOverAttempt, updateBest } from "../../core/attempts";
+import type { AttemptLog, AttemptSummary, Best, Bests, BestResult, Outcome } from "../../core/attempts";
 import type { StateHistory } from "../../core/stateHistory";
 import { Recording } from "./recorder";
 import type { PointerTrack } from "./recorder";
@@ -100,6 +100,7 @@ class FightLog {
     name = "";
     private kills: KillCounter = () => 0;
     private practice: () => boolean = () => false;
+    private variantNow: () => string = () => "";
     private sourceNames: Record<string, string> = {};
     private region: Region | null = null;
     private current: { attempt: Attempt; recording: Recording; tick: number; killsAtStart: number } | null = null;
@@ -114,9 +115,10 @@ class FightLog {
 
     /**
      * Starts following [region] for the sim [sim] ([name] on screen); [kills] tells kills apart from deaths,
-     * [sourceNames] turns the sim's damage source keys into words, [practice] marks runs that can't set bests.
+     * [sourceNames] turns the sim's damage source keys into words, [practice] marks runs that can't set bests,
+     * [variant] names the version of the fight being played ("" for the usual one): each has its own bests and progress.
      */
-    follow(sim: string, name: string, region: Region, kills?: KillCounter, sourceNames: Record<string, string> = {}, practice?: () => boolean) {
+    follow(sim: string, name: string, region: Region, kills?: KillCounter, sourceNames: Record<string, string> = {}, practice?: () => boolean, variant?: () => string) {
         installHooks();
         this.sim = sim;
         this.name = name;
@@ -125,6 +127,7 @@ class FightLog {
         if (kills) this.kills = kills;
         this.sourceNames = sourceNames;
         if (practice) this.practice = practice;
+        if (variant) this.variantNow = variant;
     }
 
     get attempts(): readonly Attempt[] {
@@ -141,6 +144,15 @@ class FightLog {
 
     history(sim = this.sim): AttemptSummary[] {
         return readJson<Record<string, AttemptSummary[]>>(HISTORY_KEY, {})[sim] ?? [];
+    }
+
+    get variant(): string {
+        return this.variantNow();
+    }
+
+    /** The best kill of the version of the fight being played. */
+    get best(): Best | null {
+        return this.bests[bestKey(this.sim, this.variant)] ?? null;
     }
 
     readonly subscribe = (listener: Listener) => {
@@ -178,7 +190,7 @@ class FightLog {
         }
     }
 
-    private begin(region: Region, tick = -1, log = newAttempt(this.sim, Date.now(), Settings.loadout ?? "", this.practice())) {
+    private begin(region: Region, tick = -1, log = newAttempt(this.sim, Date.now(), Settings.loadout ?? "", this.practice(), this.variantNow())) {
         const recording = new Recording();
         const attempt: Attempt = {
             id: this.nextId++,

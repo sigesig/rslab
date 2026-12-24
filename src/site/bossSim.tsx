@@ -20,7 +20,7 @@ import { PanelWindows } from "./PanelWindows";
 import { RunePouchPanel } from "./RunePouchPanel";
 import { fillPouches } from "./runePouch";
 import { AppliedToast, ChoiceButton, LoadingSplash } from "./ui";
-import { SetupChoice, choiceValue, pickChoice, startLabel } from "./practice/choices";
+import { SetupChoice, choiceValue, pickChoice, startLabel, variantLabel } from "./practice/choices";
 import { PracticeBanner, PracticeToggles, SetupChoices, ShareLink } from "./practice/PracticePanel";
 import { installPractice, practice, rollSeed } from "./practice/state";
 import { applyEachFight } from "./practice/start";
@@ -60,6 +60,8 @@ export interface BossSimOptions<R extends Region> {
      * returns true, again after every reset); [start] is the "phase" choice's value.
      */
     applyStart?: (region: R, start: string) => boolean;
+    /** Names the version of the fight when an option outside [setup] changes it ("From wave 69"), else "". */
+    variant?: (region: R) => string;
     /** The live card at the top of the sidebar: phase, hitpoints, what to pray and what comes next. */
     live?: (region: R) => LiveInfo | null;
     /** The "phase" choice's value for where the fight is now, so the death screen can offer to retry from there. */
@@ -199,7 +201,9 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
         const [loading, setLoading] = useState<TrainerLoadingState>();
         const [loadoutOpen, setLoadoutOpen] = useState(false);
         const region = trainer.region as R;
-        useState(() => fightLog.follow(card.key, card.name, region, options.kills as ((region: Region) => number) | undefined, options.sourceNames, () => practice.active));
+        useState(() => fightLog.follow(card.key, card.name, region, options.kills as ((region: Region) => number) | undefined, options.sourceNames, () => practice.active, () =>
+            [variantLabel(options.setup ?? [], new URLSearchParams(window.location.search)), options.variant?.(region)].filter(Boolean).join(", "),
+        ));
         return (
             <TrainerApp trainer={trainer} onLoadingStateChange={setLoading}>
                 <GameOverlay>

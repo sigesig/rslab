@@ -307,7 +307,7 @@ function createTrainer() {
     }
     let cleared = 0;
     raidEvents.onCleared(() => cleared++);
-    fightLog.follow(`${site.raid}-${room}`, ROOMS[room].title, region, () => cleared, {}, () => practice.active);
+    fightLog.follow(`${site.raid}-${room}`, ROOMS[room].title, region, () => cleared, {}, () => practice.active, () => (TOA_ROOMS.includes(room) && TOA.raidLevel > 0 ? `Raid level ${TOA.raidLevel}` : ""));
     const debug = window as unknown as { simDebug?: Record<string, unknown> };
     debug.simDebug = { ...debug.simDebug, raidEvents, raid: RAID, suppliesOf };
     return startTrainer(region);

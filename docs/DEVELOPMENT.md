@@ -193,7 +193,9 @@ counted) and Copy link, which copies the page address with the fight's live `&se
 the same fight. Every fight is random by default: a fresh seed on load, Restart, Try again and Retry room
 (raids keep their layout seed, but each room's rolls are fresh). A link's `&seed=` plays once and leaves
 the address, so a reload or a changed option is random again; **Same seed** replays the current fight. A yellow PRACTICE banner shows over the game view while any of these is on, and
-`practice.active` (state.ts) says so to code that saves personal bests. Late starts that need the
+`practice.active` (state.ts) says so to code that saves personal bests. A shortcut
+taken mid-fight (right-clicking Zuk or Sol to skip a phase, some of Sol's attacks off) calls `practice.ease(...)`,
+which marks the fight as practice until the next reset. Late starts that need the
 fight to exist first go in `applyStart`, which runs after each tick until it returns true, and again
 after every reset. Starts: Duke (brew, fight, near enrage; old `&awake=1` still works), Whisperer
 (figure, fight, near enrage), Vardorvis, Leviathan and Araxxor (near enrage), Muspah (near shield),
@@ -201,6 +203,15 @@ Hydra (any of its four phases), Vorkath (acid or spawn first), Hueycoatl (body, 
 Fight Cave (wave), Barrows (hills, a crypt, tunnels), Hunllef (preset kit or prep), Zulrah (rotation),
 CoX and ToA (the room list). "Near enrage" leaves the boss just above its enrage hitpoints, so your
 next hit enrages it.
+
+## Progress over the last 20 tries
+
+`src/core/attempts.ts` saves every attempt in localStorage (`rs-lab-attempts`); `src/core/progress.ts` picks the tries out of it
+and `src/site/ProgressPanel.tsx` draws them (the Progress tab of Stats & replays, and Progress in the homescreen's record).
+A try is a kill or a death in a normal fight: practice runs (`practice.active`), taken-over replays and restarts are kept apart
+and never push a try out. Each version of a fight has its own 20 tries and its own best: every non-default `setup` choice that isn't
+a start names one, plus `variant` in `bossSim(...)` (Inferno and Colosseum start waves) and the ToA raid level. Prayer mistakes are a
+share of the attacks that asked for a prayer and damage is per minute, so an early death doesn't read as a good try.
 
 ## Replays: mouse and take-over
 

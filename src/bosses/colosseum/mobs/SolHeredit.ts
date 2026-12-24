@@ -28,6 +28,7 @@ import {
   GraphicsObject,
 } from "osrs-sdk";
 
+import { practice } from "../../../site/practice/state";
 import { SolGroundSlam } from "../entities/SolGroundSlam";
 import { colosseumSettings } from "../ColosseumSettings";
 
@@ -36,6 +37,9 @@ import { Edge, LaserOrb } from "../entities/LaserOrb";
 import { LASER_READY_MIN, laserReadyTicks, pickSpecial, regularDamage, specialChance } from "../solSchedule";
 import { ColosseumConstants } from "../Constants";
 import { Button } from "osrs-sdk";
+
+/** How many attacks getUserSelectedAttacks gives with every toggle on. */
+const ALL_SELECTABLE = 6;
 
 const PLAYER_DEATH_TAUNTS = [
   "How disappointing...",
@@ -289,6 +293,7 @@ export class SolHeredit extends Mob {
         ],
         action: () => {
           Trainer.clickController.redClick();
+          practice.ease("Sol's hitpoints set");
           this.phaseId = idx;
           this.currentStats.hitpoint = hp;
         },
@@ -472,6 +477,7 @@ export class SolHeredit extends Mob {
   private selectAttack(): Attacks | null {
     const settings = colosseumSettings.getSnapshot();
     const selectedAttacks = this.getUserSelectedAttacks();
+    if (selectedAttacks.size < ALL_SELECTABLE) practice.ease("Some of Sol's attacks off");
     // check we can actually do a forced attack
     if (this.forceAttack && selectedAttacks.has(this.forceAttack)) {
       return this.forceAttack;
