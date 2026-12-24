@@ -191,6 +191,15 @@ Fight Cave (wave), Barrows (hills, a crypt, tunnels), Hunllef (preset kit or pre
 CoX and ToA (the room list). "Near enrage" leaves the boss just above its enrage hitpoints, so your
 next hit enrages it.
 
+## Progress over the last 20 tries
+
+`src/core/attempts.ts` saves every attempt in localStorage (`rs-lab-attempts`); `src/core/progress.ts` picks the tries out of it
+and `src/site/ProgressPanel.tsx` draws them (the Progress tab of Stats & replays, and Progress in the homescreen's record).
+A try is a kill or a death in a normal fight: practice runs (`practice.active`), taken-over replays and restarts are kept apart
+and never push a try out. Each version of a fight has its own 20 tries and its own best: every non-default `setup` choice that isn't
+a start names one, plus `variant` in `bossSim(...)` (Inferno and Colosseum start waves) and the ToA raid level. Prayer mistakes are a
+share of the attacks that asked for a prayer and damage is per minute, so an early death doesn't read as a good try.
+
 ## Replays: mouse and take-over
 
 Every attempt is filmed from the game canvas (src/site/replay/). Alongside the video the recorder keeps the mouse

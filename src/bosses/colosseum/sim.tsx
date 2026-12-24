@@ -185,6 +185,7 @@ export default bossSim({
     },
     loadouts: [wavesLoadout, colosseumLoadout],
     kills: (region) => (region.run?.phase === "won" ? 1 : 0),
+    variant: (region) => (region.startWave === 1 ? "" : region.startWave === FINAL_WAVE ? "Sol only" : `From wave ${region.startWave}`),
     Panel,
     live,
     Overlay,
