@@ -28,8 +28,8 @@ export function reinforcementsOf(wave: number): Reinforcement[] {
     return [];
 }
 
-/** 40 seconds. */
-export const REINFORCEMENT_TICKS = 67;
+/** Ticks into a wave the reinforcements walk in. */
+export const REINFORCEMENT_TICKS = 66;
 
 export type Phase = "choosing" | "countdown" | "active" | "won" | "lost";
 
@@ -85,6 +85,7 @@ export class ColosseumRun {
         if (this.phase === "countdown") {
             this.phase = "active";
             this.waveTicks = 0;
+            this.doom = 0;
         }
     }
 
@@ -92,11 +93,10 @@ export class ColosseumRun {
         if (this.phase === "active") this.waveTicks++;
     }
 
-    /** The wave's last enemy died. Doom resets; the next offer goes up, or the run is won. */
+    /** The wave's last enemy is gone: the next offer goes up, or the run is won. Doom stacks stay until the next wave starts. */
     cleared() {
         if (this.phase !== "active") return;
         this.splits.push(this.waveTicks);
-        this.doom = 0;
         if (this.wave >= FINAL_WAVE) {
             this.phase = "won";
             return;

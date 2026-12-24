@@ -58,3 +58,13 @@ export const DT2_MODE: SetupChoice = {
         { value: "awakened", label: "Awakened" },
     ],
 };
+
+/** The version of the fight [choices] add up to ("Awakened", "Ball"), "" when all are at their default; where it starts doesn't count (that is practice). */
+export function variantLabel(choices: SetupChoice[], params: URLSearchParams): string {
+    return choices
+        .filter((choice) => !choice.start)
+        .map((choice) => ({ choice, value: choiceValue(choice, params) }))
+        .filter(({ choice, value }) => value !== choice.options[0].value)
+        .map(({ choice, value }) => choice.options.find((option) => option.value === value)!.label)
+        .join(", ");
+}

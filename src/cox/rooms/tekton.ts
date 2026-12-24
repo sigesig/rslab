@@ -41,7 +41,7 @@ const ATTACK_TICKS = 3;
 /** The hammer comes down about a tick into the swing (impact sound at client frame 27-42 of 60-90). */
 const SWING_LANDS = 1;
 const ATTACKS = range(10, 14);
-const EMPTY_SWINGS = 2;
+const EMPTY_SWINGS = 1;
 const HOME_REACH = 0;
 const RETURN_TIMEOUT = 20;
 const ANVIL_TICKS = 17;
@@ -112,7 +112,7 @@ export function swingStrips(origin: Tile, size: number, target: Tile): Rect[] {
  * Tekton hammers at his anvil until someone comes within eight tiles, then walks up to them and
  * plants himself: every three ticks he swings at the side he faces and the side to its right, and the
  * blow lands a tick later on whoever still stands there, so stepping round to his left dodges it. After
- * 10-14 swings, or two swings with nobody in melee range, he walks back, stomping anyone under him.
+ * 10-14 swings, or a swing with nobody in melee range (wiki), he walks back, stomping anyone under him.
  * At the anvil he repairs about 1.33% of his hitpoints every three ticks while two sparks fly at
  * each raider, and leaves enraged (higher max hit and defence bonuses) for five swings.
  * Protect from Melee blocks only half of a blow (wiki: 50% prayer penetration). Ranged deals

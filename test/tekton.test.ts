@@ -58,13 +58,13 @@ test("wakes at eight tiles, plants himself in melee range and swings every three
     assert.deepEqual(landTicks, [4, 7, 10]);
 });
 
-test("two empty swings send him back; the anvil repairs him and he leaves enraged for five swings", () => {
+test("an empty swing sends him back; the anvil repairs him and he leaves enraged for five swings", () => {
     const { fx, tekton, player, strikes } = setup({ x: 101, z: 104 });
     tekton.tick([player]);
     tekton.tick([player]);
     assert.equal(tekton.mode, "stance");
     player.tile = { x: 101, z: 107 };
-    for (let i = 0; i < 6; i++) tekton.tick([player]);
+    for (let i = 0; i < 3; i++) tekton.tick([player]);
     assert.equal(tekton.mode, "return");
     tekton.npc.hp = 200;
     tekton.tick([player]);
@@ -139,7 +139,7 @@ test("sparks land three ticks after they fly and hit everyone within one tile", 
     tekton.tick([player]);
     tekton.tick([player]);
     player.tile = { x: 101, z: 107 };
-    for (let i = 0; i < 7; i++) tekton.tick([player]);
+    for (let i = 0; i < 4; i++) tekton.tick([player]);
     assert.equal(tekton.mode, "anvil");
     player.tile = { x: 100, z: 109 };
     const start = player.hp;

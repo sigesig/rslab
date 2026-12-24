@@ -8,31 +8,34 @@ import {
   Mob,
   Projectile,
   MeleeWeapon,
-  MagicWeapon,
   Sound,
   UnitBonuses,
   Collision,
+  SoundCache,
   AttackIndicators,
   Random,
   Viewport,
   GLTFModel,
   EntityNames,
   Trainer,
-  Model,
+  Location,
 } from "osrs-sdk";
 
+import { chat } from "../../../app/chat";
 import { InfernoMobDeathStore } from "../InfernoMobDeathStore";
+import { NpcMagicWeapon } from "../npcShots";
+import { SHOTS } from "../shots";
+import { JalImKot } from "./JalImKot";
 import type { InfernoRegion } from "../InfernoRegion";
 
 
+/** Region-local x 31-37, y 28-34 (Scim.GG's recordings, MIT, inferno-facts-spec.md). */
+const REBIRTH = { minX: 25, maxX: 31, minY: 26, maxY: 32 };
+const REVIVED_ATTACK_DELAY = 4;
+const RESURRECT_DELAY = 8;
+
 export class JalZek extends Mob {
   shouldRespawnMobs = false;
-  isFlickering = false;
-  // flicker only the tick before the attack animation happns
-  flickerDurationTicks = 1;
-  flickerTicksRemaining = 0;
-  /** Upstream lit the GLB underglow while flickering; the cache model has no such light. */
-  extendedGltfModelInstance: { setFlickerVisualState(on: boolean): void } | null = null;
 
   mobName() {
     return EntityNames.JAL_ZEK;
@@ -49,10 +52,6 @@ export class JalZek extends Mob {
   dead() {
     super.dead();
     InfernoMobDeathStore.npcDied(this);
-    if (this.isFlickering) {
-      this.isFlickering = false;
-      this.updateUnderglowVisuals();
-    }
   }
 
   setStats() {
@@ -63,13 +62,9 @@ export class JalZek extends Mob {
 
     this.weapons = {
       stab: new MeleeWeapon(),
-      magic: new MagicWeapon({
-        sound: infernoSound("mageRanger", 0.1),
-        visuals: {
-          spotAnim: { id: INFERNO_ASSETS.spotAnims.zekProjectile.id },
-          visualDelayTicks: 2,
-          visualHitEarlyTicks: -1,
-        },
+      magic: new NpcMagicWeapon(SHOTS.mager, {
+        sound: infernoSound("mageRanger"),
+        visuals: { spotAnim: { id: INFERNO_ASSETS.spotAnims.zekProjectile.id } },
       }),
     };
 
@@ -125,7 +120,7 @@ export class JalZek extends Mob {
   }
 
   hitSound(damaged: boolean) {
-    return infernoSound("rangerMagerHit", 0.25) ?? null;
+    return infernoSound("mageRangerHit");
   }
 
   attackStyleForNewAttack() {
@@ -148,106 +143,69 @@ export class JalZek extends Mob {
     context.rotate(tickPercent * Math.PI * 2);
   }
 
-  respawnLocation(mobToResurrect: Mob) {
-    for (let x = 15 + 11; x < 22 + 11; x++) {
-      for (let y = 10 + 14; y < 23 + 14; y++) {
-        if (!Collision.collidesWithAnyMobs(this.region, x, y, mobToResurrect.size)) {
-          if (!Collision.collidesWithAnyEntities(this.region, x, y, mobToResurrect.size)) {
-            return { x, y };
-          }
-        }
+  /**
+   * Where a fallen monster comes back: any free tile of the box seen in the recordings, never on the
+   * player, though it may overlap the living.
+   */
+  private respawnLocation(mob: Mob): Location | null {
+    const player = this.region.players[0].location;
+    const free: Location[] = [];
+    for (let x = REBIRTH.minX; x <= REBIRTH.maxX; x++) {
+      for (let y = REBIRTH.minY; y <= REBIRTH.maxY; y++) {
+        if (Collision.collidesWithAnyEntities(this.region, x, y, mob.size)) continue;
+        if (Collision.collisionMath(x, y, mob.size, player.x, player.y, 1)) continue;
+        free.push({ x, y });
       }
     }
+    return free.length ? free[Math.floor(Random.get() * free.length)] : null;
+  }
 
-    return { x: 21, y: 22 };
+  /** Raises a monster killed this wave at just over half health. It walks at once but holds its attack 4 ticks. */
+  private resurrect(): boolean {
+    const mob = InfernoMobDeathStore.selectMobToResurect(this.region);
+    if (!mob) return false;
+    const at = this.respawnLocation(mob);
+    if (!at) return false;
+    mob.cancelDeath();
+    mob.currentStats.hitpoint = Math.floor(mob.stats.hitpoint / 2) + 1;
+    mob.stunned = 0;
+    mob.frozen = 0;
+    mob.attackDelay = REVIVED_ATTACK_DELAY + 1;
+    if (mob instanceof JalImKot) mob.resurrected();
+    mob.setLocation(at);
+    mob.playAnimation(mob.idlePoseId);
+    mob.aggro = Trainer.player;
+    mob.addSpotAnim({ id: INFERNO_ASSETS.spotAnims.rebirth.id, height: 150, channel: "rebirth" });
+    this.region.addMob(mob);
+    this.playAnimation(3);
+    SoundCache.play(infernoSound("resurrect"));
+    chat.push("Jal-Zek uses his power to trigger the rebirth of a fallen foe.");
+    return true;
   }
 
   create3dModel() {
     return CacheRenderModel.forRenderable(this, CacheRenderReferences.npc(INFERNO_ASSETS.npcs.jalZek.id));
   }
 
-  updateUnderglowVisuals() {
-    if (this.extendedGltfModelInstance) {
-      this.extendedGltfModelInstance.setFlickerVisualState(this.isFlickering);
-    }
-  }
-
-  attackStep() {
-    super.attackStep();
-
-    if (this.isFlickering) {
-      this.flickerTicksRemaining--;
-      // double flicker on the flicker tick
-      this.extendedGltfModelInstance?.setFlickerVisualState(true);
-      if (this.flickerTicksRemaining <= 0) {
-        this.isFlickering = false;
-        // reset to normal
-        this.extendedGltfModelInstance?.setFlickerVisualState(false);
-        // Set attack style before attacking
-        this.attackStyle = this.attackStyleForNewAttack();
-        this.attackFeedback = AttackIndicators.NONE;
-        if (Random.get() < 0.1 && !this.shouldRespawnMobs) {
-          const mobToResurrect = InfernoMobDeathStore.selectMobToResurect(this.region);
-          if (!mobToResurrect) {
-            this.attack() && this.didAttack();
-          } else {
-            // Set to 50% health
-            mobToResurrect.currentStats.hitpoint = Math.floor(mobToResurrect.stats.hitpoint / 2);
-            mobToResurrect.dying = -1;
-            mobToResurrect.attackDelay = mobToResurrect.attackSpeed;
-
-            mobToResurrect.setLocation(this.respawnLocation(mobToResurrect));
-            mobToResurrect.playAnimation(mobToResurrect.idlePoseId);
-            mobToResurrect.cancelDeath();
-            mobToResurrect.aggro = Trainer.player;
-
-            mobToResurrect.perceivedLocation = mobToResurrect.location;
-            this.region.addMob(mobToResurrect);
-            // (15, 10) to  (21 , 22
-            this.attackDelay = 8;
-            this.playAnimation(3);
-          }
-        } else {
-          this.attack() && this.didAttack();
-        }
-        this.attackDelay = this.attackSpeed;
-      }
-      return;
-    }
-    this.attackIfPossible();
-  }
-
   attackIfPossible() {
     this.hadLOS = this.hasLOS;
     this.setHasLOS();
 
-    if (!this.aggro || this.stunned > 0 || this.frozen > 0 || this.attackDelay > 0 || this.isDying()) {
+    if (!this.aggro || !this.canAttack() || this.attackDelay > 0 || !this.hasLOS) return;
+    const { x, y } = this.aggro.location;
+    if (Collision.collisionMath(this.location.x, this.location.y, this.size, x, y, 1)) return;
+
+    this.attackFeedback = AttackIndicators.NONE;
+    if (!this.shouldRespawnMobs && Random.get() < 0.1 && this.resurrect()) {
+      this.attackDelay = RESURRECT_DELAY;
       return;
     }
-
-    const isUnderAggro = Collision.collisionMath(
-      this.location.x,
-      this.location.y,
-      this.size,
-      this.aggro.location.x,
-      this.aggro.location.y,
-      1,
-    );
-
-    if (!isUnderAggro && this.hasLOS) {
-      // start flicker BEFORE initiating attack
-      this.isFlickering = true;
-      this.flickerTicksRemaining = this.flickerDurationTicks;
-      //resetting visual state
-      this.extendedGltfModelInstance?.setFlickerVisualState(false);
-      // wait for flicker to finish before attacking
-      this.attackDelay = this.flickerDurationTicks;
-      return;
-    }
+    this.attackStyle = this.attackStyleForNewAttack();
+    this.attack() && this.didAttack();
   }
 
   override get attackAnimationId() {
-    return 2;
+    return this.attackStyle === "stab" ? 4 : 2;
   }
 
   override get deathAnimationId() {

@@ -15,8 +15,8 @@ import {
     ROAR_NEXT_AUTO,
     ROAR_SCREAM_DELAY,
     ROCK_STEPS,
-    SPLIT_DELAY,
-    SPLIT_HIT_DELAY,
+    SPLIT_DELAYS,
+    SPLIT_HIT_DELAYS,
     WAVE_ROW_TICKS,
     ZEBAK_SIZE,
     ZEBAK_TILE,
@@ -72,14 +72,14 @@ test("the island: floor x22-38, z23-41, walled off from the water round it", () 
     for (const steps of ROCK_STEPS) assert.ok(!fight.blocked(steps.land));
 });
 
-test("first auto 10 ticks in; a projectile splits after 4 and lands 5 later, every 7 ticks", () => {
+test("first auto 10 ticks in; a projectile splits after 4 and lands 4 later, every 7 ticks", () => {
     const { run, missiles } = setup();
-    run(FIRST_ATTACK + SPLIT_DELAY + SPLIT_HIT_DELAY - 1);
+    run(FIRST_ATTACK + SPLIT_DELAYS[0] + SPLIT_HIT_DELAYS[0] - 1);
     assert.equal(missiles.length, 0);
     run(1);
     assert.equal(missiles.length, 1);
     assert.equal(missiles[0].max, MISSILE_MAX);
-    assert.equal(missiles[0].tick, FIRST_ATTACK + SPLIT_DELAY + SPLIT_HIT_DELAY);
+    assert.equal(missiles[0].tick, FIRST_ATTACK + SPLIT_DELAYS[0] + SPLIT_HIT_DELAYS[0]);
     run(7);
     assert.equal(missiles.length, 2);
     assert.equal(missiles[1].tick - missiles[0].tick, 7);
@@ -98,7 +98,7 @@ test("melee only from beside his head; otherwise every auto is a projectile", ()
     const near = setup({ seed: 3 });
     near.player.tile = tile(ZEBAK_TILE.x + ZEBAK_SIZE, 32);
     assert.ok(isBeside(ZEBAK_TILE, ZEBAK_SIZE, near.player.tile));
-    near.run(300);
+    near.run(900);
     assert.ok(near.melee.length > 0);
     assert.ok(near.events.some((e) => e.kind === "message" && e.text.includes("bleed")), "a quarter of swings bleed instead");
 });
@@ -406,4 +406,8 @@ test("no tile thrown lands off the arena floor", () => {
     run(8);
     for (const j of fight.jugs) assert.ok(j.npc.tile.x >= GROUND_MIN.x && j.npc.tile.x <= GROUND_MAX.x && fight.isOpenFloor(j.npc.tile));
     for (const k of fight.poison.keys()) assert.ok(fight.isOpenFloor(tile(+k.split(",")[0], +k.split(",")[1])));
+});
+
+test("path level four and up shortens both flights by a tick", () => {
+    assert.deepEqual(SPLIT_DELAYS.map((d, i) => d + SPLIT_HIT_DELAYS[i]), [8, 8, 6]);
 });

@@ -1,12 +1,13 @@
 "use strict";
-import { CardinalDirection, Entity, EntityNames, FollowTargetInterpolator, InvisibleMovementBlocker, Mob, Player, Region, Settings, TileMarker } from "osrs-sdk";
+import { CardinalDirection, Entity, EntityNames, FollowTargetInterpolator, InvisibleMovementBlocker, Mob, Player, Region, Settings, SoundCache, TileMarker } from "osrs-sdk";
 import { Viewport } from "osrs-sdk";
-import type { Loadout, Location, ProjectileGraphic, RegionCamera } from "osrs-sdk";
+import type { Loadout, Location, ProjectileGraphic, RegionCamera, Unit } from "osrs-sdk";
 
 import { shuffle } from "lodash";
 import { chat } from "../../app/chat";
 import { dropIncomingHits } from "../../boss-kit/win";
 import type { TileFrame } from "../../core/tilePacks";
+import { infernoSound } from "./audio";
 import { InfernoMobDeathStore } from "./InfernoMobDeathStore";
 import { InfernoPillar } from "./InfernoPillar";
 import { InfernoScene } from "./InfernoScene";
@@ -33,8 +34,24 @@ export interface WaveSplit {
   ticks: number;
 }
 
+const DEATH_SOUNDS: Record<string, Parameters<typeof infernoSound>[0]> = {
+  [EntityNames.JAL_NIB]: "blobDeath",
+  [EntityNames.JAL_MEJ_RAJ]: "batDeath",
+  [EntityNames.JAL_AK]: "blobDeath",
+  [EntityNames.JAL_AK_REK_KET]: "blobDeath",
+  [EntityNames.JAL_AK_REK_MEJ]: "blobDeath",
+  [EntityNames.JAL_AK_REK_XIL]: "blobDeath",
+  [EntityNames.JAL_IM_KOT]: "meleerDeath",
+  [EntityNames.JAL_XIL]: "mageRangerDeath",
+  [EntityNames.JAL_ZEK]: "mageRangerDeath",
+  [EntityNames.JAL_TOK_JAD]: "dragonDeath",
+  [EntityNames.JAL_MEJ_JAK]: "healerDeath",
+};
+
+/** Where you land when you jump in. */
+const LANDING: Location = { x: 24, y: 28 };
 const WAVE_START: Location = { x: 28, y: 17 };
-const JAD_START: Location = { x: 18, y: 25 };
+const JAD_START: Location = { x: 28, y: 28 };
 const TRIPLE_JAD_START: Location = { x: 25, y: 27 };
 const ZUK_START: Location = { x: 25, y: 15 };
 /** Zuk stands far taller than the north ridge: start zoomed out enough to see his head and shoulders. */
@@ -47,7 +64,7 @@ const ZUK_MARKERS: [number, string][] = [
 ];
 
 /**
- * The Inferno, waves 1-69 in a row: each wave starts NEXT_WAVE_TICKS after the last one dies, as in
+ * The Inferno, waves 1-69 in a row: each wave starts NEXT_WAVE_TICKS after the last one's bodies are gone, as in
  * upstream's wave-progression mode, which is always on here. Ported from Supalosa's open-source
  * infernotrainer (GPL-3), with the page-sidebar wiring replaced by the site's panel.
  */
@@ -62,7 +79,6 @@ export class InfernoRegion extends Region {
   won = false;
 
   private nextWaveIn = -1;
-  private lastAlive = 0;
   private spawnIndicators: Entity[] = [];
 
   constructor(
@@ -111,7 +127,6 @@ export class InfernoRegion extends Region {
     this.splits = [];
     this.won = false;
     this.nextWaveIn = -1;
-    this.lastAlive = 0;
     this.spawnIndicators = [];
     InfernoMobDeathStore.clearDeadMobs();
 
@@ -184,7 +199,6 @@ export class InfernoRegion extends Region {
   }
 
   private progress() {
-    const alive = this.mobs.filter((mob) => mob.dying === -1).length;
     if (this.wave === ZUK_WAVE) {
       const zuk = this.zuk;
       if (!this.won && (!zuk || zuk.dying >= 0 || zuk.currentStats.hitpoint <= 0)) {
@@ -196,23 +210,27 @@ export class InfernoRegion extends Region {
       }
       return;
     }
-    if (alive === 0 && this.lastAlive > 0 && this.nextWaveIn === -1) {
+    // A wave is over once its last body is gone: a blob's children join before their parent leaves.
+    const left = [...this.mobs, ...this.newMobs].some((mob) => mob.dying !== 0);
+    if (!left && this.nextWaveIn === -1) {
       this.splits.push({ wave: this.wave, ticks: this.waveTicks });
       chat.push(`Wave ${this.wave} completed in ${formatTicks(this.waveTicks)}.`, "ff981f");
       this.nextWaveIn = NEXT_WAVE_TICKS;
       if (this.wave === REGULAR_WAVES) for (const pillar of this.pillars()) pillar.collapse();
-    }
-    // A blob dying late splits into bloblets: the wave isn't over after all.
-    if (this.nextWaveIn > 0 && alive > 0) {
-      this.splits.pop();
-      this.nextWaveIn = -1;
+      return;
     }
     if (this.nextWaveIn > 0 && --this.nextWaveIn === 0) {
       this.nextWaveIn = -1;
       this.wave++;
       this.startWave(this.player);
     }
-    this.lastAlive = alive;
+  }
+
+
+  /** The sound of a monster's death, with its animation. */
+  override onUnitDeath(unit: Unit) {
+    const sound = DEATH_SOUNDS[unit.mobName() ?? ""];
+    if (sound) SoundCache.play(infernoSound(sound));
   }
 
   private pillars(): InfernoPillar[] {
@@ -231,7 +249,7 @@ export class InfernoRegion extends Region {
     chat.push(`Wave: ${this.wave}${this.wave > REGULAR_WAVES ? ` (${waveName(this.wave)})` : ""}`, "ef1020");
 
     if (this.wave <= REGULAR_WAVES) {
-      if (this.options.wave === this.wave) player.location = { ...WAVE_START };
+      if (this.options.wave === this.wave) player.location = { ...(this.wave === 1 ? LANDING : WAVE_START) };
       this.spawns = spawns ?? InfernoWaves.getRandomSpawns();
       this.updateSpawnIndicators(this.spawns);
       InfernoWaves.spawn(this, player, this.randomPillar(), this.spawns, this.wave).forEach(this.addMob.bind(this));
@@ -240,14 +258,14 @@ export class InfernoRegion extends Region {
 
     if (this.wave === JAD_WAVE) {
       if (this.options.wave === this.wave) player.location = { ...JAD_START };
-      this.addMob(new JalTokJad(this, { x: 23, y: 27 }, { aggro: player, attackSpeed: 8, stun: 1, healers: 5, isZukWave: false }));
+      this.addMob(new JalTokJad(this, { x: 19, y: 25 }, { aggro: player, attackSpeed: 8, stun: 4, healers: 5, isZukWave: false }));
       return;
     }
 
     if (this.wave === TRIPLE_JAD_WAVE) {
       if (this.options.wave === this.wave) player.location = { ...TRIPLE_JAD_START };
-      const stuns = shuffle([1, 4, 7]);
-      for (const [i, at] of [{ x: 18, y: 24 }, { x: 28, y: 24 }, { x: 23, y: 35 }].entries()) {
+      const stuns = shuffle([4, 7, 10]);
+      for (const [i, at] of [{ x: 28, y: 26 }, { x: 19, y: 25 }, { x: 22, y: 37 }].entries()) {
         this.addMob(new JalTokJad(this, at, { aggro: player, attackSpeed: 9, stun: stuns[i], healers: 3, isZukWave: false }));
       }
       return;

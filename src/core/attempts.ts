@@ -33,6 +33,8 @@ export interface AttemptLog {
     readonly prayers: PrayerCheck[];
     practice: boolean;
     readonly gear: string;
+    /** The version of the fight played when it isn't the usual one ("Awakened", "From wave 69"), else "". */
+    readonly variant: string;
     /** Set when this attempt took over an earlier one's replay: the tick it went on from (ticks before are that attempt's). */
     takenOverAt?: number;
 }
@@ -54,8 +56,8 @@ export interface AttemptStats {
     readonly prayerMissed: number;
 }
 
-export function newAttempt(sim: string, startedAt: number, gear = "", practice = false): AttemptLog {
-    return { sim, startedAt, endTick: 0, firstCombatTick: null, outcome: null, taken: [], dealt: [], prayers: [], practice, gear };
+export function newAttempt(sim: string, startedAt: number, gear = "", practice = false, variant = ""): AttemptLog {
+    return { sim, startedAt, endTick: 0, firstCombatTick: null, outcome: null, taken: [], dealt: [], prayers: [], practice, gear, variant };
 }
 
 /**
@@ -63,7 +65,7 @@ export function newAttempt(sim: string, startedAt: number, gear = "", practice =
  * and it never counts as a best, as it didn't play the whole fight.
  */
 export function takeOverAttempt(from: AttemptLog, tick: number, startedAt: number): AttemptLog {
-    const log = newAttempt(from.sim, startedAt, from.gear, true);
+    const log = newAttempt(from.sim, startedAt, from.gear, true, from.variant);
     log.takenOverAt = tick;
     log.endTick = tick;
     log.taken.push(...from.taken.filter((hit) => hit.tick <= tick));
@@ -132,17 +134,31 @@ export interface BestResult {
     readonly previous: Best | null;
 }
 
+/** Where [sim]'s best in [variant] is kept: each version of a fight has its own, the usual one under the sim's own key. */
+export const bestKey = (sim: string, variant = "") => (variant ? `${sim}|${variant}` : sim);
+
+/** [sim]'s best to show where no version is picked: the usual fight's, else the fastest of its other versions. */
+export function anyBest(bests: Bests, sim: string): (Best & { readonly variant: string }) | null {
+    if (bests[sim]) return { ...bests[sim], variant: "" };
+    const prefix = `${sim}|`;
+    const others = Object.entries(bests)
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, best]) => ({ ...best, variant: key.slice(prefix.length) }));
+    return others.sort((a, b) => a.ticks - b.ticks)[0] ?? null;
+}
+
 /** A finished kill against the personal bests; practice runs and anything but a kill never count. */
 export function updateBest(bests: Bests, log: AttemptLog): BestResult {
-    const previous = bests[log.sim] ?? null;
+    const key = bestKey(log.sim, log.variant);
+    const previous = bests[key] ?? null;
     const ticks = fightTicks(log);
     if (log.outcome !== "kill" || log.practice || ticks <= 0 || (previous && previous.ticks <= ticks)) {
         return { bests, isNew: false, previous };
     }
-    return { bests: { ...bests, [log.sim]: { ticks, at: log.startedAt, gear: log.gear } }, isNew: true, previous };
+    return { bests: { ...bests, [key]: { ticks, at: log.startedAt, gear: log.gear } }, isNew: true, previous };
 }
 
-/** What the attempts list keeps of each go once the page is closed. */
+/** What is kept of each go once the page is closed. Entries saved by older versions lack the optional fields. */
 export interface AttemptSummary {
     readonly at: number;
     readonly outcome: Outcome;
@@ -150,15 +166,46 @@ export interface AttemptSummary {
     readonly taken: number;
     readonly dealt: number;
     readonly practice: boolean;
+    readonly variant?: string;
+    readonly gear?: string;
+    readonly hits?: number;
+    readonly prayerChecks?: number;
+    readonly prayerMissed?: number;
+    /** What hurt most, biggest first. */
+    readonly sources?: readonly SourceTotal[];
 }
 
 export const HISTORY_LENGTH = 20;
+const SOURCES_KEPT = 3;
 
+/** A full, normal go that ended in a kill or a death: practice runs, taken-over replays and restarts aren't. */
+export const isTry = (entry: AttemptSummary) => !entry.practice && entry.outcome !== "restart";
+
+/** Adds [log] to the front, keeping the last tries of each version of the fight; practice runs and restarts have their own share, so they never push a try out. */
 export function addToHistory(history: AttemptSummary[], log: AttemptLog): AttemptSummary[] {
     if (!log.outcome) return history;
     const stats = summarize(log);
-    const entry = { at: log.startedAt, outcome: log.outcome, ticks: stats.ticks, taken: stats.damageTaken, dealt: stats.damageDealt, practice: log.practice };
-    return [entry, ...history].slice(0, HISTORY_LENGTH);
+    const entry: AttemptSummary = {
+        at: log.startedAt,
+        outcome: log.outcome,
+        ticks: stats.ticks,
+        taken: stats.damageTaken,
+        dealt: stats.damageDealt,
+        practice: log.practice,
+        variant: log.variant,
+        gear: log.gear,
+        hits: stats.hitsTaken,
+        prayerChecks: stats.prayerChecks,
+        prayerMissed: stats.prayerMissed,
+        sources: stats.bySource.filter((s) => s.damage > 0).slice(0, SOURCES_KEPT),
+    };
+    const kept = new Map<string, number>();
+    return [entry, ...history].filter((e) => {
+        const share = isTry(e) ? `try|${e.variant ?? ""}` : "other";
+        const count = (kept.get(share) ?? 0) + 1;
+        kept.set(share, count);
+        return count <= HISTORY_LENGTH;
+    });
 }
 
 /** The tick nearest [ms] into a recording whose ticks landed at [tickTimes] (ms, ascending). */

@@ -17,9 +17,9 @@ import {
     HEALER_POINTS,
     HEALER_REACH_TAGGED,
     JAD_HEALER_HP,
-    JAD_LAND_TICKS,
     JAD_MELEE_SPEED,
     JAD_PRAYER_TICKS,
+    JAD_ROCK_TICKS,
     JadHealers,
     JadStyle,
     KEK_RECOIL,
@@ -32,6 +32,7 @@ import {
     SPAWN_TILES,
     Spawn,
     SpawnPoint,
+    jadFireTicks,
     jadStyle,
     mejkotHealTarget,
     tokkul,
@@ -385,7 +386,7 @@ class CavesController extends MonsterRoomController {
         this.bridge.npcHit(mob, weapon, style === "ranged" ? "range" : "magic", style === "ranged" ? "missiles" : "magic", 0, delay);
     }
 
-    /** Jad's wind-up shows the style; the prayer counts [JAD_PRAYER_TICKS] later and the hit lands a tick after. */
+    /** Jad's wind-up shows the style; the prayer counts [JAD_PRAYER_TICKS] later, when the fire or the rock is on its way. */
     private jadAttack(mob: CaveMob, close: boolean) {
         const style = jadStyle(this.rng, close);
         mob.lastStyle = style;
@@ -399,21 +400,16 @@ class CavesController extends MonsterRoomController {
             mob.play("seq.lordmagmus_fire");
             const corner = mob.npc.tile;
             this.fx.spot("spotanim.tzhaar_fire_spit_launch", { x: corner.x + 2, z: corner.z + 2 }, JAD_MOUTH);
-            this.fx.later(JAD_PRAYER_TICKS - 1, () => {
-                if (!mob.npc.alive) return;
-                for (const spot of ["spotanim.tzhaar_fire_spit_travel", "spotanim.tzhaar_fire_spit_follow_travel", "spotanim.tzhaar_fire_spit_end_travel"] as const)
-                    this.fx.projectile(mob.npc, this.bridge.sim, spot, JAD_LAND_TICKS - JAD_PRAYER_TICKS + 1);
-            });
-        } else {
-            mob.play("seq.lordmagmus_smash");
-            this.fx.later(JAD_PRAYER_TICKS - 1, () => {
-                if (mob.npc.alive) this.fx.spot("spotanim.tzhaar_rock_smash", this.bridge.sim);
-            });
-        }
+        } else mob.play("seq.lordmagmus_smash");
         this.fx.later(JAD_PRAYER_TICKS, () => {
             if (!mob.npc.alive) return;
+            const flight = style === "magic" ? jadFireTicks(this.distanceTo(mob)) : JAD_ROCK_TICKS;
+            if (style === "magic")
+                for (const spot of ["spotanim.tzhaar_fire_spit_travel", "spotanim.tzhaar_fire_spit_follow_travel", "spotanim.tzhaar_fire_spit_end_travel"] as const)
+                    this.fx.projectile(mob.npc, this.bridge.sim, spot, Math.max(1, flight));
+            else this.fx.spot("spotanim.tzhaar_rock_smash", this.bridge.sim);
             const weapon = fixedMax(style === "magic" ? this.weapons.magic : this.weapons.ranged, max);
-            this.bridge.npcHit(mob, weapon, style === "magic" ? "magic" : "range", style === "magic" ? "magic" : "missiles", 0, JAD_LAND_TICKS - JAD_PRAYER_TICKS);
+            this.bridge.npcHit(mob, weapon, style === "magic" ? "magic" : "range", style === "magic" ? "magic" : "missiles", 0, flight);
         });
     }
 }

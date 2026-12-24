@@ -181,7 +181,7 @@ test("a tornado on your tile hits every tick, by armour tier", () => {
 
 test("it prays against the style that hit it 6 times off its prayer, zeros included", () => {
     const { fight } = setup();
-    assert.equal(fight.protect, "melee");
+    fight.protect = "melee";
     assert.equal(fight.hitBoss(30, "melee"), 0, "prayed-against hits do nothing");
     for (let i = 0; i < OFF_PRAYER_SWITCH - 1; i++) fight.hitBoss(i % 2 ? 0 : 10, "ranged");
     assert.equal(fight.protect, "melee");

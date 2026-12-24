@@ -193,7 +193,8 @@ export class HunllefFight {
     readonly rules: ModeRules;
     ticks = 0;
     style: AttackStyle = "ranged";
-    protect: Protection = "melee";
+    /** Any of the three to begin with (wiki: check which on entering the Gauntlet). */
+    protect: Protection;
     offPrayer = 0;
     floor: Floor | null = null;
     readonly tornadoes: Tornado[] = [];
@@ -222,6 +223,7 @@ export class HunllefFight {
         this.rules = MODES[mode];
         this.boss = new SimNpc(`npc.crystal_hunllef_melee${this.rules.suffix}`, HOME, this.rules.hitpoints);
         this.tornadoAt = fx.roll(TORNADO_EVERY);
+        this.protect = fx.random.pick(["melee", "ranged", "magic"] as const);
     }
 
     get dead(): boolean {

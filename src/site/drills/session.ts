@@ -57,6 +57,7 @@ class DrillSession {
         for (const round of rounds) this.tally.add(round);
         player.currentStats.hitpoint = Math.max(player.currentStats.hitpoint, player.stats.hitpoint);
         player.currentStats.prayer = Math.max(player.currentStats.prayer ?? 0, player.stats.prayer ?? 0);
+        player.currentStats.run = player.stats.run;
         if (this.tally.done) this.finish(region);
         this.changed();
     }

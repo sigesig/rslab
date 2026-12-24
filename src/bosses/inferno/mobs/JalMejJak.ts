@@ -2,23 +2,26 @@
 
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "../assets";
-import { Assets, ProjectileOptions, Weapon, Unit, AttackBonuses, Random, ArcProjectileMotionInterpolator, Projectile, DelayedAction, Mob, UnitBonuses, UnitTypes, Model, GLTFModel, EntityNames } from "osrs-sdk";
+import { Assets, ProjectileOptions, Weapon, Unit, AttackBonuses, Random, ArcProjectileMotionInterpolator, Projectile, DelayedAction, Mob, SoundCache, UnitBonuses, UnitTypes, Model, GLTFModel, EntityNames } from "osrs-sdk";
 
+import { infernoSound } from "../audio";
 import { InfernoHealerSpark } from "../InfernoHealerSpark";
+import { sparkTiles } from "../sparks";
 
 const Spark = { id: INFERNO_ASSETS.spotAnims.healerSpark.id };
 
 const HEAL_PROJECTILE_SETTINGS: ProjectileOptions = {
-  setDelay: 3,
+  setDelay: 4,
   visuals: { spotAnim: Spark },
 }
 class HealWeapon extends Weapon {
   calculateHitDelay(distance: number) {
-    return 3;
+    return 4;
   }
 
   attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions): boolean {
-    this.damage = -Math.floor(Random.get() * 25);
+    this.damage = -(15 + Math.floor(Random.get() * 10));
+    SoundCache.play(infernoSound("fireBlast", 0.05));
     this.registerProjectile(from, to, bonuses, HEAL_PROJECTILE_SETTINGS);
     return true;
   }
@@ -43,27 +46,9 @@ class AoeWeapon extends Weapon {
   attack(from: Unit, to: Unit): boolean {
     const playerLocation = from.aggro!.location;
 
-    const xMin = from.location.x - 5;
-    const xMax = from.location.x + 5; // exclusive
-    const yMin = 14;
-    const yMax = 18; // exclusive
-    
-    function generateRandomLocation() {
-      return {
-        x: xMin + (Math.floor(Random.get() * (xMax - xMin))),
-        y: yMin + Math.floor(Random.get() * (yMax - yMin)),
-        z: 0,
-      };
-    }
-
-    // If the player is within the box, create a spark at their location.
-    const spark1Location = (playerLocation.x >= xMin && playerLocation.x < xMax && playerLocation.y >= yMin && playerLocation.y < yMax) ? {
-      x: playerLocation.x,
-      y: playerLocation.y,
-      z: 0,
-    } : generateRandomLocation();
-
-    const [spark2Location, spark3Location] = [generateRandomLocation(), generateRandomLocation()];
+    const [spark1Location, spark2Location, spark3Location] = sparkTiles(from.location, playerLocation, () => Random.get())
+      .map((tile) => ({ ...tile, z: 0 }));
+    SoundCache.play(infernoSound("fireBlast", 0.05));
     from.region.addProjectile(new Projectile(new InfernoSparkWeapon(), 0, from, spark1Location, "magic", AOE_PROJECTILE_SETTINGS))
     from.region.addProjectile(new Projectile(new InfernoSparkWeapon(), 0, from, spark2Location, "magic", AOE_PROJECTILE_SETTINGS))
     from.region.addProjectile(new Projectile(new InfernoSparkWeapon(), 0, from, spark3Location, "magic", AOE_PROJECTILE_SETTINGS))
@@ -176,6 +161,10 @@ export class JalMejJak extends Mob {
     return false;
   }
 
+  hitSound() {
+    return infernoSound("healerHit");
+  }
+
   create3dModel(): Model {
     return CacheRenderModel.forRenderable(this, CacheRenderReferences.npc(INFERNO_ASSETS.npcs.jalMejJak.id));
   }
@@ -201,6 +190,8 @@ export class JalMejJak extends Mob {
     super.attackStep();
     if (this.lastAggro && this.lastAggro != this.aggro) {
       this.nulledTicks = 2;
+      // Its first sparks come the tick after the hit that turned it, whatever its healing was at.
+      this.attackDelay = 1;
     }
     this.lastAggro = this.aggro ?? null;
   }

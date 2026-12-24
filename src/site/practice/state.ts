@@ -15,12 +15,14 @@ class PracticeState {
     drill: string | null = null;
     /** Times invincibility caught a hit that would have killed the player since the fight was last reset. */
     saves = 0;
+    /** What was done to this fight that makes it easier than a real one (a phase skipped, attacks turned off), until the next reset. */
+    private eased = new Set<string>();
     private listeners = new Set<() => void>();
     private version = 0;
 
     /** Whether anything makes this run easier or different from a real kill (personal bests should skip it). */
     get active() {
-        return this.speed !== 1 || this.invincible || this.start !== null || this.drill !== null;
+        return this.speed !== 1 || this.invincible || this.start !== null || this.drill !== null || this.eased.size > 0;
     }
 
     /** Short labels for each active option, e.g. ["0.5x speed", "Invincible"]. */
@@ -29,6 +31,7 @@ class PracticeState {
         if (this.start) flags.push(`Start: ${this.start}`);
         if (this.speed !== 1) flags.push(`${this.speed}x speed`);
         if (this.invincible) flags.push("Invincible");
+        flags.push(...this.eased);
         return flags;
     }
 
@@ -43,6 +46,18 @@ class PracticeState {
         this.invincible = on;
         replaceParam(INVINCIBLE_PARAM, on ? "1" : null);
         this.changed();
+    }
+
+    /** Marks the fight under way as practice because of [what], shown in the banner. */
+    ease(what: string) {
+        if (this.eased.has(what)) return;
+        this.eased.add(what);
+        this.changed();
+    }
+
+    newFight() {
+        this.saves = 0;
+        this.eased.clear();
     }
 
     subscribe = (listener: () => void) => {
@@ -101,7 +116,7 @@ export function installPractice(region: Region, params: URLSearchParams) {
     if (seed !== null) replaceParam("seed", null);
     const initialise = region.initialiseRegion.bind(region);
     region.initialiseRegion = () => {
-        practice.saves = 0;
+        practice.newFight();
         if (typeof seeded.seed === "number") {
             const rng = new Rng(seeded.seed ^ 0x9e3779b9);
             Random.setRandom(() => rng.next());

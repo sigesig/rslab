@@ -1,7 +1,7 @@
 import { CardinalDirection, InvisibleMovementBlocker, Player, Region, Settings, TileMarker } from "osrs-sdk";
 import { randomSeed } from "../../core/rng";
 import type { Loadout } from "osrs-sdk";
-import { OLM_ARENA } from "../olm/olm";
+import { OLM_ARENA, isOlmFloor } from "../olm/olm";
 import { OLM_ROOM_REGION } from "../../assets";
 import { chat } from "../../app/chat";
 import type { TileFrame } from "../../core/tilePacks";
@@ -76,9 +76,8 @@ export class OlmRegion extends Region {
     /** The raid seals both passages once the fight starts. */
     private blockOutsideArena() {
         for (let x = OLM_ARENA.minX - 1; x <= OLM_ARENA.maxX + 1; x++) {
-            for (let z = OLM_ARENA.minZ - 1; z <= OLM_ARENA.maxZ + 1; z++) {
-                const edge = x < OLM_ARENA.minX || x > OLM_ARENA.maxX || z < OLM_ARENA.minZ || z > OLM_ARENA.maxZ;
-                if (edge) this.addEntity(new InvisibleMovementBlocker(this, toTrainer({ x, z })));
+            for (let z = OLM_ARENA.entranceZ - 1; z <= OLM_ARENA.maxZ + 1; z++) {
+                if (!isOlmFloor({ x, z })) this.addEntity(new InvisibleMovementBlocker(this, toTrainer({ x, z })));
             }
         }
     }

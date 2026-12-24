@@ -24,16 +24,16 @@ function setup(opts: { raid?: number; path?: number; invocations?: string[]; see
     return { fx, player, fight, run };
 }
 
-test("six autos in one style, then a special that moves him to the next style", () => {
+test("seven autos in one style, then a special that moves him to the next style", () => {
     const { fight, run } = setup();
     const seen: string[] = [];
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 8; i++) {
         seen.push(fight.nextAttack() ?? "hold");
         run(6);
     }
-    assert.deepEqual(seen, ["melee", "melee", "melee", "melee", "melee", "melee", "special"]);
+    assert.deepEqual(seen, ["melee", "melee", "melee", "melee", "melee", "melee", "melee", "special"]);
     assert.equal(fight.style, "ranged");
-    assert.equal(new AkkhaFight(new Fx(new Rng(1)), new ToaScaling(0), (k) => k === "stay_vigilant", open, new SimPlayer("p", PLAYER_START)).cadence, 5);
+    assert.equal(new AkkhaFight(new Fx(new Rng(1)), new ToaScaling(0), (k) => k === "stay_vigilant", open, new SimPlayer("p", PLAYER_START)).cadence, 6);
 });
 
 test("he takes nothing from the style he attacks (and prays) with", () => {
@@ -47,7 +47,7 @@ test("solo specials alternate memory and trail; Double Trouble repeats memory wi
     const { fight, fx } = setup({ seed: 3 });
     const picks: string[] = [];
     for (let round = 0; round < 4; round++) {
-        for (let i = 0; i < 6; i++) fight.nextAttack();
+        for (let i = 0; i < 7; i++) fight.nextAttack();
         fx.drain();
         fight.nextAttack();
         const seqs = fx.drain().filter((e) => e.kind === "npc-anim").map((e) => (e as { seq: string }).seq);
@@ -86,7 +86,7 @@ test("memory blasts spread out from the centre; shadow slams sweep in from the w
 
 test("standing in the unlit quadrants during a memory blast hurts; the lit one is safe", () => {
     const { fight, fx, player, run } = setup({ seed: 11 });
-    for (let i = 0; i < 6; i++) fight.nextAttack();
+    for (let i = 0; i < 7; i++) fight.nextAttack();
     let memory = false;
     for (let tries = 0; tries < 2 && !memory; tries++) {
         fx.drain();
@@ -94,7 +94,7 @@ test("standing in the unlit quadrants during a memory blast hurts; the lit one i
         memory = fx.drain().some((e) => e.kind === "npc-anim" && e.seq === "seq.npc_akkha_attack_magic_02_spear");
         if (!memory) {
             run(40);
-            for (let i = 0; i < 6; i++) fight.nextAttack();
+            for (let i = 0; i < 7; i++) fight.nextAttack();
         }
     }
     assert.ok(memory);
@@ -170,7 +170,7 @@ test("unstable orbs: 13 scaled +0..2, Protect from Magic cuts a quarter below ra
 
 test("trailing orbs drop behind a moving player and burst when stepped on", () => {
     const { fight, player, run } = setup({ seed: 5 });
-    for (let i = 0; i < 6; i++) fight.nextAttack();
+    for (let i = 0; i < 7; i++) fight.nextAttack();
     let trail = false;
     for (let tries = 0; tries < 2 && !trail; tries++) {
         fight.nextAttack();
@@ -178,7 +178,7 @@ test("trailing orbs drop behind a moving player and burst when stepped on", () =
         trail = (fight as unknown as { trailRunning: boolean }).trailRunning;
         if (!trail) {
             run(40);
-            for (let i = 0; i < 6; i++) fight.nextAttack();
+            for (let i = 0; i < 7; i++) fight.nextAttack();
         }
     }
     assert.ok(trail);
