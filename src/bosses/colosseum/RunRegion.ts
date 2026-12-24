@@ -608,6 +608,7 @@ export class ColosseumRunRegion extends ColosseumRegion implements ColosseumHost
     if (reentry >= 2) this.spreadSand(2, tile, reentry);
   }
 
+  /** Always called from a delayed action, whose own delayed actions run a tick later than asked: 0 is the next tick. */
   private spreadSand(pool: 2 | 3, last: Location, reentry: number) {
     DelayedAction.registerDelayedNpcAction(
       new DelayedAction(() => {
@@ -615,7 +616,7 @@ export class ColosseumRunRegion extends ColosseumRegion implements ColosseumHost
         if (!at) return;
         this.dropSand(at);
         if (pool < reentry) this.spreadSand(3, at, reentry);
-      }, 1),
+      }, 0),
     );
   }
 
