@@ -1,6 +1,7 @@
 import { CacheRenderModel, CacheRenderReference, CacheRenderReferences, Location, Mob, Region } from "osrs-sdk";
 import type { UILayerProjector } from "osrs-sdk";
 import { gv } from "../../assets";
+import { ClickBoxModel } from "./ClickBoxModel";
 import { locFacing } from "./coords";
 import type { Gameval } from "../../generated/gamevals";
 
@@ -12,6 +13,8 @@ export interface UseMobSpec {
     use: () => void;
     /** What it looks like: an npc or loc gameval, a bare cache model ("model:<id>"), or null to draw nothing. */
     model: () => UseModel | null;
+    /** Height in tiles of the invisible box that takes its clicks while it draws nothing (the scenery shows it). */
+    clickHeight?: number;
     pose?: () => number;
     /** Fixed facing in radians (a loc's orientation, see locFacing); a loc model without one faces as orientation 0. */
     rotation?: number;
@@ -155,6 +158,8 @@ export class UseMob extends Mob {
 
     override create3dModel() {
         const model = this.spec?.model();
-        return model ? CacheRenderModel.forRenderable(this, reference(model)) : (null as never);
+        if (model) return CacheRenderModel.forRenderable(this, reference(model));
+        const height = this.spec?.clickHeight;
+        return height ? new ClickBoxModel(this, this.size, height) : (null as never);
     }
 }

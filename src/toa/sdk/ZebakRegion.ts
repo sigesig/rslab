@@ -116,6 +116,7 @@ class ZebakController extends MonsterRoomController {
                         option: () => "Climb-up",
                         use: () => this.act(at, () => fight.climb(i)),
                         model: () => null,
+                        clickHeight: 0.5,
                         noOutline: true,
                     }),
                 );

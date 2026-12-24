@@ -174,6 +174,7 @@ export class OlmController extends Entity {
                 option: () => "Douse",
                 use: () => this.ops.start(from, () => this.douse(npc)),
                 model: () => null,
+                clickHeight: 1,
                 noOutline: true,
                 passable: true,
             });

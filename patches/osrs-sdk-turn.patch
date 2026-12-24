@@ -13,7 +13,7 @@ diff --git a/src/sdk/Unit.ts b/src/sdk/Unit.ts
  
 +  /** Radians turned per 20 ms client tick; 0 keeps the unit facing where it was placed. */
 +  get turnRate(): number {
-+    return 64 / 512;
++    return this.isPlayer ? 64 / 512 : Math.PI / 32;
 +  }
 +
    getPerceivedRotation(_tickPercent: number) {
