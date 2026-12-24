@@ -7,8 +7,7 @@ interface Sol {
     readonly currentStats: { hitpoint: number };
 }
 
-/** The slam by its own name, or by his on a build that doesn't name it. */
-const SLAMS = new Set(["Ground slam", "Sol Heredit"]);
+const SLAM = "Ground slam";
 
 /** Sol held at full hitpoints, where he only uses his spear and shield. */
 export class SolSlams implements DrillRun {
@@ -22,7 +21,7 @@ export class SolSlams implements DrillRun {
         const sol = this.find();
         if (!sol) return [];
         sol.currentStats.hitpoint = sol.stats.hitpoint;
-        this.damage += seen.hits.reduce((sum, hit) => (SLAMS.has(hit.source) ? sum + hit.damage : sum), 0);
+        this.damage += seen.hits.reduce((sum, hit) => (hit.source === SLAM ? sum + hit.damage : sum), 0);
         const struck = this.delay !== null && sol.attackDelay > this.delay;
         this.delay = sol.attackDelay;
         if (!struck) return [];

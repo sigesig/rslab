@@ -195,7 +195,7 @@ test("Sol's drill closes a round when his next attack starts, and holds him at f
     const drill = new SolSlams(() => sol);
     const at = (attackDelay: number, damage = 0) => {
         sol.attackDelay = attackDelay;
-        return drill.tick({ checks: [], hits: damage ? [{ source: "Sol Heredit", damage }] : [] });
+        return drill.tick({ checks: [], hits: damage ? [{ source: "Ground slam", damage }] : [] });
     };
     assert.deepEqual([at(1), at(0), at(7), at(5), at(1)].flat(), [], "the first attack only opens a round");
     assert.equal(sol.currentStats.hitpoint, 1500);

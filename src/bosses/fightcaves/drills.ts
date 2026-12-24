@@ -10,6 +10,6 @@ export const drills: DrillCard[] = [
         round: "attack",
         // In this rotation he walks out in sight of where you start; in most he stays behind the rocks until you move.
         query: { wave: "63", rotation: "7" },
-        sources: ["TzTok-Jad"],
+        sources: [{ source: "TzTok-Jad", styles: ["range", "magic"] }],
     },
 ];

@@ -124,6 +124,7 @@ prayer of its style. `test/deathReport.test.ts` fails when a named hit has no ti
 
 - Give every `Fx.hazard` a source name, and `need` when its style alone doesn't say which prayer stops it.
 - "Practise this attack" (`src/site/practiseAttack.ts`) winds the fight back `lead` ticks (default 8) before the hit.
+  When the boss has a drill for that hit, the button opens the drill instead (`drillFor`, see Drills).
 
 ## Guides
 
