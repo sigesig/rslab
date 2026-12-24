@@ -7,6 +7,7 @@ import type { AttemptLog, AttemptSummary, Best, Bests, BestResult, Outcome } fro
 import { hurt, mistakes } from "../../core/deathReport";
 import { tipsOf } from "../deathTips";
 import type { StateHistory } from "../../core/stateHistory";
+import { practice } from "../practice/state";
 import { Recording } from "./recorder";
 import type { PointerTrack } from "./recorder";
 import { HISTORY_BUDGET, addTakeoverRoot, clearInput, fightHistory, windBack } from "./takeover";
@@ -217,6 +218,7 @@ class FightLog {
 
     /** Why [attempt]'s replay can't be taken over at [tick] right now, or null when it can. */
     whyNoTakeOver(attempt: Attempt, tick: number): string | null {
+        if (practice.drill !== null) return "Drills can't be taken over";
         if (!attempt.history) return "This fight's state is no longer kept (only the last few are)";
         if (attempt.region !== this.region || attempt.region !== Trainer.player?.region) return "The fight has moved on to another room";
         if (!attempt.history.has(tick)) {

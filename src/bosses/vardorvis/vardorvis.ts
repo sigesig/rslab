@@ -1,13 +1,17 @@
-import { SimNpc, SimPlayer } from "../../core/actors.js";
+import { Protection, SimNpc, SimPlayer } from "../../core/actors.js";
 import { Fx } from "../../core/fx.js";
-import { Tile, chebyshev, sameTile, tile, tileKey, translate } from "../../core/tile.js";
+import { Range, range } from "../../core/rng.js";
+import { Tile, chebyshev, sameTile, tile, translate } from "../../core/tile.js";
+import { Dart, planCatchUp, planDart, besidePlayer, under } from "./spikes.js";
 
 /**
  * Vardorvis, the Stranglewood Ritual Site boss: a 2x2 melee fighter whose strength rises and
  * defence falls as he loses hitpoints, who heals half of every hit he lands, and who mixes in
  * swinging axes, darting spikes, his head's gaze and the strangle. Port of the lab server's
  * content/bosses/vardorvis, checked against the wiki (Vardorvis, Vardorvis/Strategies,
- * Vardorvis' Head). Tiles are region-local (region 4405, plane 0), x east and z north.
+ * Vardorvis' Head), with timings measured in Scim.GG's recordings and packet logs of both modes
+ * (github.com/scimgg/scimgg, docs/encounters/vardorvis-facts-spec.md and vardorvis-policy.md, MIT).
+ * Tiles are region-local (region 4405, plane 0), x east and z north.
  */
 
 export type VardorvisMode = "normal" | "awakened";
@@ -21,18 +25,28 @@ export interface ModeRules {
     /** Strength at full hitpoints, then at none; scales linearly between (wiki infobox). */
     readonly strength: readonly [number, number];
     readonly defence: readonly [number, number];
-    readonly axeMax: number;
+    readonly axe: Range;
     readonly bleed: number;
     readonly spikeMax: number;
     /** Ticks to destroy every spore. */
     readonly strangleTicks: number;
-    readonly strangleDamage: number;
+    readonly strangleDamage: Range;
     readonly axeInterval: number;
     readonly enragedAxeInterval: number;
     /** Axes also hit whoever stands where they appear, without a bleed. */
     readonly axesHitOnAppearing: boolean;
     /** The head may cast magic too, and fires pairs (magic and ranged) below half hitpoints. */
     readonly magicHeads: boolean;
+    /** What a head the player didn't pray against also hits. */
+    readonly headDamage: Range | null;
+    /** The share of a swing Protect from Melee lets through. */
+    readonly meleePrayed: number;
+    /** Heads and Strangles start below this many hitpoints. */
+    readonly gazeBelow: number;
+    /** Below this his next attack is his last ordinary one. */
+    readonly enrageBelow: number;
+    /** Attacks between two dashes. */
+    readonly attacksPerDash: number;
 }
 
 export const MODES: Record<VardorvisMode, ModeRules> = {
@@ -42,15 +56,20 @@ export const MODES: Record<VardorvisMode, ModeRules> = {
         magic: 215,
         strength: [270, 360],
         defence: [215, 145],
-        axeMax: 35,
+        axe: range(0, 35),
         bleed: 3,
         spikeMax: 25,
         strangleTicks: 5,
-        strangleDamage: 25,
+        strangleDamage: range(25, 25),
         axeInterval: 13,
         enragedAxeInterval: 8,
         axesHitOnAppearing: false,
         magicHeads: false,
+        headDamage: null,
+        meleePrayed: 0.25,
+        gazeBelow: 570,
+        enrageBelow: 231,
+        attacksPerDash: 6,
     },
     awakened: {
         hitpoints: 1400,
@@ -58,24 +77,28 @@ export const MODES: Record<VardorvisMode, ModeRules> = {
         magic: 215,
         strength: [391, 522],
         defence: [268, 181],
-        axeMax: 96,
+        axe: range(28, 96),
         bleed: 5,
         spikeMax: 40,
         strangleTicks: 3,
-        strangleDamage: 40,
+        strangleDamage: range(31, 40),
         axeInterval: 8,
         enragedAxeInterval: 8,
         axesHitOnAppearing: true,
         magicHeads: true,
+        headDamage: range(4, 6),
+        meleePrayed: 0.1,
+        gazeBelow: 1134,
+        enrageBelow: 280,
+        attacksPerDash: 5,
     },
 };
 
 export const BOSS_SIZE = 2;
 export const ATTACK_RATE = 5;
 export const MELEE_REACH = 1;
-/** Protect from Melee takes 75% off his swings and half off axes and spikes. */
-export const MELEE_PRAYED = 0.25;
-const SPECIAL_PRAYED = 0.5;
+/** Protect from Melee halves an axe's hit; it does nothing against spikes. */
+const AXE_PRAYED = 0.5;
 
 /** His spawn (south-west tile of his 2x2), which every arena offset is measured from. */
 export const SPAWN = tile(40, 25);
@@ -135,33 +158,31 @@ export interface Anchor {
 }
 
 const AXE_RING = 5;
-const AXE_INSET = 2;
 export const AXE_SIZE = 3;
-/** Tiles an axe flies on each of its four ticks. */
-export const AXE_STEPS = [2, 2, 2, 1] as const;
+/** Tiles an axe is from its tendril at the end of each tick, the first being where it slides from. */
+export const AXE_PATH = [1, 2, 4, 6, 8, 9] as const;
 export const ANCHORS: readonly Anchor[] = [-AXE_RING, 0, AXE_RING].flatMap((dx) =>
     [-AXE_RING, 0, AXE_RING].filter((dz) => dx !== 0 || dz !== 0).map((dz) => ({ dx, dz })),
 );
 export const heading = (a: Anchor) => ({ hx: -Math.sign(a.dx), hz: -Math.sign(a.dz) });
 
-/*
- * Measured in Scim.GG's two awakened recordings and packet logs (github.com/scimgg/scimgg,
- * docs/encounters/vardorvis-facts-spec.md, MIT): the first wave 9 ticks after the first hit (22 and 29
- * after he spawned), spikes 3 ticks after the dash, heads 14-28 ticks apart, the wave 8 ticks after an entangle.
- */
-const AXE_FIRST_DELAY = 9;
-/** Awakened: the wave after a Strangle comes 8 ticks after the entangle starts. */
-const AWAKENED_STRANGLE_AXE_GAP = 8;
-const AXE_WINDUP_ANIM = 2;
-const AXE_WINDUP = 4;
-const AXE_STEP_BASE = 2;
+/** The tendril throws its axe 3 ticks after it rises. */
+const AXE_WINDUP = 3;
+const AXE_WINDUP_ANIM = 1;
 const AXE_EXTRA_CHANCE = 4;
-const BLEED_HITS = 5;
-const BLEED_INTERVAL = 3;
+/** Awakened: a fourth axe grows likelier from 1140 hitpoints down to 462, never certain. */
+const FOURTH_AXE = { from: 1140, to: 462, most: 6 / 7 } as const;
+/** A bleed hits this many ticks after the axe did, and once more 2 ticks after each tick the player ran. */
+const BLEED_TICKS = [6, 11, 16] as const;
+const BLEED_RUN_DELAY = 2;
 
-/** How many axes a set throws at [hitpoints] (wiki; awakened adds one). */
-export function axeCount(hitpoints: number, mode: VardorvisMode, extra: boolean): number {
-    if (mode === "awakened") return hitpoints > 1380 ? 2 : hitpoints >= 462 ? (extra ? 4 : 3) : 4;
+/** How many axes a set throws at [hitpoints] for a [roll] of 0 to 1 (normal: wiki; awakened: recorded sets). */
+export function axeCount(hitpoints: number, mode: VardorvisMode, roll: number): number {
+    if (mode === "awakened") {
+        if (hitpoints > 1380) return 2;
+        return roll < Math.min(FOURTH_AXE.most, (FOURTH_AXE.from - hitpoints) / (FOURTH_AXE.from - FOURTH_AXE.to)) ? 4 : 3;
+    }
+    const extra = roll < 1 / AXE_EXTRA_CHANCE;
     return hitpoints > 690 ? 1 : hitpoints >= 231 ? (extra ? 3 : 2) : 3;
 }
 
@@ -173,84 +194,48 @@ export interface Axe {
     at: Tile | null;
     readonly npc: SimNpc;
     readonly tendril: SimNpc;
-    leg: number;
     struck: boolean;
 }
 
-/** Darting spikes: one dart above 500 hitpoints, two above 130, else three (scaled to awakened's hitpoints). */
-export function dartCount(hitpoints: number, max: number): number {
-    if (hitpoints > (500 * max) / 700) return 1;
-    if (hitpoints > (130 * max) / 700) return 2;
-    return 3;
+/** South-west tile of the axe from [anchor] at [leg] of its path. */
+export const axeTile = (anchor: Anchor, leg: number): Tile => {
+    const { hx, hz } = heading(anchor);
+    return translate(SPAWN, anchor.dx + hx * AXE_PATH[leg], anchor.dz + hz * AXE_PATH[leg]);
+};
+const axeCovers = (sw: Tile, t: Tile) => t.x >= sw.x && t.x < sw.x + AXE_SIZE && t.z >= sw.z && t.z < sw.z + AXE_SIZE;
+
+/** Darting spikes: normal goes by hitpoints (wiki), awakened has two darts below two thirds and three only enraged (recorded). */
+export function dartCount(hitpoints: number, mode: VardorvisMode, enraged: boolean): number {
+    if (mode === "awakened") return enraged ? 3 : hitpoints < 933 ? 2 : 1;
+    if (hitpoints > 500) return 1;
+    return hitpoints > 130 ? 2 : 3;
 }
 
-export interface Mark {
-    readonly dx: number;
-    readonly dz: number;
-    /** Client cycles before the crack shows. */
-    readonly delay: number;
-}
-
-const FLANKS: readonly [number, number][] = [-1, 1].flatMap((dx) => [-2, -1, 1, 2].map((dz) => [dx, dz] as [number, number]));
-const EXTENDED: readonly [number, number][] = [
-    [-1, 0],
-    [1, 0],
-    [-2, -1],
-    [-2, 1],
-    [2, -1],
-    [2, 1],
-];
-const MARK_CYCLES = [3, 6, 9, 12];
 const CENTRE_CYCLES = 6;
-
-/** The cracks each dart leaves round the player: half an X, the other half, then two more round them. */
-export function planDarts(darts: number, shuffle: <T>(items: readonly T[]) => T[]): Mark[][] {
-    const flanks = shuffle(FLANKS);
-    const sets: [number, number][][] = [[[0, 0], ...flanks.slice(0, 4)], flanks.slice(4, 8)];
-    if (darts >= 3) sets.push(shuffle(EXTENDED).slice(0, 2));
-    return sets.slice(0, Math.max(1, darts)).map((set) =>
-        set.map(([dx, dz], i) => ({ dx, dz, delay: dx === 0 && dz === 0 ? CENTRE_CYCLES : MARK_CYCLES[i % MARK_CYCLES.length] })),
-    );
-}
-
-/** South-west corners (from the player) he lands on round them, tried in a random order. */
-const DART_OFFSETS: readonly [number, number][] = [
-    [-1, 1],
-    [0, 1],
-    [-1, -2],
-    [0, -2],
-    [1, -1],
-    [1, 0],
-    [-2, -1],
-    [-2, 0],
-];
-const DART_STEP_BASE = 2;
 const SPIKE_STRIKE = 3;
-const DASH_COOLDOWN = 15;
-const DASH_COOLDOWN_ENRAGED = 10;
 
 export interface Crack {
     readonly tile: Tile;
     readonly strikesAt: number;
+    /** Client cycles its graphics wait. */
+    readonly delay: number;
 }
 
-const HEAD_GAZE_HP = 570;
-/** Single heads come 14-28 ticks apart; pairs (awakened below half) at least 10; enraged, nearly every swing carries a pair. */
-const HEAD_MIN_GAP = 14;
-const HEAD_SPREAD = 15;
-const PAIR_MIN_GAP = 10;
-const PAIR_SPREAD = 7;
-const HEAD_MIN_GAP_ENRAGED = 5;
-const HEAD_SPREAD_ENRAGED = 1;
-const HEAD_RANGE = 12;
-const HEAD_LAUNCH = 1;
+/** Ticks between volleys: a single head's, then a pair's. */
+const HEAD_GAP = 14;
+const PAIR_GAP = 10;
+/** Chance that a set of axes comes with a volley, late in the fight, and that an enraged swing does. */
+const HEAD_CHANCE = 3 / 4;
+const LATE_HEAD_CHANCE = 1 / 6;
+const LATE_HEAD_FRACTION = 0.33;
+const ENRAGED_HEAD_CHANCE = 8 / 9;
+const MAGIC_HEAD_CHANCE = 2 / 13;
 const HEAD_FLIGHT = 3;
-const HEAD_AREA = 3;
-export const HEAD_LIFETIME = 6;
+/** Heads rise in the 5x5 round the arena's middle, at least 2 tiles from the player. */
+const HEAD_AREA = 2;
+const MIDDLE = translate(SPAWN, 1, 1);
 const HEAD_DRAIN = 10;
 const HEAD_LOCKOUT = 3;
-/** He swings again two ticks after a gaze lands (wiki). */
-const AFTER_GAZE = 2;
 
 export interface Head {
     readonly npc: SimNpc;
@@ -259,9 +244,11 @@ export interface Head {
     readonly goneAt: number;
 }
 
-const STRANGLE_GAP = 25;
+/** Chance that a set of axes gives way to a Strangle. */
+const STRANGLE_CHANCE = 1 / 8;
 const STRANGLE_TELEGRAPH = 2;
-const STRANGLE_AXE_GAP = 13;
+/** He swings again 3 ticks after the swing that entangles, without showing it. */
+const HIDDEN_SWING = 3;
 const FIRST_SPORES = 4;
 const MAX_SPORES = 6;
 
@@ -271,16 +258,17 @@ export interface Strangle {
     ticksLeft: number;
 }
 
-export const ENRAGE_FRACTION = 0.33;
 const BARRIER_DROP_DELAY = 5;
 
-export type AttackPlan = "melee" | "dash";
+/** "hidden" is the swing he makes while the tendrils hold the player: it hits, but shows no animation. */
+export type AttackPlan = "melee" | "entangle" | "hidden" | "dash";
 
 export const MESSAGES = {
     gaze: "Vardorvis' head gazes upon you...",
     lockout: "You've been injured and can't use protection prayers!",
     entangle: "Vardorvis entangles you in some tendrils!",
     escape: "You manage to escape from the tendrils.",
+    bleed: "You have started bleeding!",
     tighten: "The tendrils tighten around you, damaging you in the process!",
 } as const;
 
@@ -301,14 +289,23 @@ export class VardorvisFight {
     entangled = false;
     freed = false;
     private strangles = 0;
+    /** The tick until which a Strangle keeps him where he is. */
+    private holdUntil = 0;
+    /** A set of axes gave way to a Strangle: his next swing entangles, unless the next set comes first. */
+    private strangleDue = false;
+    private afterStrangle = false;
+    private hiddenSwing = false;
     private nextAxes = Number.MAX_SAFE_INTEGER;
-    private strangleReadyAt = Number.MAX_SAFE_INTEGER;
-    private nextGaze = 0;
-    private dashReadyAt = 0;
-    /** Ticks until the boss may swing again (the engine runs the 5-tick clock; darts and gazes add to it). */
+    private lastVolley = Number.MIN_SAFE_INTEGER;
+    private volleyDue = false;
+    private volleys = 0;
+    private sinceDash = 0;
+    /** Ticks until the boss may swing again, beyond the engine's 5-tick clock. */
     extraDelay = 0;
-    dashing = false;
-    private bleed: { amount: number; ticks: number; clock: number } | null = null;
+    /** Darts still to come, where the attack began, and whether he spent a tick chasing before the next one. */
+    private darts: { left: number; index: number; origin: Tile; held: boolean; cracked: Tile[] } | null = null;
+    private dashedAt = -1;
+    private bleed: { amount: number; hitAt: number; due: number[] } | null = null;
     private lastPlayerTile: Tile;
 
     constructor(
@@ -342,8 +339,13 @@ export class VardorvisFight {
         return Math.floor(empty + (full - empty) * this.hpFraction);
     }
 
-    private get gazeThreshold(): number {
-        return Math.floor((HEAD_GAZE_HP * this.boss.maxHp) / 700);
+    /** He doesn't walk while he darts or holds the player in the tendrils. */
+    get rooted(): boolean {
+        return this.dashedAt === this.ticks || (this.darts !== null && !this.darts.held) || this.ticks < this.holdUntil;
+    }
+
+    get dashing(): boolean {
+        return this.darts !== null;
     }
 
     /** A player hit landing on him; the first one starts the fight. Returns the damage dealt. */
@@ -352,7 +354,7 @@ export class VardorvisFight {
         const dealt = Math.min(this.boss.hp, Math.max(0, damage));
         this.boss.hp -= dealt;
         if (!this.started) this.start();
-        if (this.boss.hp < this.boss.maxHp * ENRAGE_FRACTION && !this.enraged) this.enrageDue = true;
+        if (this.boss.hp < this.rules.enrageBelow && !this.enraged) this.enrageDue = true;
         if (this.dead) this.die();
         return dealt;
     }
@@ -360,13 +362,18 @@ export class VardorvisFight {
     private start() {
         this.started = true;
         this.barrierUp = true;
-        this.nextAxes = this.ticks + AXE_FIRST_DELAY;
-        this.strangleReadyAt = this.nextAxes + 1;
+        // His first swing comes a tick after the hit, the first axes one wave after that swing.
+        this.nextAxes = this.ticks + 1 + this.rules.axeInterval;
+        this.fx.sound("synth.dt2_vardorvis_spike_wall_spawn_01");
     }
 
     private die() {
         this.strangle = null;
+        this.darts = null;
+        this.bleed = null;
+        this.axes.length = 0;
         this.fx.later(BARRIER_DROP_DELAY, () => {
+            this.fx.sound("synth.dt2_vardorvis_spike_wall_despawn_01");
             this.barrierUp = false;
             this.barrierDown = true;
         });
@@ -380,32 +387,50 @@ export class VardorvisFight {
         this.lastPlayerTile = this.player.tile;
         this.tickStrangle();
         this.heads.splice(0, this.heads.length, ...this.heads.filter((h) => h.goneAt > this.ticks));
-        this.cracks = this.cracks.filter((c) => c.strikesAt >= this.ticks);
+        this.tickCracks();
         if (!this.started || this.dead) return;
+        this.tickAxes();
+        if (this.darts) this.nextDart();
         if (this.ticks >= this.nextAxes) this.axesOrStrangle();
     }
 
     /** What his next swing is, when the engine says he may swing (he stands beside the player). */
     nextAttack(): AttackPlan | null {
-        if (!this.started || this.dead || this.dashing || this.extraDelay > 0) return null;
-        const enrage = this.enrageDue;
-        const dashWeight = this.enraged ? 2 : 1;
-        const meleeWeight = this.enraged ? 5 : 6;
-        const dashReady = this.ticks >= this.dashReadyAt;
-        const roll = this.fx.random.nextInt(meleeWeight + (dashReady ? dashWeight : 0));
-        const plan: AttackPlan = roll >= meleeWeight ? "dash" : "melee";
-        if (enrage) {
+        if (!this.started || this.dead || this.darts || this.extraDelay > 0) return null;
+        const lastOrdinary = this.enrageDue;
+        const plan = this.pickAttack();
+        if (lastOrdinary) {
             this.enraged = true;
             this.enrageDue = false;
         }
-        if (plan === "dash") this.dash();
         return plan;
     }
 
-    /** His melee swing rolled [damage]; heals him when it lands and may call his head. */
+    private pickAttack(): AttackPlan {
+        if (this.hiddenSwing) {
+            this.hiddenSwing = false;
+            this.sinceDash++;
+            return "hidden";
+        }
+        if (this.strangleDue) {
+            this.strangleDue = false;
+            this.sinceDash++;
+            this.beginStrangle();
+            return "entangle";
+        }
+        if (this.sinceDash >= this.rules.attacksPerDash && this.ticks >= this.holdUntil) {
+            this.sinceDash = 0;
+            this.dash();
+            return "dash";
+        }
+        this.sinceDash++;
+        this.maybeGaze();
+        return "melee";
+    }
+
+    /** His swing rolled [damage]; half of it heals him when it lands, [delay] ticks from now. */
     meleeLanded(damage: number, delay: number): void {
         this.healLater(damage, delay);
-        this.maybeGaze();
     }
 
     private healLater(damage: number, delay: number) {
@@ -415,92 +440,87 @@ export class VardorvisFight {
         });
     }
 
-    private hurt(damage: number, delay: number, source: string, healDelay = delay) {
-        this.fx.hazard(this.player, damage, delay, source);
-        this.healLater(damage, healDelay);
+    private hurt(damage: number, source: string, need?: Protection) {
+        this.fx.hazard(this.player, damage, 0, source, need);
     }
 
     private axesOrStrangle() {
-        const strangleReady = this.ticks >= this.strangleReadyAt && this.boss.hp < this.gazeThreshold && this.strangle === null;
-        if (strangleReady && this.fx.random.nextInt(3) === 0) {
-            this.strangleReadyAt = this.ticks + STRANGLE_GAP;
-            this.nextAxes =
-                this.mode === "awakened" ? this.ticks + AWAKENED_STRANGLE_AXE_GAP : this.ticks + STRANGLE_TELEGRAPH + this.rules.strangleTicks + 1 + STRANGLE_AXE_GAP;
-            this.beginStrangle();
+        const late = this.boss.hp < this.rules.gazeBelow;
+        const followsStrangle = this.afterStrangle;
+        this.afterStrangle = false;
+        this.strangleDue = false;
+        this.nextAxes = this.ticks + (this.enraged ? this.rules.enragedAxeInterval : this.rules.axeInterval);
+        const spiking = this.darts !== null || this.cracks.some((c) => c.strikesAt > this.ticks);
+        if (late && !followsStrangle && !spiking && this.strangle === null && this.fx.random.next() < STRANGLE_CHANCE) {
+            this.strangleDue = true;
+            this.afterStrangle = true;
             return;
         }
-        this.nextAxes = this.ticks + (this.enraged ? this.rules.enragedAxeInterval : this.rules.axeInterval);
+        const chance = this.mode === "awakened" && this.boss.hp < this.boss.maxHp * LATE_HEAD_FRACTION ? LATE_HEAD_CHANCE : HEAD_CHANCE;
+        this.volleyDue = late && !this.enraged && (followsStrangle || this.fx.random.next() < chance);
         this.throwAxes();
     }
 
     private throwAxes() {
-        const extra = this.fx.random.nextInt(AXE_EXTRA_CHANCE) === 0;
-        const count = Math.min(ANCHORS.length, axeCount(this.boss.hp, this.mode, extra));
+        const count = Math.min(ANCHORS.length, axeCount(this.boss.hp, this.mode, this.fx.random.next()));
         const anchors = this.fx.random.shuffle(ANCHORS).slice(0, count);
+        this.fx.sound("synth.dt2_vardorvis_tentacle_spawn_01");
         for (const anchor of anchors) {
-            const tendril = new SimNpc("npc.vardorvis_big_tentacle", translate(SPAWN, anchor.dx, anchor.dz), 1);
-            const npc = new SimNpc("npc.vardorvis_axe", translate(SPAWN, anchor.dx, anchor.dz), 1);
-            const axe: Axe = { anchor, releaseAt: this.ticks + AXE_WINDUP, at: null, npc, tendril, leg: -1, struck: false };
+            const at = translate(SPAWN, anchor.dx, anchor.dz);
+            const tendril = new SimNpc("npc.vardorvis_big_tentacle", at, 1);
+            const axe: Axe = { anchor, releaseAt: this.ticks + AXE_WINDUP, at: null, npc: new SimNpc("npc.vardorvis_axe", axeTile(anchor, 0), 1), tendril, struck: false };
             this.axes.push(axe);
             this.fx.anim(tendril, "seq.npc_vardorvis_axe_01_spawn_01");
             this.fx.later(AXE_WINDUP_ANIM, () => this.fx.anim(tendril, "seq.npc_vardorvis_axe_01_attack_start"));
-            this.fx.later(AXE_WINDUP, () => this.release(axe));
+        }
+        // Awakened: whoever stands where one comes out is hit as it rises, once a set.
+        if (!this.rules.axesHitOnAppearing || !this.player.alive) return;
+        if (anchors.some((anchor) => axeCovers(axeTile(anchor, 0), this.player.tile))) this.axeHit(false);
+    }
+
+    /**
+     * Flies the axes. A tick hurts whoever ended the last one where the axe stood then, unless the axe was only just
+     * leaving that tile: stepping onto a tile an axe moves off is the skip.
+     */
+    private tickAxes() {
+        for (const axe of [...this.axes]) {
+            const leg = this.ticks - axe.releaseAt;
+            if (leg < 0) continue;
+            if (leg === 0) this.fx.anim(axe.npc, "seq.proj_vardorvis_axe_01");
+            const now = axeTile(axe.anchor, leg);
+            const p = this.player.tile;
+            if (!axe.struck && this.player.alive && axeCovers(now, p) && (leg <= 1 || !axeCovers(axeTile(axe.anchor, leg - 1), p))) {
+                axe.struck = true;
+                this.axeHit(true);
+            }
+            if (leg === AXE_PATH.length - 1) this.axes.splice(this.axes.indexOf(axe), 1);
+            else axe.npc.tile = axe.at = axeTile(axe.anchor, leg + 1);
         }
     }
 
-    private release(axe: Axe) {
-        if (this.dead) {
-            this.dropAxe(axe);
-            return;
-        }
-        const { hx, hz } = heading(axe.anchor);
-        axe.at = translate(SPAWN, axe.anchor.dx + hx * AXE_INSET, axe.anchor.dz + hz * AXE_INSET);
-        axe.npc.tile = axe.at;
-        this.fx.anim(axe.npc, "seq.proj_vardorvis_axe_01");
-        if (this.rules.axesHitOnAppearing) this.strikeAxe(axe, axe.at, axe.at, false);
-        AXE_STEPS.forEach((advance, i) => {
-            this.fx.later(AXE_STEP_BASE + i, () => {
-                if (this.dead || axe.at === null) return;
-                const from = axe.at;
-                const to = clampToArena(translate(from, hx * advance, hz * advance));
-                axe.at = to;
-                axe.npc.tile = to;
-                axe.leg = i;
-                this.strikeAxe(axe, from, to, true);
-                if (i === AXE_STEPS.length - 1) this.fx.later(1, () => this.dropAxe(axe));
-            });
-        });
+    /** Neither the axe nor the bleed heals him. */
+    private axeHit(bleed: boolean) {
+        const rolled = this.fx.roll(this.rules.axe);
+        this.hurt(this.player.protects("melee") ? Math.floor(rolled * AXE_PRAYED) : rolled, "Swinging axes");
+        this.fx.sound("synth.dt2_vardorvis_axe_player_impact_03");
+        if (!bleed) return;
+        this.fx.sound("synth.bleed_start");
+        this.fx.message(MESSAGES.bleed, "ff3045");
+        this.bleed = { amount: this.rules.bleed, hitAt: this.ticks, due: BLEED_TICKS.map((t) => this.ticks + t) };
     }
 
-    private dropAxe(axe: Axe) {
-        const at = this.axes.indexOf(axe);
-        if (at >= 0) this.axes.splice(at, 1);
-    }
-
-    private strikeAxe(axe: Axe, from: Tile, to: Tile, bleed: boolean) {
-        if (axe.struck || !this.player.alive) return;
-        const p = this.player.tile;
-        const minX = Math.min(from.x, to.x);
-        const minZ = Math.min(from.z, to.z);
-        const maxX = Math.max(from.x, to.x) + AXE_SIZE - 1;
-        const maxZ = Math.max(from.z, to.z) + AXE_SIZE - 1;
-        if (p.x < minX || p.x > maxX || p.z < minZ || p.z > maxZ) return;
-        axe.struck = true;
-        let damage = this.fx.random.nextInt(this.rules.axeMax + 1);
-        if (this.player.protects("melee")) damage = Math.floor(damage * SPECIAL_PRAYED);
-        this.hurt(damage, 1, "Swinging axes");
-        if (bleed) this.bleed = { amount: this.rules.bleed, ticks: BLEED_HITS * BLEED_INTERVAL, clock: 0 };
-    }
-
-    /** Bleed: a hit every 3 ticks, or every tick the player runs (wiki). */
+    /** Bleed: three hits, and another 2 ticks after each tick the player ran. */
     private tickBleed() {
         const b = this.bleed;
         if (!b) return;
-        const ran = chebyshev(this.player.tile, this.lastPlayerTile) >= 2;
-        b.clock++;
-        b.ticks--;
-        if (ran || b.clock % BLEED_INTERVAL === 0) this.hurt(b.amount, 0, "Bleed");
-        if (b.ticks <= 0 || !this.player.alive) this.bleed = null;
+        const last = b.hitAt + BLEED_TICKS[BLEED_TICKS.length - 1];
+        const ranOn = this.ticks - 1;
+        if (chebyshev(this.player.tile, this.lastPlayerTile) >= 2 && ranOn >= b.hitAt) {
+            const at = ranOn + BLEED_RUN_DELAY;
+            if (at <= last && !b.due.includes(at)) b.due.push(at);
+        }
+        if (b.due.includes(this.ticks)) this.hurt(b.amount, "Bleed");
+        if (this.ticks >= last || !this.player.alive) this.bleed = null;
     }
 
     get bleeding(): boolean {
@@ -514,48 +534,62 @@ export class VardorvisFight {
         return was;
     }
 
+    /** The first dart takes the place of a swing; the rest follow a tick apart, and he swings the tick after the last. */
     private dash() {
-        this.dashing = true;
-        this.dashReadyAt = this.ticks + (this.enraged ? DASH_COOLDOWN_ENRAGED : DASH_COOLDOWN);
-        const darts = dartCount(this.boss.hp, this.boss.maxHp);
-        const plan = planDarts(darts, (items) => this.fx.random.shuffle(items));
-        this.extraDelay = ATTACK_RATE + darts;
-        for (let i = 0; i < plan.length; i++) {
-            this.fx.later(DART_STEP_BASE + i, () => {
-                if (!this.dead) this.dart(plan[i]);
-                if (i === plan.length - 1) this.dashing = false;
-            });
+        const left = dartCount(this.boss.hp, this.mode, this.enraged);
+        this.darts = { left, index: 0, origin: this.boss.tile, held: false, cracked: [] };
+        this.nextDart();
+    }
+
+    private nextDart() {
+        const d = this.darts;
+        if (!d) return;
+        const from = this.boss.tile;
+        const player = this.player.tile;
+        // A player who ran out of his reach between darts gets a tick of chase first.
+        if (d.index > 0 && !d.held && !besidePlayer(from, player) && !under(from, player)) {
+            d.held = true;
+            return;
+        }
+        const floor = { open: this.open, inside: inInterior };
+        const random = () => this.fx.random.next();
+        const caughtUp = d.held ? planCatchUp(d.origin, from, player, floor, d.cracked, random) : null;
+        this.dart(caughtUp ?? planDart(d.index, from, player, floor, d.cracked, random), d.cracked);
+        d.held = false;
+        d.index++;
+        if (--d.left <= 0) {
+            this.darts = null;
+            this.extraDelay = 1;
         }
     }
 
-    private dart(marks: Mark[]) {
-        const from = this.boss.tile;
-        const dest = this.dartTile();
-        this.boss.tile = dest;
+    private dart({ to, marks, crosses }: Dart, cracked: Tile[]) {
+        this.dashedAt = this.ticks;
+        this.boss.tile = to;
         this.fx.anim(this.boss, "seq.npc_vardorvis_01_dash_01");
-        const inPlace = sameTile(dest, from);
-        const planned = inPlace ? marks.filter((m) => (m.dx !== 0 || m.dz !== 0) && inInterior(translate(this.player.tile, m.dx, m.dz))).slice(0, 1) : marks;
-        const seen = new Set<string>();
-        const tiles: { tile: Tile; delay: number }[] = [];
-        for (const m of planned) {
-            const t = translate(this.player.tile, m.dx, m.dz);
-            if (!inInterior(t) || seen.has(tileKey(t))) continue;
-            seen.add(tileKey(t));
-            tiles.push({ tile: t, delay: m.delay });
+        if (crosses) this.fx.sound("synth.dt2_vardorvis_spike_spawn_02", this.player.tile);
+        for (const mark of marks) {
+            cracked.push(mark.tile);
+            this.crack(mark.tile, mark.delay);
         }
-        const strikesAt = this.ticks + SPIKE_STRIKE;
-        for (const t of tiles) {
-            this.fx.spot("spotanim.vfx_vardorvis_spike_warning_01", t.tile, 0, t.delay);
-            this.cracks.push({ tile: t.tile, strikesAt });
-        }
-        this.fx.later(SPIKE_STRIKE, () => {
-            if (this.dead) return;
-            for (const t of tiles) this.fx.spot("spotanim.vfx_vardorvis_spike_combined", t.tile, 0, t.delay);
-            if (!this.player.alive || !tiles.some((t) => sameTile(t.tile, this.player.tile))) return;
-            let damage = this.fx.random.nextInt(this.rules.spikeMax + 1);
-            if (this.player.protects("melee")) damage = Math.floor(damage * SPECIAL_PRAYED);
-            this.hurt(damage, 0, "Spikes", 1);
-        });
+    }
+
+    private crack(at: Tile, delay: number) {
+        this.fx.spot("spotanim.vfx_vardorvis_spike_warning_01", at, 0, delay);
+        this.cracks.push({ tile: at, strikesAt: this.ticks + SPIKE_STRIKE, delay });
+    }
+
+    private tickCracks() {
+        const striking = this.cracks.filter((c) => c.strikesAt === this.ticks);
+        this.cracks = this.cracks.filter((c) => c.strikesAt >= this.ticks);
+        if (this.dead || striking.length === 0) return;
+        for (const c of striking) this.fx.spot("spotanim.vfx_vardorvis_spike_combined", c.tile, 0, c.delay);
+        this.fx.sound("synth.dt2_vardorvis_spike_despawn_02", striking[0].tile);
+        this.fx.sound("synth.dt2_vardorvis_spike_impact_01");
+        if (!this.player.alive || !striking.some((c) => sameTile(c.tile, this.player.tile))) return;
+        const damage = this.fx.random.nextInt(this.rules.spikeMax + 1);
+        this.hurt(damage, "Spikes");
+        this.healLater(damage, 1);
     }
 
     /**
@@ -563,69 +597,33 @@ export class VardorvisFight {
      * tile, striking like a dart's. Ticks he has been unable to swing are counted by the renderer.
      */
     throwSpike(): void {
-        if (!this.started || this.dead || this.dashing || !this.player.alive) return;
-        const at = this.player.tile;
-        if (!inInterior(at)) return;
-        const strikesAt = this.ticks + SPIKE_STRIKE;
+        if (!this.started || this.dead || this.darts || !this.player.alive || !inInterior(this.player.tile)) return;
         this.fx.anim(this.boss, "seq.npc_vardorvis_01_melee_01");
-        this.fx.spot("spotanim.vfx_vardorvis_spike_warning_01", at, 0, CENTRE_CYCLES);
-        this.cracks.push({ tile: at, strikesAt });
-        this.extraDelay = Math.max(this.extraDelay, 1);
-        this.fx.later(SPIKE_STRIKE, () => {
-            if (this.dead) return;
-            this.fx.spot("spotanim.vfx_vardorvis_spike_combined", at, 0, CENTRE_CYCLES);
-            if (!this.player.alive || !sameTile(at, this.player.tile)) return;
-            let damage = this.fx.random.nextInt(this.rules.spikeMax + 1);
-            if (this.player.protects("melee")) damage = Math.floor(damage * SPECIAL_PRAYED);
-            this.hurt(damage, 0, "Spikes", 1);
-        });
+        this.crack(this.player.tile, CENTRE_CYCLES);
+        this.extraDelay = Math.max(this.extraDelay, ATTACK_RATE);
     }
 
-    /** A free 2x2 spot hugging the player, or where he stands when they hug the tendrils (wiki) or none fits. */
-    private dartTile(): Tile {
-        const p = this.player.tile;
-        if (nextToBarrier(p)) return this.boss.tile;
-        const minX = ARENA.minX + 1;
-        const maxX = ARENA.maxX - BOSS_SIZE;
-        const minZ = ARENA.minZ + 1;
-        const maxZ = ARENA.maxZ - BOSS_SIZE;
-        const here = this.boss.tile;
-        for (const [ox, oz] of this.fx.random.shuffle(DART_OFFSETS)) {
-            const t = translate(p, ox, oz);
-            if (t.x < minX || t.x > maxX || t.z < minZ || t.z > maxZ || sameTile(t, here)) continue;
-            if (this.footprintClear(t, here)) return t;
-        }
-        return here;
-    }
-
-    private footprintClear(sw: Tile, here: Tile): boolean {
-        for (let fx = 0; fx < BOSS_SIZE; fx++)
-            for (let fz = 0; fz < BOSS_SIZE; fz++) {
-                const t = translate(sw, fx, fz);
-                const underNow = t.x >= here.x && t.x < here.x + BOSS_SIZE && t.z >= here.z && t.z < here.z + BOSS_SIZE;
-                if (!underNow && !this.open(t)) return false;
-                if (sameTile(t, this.player.tile)) return false;
-            }
-        return true;
-    }
-
+    /** A head rises with his swing: on the first one below the threshold, then on those the axes bring, and nearly every one enraged. */
     private maybeGaze() {
-        if (this.boss.hp >= this.gazeThreshold || this.ticks < this.nextGaze) return;
-        if (!this.player.alive || chebyshev(this.player.tile, this.boss.tile) > HEAD_RANGE) return;
+        if (this.boss.hp >= this.rules.gazeBelow || !this.player.alive) return;
         const pair = this.rules.magicHeads && this.boss.hp < this.boss.maxHp / 2;
-        const [gap, spread] = this.enraged ? [HEAD_MIN_GAP_ENRAGED, HEAD_SPREAD_ENRAGED] : pair ? [PAIR_MIN_GAP, PAIR_SPREAD] : [HEAD_MIN_GAP, HEAD_SPREAD];
-        this.nextGaze = this.ticks + gap + this.fx.random.nextInt(spread);
-        const first: HeadStyle = this.rules.magicHeads && this.fx.random.bool() ? "magic" : "ranged";
-        const styles: HeadStyle[] = pair ? [first, first === "magic" ? "ranged" : "magic"] : [first];
-        styles.forEach((style, i) => this.fx.later(HEAD_LAUNCH + i, () => this.gaze(style)));
-        this.extraDelay = Math.max(this.extraDelay, HEAD_LAUNCH + styles.length - 1 + HEAD_FLIGHT + AFTER_GAZE);
+        if (this.enraged) {
+            if (this.fx.random.next() >= ENRAGED_HEAD_CHANCE) return;
+        } else if (this.volleys > 0 && (!this.volleyDue || this.ticks - this.lastVolley < (pair ? PAIR_GAP : HEAD_GAP))) return;
+        this.volleys++;
+        this.volleyDue = false;
+        this.lastVolley = this.ticks;
+        this.fx.message(MESSAGES.gaze, "ff289d");
+        const magic = this.rules.magicHeads && this.fx.random.next() < (pair ? 0.5 : MAGIC_HEAD_CHANCE);
+        this.gaze(magic ? "magic" : "ranged", 0);
+        if (pair) this.fx.later(1, () => this.gaze(magic ? "ranged" : "magic", 1));
     }
 
-    private gaze(style: HeadStyle) {
+    private gaze(style: HeadStyle, index: number) {
         if (this.dead || !this.player.alive) return;
         const head = new SimNpc("npc.vardorvis_head_tentacle", this.headTile(), 1);
-        this.heads.push({ npc: head, style, landsAt: this.ticks + HEAD_FLIGHT, goneAt: this.ticks + HEAD_LIFETIME });
-        this.fx.message(MESSAGES.gaze, "ff289d");
+        this.heads.push({ npc: head, style, landsAt: this.ticks + HEAD_FLIGHT, goneAt: this.ticks + HEAD_FLIGHT + index });
+        this.fx.sound(style === "magic" ? "synth.abyssal_death" : "synth.tob_sotetseg_attack_ranged");
         this.fx.anim(head, "seq.npc_vardorvis_01_head_01_scream_01");
         this.fx.spot(style === "magic" ? "spotanim.vfx_vardorvis_01_head_01_scream_magic_01" : "spotanim.vfx_vardorvis_01_head_01_scream_ranged_01", head.tile, 0);
         this.fx.projectile(
@@ -635,31 +633,34 @@ export class VardorvisFight {
             HEAD_FLIGHT,
             { start: 124, end: 96, delay: 15, travel: 75, angle: 8 },
         );
+        const prayer: Protection = style === "magic" ? "magic" : "missiles";
         this.fx.later(HEAD_FLIGHT, () => {
             if (this.dead || !this.player.alive) return;
             this.fx.spot(style === "magic" ? "spotanim.vfx_vardorvis_head_projectile_impact_magic_01" : "spotanim.vfx_vardorvis_head_projectile_impact_ranged_01", this.player, 124);
-            if (this.player.protects(style === "magic" ? "magic" : "missiles")) return;
-            this.fx.message(MESSAGES.lockout, "ff0000");
+            this.fx.sound("synth.tob_sotetseg_ricochet_player_hit");
+            if (this.player.protects(prayer)) return;
+            if (this.rules.headDamage) this.hurt(this.fx.roll(this.rules.headDamage), "Head gaze", prayer);
+            this.fx.message(MESSAGES.lockout, "ff3045");
             this.player.drain("prayer", HEAD_DRAIN);
             this.player.prayerLockTicks = HEAD_LOCKOUT;
         });
     }
 
-    /** A spot within 3 of the arena centre, clear of his body. */
     private headTile(): Tile {
-        const b = this.boss.tile;
-        const tooClose = (t: Tile) => t.x >= b.x - 1 && t.x <= b.x + BOSS_SIZE && t.z >= b.z - 1 && t.z <= b.z + BOSS_SIZE;
-        const candidates: Tile[] = [];
-        for (let dx = -HEAD_AREA; dx <= HEAD_AREA; dx++)
-            for (let dz = -HEAD_AREA; dz <= HEAD_AREA; dz++) {
-                const t = translate(SPAWN, dx, dz);
-                if (!tooClose(t)) candidates.push(t);
-            }
-        return candidates.length ? this.fx.random.pick(candidates) : translate(SPAWN, HEAD_AREA, HEAD_AREA);
+        const area: Tile[] = [];
+        for (let dx = -HEAD_AREA; dx <= HEAD_AREA; dx++) for (let dz = -HEAD_AREA; dz <= HEAD_AREA; dz++) area.push(translate(MIDDLE, dx, dz));
+        const away = (t: Tile) => chebyshev(t, this.player.tile);
+        const free = area.filter((t) => away(t) >= 2 && !under(this.boss.tile, t));
+        return free.length ? this.fx.random.pick(free) : area.sort((a, b) => away(b) - away(a))[0];
     }
 
     private beginStrangle() {
         this.fx.anim(this.boss, "seq.npc_vardorvis_01_entangle_start");
+        this.fx.sound("synth.kalthite_queen_hit");
+        this.hiddenSwing = true;
+        this.extraDelay = HIDDEN_SWING;
+        this.holdUntil = this.ticks + STRANGLE_TELEGRAPH + this.rules.strangleTicks + 1;
+        this.nextAxes = this.ticks + this.rules.axeInterval;
         this.fx.later(STRANGLE_TELEGRAPH, () => {
             if (this.dead || !this.player.alive) return;
             this.fx.anim(this.boss, "seq.npc_vardorvis_01_entangle_loop");
@@ -669,6 +670,7 @@ export class VardorvisFight {
             this.entangled = true;
             this.player.frozenTicks = this.rules.strangleTicks + 1;
             this.fx.message(MESSAGES.entangle, "ff3045");
+            this.fx.sound("synth.dt2_vardorvis_entangled_01");
             this.fx.spot("spotanim.vfx_player_vardorvis_spores_spawn", this.player);
         });
     }
@@ -690,15 +692,16 @@ export class VardorvisFight {
         if (!s) return;
         this.strangle = null;
         this.freed = true;
+        this.holdUntil = Math.min(this.holdUntil, this.ticks + 1);
         this.fx.anim(this.boss, "seq.npc_vardorvis_01_entangle_end");
         this.fx.spot("spotanim.vfx_player_vardorvis_spores_despawn", this.player);
         if (s.spores.some((alive) => alive)) {
             this.fx.message(MESSAGES.tighten, "ff3045");
-            this.hurt(this.rules.strangleDamage, 1, "Strangle");
-        } else this.fx.message(MESSAGES.escape, "229628");
+            this.fx.sound("synth.dt2_vardorvis_entangled_damage_impact_02");
+            this.hurt(this.fx.roll(this.rules.strangleDamage), "Strangle");
+            return;
+        }
+        this.fx.message(MESSAGES.escape, "229628");
+        this.fx.sound("synth.snap");
     }
-}
-
-function clampToArena(t: Tile): Tile {
-    return { x: Math.max(ARENA.minX, Math.min(ARENA.maxX, t.x)), z: Math.max(ARENA.minZ, Math.min(ARENA.maxZ, t.z)) };
 }

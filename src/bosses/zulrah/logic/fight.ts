@@ -1,5 +1,5 @@
 import { SimNpc, SimPlayer } from "../../../core/actors.js";
-import { Fx, SimLoc } from "../../../core/fx.js";
+import { Fx, ProjectileHeights, SimLoc } from "../../../core/fx.js";
 import { range } from "../../../core/rng.js";
 import { Tile, chebyshev, tile } from "../../../core/tile.js";
 import {
@@ -43,8 +43,10 @@ export const WHIP_DAMAGE = range(20, 30);
 export const STUN_TICKS = 7;
 /** A due attack waits this many ticks for the player to come out from behind a pillar before giving up the phase's attacks (Scim.GG policy, unverified). */
 export const SIGHT_GIVE_UP = 8;
-/** snakeboss_spawn (3.5 ticks). */
-export const SPAWN_TICKS = 4;
+/** The first barrage of the fight, from the tick Zulrah starts to rise. */
+export const OPENING_TICKS = 11;
+/** Zulrah takes attacks from this many ticks after it starts to rise or resurface, until the tick it sinks. */
+export const ATTACKABLE_AFTER = 4;
 /** SINKFAST on S, moves and plays EMERGEFAST on S+3, first act on S+6. */
 export const DIVE_TICKS = 2;
 export const UNDER_TICKS = 1;
@@ -53,6 +55,18 @@ export const CLOUD_TICKS = 30;
 export const CLOUD_DAMAGE = range(1, 5);
 /** Snakelings left alone die 50-53 ticks after appearing, 51 most often. */
 export const SNAKELING_LIFE = 51;
+/** Zulrah resurfaces looking at this tile, the foot of the island, whatever its spot. */
+export const SURFACE_LOOK: Tile = tile(28, 30);
+/*
+ * Projectiles in client cycles, launch and landing as captured: attacks fly 40 to 90, the cloud orbs 40 to 90 and
+ * 45 to 120, a snakeling orb 40 to 120. The end heights are the simulator's own.
+ */
+const SPIT_FLIGHT: ProjectileHeights = { end: 100, delay: 40, travel: 50, angle: 16, progress: 64 };
+const CLOUD_ORBS: readonly ProjectileHeights[] = [
+    { delay: 40, travel: 50, angle: 32, progress: 64 },
+    { delay: 45, travel: 75, angle: 32, progress: 64 },
+];
+const SNAKELING_ORB: ProjectileHeights = { delay: 40, travel: 80, angle: 32, progress: 64 };
 /** Hits over 50 become 45-50 (Mod Ash). */
 export const DAMAGE_CAP = 50;
 export const CAPPED_DAMAGE = range(45, 50);
@@ -161,7 +175,10 @@ export class ZulrahFight {
     readonly clouds: Cloud[] = [];
     readonly snakelings: Snakeling[] = [];
     readonly stats: ZulrahStats = { attacks: 0, prayed: 0, blocked: 0, whipsDodged: 0, whipsTaken: 0, cloudDamage: 0, snakelings: 0 };
+    /** The tile Zulrah looks at, or null while it follows the player. */
+    looksAt: Tile | null = null;
     private wait = 0;
+    private surfacedAt = 0;
     private cooldown = 0;
     private whip: { target: Tile; at: number } | null = null;
     private held: { kind: "cloud" | "snakeling"; at: Tile }[] = [];
@@ -183,9 +200,10 @@ export class ZulrahFight {
         return this.state === "dead";
     }
 
-    /** Surfaced and alive: the player can attack it. */
+    /** Whether an attack on it goes through: not while it is still rising, nor once it has started to sink. */
     get targetable(): boolean {
-        return this.state === "active" || this.state === "emerging" || this.state === "spawning";
+        if (this.state === "diving") return this.wait === DIVE_TICKS;
+        return (this.state === "active" || this.state === "emerging" || this.state === "spawning") && this.ticks - this.surfacedAt >= ATTACKABLE_AFTER;
     }
 
     /** Under the swamp: nothing to see. */
@@ -205,7 +223,9 @@ export class ZulrahFight {
     start(): void {
         if (this.state !== "waiting") return;
         this.state = "spawning";
-        this.wait = SPAWN_TICKS;
+        this.wait = OPENING_TICKS;
+        this.surfacedAt = this.ticks;
+        this.looksAt = SURFACE_LOOK;
         this.fx.anim(this.zulrah, "seq.snakeboss_spawn");
     }
 
@@ -294,6 +314,7 @@ export class ZulrahFight {
      * tick it sees them. Hidden long enough, the phase's remaining attacks are dropped.
      */
     private waitForSight() {
+        this.looksAt = null;
         this.cooldown = 1;
         if (++this.blockedTicks < SIGHT_GIVE_UP) return;
         this.blockedTicks = 0;
@@ -316,6 +337,7 @@ export class ZulrahFight {
             case "melee": {
                 const side = this.player.tile.x < this.tile.x + Math.floor(ZULRAH_SIZE / 2) ? "left" : "right";
                 const delay = WHIP_DELAY[side];
+                this.looksAt = this.player.tile;
                 this.whip = { target: this.player.tile, at: this.ticks + delay };
                 this.fx.anim(this.zulrah, side === "left" ? "seq.snakeboss_attack_tail_left" : "seq.snakeboss_attack_tail_right");
                 return delay + (last ? ACT_TICKS : WHIP_RECOVER);
@@ -323,13 +345,17 @@ export class ZulrahFight {
             case "cloud": {
                 this.fx.anim(this.zulrah, "seq.snakeboss_attack_acidx1");
                 const sites = this.cloudTargets();
-                sites.forEach((at, i) => this.throwOrb("cloud", at, "spotanim.snakeboss_double_orb", CLOUD_FLIGHT[i], last));
+                this.looksAt = sites[0];
+                sites.forEach((at, i) => this.throwOrb("cloud", at, "spotanim.snakeboss_double_orb", CLOUD_FLIGHT[i], CLOUD_ORBS[i], last));
                 return last ? LAST_ORB_DIVE : ACT_TICKS;
             }
-            case "snakeling":
+            case "snakeling": {
                 this.fx.anim(this.zulrah, "seq.snakeboss_attack_acidx1");
-                this.throwOrb("snakeling", this.snakelingSite(), "spotanim.snakeboss_egg", SNAKELING_FLIGHT, last);
+                const site = this.snakelingSite();
+                this.looksAt = site;
+                this.throwOrb("snakeling", site, "spotanim.snakeboss_egg", SNAKELING_FLIGHT, SNAKELING_ORB, last);
                 return last ? LAST_ORB_DIVE : ACT_TICKS;
+            }
         }
     }
 
@@ -343,9 +369,10 @@ export class ZulrahFight {
 
     private spit(style: "ranged" | "magic") {
         if (!this.player.alive) return;
+        this.looksAt = null;
         this.fx.anim(this.zulrah, "seq.snakeboss_attack_acidx1");
         const delay = ATTACK_FLIGHT;
-        this.fx.projectile(this.zulrah, this.player, style === "ranged" ? "spotanim.snakeboss_orb" : "spotanim.snakeboss_fireball", delay);
+        this.fx.projectile(this.zulrah, this.player, style === "ranged" ? "spotanim.snakeboss_orb" : "spotanim.snakeboss_fireball", delay, SPIT_FLIGHT);
         this.stats.attacks++;
         if (this.player.protects(style === "ranged" ? "missiles" : "magic")) this.stats.prayed++;
         const { hit } = this.hooks.attack(style, delay);
@@ -353,8 +380,8 @@ export class ZulrahFight {
     }
 
     /** An orb that becomes a cloud or a snakeling where it lands; one landing on the dive tick waits for Zulrah's next first act. */
-    private throwOrb(kind: "cloud" | "snakeling", at: Tile, spot: string, delay: number, last: boolean) {
-        this.fx.projectile(this.zulrah, at, spot, delay);
+    private throwOrb(kind: "cloud" | "snakeling", at: Tile, spot: string, delay: number, flight: ProjectileHeights, last: boolean) {
+        this.fx.projectile(this.zulrah, at, spot, delay, flight);
         if (last && delay >= LAST_ORB_DIVE) {
             this.held.push({ kind, at });
             return;
@@ -402,6 +429,8 @@ export class ZulrahFight {
         this.advance();
         this.state = "emerging";
         this.wait = EMERGE_TICKS;
+        this.surfacedAt = this.ticks;
+        this.looksAt = SURFACE_LOOK;
         this.phaseNumber++;
         this.tile = SPOTS[this.phase.spot];
         this.zulrah.tile = this.tile;
@@ -425,6 +454,7 @@ export class ZulrahFight {
         const whip = this.whip;
         if (!whip || this.ticks < whip.at) return;
         this.whip = null;
+        this.looksAt = null;
         if (this.dead || !this.player.alive) return;
         const at = this.player.tile;
         const playerCentre = { x: at.x + 0.5, z: at.z + 0.5 };

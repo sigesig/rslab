@@ -8,6 +8,7 @@ import { locFacing, toTrainer } from "../../cox/sdk/coords";
 import { MonsterMob, MonsterSpec, fixedHit, fixedMax } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController, thrownDelay } from "../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
+import { showNow } from "../../cox/sdk/showNow";
 import { UseMob } from "../../cox/sdk/UseMob";
 import { Errands } from "../../cox/sdk/Errand";
 import { PropMob } from "../../boss-kit/PropMob";
@@ -257,6 +258,7 @@ export class GuardiansController extends MonsterRoomController {
         const out = fight.phase !== "asleep";
         if (out && !fight.dead && fight.phase !== "enraged" && !this.dusk) {
             this.dusk = this.add(this.makeDusk());
+            showNow(this.region, this.dusk);
             if (fight.phase === "waking") this.dusk.play("seq.gg_dusk_spawn");
         }
         if ((fight.phase === "enraged" || fight.phase === "dead") && !this.enraged) {
@@ -265,11 +267,13 @@ export class GuardiansController extends MonsterRoomController {
                 this.dusk = null;
             }
             this.enraged = this.add(this.makeEnraged());
+            showNow(this.region, this.enraged);
             this.enraged.play("seq.gg_dusk_enrage_spawn");
         }
         const dawnOut = out && (fight.phase === "waking" || fight.dawnHere) && fight.dawn.hp > 0;
         if (dawnOut && !this.dawn) {
             this.dawn = this.add(this.makeDawn());
+            showNow(this.region, this.dawn);
             if (fight.phase === "waking") this.dawn.play("seq.gg_dawn_spawn");
         } else if (!dawnOut && this.dawn && (fight.dawn.hp <= 0 || fight.phase === "dusk")) {
             this.remove(fight.dawn);
@@ -280,6 +284,7 @@ export class GuardiansController extends MonsterRoomController {
             this.remove(fight.dusk);
             this.enraged = null;
             this.region.addMob(this.corpse);
+            showNow(this.region, this.corpse);
         }
     }
 
@@ -366,6 +371,7 @@ export class GuardiansController extends MonsterRoomController {
         });
         this.spheres.set(id, sphere);
         this.region.addMob(sphere);
+        showNow(this.region, sphere);
     }
 
     private syncFlames() {
@@ -414,7 +420,7 @@ export class GuardiansController extends MonsterRoomController {
             case "dawn-ranged": {
                 const mob = this.dawn;
                 if (!mob) break;
-                const delay = thrownDelay(this.distanceTo(mob)) + 1;
+                const delay = thrownDelay(this.distanceTo(mob));
                 for (let orb = 0; orb < 2; orb++) {
                     this.fx.projectile(this.fight.dawn, this.bridge.sim, "spotanim.gargboss_standard_ranged_projectile", delay, { ...DAWN_ORB, delay: DAWN_ORB.delay + orb * 8 });
                     bridge.npcHit(mob, this.dawnRanged, "range", "missiles", DAWN_RANGED_PRAYED, delay);
@@ -431,7 +437,7 @@ export class GuardiansController extends MonsterRoomController {
             case "enraged-ranged": {
                 const mob = this.mobOf("dusk");
                 if (!mob) break;
-                const delay = thrownDelay(this.distanceTo(mob)) + 1;
+                const delay = thrownDelay(this.distanceTo(mob));
                 this.fx.projectile(this.fight.dusk, this.bridge.sim, "spotanim.gargboss_standard_ranged_projectile", delay, ENRAGED_ORB);
                 this.fx.projectile(this.fight.dusk, this.bridge.sim, "spotanim.gargboss_standard_ranged_projectile", delay, { ...ENRAGED_ORB, delay: ENRAGED_ORB.delay + 8 });
                 bridge.npcHit(mob, this.firstOrb, "range", "missiles", ORB_PRAYED, delay);

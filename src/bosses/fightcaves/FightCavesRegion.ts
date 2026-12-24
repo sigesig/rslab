@@ -105,6 +105,8 @@ class CavesController extends MonsterRoomController {
     private readonly wave = new Set<SimNpc>();
     private readonly healers = new Set<CaveMob>();
     jad: CaveMob | null = null;
+    /** The Jad prayer drill keeps his healers away. */
+    healersOn = true;
     private readonly weapons = {
         stab: new MeleeWeapon(),
         crush: new MeleeWeapon(),
@@ -233,7 +235,7 @@ class CavesController extends MonsterRoomController {
 
     private callHealers() {
         const jad = this.jad;
-        if (!jad) return;
+        if (!jad || !this.healersOn) return;
         const count = this.healing.update(jad.npc, this.healersUp);
         if (count <= 0) return;
         const free = HEALER_POINTS.filter((point) => ![...this.healers].some((h) => h.npc.alive && h.home === point));

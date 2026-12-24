@@ -1,6 +1,6 @@
 import type { ProjectileOptions } from "osrs-sdk";
 import { ItemName, LineOfSight, MagicWeapon, MeleeWeapon, Player, Projectile, RangedWeapon, Region, TileMarker } from "osrs-sdk";
-import type { Loadout, Location, UnitBonuses } from "osrs-sdk";
+import type { Loadout, Location, Unit, UnitBonuses } from "osrs-sdk";
 import { gv } from "../../../assets";
 import { SimNpc } from "../../../core/actors";
 import { Tile } from "../../../core/tile";
@@ -65,6 +65,25 @@ class ZulrahMob extends MonsterMob {
 
     override visible() {
         return super.visible() && !this.fight?.hidden;
+    }
+
+    /** A click while it rises or sinks does nothing but stop the player: it isn't kept for later. */
+    override contextActions(region: Region, x: number, y: number) {
+        const actions = super.contextActions(region, x, y);
+        if (actions.length || !this.fight || this.fight.dead || this.fight.hidden) return actions;
+        const player = region.players[0];
+        return [
+            {
+                text: [
+                    { text: "Attack ", fillStyle: "white" },
+                    { text: this.mobName(), fillStyle: "yellow" },
+                ],
+                action: () => {
+                    player.interruptCombat();
+                    player.destinationLocation = player.location;
+                },
+            },
+        ];
     }
 
     override get bonuses(): UnitBonuses {
@@ -147,10 +166,12 @@ class ZulrahController extends MonsterRoomController {
             stationary: true,
             targetable: () => fight.targetable,
             model: () => ZULRAH_NPCS[fight.form] as MonsterSpec["npc"],
+            faces: () => (fight.looksAt && !fight.dead ? ({ location: toTrainer(fight.looksAt), size: 1 } as Unit) : null),
             attack: () => false,
             hit: (rolled) => fight.hit(rolled),
         });
         this.zulrahMob.fight = fight;
+        this.zulrahMob.autoRetaliate = false;
         this.add(this.zulrahMob);
     }
 
@@ -239,8 +260,8 @@ class ZulrahController extends MonsterRoomController {
         const f = this.fight;
         if (this.ticks === START_DELAY) f.start();
         f.tick();
-        if (!f.dead) this.zulrahMob.aggro = this.player;
-        if ((f.state === "diving" || f.state === "under") && this.player.aggro === this.zulrahMob) this.player.interruptCombat();
+        this.zulrahMob.aggro = f.dead || f.looksAt ? undefined : this.player;
+        if (!f.dead && !f.targetable && this.player.aggro === this.zulrahMob) this.player.interruptCombat();
         for (const s of f.snakelings) if (!this.mobs.has(s.npc)) this.add(this.snakelingMob(s));
         this.dropGone();
         this.flush();

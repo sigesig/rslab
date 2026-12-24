@@ -11,6 +11,8 @@ import { FINAL_WAVE, REINFORCEMENT_TICKS, WAVES, reinforcementsOf } from "./run"
 import { ColosseumRunRegion } from "./RunRegion";
 import { formatWaveTime } from "./WaveTimer";
 import { modifierIcon } from "./icons";
+import { SolSlams } from "./drillRuns";
+import { SolHeredit } from "./mobs/SolHeredit";
 
 const ROMAN = ["", "I", "II", "III"];
 
@@ -189,6 +191,7 @@ export default bossSim({
     Panel,
     live,
     Overlay,
+    drills: { sol: (region) => new SolSlams(() => region.mobs.find((mob): mob is SolHeredit => mob instanceof SolHeredit)) },
     deathNotes: (region) => {
         const run = region.run;
         if (!run) return [];

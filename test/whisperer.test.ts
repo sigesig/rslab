@@ -338,7 +338,7 @@ test("the killing blow before the enrage leaves her on 1; she heals, pulls the p
     assert.equal(s.fight.hitBoss(50), 9);
     assert.equal(s.fight.boss.hp, 1);
     assert.equal(s.fight.phase, "enraging");
-    s.run(7);
+    s.run(8);
     assert.equal(s.fight.boss.hp, MODES.normal.enrageHitpoints);
     assert.equal(s.fight.inShadow, true);
     assert.equal(s.fight.phase, "enraged");
@@ -370,4 +370,25 @@ test("standing under her draws the same double melee as standing beside her (wik
     assert.ok(fight.inMelee(), "under her centre counts as melee range");
     run(6);
     assert.ok(fight.taken.melee > 0, "she melees a player hiding under her");
+});
+
+test("volleys start 8 ticks apart with three shots and 10 apart with the awakened five", () => {
+    for (const [mode, gap] of [
+        ["normal", 8],
+        ["awakened", 10],
+    ] as const) {
+        const { fight, player, start, run } = setup({ mode });
+        start();
+        const dodge = dodging(fight, player);
+        const summoned: number[] = [];
+        const seen = new Set<number>();
+        run(40, () => {
+            const fresh = fight.tentacles.filter((t) => !seen.has(t.id));
+            for (const t of fresh) seen.add(t.id);
+            if (fresh.length) summoned.push(fight.ticks);
+            dodge();
+        });
+        assert.ok(summoned.length >= 3, mode);
+        for (let i = 1; i < summoned.length; i++) assert.equal(summoned[i] - summoned[i - 1], gap, mode);
+    }
 });

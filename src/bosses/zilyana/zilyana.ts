@@ -18,6 +18,9 @@ export const MAGIC_ODDS = 2 / 5;
 /** Guess: her magic graphic shows on you at once and the hit lands a tick later. */
 export const MAGIC_HIT_DELAY = 1;
 
+/** Captured on Graardor's sergeants (10 tiles); assumed the same here. */
+const BODYGUARD_REACH = 10;
+
 const melee = fixedMax(new MeleeWeapon(), MELEE_MAX);
 const magic = rangeHit(new MagicWeapon(), MAGIC_MIN, MAGIC_MAX);
 const starlightMelee = fixedMax(new MeleeWeapon(), 15);
@@ -93,7 +96,7 @@ export const GROWLER: GwdMember = {
         other: other(7),
     },
     attackSpeed: 5,
-    reach: 7,
+    reach: BODYGUARD_REACH,
     idle: "seq.godwars_lion_ready",
     walk: "seq.godwars_lion_walk",
     death: "seq.godwars_lion_death",
@@ -109,6 +112,8 @@ export const GROWLER: GwdMember = {
             launch: "spotanim.godwars_lion_magic_spot",
             impact: "spotanim.godwars_lion_magic_impact",
             impactSound: "synth.godwars_lion_magic_impact",
+            miss: "spotanim.failedspell_impact",
+            splashes: true,
         }),
 };
 
@@ -127,7 +132,7 @@ export const BREE: GwdMember = {
         other: other(7),
     },
     attackSpeed: 5,
-    reach: 7,
+    reach: BODYGUARD_REACH,
     idle: "seq.fairy2_centaur_ready",
     walk: "seq.fairy2_centaur_walk",
     death: "seq.godwars_centaur_death",

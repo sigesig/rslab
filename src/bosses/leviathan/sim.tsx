@@ -6,6 +6,7 @@ import { usePoll } from "../../boss-kit/hooks";
 import { DT2_MODE, startChoice } from "../../site/practice/choices";
 import { LEVIATHAN_LOADOUTS, LeviathanRegion } from "./LeviathanRegion";
 import { DamageSource, ENRAGE_FRACTION, LeviathanMode, MODES, VOLLEYS } from "./leviathan";
+import { Volleys } from "./drillRuns";
 
 const modeOf = (params: URLSearchParams): LeviathanMode => (params.get("mode") === "awakened" ? "awakened" : "normal");
 
@@ -96,6 +97,7 @@ export default bossSim({
     Panel,
     phaseNow: (region) => (region.controller?.fight.phase === "enraged" ? "enrage" : null),
     live,
+    drills: { volleys: (region) => new Volleys(region.controller!.fight) },
     sourceNames: Object.fromEntries(SOURCES.map((s) => [s.key, s.label])),
     kills: (region) => region.controller?.fight.dead ? 1 : 0,
     setup: [

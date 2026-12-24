@@ -3,7 +3,10 @@
 ## Scim.GG
 
 `src/core/menuSwaps.ts` (the Custom Menu Swaps rule parser and matcher) is based on Scim.GG's
-`src/types/customMenuSwaps.ts` (https://github.com/scimgg/scimgg), used under the MIT License:
+`src/types/customMenuSwaps.ts` (https://github.com/scimgg/scimgg). `src/bosses/vardorvis/spikes.ts` (Vardorvis'
+dash and spikes) and `src/bosses/leviathan/platform.ts` (the Leviathan's platform tiles) are based on its
+encounter code, and several boss sims use the timings its recordings measured (credited in their files). Used under
+the MIT License:
 
 ```
 MIT License

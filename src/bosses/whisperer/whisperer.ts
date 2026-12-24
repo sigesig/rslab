@@ -114,7 +114,13 @@ export const ARENA = { minX: 19, maxX: 46, minZ: 17, maxZ: 48 };
 export const SANITY_MAX = 100;
 export const SANITY_INTERVAL = 4;
 const INSANITY_DEATH = 10;
-const ATTACK_RATE = 6;
+/**
+ * A volley starts this many ticks after the last shot of the one before it plus one: 8 ticks from volley to volley with
+ * three shots (the wiki's tentacle clip), 10 with the awakened five (its infobox).
+ */
+const VOLLEY_REST = 5;
+/** After a melee attack. */
+const MELEE_RATE = 6;
 const ENRAGED_RATE = 2;
 const FIRST_ATTACK = 4;
 const SHOT_TICKS = 3;
@@ -163,8 +169,11 @@ const SOUL_MORS = 50;
 const SOUL_MORS_ALL = 75;
 const SIPHON_HEAL = 100;
 const ENRAGE_HEAL_DELAY = 1;
-const ENRAGE_PULL_DELAY = 4;
-const ENRAGE_ATTACK_DELAY = 7;
+/** The wiki's enrage clip: the pull starts 5 ticks after the hit that emptied her, her first shot comes 8 after it. */
+const ENRAGE_PULL_DELAY = 5;
+const ENRAGE_ATTACK_DELAY = 8;
+/** Normal mode: she gives up the chase after the last special below this many hitpoints (wiki). */
+const CHASE_GIVE_UP_HP = 100;
 
 /** Client cycles in a game tick. A screech's far splashes start on their own tick, so the renderer never holds more
  * of them than its splash pool (1024) at once: all of them delayed at once left the far rows without one. */
@@ -506,7 +515,7 @@ export class WhispererFight {
             switch (plan.kind) {
                 case "volley":
                     if (plan.at === 0) {
-                        this.nextAttack = this.ticks + ATTACK_RATE;
+                        this.nextAttack = this.ticks + this.rules.shots + VOLLEY_REST;
                         plan.order = this.shotOrder(plan.style);
                         plan.at = 1;
                     }
@@ -617,9 +626,9 @@ export class WhispererFight {
         this.fx.anim(this.boss, SEQ.melee);
         const rolled = this.fx.roll(this.rules.melee);
         const hit = this.player.protects("melee") ? Math.floor(rolled * this.rules.meleePrayed) : rolled;
+        this.hurt(hit, "melee", 0, "melee");
         this.hurt(hit, "melee", 1, "melee");
-        this.hurt(hit, "melee", 2, "melee");
-        this.nextAttack = this.ticks + (this.phase === "enraged" ? ENRAGED_RATE : ATTACK_RATE);
+        this.nextAttack = this.ticks + (this.phase === "enraged" ? ENRAGED_RATE : MELEE_RATE);
     }
 
     private hurt(damage: number, source: DamageSource, delay = 0, need?: Protection) {
@@ -713,7 +722,7 @@ export class WhispererFight {
         this.fx.later(TENTACLE_STRIKE, () => {
             if (this.dead || this.phase === "enraging") return;
             if (!sameTile(anchor, this.player.tile)) return;
-            this.hurt(this.rules.tentacleDamage, "tentacle", 1);
+            this.hurt(this.rules.tentacleDamage, "tentacle");
             this.changeSanity(-this.rules.tentacleDamage);
         });
     }
@@ -788,7 +797,7 @@ export class WhispererFight {
         } else {
             for (const s of this.seeds) this.fx.spot(s.safe ? SPOT.seedHatch : SPOT.seedVanishShadow, s.tile);
             this.fx.message(MESSAGES.seedsHatch, "ff0000");
-            this.hurt(this.rules.seedTimeout, "seed", 1);
+            this.hurt(this.rules.seedTimeout, "seed");
             this.changeSanity(-this.rules.seedTimeout);
         }
         this.seeds.length = 0;
@@ -809,7 +818,7 @@ export class WhispererFight {
         this.seedFailed = true;
         this.fx.spot(this.inShadow ? SPOT.seedVanishShadow : SPOT.seedVanish, at);
         const damage = this.fx.roll(this.rules.seedDanger);
-        this.hurt(damage, "seed", 1);
+        this.hurt(damage, "seed");
         this.changeSanity(-damage);
     }
 
@@ -864,7 +873,7 @@ export class WhispererFight {
         for (const phrase of Object.keys(SOUL_COUNTS) as SoulPhrase[]) if (!plan.phrases.includes(phrase)) this.soulSet(phrase, plan.count === 0);
         if (plan.landed) {
             this.fx.message(MESSAGES.siphoned, "ff0000");
-            this.hurt(this.rules.siphonDamage, "siphon", 1);
+            this.hurt(this.rules.siphonDamage, "siphon");
             this.boss.hp = Math.min(this.boss.maxHp, this.boss.hp + SIPHON_HEAL);
         }
         this.souls.length = 0;
@@ -1013,7 +1022,7 @@ export class WhispererFight {
         this.chasing = true;
         this.chaseEnds = this.ticks + MELEE_FORM_TICKS;
         this.chaseRunUntil = this.ticks + BIND_LAND + this.rules.chaseRunTicks;
-        this.nextAttack = this.ticks + ATTACK_RATE;
+        this.nextAttack = this.ticks + MELEE_RATE;
         this.fx.later(BIND_LAND, () => {
             if (this.dead || this.phase !== "fight" || escapes) return;
             this.fx.message(MESSAGES.bind, "ff3045");
@@ -1023,7 +1032,8 @@ export class WhispererFight {
     }
 
     private tickChase() {
-        if (this.ticks >= this.chaseEnds) {
+        const givesUp = this.mode === "normal" && this.specialsDone >= this.rules.specialsAt.length && this.boss.hp < CHASE_GIVE_UP_HP;
+        if (this.ticks >= this.chaseEnds || givesUp) {
             this.chasing = false;
             return;
         }

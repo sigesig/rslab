@@ -9,9 +9,9 @@ import { DAWN_LIGHTNING, DUSK_LIGHTNING } from "./spots.js";
  * "guess" have no wiki or cache source and are listed in docs/DEVELOPMENT.md.
  */
 
-/** Infobox: 450 hitpoints each; Dawn flies up and Dusk calls her back at "around 50%". */
+/** Infobox: 450 hitpoints each; Dawn flies up, and later Dusk calls her back, at 55% ("around 50%" on the main page). */
 export const HITPOINTS = 450;
-export const HALF = 225;
+export const HALF = Math.floor(HITPOINTS * 0.55);
 /** Below this a rock hammer (or the Gargoyle smasher unlock) finishes a guardian. */
 export const SMASH_BELOW = 10;
 /** Both attack every 6 ticks (infobox). */
@@ -123,9 +123,9 @@ export const DAWN_PLINTH = tile(41, 29);
 /** Where they land in the arena after waking (guess: in front of their plinths). */
 export const DUSK_START = tile(25, 29);
 export const DAWN_START = tile(37, 29);
-/** Lightning spots: Dawn in the west, Dusk in the east (wiki picture "Grotesque Guardians lightning attack"). */
-export const DAWN_LIGHTNING_TILE = tile(26, 30);
-export const DUSK_LIGHTNING_TILE = tile(35, 30);
+/** Lightning spots: "Dusk will quickly fly over to the west", Dawn comes down in the east (wiki picture of the attack). */
+export const DUSK_LIGHTNING_TILE = tile(26, 30);
+export const DAWN_LIGHTNING_TILE = tile(36, 30);
 /** Ticks from ringing the bell until they fight: both wake (seqs gg_dusk_spawn / gg_dawn_spawn, 10 ticks), then jump and fly in (4). */
 export const WAKE_TICKS = 10;
 export const ARRIVE_TICKS = 4;
@@ -283,6 +283,11 @@ export class GuardiansFight {
         this.later.push({ at: this.ticks + ticks, run });
     }
 
+    private takeDue() {
+        const at = this.later.findIndex((j) => j.at <= this.ticks);
+        return at < 0 ? undefined : this.later.splice(at, 1)[0];
+    }
+
     private enter(phase: Phase) {
         this.phase = phase;
         this.since = this.ticks;
@@ -341,10 +346,8 @@ export class GuardiansFight {
     tick(): Attack[] {
         this.ticks++;
         const attacks: Attack[] = [];
-        for (const job of this.later.filter((j) => j.at <= this.ticks)) {
-            this.later.splice(this.later.indexOf(job), 1);
-            if (!this.dead) job.run();
-        }
+        // One at a time, so a job due now that an earlier one adds still runs this tick.
+        for (let job = this.takeDue(); job; job = this.takeDue()) if (!this.dead) job.run();
         if (this.dead) return attacks;
         if (this.duskLocked > 0) this.duskLocked--;
         if (this.dawnLocked > 0) this.dawnLocked--;
@@ -692,6 +695,7 @@ export class GuardiansFight {
         this.fx.anim(this.dusk, "seq.gg_dusk_enrage_spawn");
         this.fx.message("Dusk absorbs Dawn's essence!", "ff3045");
         this.enragedAttacks = 0;
+        this.nextStyle = null;
         this.after(ENRAGE_SPAWN, () => this.startPrison());
     }
 
@@ -707,12 +711,12 @@ export class GuardiansFight {
             this.duskNext = this.ticks + ATTACK_SPEED;
             return null;
         }
-        const style = this.pickStyle();
-        if (style === "melee" && !besideBox(this.dusk.tile, ENRAGED_SIZE, p)) {
-            this.enragedStyle = "melee";
-            return null;
-        }
+        const beside = besideBox(this.dusk.tile, ENRAGED_SIZE, p);
+        this.nextStyle ??= this.pickStyle(beside);
+        const style = this.nextStyle;
         this.enragedStyle = style;
+        if (style === "melee" && !beside) return null;
+        this.nextStyle = null;
         this.enragedAttacks++;
         this.duskNext = this.ticks + ATTACK_SPEED;
         if (style === "melee") {
@@ -725,23 +729,24 @@ export class GuardiansFight {
 
     /**
      * Mod Ash: his first attack is twice as likely to be the style you aren't praying (2/3); after that he switches
-     * one time in six, one in three while you pray against the style he used last.
+     * one time in six, one in three while you pray against the style he used last. "Unless the player is at least one
+     * tile away from him, in which case his first attack will always be Ranged."
      */
-    private pickStyle(): "melee" | "ranged" {
+    private pickStyle(beside: boolean): "melee" | "ranged" {
         const opposite = (s: "melee" | "ranged") => (s === "melee" ? "ranged" : "melee");
-        if (this.enragedAttacks === 0 && this.enragedStyleRolled === null) {
+        if (this.enragedAttacks === 0) {
+            if (!beside) return "ranged";
             const prayed = this.player.overhead === "melee" ? "melee" : this.player.overhead === "missiles" ? "ranged" : null;
-            const rolled: "melee" | "ranged" = prayed ? (this.fx.random.nextInt(3) < 2 ? opposite(prayed) : prayed) : this.fx.random.bool() ? "melee" : "ranged";
-            this.enragedStyleRolled = rolled;
-            return rolled;
+            if (!prayed) return this.fx.random.bool() ? "melee" : "ranged";
+            return this.fx.random.nextInt(3) < 2 ? opposite(prayed) : prayed;
         }
-        if (this.enragedAttacks === 0) return this.enragedStyleRolled ?? "melee";
         const last = this.enragedStyle;
         const prayed = (last === "melee" && this.player.overhead === "melee") || (last === "ranged" && this.player.overhead === "missiles");
         return this.fx.random.nextInt(prayed ? SWITCH_PRAYED_ODDS : SWITCH_ODDS) === 0 ? opposite(last) : last;
     }
 
-    private enragedStyleRolled: "melee" | "ranged" | null = null;
+    /** The style of his next attack, picked once per attack and kept while he walks up to you for a slash. */
+    private nextStyle: "melee" | "ranged" | null = null;
 
     private startPrison() {
         this.fx.anim(this.dusk, "seq.gg_dusk_enrage_attack_special");

@@ -72,7 +72,7 @@ export function ShareLink({ region, seeded = true }: { region: Region; seeded?: 
 /** Over the game view while any practice option is on, so a slowed or invincible run never passes for a real one. */
 export function PracticeBanner() {
     useSyncExternalStore(practice.subscribe, practice.snapshot);
-    if (!practice.active) return null;
+    if (practice.flags.length === 0) return null;
     return (
         <div className="practice-banner" role="status">
             <span className="practice-banner-tag">Practice</span>

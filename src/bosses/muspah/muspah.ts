@@ -75,7 +75,8 @@ export const MAGIC_PROJECTILE = { start: 400, end: 96, delay: 24, travel: 30, an
 export const MAGIC_LAUNCH = 2;
 export const MAGIC_CHECK = 3;
 export const MAGIC_LAND = 4;
-export const MELEE_DELAY = 1;
+/** Its melee lands as it swings (the step-back method's tick list). */
+export const MELEE_DELAY = 0;
 
 /** Each tick it stands still adds 1 to the melee max hit and 5% that gets through Protect from Melee. */
 export const STILL_DAMAGE_CAP = 20;

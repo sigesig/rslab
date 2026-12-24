@@ -130,6 +130,7 @@ class FloorTile extends Entity {
         return 0;
     }
 
+    /** The map lays every tile at orientation 0. */
     override getPerceivedRotation() {
         return locFacing(0);
     }
