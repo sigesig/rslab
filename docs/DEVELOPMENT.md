@@ -1,6 +1,7 @@
 # Development notes
 
-How the site is built, how to add a boss, and per-boss details and guessed numbers.
+How the site is built, how to add a boss, and per-boss details and guessed numbers. Before a deploy, `npm run check`
+plays every sim and looks for the bugs the site has had: [CHECKS.md](CHECKS.md).
 
 Some encounter data was generated from a private OpenRune server project (`scripts/gen-sounds.mjs` and
 `scripts/gen-wardens.mjs` read its files). The output is committed in `src/generated/`; without those files the two
@@ -1014,7 +1015,14 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   or a waterfall (left-click only, so the wiki's 1-tick-per-trip saving isn't possible).
 - Zebak: boulder and jug placement and wave gaps from the server port. His ranged and magic attacks hit 8 ticks
   after he throws, 6 from path level 4, and switch style with the odds Scim.GG recorded on his phantom in
-  the Wardens fight (`docs/encounters/wardens-facts-spec.md`; his own room isn't recorded). Wiki over server:
+  the Wardens fight (`docs/encounters/wardens-facts-spec.md`; his own room isn't recorded). Read off videos of
+  his room: he screams 2 ticks after his 4th attack since the boulders, his 3rd in the second Great Roar, and
+  attacks again 15 ticks after that attack (the server screams 33 ticks in, which only fits 7-tick attacks).
+  Raid 500, 5-tick attacks: [84wha2sSWwU](https://www.youtube.com/watch?v=84wha2sSWwU) (2026-05-14) 19:44-20:08
+  and 21:10-21:32. 6-tick attacks: [KZG4tIS31N8](https://www.youtube.com/watch?v=KZG4tIS31N8) (2023-02-16)
+  3:53-4:19 and 5:14-5:37, [N2DCZ1nt4p4](https://www.youtube.com/watch?v=N2DCZ1nt4p4) (2026-04-01) 34:08-34:29.
+  Not seen at 7 ticks, so assumed the same there. The first also shows the 5-tick attacks, the 10 and 15 ticks
+  from a special to his next attack and the 7 between wave rows. Wiki over server:
   acid hurts 1-3, then 3-6, then 6-10 a tick the longer you stand in it (the server: 6-10 from the
   first tick) and poisons for 2; a blood barrage does 8-11 (raid-level scaled), Protect from Magic
   blocks it and otherwise he heals twice the damage (the server: 3-5, heals 5); blood clouds lose
@@ -1052,9 +1060,11 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   comes due meanwhile waits for it to end. Memory lights last two ticks each, back to back (the
   server's loc lifetime); the light and orb models skip the engine's one-tick hold on new mobs.
 - Vardorvis: axes, bleeds, dashes, spikes, heads and Strangles follow [Scim.GG](https://github.com/scimgg/scimgg)'s recordings
-  and packet logs (`docs/encounters/vardorvis-facts-spec.md`, `vardorvis-policy.md`, MIT; most of them awakened). Not
-  measured, so the wiki's or a guess: the normal fight's 13 ticks between axes and its first wave (14 ticks after the
-  first hit), the least a normal axe hits, normal heads doing no damage, Protect from Melee letting 25% through
+  and packet logs (`docs/encounters/vardorvis-facts-spec.md`, `vardorvis-policy.md`, MIT; most of them awakened). The
+  normal fight's axes (first 14 ticks after your first hit, then every 13, 8 once enraged) are read off videos:
+  [ZJOSZDUcd50](https://www.youtube.com/watch?v=ZJOSZDUcd50) (2025-02-14) 2:53-4:11 and, enraged,
+  [nBGvJNpcInw](https://www.youtube.com/watch?v=nBGvJNpcInw) (2026-07-21) 2:17-2:37. Not
+  measured, so the wiki's or a guess: the least a normal axe hits, normal heads doing no damage, Protect from Melee letting 25% through
   (the wiki; the awakened recordings show 10%), a failed Strangle's flat 25 (40), a Strangle taking 1 wave in 8 in
   the normal fight too, the hitpoints at which a normal dash gets its third dart, and enraging below 280 awakened
   (the wiki says a third).

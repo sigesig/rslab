@@ -98,7 +98,7 @@
       .attempt-stat, .replays-best { display: grid; gap: 1px; padding: 4px 6px; background: #3e3529; box-shadow: inset 1px 1px 0 #1e1a15, inset -1px -1px 0 #5a4d3c; }
       .attempt-sources { display: grid; gap: 3px; padding: 4px 6px; background: #3e3529; box-shadow: inset 1px 1px 0 #1e1a15, inset -1px -1px 0 #5a4d3c; }
       .attempt-source { display: grid; grid-template-columns: 110px 1fr 64px; align-items: center; gap: 6px; font-size: 13px; }
-      .attempt-source-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .attempt-source-name { overflow-wrap: anywhere; }
       .attempt-source-value { text-align: right; }
       .attempt-bar { height: 8px; background: #1e1a15; box-shadow: inset 1px 1px 0 #000; }
       .attempt-bar span { display: block; height: 100%; background: linear-gradient(#ff4a3a, #a8150b); }
@@ -148,7 +148,7 @@
       .replays-empty { color: #ffffff; font-size: 14px; max-width: 420px; }
       .replays-body { display: grid; grid-template-columns: 180px 1fr; gap: 10px; align-items: start; }
       .replays-list { display: grid; gap: 2px; max-height: 360px; overflow-y: auto; }
-      .replays-row { display: grid; grid-template-columns: 62px 1fr auto; gap: 6px; padding: 3px 6px; font: inherit; font-size: 14px; color: #ffffff; text-align: left; text-shadow: 1px 1px 0 black; background: #3e3529; border: 0; box-shadow: inset 1px 1px 0 #5a4d3c, inset -1px -1px 0 #1e1a15; cursor: pointer; }
+      .replays-row { display: grid; margin: 0; grid-template-columns: 62px 1fr auto; gap: 6px; padding: 3px 6px; font: inherit; font-size: 14px; color: #ffffff; text-align: left; text-shadow: 1px 1px 0 black; background: #3e3529; border: 0; box-shadow: inset 1px 1px 0 #5a4d3c, inset -1px -1px 0 #1e1a15; cursor: pointer; }
       .replays-row:hover { color: #ffff00; }
       .replays-row-chosen { background: #5a4d3c; }
       .replays-kill { color: #00ff00; }

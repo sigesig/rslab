@@ -12,6 +12,7 @@
     "guides": "node scripts/shoot-guides.mjs",
     "start": "webpack serve --config webpack.config.cjs",
     "build": "webpack --config webpack.config.cjs",
+    "check": "node scripts/check/run.mjs",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "test": "tsc -p tsconfig.json && node --test dist-test/test/*.test.js"
   },

@@ -46,7 +46,7 @@ function Pic({ boss, n, shot, step }: { boss: string; n: number; shot: number; s
     const ring = step.shot?.ring;
     return (
         <div className="guide-pic">
-            {missing ? null : <img src={guideShot(boss, shot)} alt="" onError={() => setMissing(true)} />}
+            {missing || !step.shot ? null : <img src={guideShot(boss, shot)} alt="" onError={() => setMissing(true)} />}
             {ring && !missing ? <span className="guide-ring" style={{ left: `${ring[0]}%`, top: `${(ring[1] * 830) / 440}%`, width: `${ring[2] * 2}%`, aspectRatio: "1" }} /> : null}
             <span className="guide-num">{n}</span>
             <span className="guide-see">{step.see}</span>

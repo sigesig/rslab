@@ -88,8 +88,13 @@ const ROAR_SPREAD = 10;
 const LANDING_MIN = 2;
 const LANDING_MAX = 5;
 export const ROAR_NEXT_AUTO = 10;
-export const ROAR_SCREAM_DELAY = 32;
-const SCREAM_NEXT_AUTO = 11;
+/**
+ * Attacks he makes between throwing the boulders and screaming, first roar and second; then the scream and his next
+ * attack, counted from the last of them (four filmed fights at 5 and 6 tick attacks, docs/DEVELOPMENT.md).
+ */
+export const ROAR_AUTOS = [4, 3] as const;
+export const ROAR_SCREAM_DELAY = 2;
+export const SCREAM_NEXT_AUTO = 15;
 const ROAR_WAVES = [3, 5, 7] as const;
 const ROAR_END = 25;
 
@@ -251,6 +256,8 @@ export class ZebakFight {
     private specialPending = false;
     private thresholdsCrossed = 0;
     private specialId = 0;
+    private roars = 0;
+    private autosToScream = 0;
     private lastGap = -1;
     private timed: Timed[] = [];
     private acidTicks = 0;
@@ -410,6 +417,10 @@ export class ZebakFight {
 
     private auto() {
         this.nextAttack = this.ticks + this.attackSpeed;
+        if (this.special === "roar" && this.autosToScream > 0 && --this.autosToScream === 0) {
+            this.nextAttack = this.ticks + SCREAM_NEXT_AUTO;
+            this.inSpecial(ROAR_SCREAM_DELAY, () => this.scream());
+        }
         const beside = !this.swimming && isBeside(ZEBAK_TILE, ZEBAK_SIZE, this.player.tile);
         this.style = beside && this.fx.random.nextInt(3) === 0 ? "melee" : this.usingMage ? "magic" : "ranged";
         if (this.style === "melee") {
@@ -560,13 +571,12 @@ export class ZebakFight {
             }
             for (const b of boulders) this.lob("spotanim.zebak_safespot_travel", b, () => this.landBoulder(b));
             for (const t of jugs) this.lob("spotanim.zebak_waterjug_travel", t, () => this.landJug(t));
-            this.inSpecial(ROAR_SCREAM_DELAY, () => this.scream());
+            this.autosToScream = ROAR_AUTOS[Math.min(this.roars++, ROAR_AUTOS.length - 1)];
         });
     }
 
     private scream() {
         this.anim("seq.npc_zebak01_attack_roar");
-        this.nextAttack = Math.max(this.nextAttack, this.ticks + SCREAM_NEXT_AUTO);
         ROAR_WAVES.forEach((delay, i) => this.inSpecial(delay, () => this.roarWave(i === 0)));
         this.inSpecial(ROAR_END, () => {
             this.boulders.length = 0;

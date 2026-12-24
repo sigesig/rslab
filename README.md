@@ -24,7 +24,8 @@ npm start         # http://127.0.0.1:8000
 ```
 
 `npm run build` makes a production build in `dist/`. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for how it
-works and how to add a boss.
+works and how to add a boss, and [docs/CHECKS.md](docs/CHECKS.md) for `npm run check`, which plays every sim in a
+headless browser and reports what is broken.
 
 ## Credits
 
