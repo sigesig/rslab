@@ -1,0 +1,58 @@
+{
+ "scenes": {
+  "cerberus": {
+   "problems": [],
+   "known": [],
+   "facts": {
+    "ticks": 192,
+    "projectiles": 13,
+    "timedHits": 13,
+    "graphics": 0,
+    "locsFaced": 50,
+    "npcs": 2,
+    "clicked": 3,
+    "used": 1,
+    "dealt": 23,
+    "taken": 17,
+    "slowestTickMs": 15.5,
+    "tiles": 104
+   }
+  },
+  "cerberus:phase=lava": {
+   "problems": [],
+   "known": [],
+   "facts": {
+    "ticks": 193,
+    "projectiles": 24,
+    "timedHits": 9,
+    "graphics": 27,
+    "locsFaced": 50,
+    "npcs": 2,
+    "clicked": 3,
+    "used": 1,
+    "dealt": 23,
+    "taken": 32,
+    "slowestTickMs": 17.200000000186265,
+    "tiles": 104
+   }
+  },
+  "cerberus:phase=souls": {
+   "problems": [],
+   "known": [],
+   "facts": {
+    "ticks": 192,
+    "projectiles": 16,
+    "timedHits": 10,
+    "graphics": 0,
+    "locsFaced": 50,
+    "npcs": 2,
+    "clicked": 3,
+    "used": 1,
+    "dealt": 23,
+    "taken": 21,
+    "slowestTickMs": 18.799999999813735,
+    "tiles": 104
+   }
+  }
+ }
+}
