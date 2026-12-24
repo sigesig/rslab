@@ -23,7 +23,7 @@ export const guide: GuideStep[] = [
     {
         see: "She screams",
         act: "Hide behind a pillar",
-        note: "They break. The next scream hits harder.",
+        note: "Three screams, each breaks your pillar. The Shadow Realm shows their health: save the 60 for last.",
         shot: { query: "phase=fight&page=4&seed=1", tick: 31, after: 200, script: "const fight = region.controller.fight; fight.rotation[0] = 'screech'; fight.startSpecial()", place: { x: 33, z: 39 }, at: 11, yaw: 3.14, pitch: -0.8, distance: 14 },
     },
     {

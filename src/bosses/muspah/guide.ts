@@ -36,8 +36,8 @@ export const guide: GuideStep[] = [
     },
     {
         see: "It turns green: a shield",
-        act: "Smite it or use sapphire bolts",
-        note: "Break the shield, then finish it.",
+        act: "Hide behind a spike, then Smite it",
+        note: "Its blast hits up to 80 just before. Sapphire bolts break the shield fast too.",
         shot: { query: "form=ranged&page=4&seed=1", tick: 30, after: 200, script: "const fight = region.controller.fight; fight.skipToShield(); fight.hitBoss(5)", place: { x: 31, z: 27 }, at: 11, yaw: 0, pitch: -0.8, distance: 10 },
     },
 ];

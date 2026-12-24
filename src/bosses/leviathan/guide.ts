@@ -10,8 +10,8 @@ export const guide: GuideStep[] = [
     },
     {
         see: "Rocks fall after its roar",
-        act: "Step off, keep one rock standing",
-        note: "You need it to hide behind later.",
+        act: "Step off your tile",
+        note: "The rock on your tile stays all fight. Drop it where it won't block you: it also hides you later.",
         shot: { query: "phase=start&page=2&seed=1", tick: 31, after: 300, place: { x: 24, z: 36 }, at: 7, yaw: -1.57, pitch: -0.8, distance: 12 },
     },
     {

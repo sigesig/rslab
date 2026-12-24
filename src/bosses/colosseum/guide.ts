@@ -79,7 +79,7 @@ export const guide: GuideStep[] = [
         see: "Three quick hits",
         act: "Flick Protect from Melee",
         pray: "melee",
-        note: "On ticks 3, 6 and 9. Keep it off in between.",
+        note: "On ticks 3, 6 and 9 (10 below half health). Keep it off in between.",
         shot: { query: "wave=12&seed=1&page=4", tick: 22, place: { x: 27, z: 34 }, script: "region.mobs[0].selectAttack = () => 'triple_short'", at: 12, after: 200, yaw: 0, pitch: -0.8, distance: 12 },
     },
     {

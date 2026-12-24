@@ -222,7 +222,8 @@ export const guide: GuideStep[] = [
     {
         part: "Akkha",
         see: "Orbs follow you",
-        act: "Keep walking",
+        act: "Never step back on your trail",
+        note: "Each tile you leave gets an orb.",
         shot: { query: "room=akkha&seed=1", tick: 61, walk: { x: 26, z: 28 }, at: 56, after: 300, yaw: 0, pitch: -0.8, distance: 9 },
     },
     {
@@ -250,7 +251,7 @@ export const guide: GuideStep[] = [
         part: "The Wardens",
         see: "Phase 1: the obelisk",
         act: "Hit it, ranged is best",
-        note: "Stand in the trough of one Warden to block his orbs. He'll be the weaker one.",
+        note: "Stand in Tumeken's trough to block his orbs: he falls, and you fight Elidinis' Warden, the easier one.",
         shot: { query: "room=wardens&seed=1", tick: 26, place: { x: 32, z: 28 }, script: "const fight = region.controller.fight; fight.begin()", at: 7, after: 300, yaw: 0, pitch: -0.8, distance: 13 },
     },
     {
@@ -285,7 +286,7 @@ export const guide: GuideStep[] = [
         part: "Wardens phase 3",
         see: "He slams the floor",
         act: "Stand on the other side",
-        note: "Right, left, then the middle, over and over.",
+        note: "His right, his left, then both at once: stand in the middle for that one.",
         shot: { query: "room=wardensFinal&seed=1", tick: 14, place: { x: 32, z: 38 }, at: 7, after: 100, yaw: 3.14, pitch: -0.8, distance: 12 },
     },
     {

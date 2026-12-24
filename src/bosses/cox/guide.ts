@@ -295,14 +295,14 @@ export const guide: GuideStep[] = [
         part: "Great Olm",
         see: "Coloured spheres",
         act: "Pray the colour",
-        note: "Red Melee, green Missiles, purple Magic. They take 6 ticks to land.",
+        note: "Red Melee, green Missiles, purple Magic. It switches your prayer off and lands 6 ticks later.",
         shot: { query: "room=olm&seed=2", tick: 12, place: { x: 34, z: 43 }, script: "const fight = region.controller.fight; fight.spheres(fight.players())", at: 7, after: 100, yaw: -1.57, pitch: -0.85, distance: 8 },
     },
     {
         part: "Great Olm",
         see: "Walls of fire",
         act: "Put them out with a water spell",
-        note: "Or step out before they close. Any burn on you spreads, so don't stand still.",
+        note: "Or step out before they close. Inside they burn you for 50 or more.",
         shot: { query: "room=olm&seed=1", tick: 38, after: 300, yaw: -1.57, pitch: -0.75, distance: 13 },
     },
     {
@@ -330,7 +330,7 @@ export const guide: GuideStep[] = [
         part: "Great Olm",
         see: "The left claw glows (last hands)",
         act: "Stop hitting it",
-        note: "Every hit heals it for 16 ticks. Work on the right claw.",
+        note: "For 16 ticks every hit heals it. Work on the right claw.",
         shot: { query: "room=olm&seed=5", tick: 10, place: { x: 34, z: 43 }, script: "const fight = region.controller.fight; fight.fx.anim(fight.left, 'seq.olm_hand_left_cast_heal')", at: 7, after: 100, yaw: -1.57, pitch: -0.85, distance: 12, ring: [83, 22, 8] },
     },
     {
