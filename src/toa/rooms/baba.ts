@@ -320,7 +320,7 @@ export class BabaFight {
         const roll = this.rollId;
         this.fx.later(fall, () => {
             if (this.rolling || roll !== this.rollId || this.dead) return;
-            if (sameTile(this.player.tile, at) && this.player.alive) this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(IMPACT, IMPACT_SPREAD)), 1);
+            if (sameTile(this.player.tile, at) && this.player.alive) this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(IMPACT, IMPACT_SPREAD)), 1, "Falling rock");
             if (rubble) this.spawnRubble(at);
         });
     }
@@ -385,7 +385,7 @@ export class BabaFight {
             this.bashSarcophagus(sarc, COVER_SARCOPHAGUS);
             return;
         }
-        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(THROW_DAMAGE / this.teamSize, 0)));
+        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(THROW_DAMAGE / this.teamSize, 0)), 0, "Thrown rock");
     }
 
     private damageRubble(r: Rubble, damage: number) {
@@ -435,7 +435,7 @@ export class BabaFight {
                 const base = Math.floor((SHOCK_DAMAGE * (100 - SHOCK_FALLOFF * d)) / 100);
                 for (const t of ring) {
                     this.fx.spot("spotanim.darkbow_smoke_arrow_impact", t);
-                    if (sameTile(t, this.player.tile) && this.player.alive) this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(base, SHOCK_SPREAD)), 1);
+                    if (sameTile(t, this.player.tile) && this.player.alive) this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(base, SHOCK_SPREAD)), 1, "Shockwave");
                 }
             });
         });
@@ -489,7 +489,7 @@ export class BabaFight {
         const flight = 1 + Math.floor((3 + chebyshev(npc.tile, this.player.tile)) / 6);
         this.fx.anim(npc, "seq.npc_mandrill_attack_ranged_02");
         this.fx.projectile(npc, this.player, "spotanim.toa_baboon_ranged_travel_1", flight, BABOON_FLIGHT);
-        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(BABOON_SHOT, 0)), flight);
+        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(BABOON_SHOT, 0)), flight, "Baboon");
         return true;
     }
 
@@ -567,7 +567,7 @@ export class BabaFight {
     private energyHit() {
         let base = ENERGY_DAMAGE;
         if (this.invocation("gotta_have_faith")) base += Math.floor((this.player.baseStats.prayer - this.player.stats.prayer) / FAITH_DIVISOR);
-        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(base, ENERGY_SPREAD)));
+        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(base, ENERGY_SPREAD)), 0, "Sarcophagus blast");
     }
 
     private dropPeels(at: Tile) {
@@ -585,7 +585,7 @@ export class BabaFight {
         this.peels.delete(key);
         this.fx.delLoc(peel);
         this.hooks.knock("seq.human_knockdown");
-        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(PEEL_DAMAGE, 0)));
+        this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(PEEL_DAMAGE, 0)), 0, "Banana peel");
         this.player.frozenTicks = Math.max(this.player.frozenTicks, PEEL_STUN);
     }
 
@@ -635,7 +635,7 @@ export class BabaFight {
     private dropInPit() {
         if (!this.player.alive) return;
         this.fx.message("You fall into the pit!", "ff3045");
-        this.fx.hazard(this.player, this.player.hp);
+        this.fx.hazard(this.player, this.player.hp, 0, "Pit");
     }
 
     private castLoop(roll: number, cast: number) {
@@ -724,7 +724,7 @@ export class BabaFight {
             this.dropInPit();
             return;
         }
-        this.fx.hazard(p, this.fx.roll(this.scaling.hazard(BOULDER_DAMAGE, BOULDER_SPREAD)), 1);
+        this.fx.hazard(p, this.fx.roll(this.scaling.hazard(BOULDER_DAMAGE, BOULDER_SPREAD)), 1, "Rolling boulder");
     }
 
     private rollEnd() {

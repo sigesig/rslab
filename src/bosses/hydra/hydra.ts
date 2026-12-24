@@ -371,7 +371,7 @@ export class HydraFight {
         const prayed = this.player.protects(style === "magic" ? "magic" : "missiles");
         for (let i = 0; i < rules.hits; i++) {
             this.fx.projectile(this.boss, this.player, style === "magic" ? "spotanim.hydraboss_magic_proj" : "spotanim.hydraboss_ranged_proj", flight);
-            this.fx.hazard(this.player, prayed ? 0 : this.roll(style, this.max), flight, style === "magic" ? "Magic attacks" : "Ranged attacks");
+            this.fx.hazard(this.player, prayed ? 0 : this.roll(style, this.max), flight, style === "magic" ? "Magic attacks" : "Ranged attacks", style === "magic" ? "magic" : "missiles");
         }
         this.lastStyle = style;
         this.attacks++;

@@ -431,7 +431,7 @@ export class ZebakFight {
         if (this.fx.random.nextInt(BLEED_CHANCE) === 0) {
             this.bleedUntil = this.ticks + BLEED_TICKS;
             this.fx.message(BLEED_TEXT, "ff3045");
-            this.fx.hazard(this.player, this.scaledRoll(BLEED_APPLY));
+            this.fx.hazard(this.player, this.scaledRoll(BLEED_APPLY), 0, "Bleed");
         }
     }
 
@@ -600,7 +600,7 @@ export class ZebakFight {
         for (let i = 0; i < PUSH_TILES && this.canStep(dest, 1, 0); i++) dest = translate(dest, 1, 0);
         this.push(dest);
         const base = this.scaling.maxHit(ROAR_BASE);
-        this.fx.hazard(this.player, this.fx.roll({ min: base, max: base + ROAR_SPREAD }));
+        this.fx.hazard(this.player, this.fx.roll({ min: base, max: base + ROAR_SPREAD }), 0, "Roar");
     }
 
     private push(dest: Tile) {
@@ -614,7 +614,7 @@ export class ZebakFight {
         this.boulders.push(boulder);
         this.fx.spot("spotanim.zebak_roar_wave_dust", t);
         if (!sameTile(this.player.tile, t) || !this.player.alive) return;
-        this.fx.hazard(this.player, this.fx.roll({ min: LANDING_MIN, max: LANDING_MAX }));
+        this.fx.hazard(this.player, this.fx.roll({ min: LANDING_MIN, max: LANDING_MAX }), 0, "Falling boulder");
         for (let dx = -1; dx <= 1; dx++)
             for (let dz = -1; dz <= 1; dz++) {
                 const next = translate(t, dx, dz);
@@ -744,7 +744,7 @@ export class ZebakFight {
             break;
         }
         this.push(dest);
-        this.fx.hazard(this.player, this.scaledRoll(WASH_DAMAGE));
+        this.fx.hazard(this.player, this.scaledRoll(WASH_DAMAGE), 0, "Wave");
         if (intoWater) this.startSwimming();
     }
 
@@ -785,7 +785,7 @@ export class ZebakFight {
     private landJug(t: Tile) {
         this.jugs.push({ npc: new SimNpc("npc.toa_zebak_jug", t, 5), dx: 0, dz: 0, left: 0, shattering: false });
         this.fx.spot("spotanim.zebak_roar_wave_dust", t);
-        if (sameTile(this.player.tile, t) && this.player.alive) this.fx.hazard(this.player, this.fx.roll({ min: LANDING_MIN, max: LANDING_MAX }));
+        if (sameTile(this.player.tile, t) && this.player.alive) this.fx.hazard(this.player, this.fx.roll({ min: LANDING_MIN, max: LANDING_MAX }), 0, "Falling jug");
     }
 
     rolling(jug: Jug): boolean {
@@ -904,11 +904,11 @@ export class ZebakFight {
         if (!this.swimming && this.poison.has(tileKey(p.tile))) {
             const range = ACID_DAMAGE[Math.min(this.acidTicks, ACID_DAMAGE.length - 1)];
             this.acidTicks++;
-            this.fx.hazard(p, this.scaledRoll(range));
+            this.fx.hazard(p, this.scaledRoll(range), 0, "Acid pool");
             p.poison = Math.max(p.poison, ACID_POISON);
         } else this.acidTicks = 0;
         if (this.bleeding && !sameTile(p.tile, this.lastTile)) {
-            this.fx.hazard(p, this.scaledRoll(BLEED_MOVING));
+            this.fx.hazard(p, this.scaledRoll(BLEED_MOVING), 0, "Bleed");
             this.splat(this.lastTile);
         }
     }
@@ -954,7 +954,7 @@ export class ZebakFight {
         if (prayed && this.scaling.prayerLeak === 0) return;
         const rolled = this.fx.roll(this.scaling.hazard(BARRAGE_DAMAGE, BARRAGE_SPREAD));
         const damage = prayed ? this.scaling.prayed(rolled) : rolled;
-        if (damage > 0) this.fx.hazard(this.player, damage, 1);
+        if (damage > 0) this.fx.hazard(this.player, damage, 1, "Blood barrage", "magic");
         if (!prayed) this.zebak.heal(damage * (this.invocation("arterial_spray") ? ARTERIAL_HEAL_FACTOR : BARRAGE_HEAL_FACTOR));
     }
 
@@ -984,7 +984,7 @@ export class ZebakFight {
             const p = this.player;
             if (!isBeside(cloud.npc.tile, cloud.size, p.tile)) this.stepCloud(cloud);
             if (cloud.delay > 0 || !p.alive || !isBeside(cloud.npc.tile, cloud.size, p.tile)) continue;
-            this.fx.hazard(p, LEECH);
+            this.fx.hazard(p, LEECH, 0, "Blood cloud");
             cloud.npc.heal(LEECH);
         }
     }

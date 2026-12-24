@@ -678,7 +678,7 @@ export class BarrowsController extends MonsterRoomController {
             if (key === "verac" && effect) {
                 const rolled = this.rng.nextInt(b.maxHit + 1);
                 this.fx.spot("spotanim.barrows_verac_desolation", sim);
-                this.fx.hazard(sim, sim.protects("melee") ? Math.floor(rolled * VERAC_THROUGH_PRAYER) : rolled, 1, "Verac the Defiled");
+                this.fx.hazard(sim, sim.protects("melee") ? Math.floor(rolled * VERAC_THROUGH_PRAYER) : rolled, 1, "Verac the Defiled", "melee");
             } else {
                 const max = key === "dharok" ? dharokMax(mob.npc.hp, mob.npc.maxHp, b.maxHit) : b.maxHit;
                 const weapon = fixedMax(this.weapons.melee, max);

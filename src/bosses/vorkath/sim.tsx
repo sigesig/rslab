@@ -118,15 +118,13 @@ function live(region: VorkathRegion): LiveInfo | null {
     };
 }
 
-/** For the death screen: how long you lasted, his hitpoints left and what hurt most. */
+/** For the death screen: how long you lasted and his hitpoints left. */
 function deathNotes(region: VorkathRegion): string[] {
     const fight = region.controller?.fight;
     if (!fight || fight.current.ticks === 0) return [];
     const kill = fight.current;
     const notes = [`You lasted ${clock(kill.ticks)}.`];
     if (fight.phase === "fighting") notes.push(`Vorkath had ${fight.vorkath.hp} of ${fight.vorkath.maxHp} hitpoints left.`);
-    const worst = (Object.keys(SOURCE_NAMES) as DamageSource[]).sort((a, b) => kill.taken[b] - kill.taken[a])[0];
-    if (kill.taken[worst] > 0) notes.push(`Most damage from ${SOURCE_NAMES[worst].toLowerCase()}: ${kill.taken[worst]}.`);
     return notes;
 }
 

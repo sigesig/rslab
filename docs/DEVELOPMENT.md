@@ -114,6 +114,17 @@ F6 spellbook, F10 settings and Esc inventory. **Keys** in the sidebar picks a ke
 number row) or the **Number keys** preset (1-7 in tab-bar order); the choice is saved in the browser for every
 boss (`src/site/tabKeys.ts`). The engine's own key setting in its in-game Settings tab stays in step.
 
+## Death screen
+
+After a death the screen names the hit that killed you, what to do about it, and the last hits with whether each was
+avoidable (`src/core/deathReport.ts`, `src/site/DeathReportCard.tsx`). `src/bosses/<key>/deaths.ts` holds the words,
+keyed by the name the stats show for the hit, or `"name/style"` (melee, range, magic) where one monster has several
+attacks. `pray: null` means moving is the answer, `chip: true` that nothing is. Without a tip, a hit asks for the
+prayer of its style. `test/deathReport.test.ts` fails when a named hit has no tip.
+
+- Give every `Fx.hazard` a source name, and `need` when its style alone doesn't say which prayer stops it.
+- "Practise this attack" (`src/site/practiseAttack.ts`) winds the fight back `lead` ticks (default 8) before the hit.
+
 ## Guides
 
 A boss with `src/bosses/<key>/guide.ts` gets a **Guide** button on the homescreen and in its sim's sidebar: numbered
@@ -281,6 +292,7 @@ src/bosses/<key>/
   sprites.json [{ name, model, ... }]        optional: cache models drawn as interface pictures (below)
   gear.ts     export const GEAR: GearSetup[]  optional: setups by budget, shown on the homescreen and picked in the sim
   targets.ts  export const TARGETS: DpsTarget[] optional: wiki combat stats the loadout builder's DPS uses
+  deaths.ts   export const deaths: Record<string, HitTip>  what to do about each hit, for the death screen (see Death screen)
   sounds.ts   export const SOUNDS: SimSounds  optional: sounds for animations the cache leaves silent (see Sounds)
   tiles.ts    export const TILE_PACKS: TilePack[] optional: community tile marker packs (see Tile packs)
 ```

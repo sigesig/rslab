@@ -8,7 +8,7 @@ import {
   Mob,
   UnitBonuses,
 } from "osrs-sdk";
-import type { Model } from "osrs-sdk";
+import type { Model, ProjectileOptions } from "osrs-sdk";
 
 import { COLOSSEUM_ASSETS } from "../assets";
 import { colosseumSound, playColosseumSound } from "../audio";
@@ -165,7 +165,7 @@ export class JavelinColossus extends Mob {
     this.region.addEntity(new GraphicsObject(this.region, { ...tile }, COLOSSEUM_ASSETS.spotAnims.javelinColossusArtilleryExplosion.id, {}));
     const player = this.region.players[0];
     if (player && player.dying < 0 && player.location.x === tile.x && player.location.y === tile.y) {
-      const hit = new Projectile(null, Math.floor(Random.get() * (SKY_JAVELIN_MAX + 1)), this, player, "typeless", { setDelay: 0 });
+      const hit = new Projectile(null, Math.floor(Random.get() * (SKY_JAVELIN_MAX + 1)), this, player, "typeless", { setDelay: 0, source: "Sky javelin" } as ProjectileOptions);
       DOUBLE_DOOM.add(hit);
       player.addProjectile(hit);
     }

@@ -429,7 +429,7 @@ export class HetPuzzle {
         for (const { at, gfx } of path.tiles) this.fx.spot(BEAM_SPOTS[gfx], at, BEAM_HEIGHT);
         this.fx.spot("spotanim.fx_beam_impact01", path.end, BEAM_HEIGHT);
         if (path.tiles.some(({ at }) => at.x === this.player.tile.x && at.z === this.player.tile.z))
-            this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(BEAM_DAMAGE, BEAM_SPREAD)));
+            this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(BEAM_DAMAGE, BEAM_SPREAD)), 0, "Beam of light");
         if (path.reachedTarget) this.weakenAt = this.ticks + 1;
     }
 
@@ -476,7 +476,7 @@ export class HetPuzzle {
             }
             orb.npc.tile = next;
             if (next.x === this.player.tile.x && next.z === this.player.tile.z) {
-                this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(ORB_DAMAGE, ORB_SPREAD)));
+                this.fx.hazard(this.player, this.fx.roll(this.scaling.hazard(ORB_DAMAGE, ORB_SPREAD)), 0, "Dark orb");
                 this.pop(i);
             }
         }

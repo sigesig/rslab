@@ -171,7 +171,7 @@ export class MuttadileFight {
             this.fx.projectile(this.large, p, SUBMERGED_SPOT, SUBMERGED_HIT_DELAY, MUTTADILE);
             const rolled = this.fx.roll(range(0, SUBMERGED_MAX));
             const damage = p.protects("magic") ? Math.floor(rolled * PRAYED_MISSILE_FACTOR) : rolled;
-            this.fx.hazard(p, damage, SUBMERGED_HIT_DELAY);
+            this.fx.hazard(p, damage, SUBMERGED_HIT_DELAY, "Submerged magic", "magic");
         }
     }
 

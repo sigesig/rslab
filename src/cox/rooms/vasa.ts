@@ -165,7 +165,7 @@ export class VasaFight {
         }
         this.burnFlame(alive);
         this.ticks++;
-        for (const p of alive) if (covers(this.vasa.tile, VASA_SIZE, p.tile)) this.fx.hazard(p, this.fx.roll(STOMP));
+        for (const p of alive) if (covers(this.vasa.tile, VASA_SIZE, p.tile)) this.fx.hazard(p, this.fx.roll(STOMP), 0, "Trampled");
         if ((this.mode === "to-crystal" || this.mode === "to-centre") && ++this.attackTicks % ATTACK_TICKS === 0) this.boulders(alive);
         switch (this.mode) {
             case "charge":
@@ -265,7 +265,7 @@ export class VasaFight {
             this.fx.projectile(this.vasa, p, BLAST_TRAVEL, 1, VASA_LOB);
             this.fx.spot(BLAST_IMPACT, p);
             if (!this.grabbed.has(p) && p.protects("magic")) continue;
-            this.fx.hazard(p, share);
+            this.fx.hazard(p, share, 0, "Teleport blast", "magic");
         }
         this.grabbed.clear();
         this.last = null;
@@ -325,7 +325,7 @@ export class VasaFight {
         const f = this.flame.tile;
         for (const p of players) {
             const inFlame = p.tile.x >= f.x && p.tile.x <= f.x + 1 && p.tile.z >= f.z && p.tile.z <= f.z + 1;
-            if (inFlame && !this.onFlame.has(p)) this.fx.hazard(p, this.fx.roll(FLAME_DAMAGE));
+            if (inFlame && !this.onFlame.has(p)) this.fx.hazard(p, this.fx.roll(FLAME_DAMAGE), 0, "Flame barrier");
             if (inFlame) this.onFlame.add(p);
             else this.onFlame.delete(p);
         }

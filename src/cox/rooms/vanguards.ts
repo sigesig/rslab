@@ -163,7 +163,7 @@ export class VanguardsFight {
         this.shuffleTicks++;
         if (this.shuffleTicks % PATH_DAMAGE_TICKS === 0) {
             for (const p of players)
-                if (alive.some((v) => edgeDistance(v.npc.tile, VANGUARD_SIZE, p.tile) <= 1)) this.fx.hazard(p, this.fx.roll(PATH_DAMAGE));
+                if (alive.some((v) => edgeDistance(v.npc.tile, VANGUARD_SIZE, p.tile) <= 1)) this.fx.hazard(p, this.fx.roll(PATH_DAMAGE), 0, "Vanguard shuffle");
         }
         const arrived = alive.every((v) => sameTile(v.npc.tile, this.waypointOf(v)));
         if (this.shuffleTicks < MIN_SHUFFLE_TICKS || (!arrived && this.shuffleTicks < MAX_SHUFFLE_TICKS)) return;

@@ -183,7 +183,7 @@ export class OlmHazards {
                     this.fx.sound(CRYSTAL_SOUND, t, 3);
                     for (const other of this.arena.players()) {
                         if (!sameTile(other.tile, t)) continue;
-                        this.fx.hazard(other, this.fx.roll(TARGET_CRYSTAL_DAMAGE));
+                        this.fx.hazard(other, this.fx.roll(TARGET_CRYSTAL_DAMAGE), 0, "Marked crystal");
                         this.fx.message("The falling crystal shatters into you.");
                     }
                 });
@@ -205,7 +205,7 @@ export class OlmHazards {
                     this.fx.sound(EXPLODE_SOUND, t, 10);
                     for (const p of this.arena.players()) {
                         const d = chebyshev(p.tile, t);
-                        if (d <= BOMB_RADIUS) this.fx.hazard(p, BOMB_STEP * (BOMB_RADIUS + 1 - d));
+                        if (d <= BOMB_RADIUS) this.fx.hazard(p, BOMB_STEP * (BOMB_RADIUS + 1 - d), 0, "Crystal bomb");
                     }
                 });
             });
@@ -243,7 +243,7 @@ export class OlmHazards {
             this.fx.sound(EXPLODE_SOUND, t, 4);
             for (const p of this.arena.players()) {
                 const d = chebyshev(p.tile, t);
-                if (d <= 1) this.fx.hazard(p, this.fx.roll(d === 0 ? FALL_DIRECT : FALL_BESIDE));
+                if (d <= 1) this.fx.hazard(p, this.fx.roll(d === 0 ? FALL_DIRECT : FALL_BESIDE), 0, "Falling crystal");
             }
         });
     }
@@ -264,7 +264,7 @@ export class OlmHazards {
                 const burst = this.fx.addLoc(CRYSTAL_LARGE, t);
                 for (const other of this.arena.players()) {
                     if (!sameTile(other.tile, t)) continue;
-                    this.fx.hazard(other, this.fx.roll(CRYSTAL_DAMAGE));
+                    this.fx.hazard(other, this.fx.roll(CRYSTAL_DAMAGE), 0, "Crystal burst");
                     this.fx.message("The crystal beneath your feet grows rapidly and shunts you to the side.");
                     const free = AROUND.map(([dx, dz]) => translate(t, dx, dz)).filter((o) => this.open(o));
                     if (free.length > 0) this.fx.teleport(other, this.fx.random.pick(free));
@@ -307,7 +307,7 @@ export class OlmHazards {
         this.after(WALL_ENDS, () => {
             for (const p of this.arena.players()) {
                 if (p.tile.z !== wall.row) continue;
-                this.fx.hazard(p, this.fx.roll(WALL_TRAPPED));
+                this.fx.hazard(p, this.fx.roll(WALL_TRAPPED), 0, "Flame wall");
                 this.fx.message("You are scorched by the imbued flames.");
             }
             wall.npcs.forEach((n) => this.arena.despawn(n));
@@ -320,7 +320,7 @@ export class OlmHazards {
         wall.closed = true;
         const on = (p: SimPlayer) => wall.tiles.some((t) => sameTile(t, p.tile));
         for (const p of this.arena.players().filter(on)) {
-            this.fx.hazard(p, this.fx.roll(WALL_LEAP));
+            this.fx.hazard(p, this.fx.roll(WALL_LEAP), 0, "Flame wall");
             this.fx.message("You leap away from the flame, getting slightly scorched in the process.");
             this.after(1, () => {
                 if (!on(p)) return;
@@ -369,7 +369,7 @@ export class OlmHazards {
         this.fx.sound(LIGHTNING_SOUND, t, 3);
         for (const p of this.arena.players()) {
             if (!sameTile(p.tile, t)) continue;
-            this.fx.hazard(p, this.fx.roll(enraged ? ENRAGED_LIGHTNING_DAMAGE : LIGHTNING_DAMAGE));
+            this.fx.hazard(p, this.fx.roll(enraged ? ENRAGED_LIGHTNING_DAMAGE : LIGHTNING_DAMAGE), 0, "Lightning");
             this.fx.message("You've been electrocuted to the spot!", RED);
             if (p.overhead) this.fx.message("You've been injured and can't use protection prayers!", HIGHLIGHT_RED);
             p.overhead = null;
@@ -405,10 +405,10 @@ export class OlmHazards {
                 const damage = Math.floor(distance * (enraged ? ENRAGED_PORTAL_DAMAGE : PORTAL_DAMAGE));
                 if (b) {
                     this.fx.teleport(b, from);
-                    this.fx.hazard(b, damage, 1);
+                    this.fx.hazard(b, damage, 1, "Teleport");
                 } else this.fx.message("As you had no pairing... you are taken to a random spot.");
                 this.fx.teleport(a, dest);
-                this.fx.hazard(a, damage, 1);
+                this.fx.hazard(a, damage, 1, "Teleport");
             });
         });
     }
@@ -436,7 +436,7 @@ export class OlmHazards {
             for (const p of this.arena.players()) {
                 if (pools.some((s) => sameTile(s, p.tile))) continue;
                 const damage = Math.min(p.hp, Math.floor(p.hp / 5) + 1);
-                this.fx.hazard(p, damage);
+                this.fx.hazard(p, damage, 0, "Life siphon");
                 this.fx.spot(SIPHON_HIT, p);
                 this.fx.sound(SIPHON_HIT_SOUND, mouth, 10);
                 this.siphonHealed += damage * SIPHON_HEAL_MULTIPLIER;
@@ -456,7 +456,7 @@ export class OlmHazards {
     private tickPools(players: SimPlayer[]): void {
         for (const p of players) {
             if (!this.pools.has(tileKey(p.tile))) continue;
-            this.fx.hazard(p, this.fx.roll(POOL_DAMAGE));
+            this.fx.hazard(p, this.fx.roll(POOL_DAMAGE), 0, "Acid pool");
             p.poison = Math.max(p.poison, POOL_POISON);
         }
         for (const [key, pool] of [...this.pools]) {
@@ -494,7 +494,7 @@ export class OlmHazards {
             this.fx.spot(BURN_SPOT, p);
             this.fx.sound(BURN_PULSE_SOUND);
             for (const stat of BURN_STATS) p.drain(stat, BURN_DRAIN);
-            this.fx.hazard(p, BURN_DAMAGE, 1);
+            this.fx.hazard(p, BURN_DAMAGE, 1, "Burn with me");
             for (const other of players) {
                 if (other !== p && !this.burns.has(other) && chebyshev(other.tile, p.tile) <= 1) spread.push(other);
             }

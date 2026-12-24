@@ -158,7 +158,7 @@ class ZulrahController extends MonsterRoomController {
     private spit(style: "ranged" | "magic", delay: number) {
         const ranged = style === "ranged";
         const weapon = fixedMax(ranged ? new RangedWeapon() : new MagicWeapon(), ZULRAH_MAX);
-        const damage = this.bridge.npcHit(this.zulrahMob, weapon, ranged ? "range" : "magic", ranged ? "missiles" : "magic", 0, delay);
+        const damage = this.bridge.npcHit(this.zulrahMob, weapon, ranged ? "range" : "magic", ranged ? "missiles" : "magic", 0, delay, ranged && this.fight.form === "tanzanite" ? "Zulrah's blue form" : undefined);
         this.recoil(this.zulrahMob, damage, delay);
         return { hit: weapon.lastHitHit, damage };
     }

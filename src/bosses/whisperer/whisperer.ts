@@ -609,7 +609,7 @@ export class WhispererFight {
                 return;
             }
             this.shotsLanded++;
-            this.hurt(this.hooks.roll(style, this.rules.shotMax[style]), "shot");
+            this.hurt(this.hooks.roll(style, this.rules.shotMax[style]), "shot", 0, PROTECTION[style]);
         });
     }
 
@@ -617,15 +617,15 @@ export class WhispererFight {
         this.fx.anim(this.boss, SEQ.melee);
         const rolled = this.fx.roll(this.rules.melee);
         const hit = this.player.protects("melee") ? Math.floor(rolled * this.rules.meleePrayed) : rolled;
-        this.hurt(hit, "melee", 1);
-        this.hurt(hit, "melee", 2);
+        this.hurt(hit, "melee", 1, "melee");
+        this.hurt(hit, "melee", 2, "melee");
         this.nextAttack = this.ticks + (this.phase === "enraged" ? ENRAGED_RATE : ATTACK_RATE);
     }
 
-    private hurt(damage: number, source: DamageSource, delay = 0) {
+    private hurt(damage: number, source: DamageSource, delay = 0, need?: Protection) {
         if (damage <= 0) return;
         this.taken[source] += damage;
-        this.fx.hazard(this.player, damage, delay, source);
+        this.fx.hazard(this.player, damage, delay, source, need);
     }
 
     changeSanity(delta: number) {

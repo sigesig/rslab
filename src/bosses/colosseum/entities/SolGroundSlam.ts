@@ -87,7 +87,7 @@ export class SolGroundSlam extends Entity {
     ++this.age;
     if (this.age == 1) {
       if (this.location.x === this.to.location.x && this.location.y === this.to.location.y) {
-        this.weapon.attack(this.from, this.to as Unit, {});
+        this.weapon.attack(this.from, this.to as Unit, {}, { source: "Ground slam" } as ProjectileOptions);
       }
       this.dying = 2;
     }

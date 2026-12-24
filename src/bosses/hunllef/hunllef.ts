@@ -314,7 +314,7 @@ export class HunllefFight {
         this.fx.anim(this.boss, "seq.hunllef_attack_ranged");
         this.fx.sound(style === "ranged" ? "synth.sote_hunleff_ranged" : "synth.sote_hunleff_magic", this.boss);
         this.fx.projectile(this.centre, this.player, spot + this.rules.suffix, PROJECTILE_TICKS, PROJECTILE_HEIGHTS);
-        this.fx.hazard(this.player, damage, PROJECTILE_TICKS, style === "ranged" ? "Ranged attacks" : "Magic attacks");
+        this.fx.hazard(this.player, damage, PROJECTILE_TICKS, style === "ranged" ? "Ranged attacks" : "Magic attacks", style === "ranged" ? "missiles" : "magic");
         if (impact) this.fx.later(PROJECTILE_TICKS, () => this.fx.spot(impact + this.rules.suffix, this.player, 124));
         return damage;
     }

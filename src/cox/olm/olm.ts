@@ -345,7 +345,7 @@ export class OlmFight {
                 continue;
             }
             const rolled = landed ? this.fx.roll(range(0, max)) : 0;
-            this.fx.hazard(target, prayed ? Math.floor(rolled / PRAYED_DIVISOR) : rolled, ticks);
+            this.fx.hazard(target, prayed ? Math.floor(rolled / PRAYED_DIVISOR) : rolled, ticks, this.magic ? "Olm's magic" : "Olm's ranged", protection);
         }
     }
 
@@ -365,7 +365,7 @@ export class OlmFight {
             this.fx.projectile(mouth, target, sphere.spot, SPHERE_TICKS, olmShot(this.zone, "player"));
             this.hazards.after(SPHERE_TICKS, () => {
                 this.fx.spot(sphere.impact, target);
-                if (!target.protects(sphere.prayer)) this.fx.hazard(target, Math.floor(target.hp / 2), 1);
+                if (!target.protects(sphere.prayer)) this.fx.hazard(target, Math.floor(target.hp / 2), 1, SPHERE_NAMES[sphere.prayer], sphere.prayer);
             });
         }
     }
@@ -705,6 +705,9 @@ const SPHERES: Array<{ spot: string; impact: string; prayer: Protection; message
     { spot: "spotanim.olm_weak_range_proj", impact: "spotanim.olm_weak_range_impact", prayer: "missiles", message: "The Great Olm fires a sphere of accuracy and dexterity your way.", colour: "229628" },
     { spot: "spotanim.olm_weak_mage_proj", impact: "spotanim.olm_weak_mage_impact", prayer: "magic", message: "The Great Olm fires a sphere of magical power your way.", colour: "3366ff" },
 ];
+
+/** What each sphere is called in the post-fight numbers, by the prayer that stops it. */
+const SPHERE_NAMES: Record<Protection, string> = { melee: "Red sphere", missiles: "Green sphere", magic: "Purple sphere" };
 
 const MAGIC_SOUND = "synth.dragonslayer_dragonball";
 const SHOT_SOUND = "synth.bane_tolna_spit";
