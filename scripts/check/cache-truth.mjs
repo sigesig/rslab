@@ -40,6 +40,7 @@ export async function cacheTruth(root) {
             (placed[`${loc.id}:${loc.position.localX},${loc.position.localY}`] ??= []).push([loc.type, loc.orientation]);
         }
     }
+    cache.close(); // its worker threads would keep the check from ever ending
     const truth = { version, npcs, locs };
     writeFileSync(store, JSON.stringify(truth));
     return truth;
