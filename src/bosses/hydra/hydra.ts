@@ -363,11 +363,18 @@ export class HydraFight {
         return taken;
     }
 
+    /** Tiles from its nearest edge to you. */
+    private distance(): number {
+        const { x, z } = this.boss.tile;
+        const t = this.player.tile;
+        return Math.max(x - t.x, t.x - (x + SIZE - 1), z - t.z, t.z - (z + SIZE - 1), 0);
+    }
+
     private basic() {
         const style = this.style;
         const rules = this.rules;
         this.fx.anim(this.boss, rules.seqs[style]);
-        const flight = 1 + Math.floor((3 + chebyshev(this.boss.tile, this.player.tile)) / 4);
+        const flight = 1 + Math.floor((3 + this.distance()) / 4);
         const prayed = this.player.protects(style === "magic" ? "magic" : "missiles");
         for (let i = 0; i < rules.hits; i++) {
             this.fx.projectile(this.boss, this.player, style === "magic" ? "spotanim.hydraboss_magic_proj" : "spotanim.hydraboss_ranged_proj", flight);

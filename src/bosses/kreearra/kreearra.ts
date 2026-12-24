@@ -57,9 +57,9 @@ export function knockback(player: Tile, kree: Tile, size: number, canStep: (from
     return canStep(player, to) ? to : null;
 }
 
-/** The bodyguards (infoboxes): every one attacks every 5 ticks; ranged and magic ones from up to 7 tiles away. */
+/** The bodyguards (infoboxes): every one attacks every 5 ticks; ranged and magic ones from up to 10 tiles away (captured on Graardor's sergeants; the other rooms are assumed to match). */
 export const BODYGUARD_ATTACK_SPEED = 5;
-export const BODYGUARD_REACH = 7;
+export const BODYGUARD_REACH = 10;
 
 export const BODYGUARDS = {
     kilisa: { name: "Flight Kilisa", style: "melee", max: 15 },

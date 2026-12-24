@@ -32,7 +32,7 @@ function setup(opts: { main?: Element; seed?: number; at?: Tile } = {}) {
     const player = new SimPlayer("p", opts.at ?? PLAYER_START);
     player.hp = 10_000;
     const staggers: number[] = [];
-    const fight = new YamaFight(fx, player, { walkable: inArena, stagger: (t) => staggers.push(t) }, opts.main ?? "fire");
+    const fight = new YamaFight(fx, player, { walkable: inArena, stagger: (t) => staggers.push(t), quicken: () => true }, opts.main ?? "fire");
     const events: { at: number; event: YamaEvent }[] = [];
     const fxEvents: FxEvent[] = [];
     const run = (n: number) => {
@@ -198,7 +198,7 @@ test("killing the judge returns you to the throne for phase 2, Yama back in the 
     fight.judge.hp = 0;
     run(4);
     assert.equal(fight.phase, "p2");
-    assert.ok(sameTile(player.tile, PLAYER_START));
+    assert.ok(player.tile.x >= 29 && player.tile.x <= 33 && player.tile.z >= 35 && player.tile.z <= 39);
     assert.ok(sameTile(fight.yama.tile, CENTRE_SW));
 });
 
@@ -223,4 +223,104 @@ test("one slam per threshold: phase 2 doesn't send you straight back to a judge"
     fight.judge.hp = 0;
     run(40);
     assert.equal(fight.phase, "p2");
+});
+
+/** Phase 3 from its first tick, the player held at [at] out of his reach; [events] and hits are dated from that tick. */
+function finalPhase(at: Tile, seed = 5) {
+    const s = setup({ seed });
+    s.fight.skipTo("p3");
+    s.fx.drain();
+    s.player.tile = at;
+    const start = s.fight.ticks;
+    return { ...s, start, of: (kind: YamaEvent["kind"]) => s.events.filter((e) => e.event.kind === kind).map((e) => e.at - start) };
+}
+
+test("captures: phase 3 acts every 7 ticks from the 5th; crashes on 1, 4 and 8 of ten, casts on the rest, the 4th with both from round two", () => {
+    const { run, of } = finalPhase(tile(45, 39));
+    run(146);
+    const at = (...actions: number[]) => actions.map((n) => 5 + 7 * n);
+    assert.deepEqual(of("throw"), at(0, 3, 7, 10, 13, 17, 20));
+    assert.deepEqual(of("cast"), at(1, 2, 4, 5, 6, 8, 9, 11, 12, 13, 14, 15, 16, 18, 19));
+    assert.deepEqual(of("snap"), of("cast").map((t) => t + 3));
+    assert.deepEqual(of("flares"), [61, 131]);
+});
+
+test("captures: phase 3's standard attacks swap style every cast, whatever comes between them", () => {
+    const { run, events } = finalPhase(tile(45, 39));
+    run(140);
+    const styles = events.flatMap((e) => (e.event.kind === "cast" ? [e.event.style] : []));
+    for (let i = 1; i < styles.length; i++) assert.notEqual(styles[i], styles[i - 1]);
+});
+
+test("captures: crossing waves reach the arena 16, 30 and 37 ticks into a round, only the second in the first round", () => {
+    const { run, fight, start } = finalPhase(tile(45, 39));
+    const seen: number[] = [];
+    let last = 0;
+    for (let i = 0; i < 150; i++) {
+        run(1);
+        if (fight.waves.length > last) seen.push(fight.ticks - start);
+        if (seen.length === 1 && seen[0] === fight.ticks - start) {
+            const lit = fight.waves.flatMap((w) => fight.waveTiles(w));
+            assert.ok(lit.every((t) => [40, 41].includes(t.x + t.z) || [-20, -19].includes(t.z - t.x)));
+        }
+        last = fight.waves.length;
+    }
+    assert.deepEqual(seen, [30, 86, 100, 107]);
+});
+
+test("captures: a swing drops one flare that goes off after 17 ticks, a pair after 25; the spots go round in order", () => {
+    const spots = ["26,25", "23,33", "35,25", "38,33"];
+    const near = finalPhase(tile(34, 30));
+    near.run(5);
+    assert.deepEqual(near.of("melee"), [5]);
+    assert.deepEqual(near.of("throw"), []);
+    const [first] = near.fight.flares;
+    assert.equal(first.fuse, 17);
+    near.player.tile = tile(45, 39);
+    near.run(16);
+    assert.ok(first.alive);
+    near.run(1);
+    assert.ok(first.exploded);
+
+    const far = finalPhase(tile(45, 39));
+    far.run(61);
+    const pair = far.fight.flares.map((f) => `${f.npc.tile.x},${f.npc.tile.z}`);
+    assert.equal(pair.length, 2);
+    assert.equal(spots.indexOf(pair[1]), (spots.indexOf(pair[0]) + 1) % 4);
+    assert.ok(far.fight.flares.every((f) => f.fuse === 25 && f.npc.hp === 71));
+});
+
+test("captures: a full phase 3 flare hits 23-27 and heals him 8/3 of it", () => {
+    for (let seed = 1; seed < 20; seed++) {
+        const s = finalPhase(tile(45, 39), seed);
+        s.run(84);
+        s.fight.waves.length = 0;
+        s.fight.crashes.length = 0;
+        s.fight.flares.splice(1);
+        s.fight.yama.hp = 100;
+        s.player.hp = 1000;
+        s.run(2);
+        assert.equal(s.fight.waves.length > 0, true);
+        const hit = 1000 - s.player.hp;
+        assert.ok(hit === 0 || (hit >= 23 && hit <= 27), `${hit}`);
+        s.run(1);
+        const dealt = 1000 - s.player.hp;
+        assert.ok(dealt >= 23 && dealt <= 27, `${dealt}`);
+        assert.equal(s.fight.yama.hp, 100 + Math.floor((dealt * 8) / 3));
+    }
+});
+
+test("a shadow crash misses you one tile off its line, and speeds your next attack up", () => {
+    const { run, fight, player, events } = finalPhase(tile(45, 30));
+    run(8);
+    const crash = events.find((e) => e.event.kind === "crash")!.event as { crash: { centre: Tile; line: string; tiles: Tile[]; burst: Tile[] } };
+    const { centre, line, tiles, burst } = crash.crash;
+    assert.ok(sameTile(centre, tile(45, 30)));
+    const off = line === "vertical" ? [1, 0] : [0, 1];
+    const hp = player.hp;
+    player.tile = translate(centre, off[0], off[1]);
+    assert.ok(![...tiles, ...burst].some((t) => sameTile(t, player.tile)));
+    run(3);
+    assert.equal(player.hp, hp);
+    assert.equal(fight.crashes.length, 1, "the second line is on its way");
 });

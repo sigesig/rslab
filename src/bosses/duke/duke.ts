@@ -27,10 +27,14 @@ export interface ModeRules {
     /** Slam on the row in front of him; prayer takes it down to [slamPrayed] (it always hits). */
     readonly slam: Range;
     readonly slamPrayed: number;
+    /** The least a bolt that connects does. */
+    readonly magicMin: number;
     readonly magicMax: number;
     readonly magicPrayedMax: number;
     readonly gaze: Range;
-    readonly gasMax: number;
+    readonly gas: Range;
+    /** Icicle chip before Protect from Melee, which halves it. */
+    readonly chipMax: number;
     /** The poison tolerance meter and what one poison fills of it. */
     readonly meter: number;
     readonly poisonFill: number;
@@ -41,27 +45,31 @@ export const MODES: Record<DukeMode, ModeRules> = {
         hitpoints: 485,
         enrageAt: 121,
         levels: { attack: 300, strength: 345, defence: 275, magic: 310 },
-        slam: range(25, 56),
+        slam: range(1, 56),
         slamPrayed: 42,
+        magicMin: 19,
         magicMax: 48,
         magicPrayedMax: 28,
         gaze: range(60, 101),
-        gasMax: 12,
+        gas: range(0, 12),
+        chipMax: 11,
         meter: 200,
-        poisonFill: 100,
+        poisonFill: 125,
     },
     awakened: {
         hitpoints: 1697,
         enrageAt: 440,
         levels: { attack: 435, strength: 500, defence: 316, magic: 465 },
-        slam: range(36, 81),
+        slam: range(1, 81),
         slamPrayed: 60,
+        magicMin: 28,
         magicMax: 71,
         magicPrayedMax: 36,
         gaze: range(72, 121),
-        gasMax: 27,
+        gas: range(25, 27),
+        chipMax: 16,
         meter: 370,
-        poisonFill: 124,
+        poisonFill: 125,
     },
 };
 
@@ -109,6 +117,8 @@ export const SPOT = {
     stunned: "spotanim.tob_bloat_stunned",
     freeze: "spotanim.ice_barrage_impact",
     orbWarning: "spotanim.shadow_burst_impact",
+    orbBurst: "spotanim.shadow_rush_impact",
+    bile: "spotanim.olm_acid_spit",
 } as const;
 
 export const MESSAGES = {
@@ -149,35 +159,39 @@ const ENRAGE_RATE = 4;
 const GAZE_EVERY = 5;
 const GAZE_RESOLVE = 4;
 const GAZE_LENGTH = 6;
-const GAZE_HIT_DELAY = 2;
+const GAZE_HIT_DELAY = 1;
 const GAZE_FREEZE = 8;
 const FIRST_FLARE_AFTER = 8;
-const ECHO_OFFSET = 3;
 /*
  * Measured in Scim.GG's Duke recordings and packet captures (github.com/scimgg/scimgg,
- * docs/encounters/duke-facts-spec.md, MIT): the awakened volley, bolt flight, off-row melee,
- * bile and its pools, and the orbs below.
+ * docs/encounters/duke-facts-spec.md, MIT): waking up, when each hit lands, the volleys, how long gas
+ * lasts, bolt damage, off-row melee, bile and its pools, and the orbs.
  */
 /** The awakened four-flare volley launches 0, 3, 5 and 7 ticks after the first. */
 const AWAKENED_FLARE_OFFSETS = [0, 3, 5, 7] as const;
+/** Normal mode's pair of flares below half health. */
+const NORMAL_FLARE_OFFSETS = [0, 3] as const;
 /** His magic bolt lands 4 ticks after the windup (leaves at 50 client cycles, arrives at 120). */
 const MAGIC_FLIGHT = 4;
 /** Away from the row around him, a standard attack is melee 18 times in 55 (no chip, the slam row still checked). */
 const OFF_ROW_MELEE = 18 / 55;
 const SLAM_DELAY = 2;
-const CHIP_MAX = 11;
-/** Protect from Melee lets 45% of an icicle chip through (11 becomes 5). */
-const CHIP_PENETRATION = 0.45;
-const WAKE_TRANSFORM = 3;
-const WAKE_FIRST_ATTACK = 4;
+/** The last poison shows on his meter a tick after it is fed, and he wakes the tick after that. */
+const WAKE_AFTER_FEED = 3;
+const WAKE_FIRST_ATTACK = 5;
 const DEATH_DROP = 4;
 const DEATH_RESET = 19;
 
 const PREP_VENT_INTERVAL = 25;
 const PREP_VENT_ACTIVE = { from: 6, to: 11 } as const;
 const PREP_VENT_DAMAGE = range(5, 12);
+/** A flare reaches its vent 3 ticks after the windup, first burns a tick later, then every 2 until it fades. */
 const FIGHT_VENT_SPAWN = 2;
-const FIGHT_VENT_ACTIVE = { from: 2, to: 12 } as const;
+const FLARE_FLIGHT = 3;
+const VENT_PULSE = 2;
+const FIGHT_VENT_ACTIVE = { from: 2, to: 16 } as const;
+/** Gas fades this much sooner from a flare launched enraged, and from the second of a normal pair. */
+const VENT_SHORTER = 2;
 const VENT_PRAYER_DRAIN = 4;
 const ICE_INTERVAL = 2;
 const ICE_WINDUP = 4;
@@ -205,20 +219,23 @@ const POWDER_FILL = 5;
 
 const BILE_FROM = 0.65;
 const BILE_CHANCE = 27 / 58;
-const BILE_TICKS = 15;
+const BILE_DRIPS = 15;
 /** A pool stays 9 ticks and hurts from 1 tick after it drips to the tick it dries, that one included. */
 const POOL_TICKS = 9;
 const POOL_DAMAGE = range(9, 12);
 const POOL_POISON = 2;
-const ORB_FROM = 0.32;
+const ORB_FROM = 560;
 const ORB_EVERY = 12;
 /** The warning graphic marks the spawn tile 3 ticks before each orb, the first on the tick he crosses the threshold. */
 const ORB_WARNING = 3;
-const ORB_MAX = 27;
+const ORB_DAMAGE = range(25, 27);
 const ORB_DRAIN = 8;
 const ORB_ROW = 51;
 const ORB_X = { min: 26, max: 36 } as const;
 const AWAKENED_FLARES_BELOW = 0.76;
+
+/** The south rows of the front pillars and of the salt pillars behind them. */
+const PILLAR_ROWS = [52, 48] as const;
 
 /** Vent centres, index = column * 3 + row, columns west to east, rows south to north. */
 export const VENTS: readonly Tile[] = [0, 1, 2].flatMap((col) => [0, 1, 2].map((row) => tile(BOSS_SW.x + col * 3, BOSS_SW.z - 10 + row * 4)));
@@ -303,6 +320,8 @@ export interface DukeHooks {
     eye(open: boolean): void;
     /** Whether the player is frozen now (a frozen player isn't caught by an extremity again). */
     frozen(): boolean;
+    /** The tile the player ran over between two ticks' tiles. */
+    between(from: Tile, to: Tile): Tile;
 }
 
 const defaultHooks = (fx: Fx): DukeHooks => ({
@@ -310,6 +329,7 @@ const defaultHooks = (fx: Fx): DukeHooks => ({
     bossSpot: () => {},
     eye: () => {},
     frozen: () => false,
+    between: (from, to) => tile(Math.round((from.x + to.x) / 2), Math.round((from.z + to.z) / 2)),
 });
 
 type Step = () => void;
@@ -341,7 +361,10 @@ export class DukeFight {
     private orbWarned: { at: number; west: boolean } | null = null;
     /** Bile pools: tile key -> the tick they dry. */
     readonly pools = new Map<string, number>();
+    /** Drips of bile still to fall, and the tile the last one left the player on. */
     bile = 0;
+    private bileFrom: Tile | null = null;
+    private bileStarts = 0;
     gaze: { opened: number; resolved: boolean } | null = null;
     readonly taken: Record<DamageSource, number> = { vent: 0, ice: 0, extremity: 0, chip: 0, slam: 0, magic: 0, gaze: 0, gas: 0, bile: 0, orb: 0 };
     gazes = 0;
@@ -414,11 +437,12 @@ export class DukeFight {
         return t.z === this.boss.tile.z - 1 && t.x >= this.boss.tile.x && t.x < this.boss.tile.x + SIZE;
     }
 
-    /** The two columns either side of him run behind the pillars all the way down (server rule). */
+    /** Only the row directly south of a pillar hides from his gaze; a step further back is caught. */
     behindPillar(t: Tile = this.player.tile): boolean {
         const west = this.boss.tile.x;
         const east = west + SIZE - 1;
-        return (t.x >= west - 2 && t.x <= west - 1) || (t.x >= east + 1 && t.x <= east + 2);
+        const column = (t.x >= west - 2 && t.x <= west - 1) || (t.x >= east + 1 && t.x <= east + 2);
+        return column && PILLAR_ROWS.some((z) => t.z === z - 1);
     }
 
     tick(): void {
@@ -568,11 +592,11 @@ export class DukeFight {
 
     private wake() {
         this.phase = "waking";
-        this.fx.message(MESSAGES.wake, "ff289d");
-        this.fx.anim(this.boss, SEQ.wake);
         this.clusters.arder.left = this.clusters.musca.left = MUSHROOM_PICKS;
-        this.later(WAKE_TRANSFORM, () => {
+        this.later(WAKE_AFTER_FEED, () => {
             this.phase = "fight";
+            this.fx.message(MESSAGES.wake, "ff289d");
+            this.fx.anim(this.boss, SEQ.wake);
             this.startedAt = this.ticks;
             this.boss.hp = this.rules.hitpoints;
             this.enraged = false;
@@ -615,9 +639,11 @@ export class DukeFight {
         }
     }
 
-    private spawnVent(centre: Tile, prep: boolean) {
+    private spawnVent(centre: Tile, prep: boolean, shorter = 0) {
         const active = prep ? PREP_VENT_ACTIVE : FIGHT_VENT_ACTIVE;
-        this.vents.push({ centre, spawned: this.ticks, from: this.ticks + active.from, to: this.ticks + active.to, prep });
+        const old = this.vents.findIndex((v) => sameTile(v.centre, centre));
+        if (old >= 0) this.vents.splice(old, 1);
+        this.vents.push({ centre, spawned: this.ticks, from: this.ticks + active.from, to: this.ticks + active.to - shorter, prep });
         this.fx.spot(SPOT.ventSpawn, centre, 0, prep ? 120 : 30);
     }
 
@@ -631,11 +657,18 @@ export class DukeFight {
             }
             if (age === span) this.fx.spot(SPOT.ventDespawn, vent.centre);
             else if (this.ticks >= vent.from && (this.ticks - vent.from) % 2 === 0) this.fx.spot(SPOT.ventIdle, vent.centre);
-            if (this.ticks < vent.from || chebyshev(vent.centre, this.player.tile) > 1 || !this.player.alive) continue;
+            const pulses = vent.prep ? this.ticks >= vent.from : this.pulses(vent);
+            if (!vent.prep && pulses) this.fx.sound("synth.cave_bubble_2", vent.centre);
+            if (!pulses || chebyshev(vent.centre, this.player.tile) > 1 || !this.player.alive) continue;
             this.player.drain("prayer", VENT_PRAYER_DRAIN);
-            const damage = vent.prep ? this.fx.roll(PREP_VENT_DAMAGE) : this.fx.roll(range(0, this.rules.gasMax));
-            this.hurt(damage, vent.prep ? "vent" : "gas", 1);
+            if (vent.prep) this.hurt(this.fx.roll(PREP_VENT_DAMAGE), "vent", 1);
+            else this.hurt(this.fx.roll(this.rules.gas), "gas");
         }
+    }
+
+    /** Whether a flare's gas burns this tick. */
+    private pulses(vent: Vent): boolean {
+        return this.ticks >= vent.from && this.ticks < vent.to && (this.ticks - vent.from) % VENT_PULSE === 0;
     }
 
     /** Whether gas is coming out of a vent over [t] now. */
@@ -713,7 +746,7 @@ export class DukeFight {
 
     private tickFight() {
         if (!this.enraged && this.boss.hp <= this.rules.enrageAt) this.enraged = true;
-        if (this.mode === "awakened" && this.boss.hp < this.boss.maxHp * ORB_FROM) {
+        if (this.mode === "awakened" && this.boss.hp <= ORB_FROM) {
             if (this.nextOrb === 0) this.nextOrb = this.ticks + ORB_WARNING;
             if (!this.orbWarned && this.ticks >= this.nextOrb - ORB_WARNING) {
                 const west = this.fx.random.next() < 0.5;
@@ -750,29 +783,40 @@ export class DukeFight {
             this.fx.spot(SPOT.icicles[Math.min(fromEdge, SPOT.icicles.length - 1)], translate(this.boss.tile, i, -1));
         }
         if (this.inMelee()) {
-            const rolled = this.hooks.roll("melee", CHIP_MAX);
-            const chip = this.player.protects("melee") ? Math.round(rolled * CHIP_PENETRATION) : rolled;
-            this.hurt(chip, "chip", 1, "melee");
+            const rolled = this.hooks.roll("melee", this.rules.chipMax);
+            this.hurt(this.player.protects("melee") ? Math.floor(rolled / 2) : rolled, "chip", 0, "melee");
         }
         this.later(SLAM_DELAY, () => {
             if (this.phase !== "fight" || !this.inFront()) return;
             const damage = this.fx.roll(this.rules.slam);
             const prayed = this.player.protects("melee") ? Math.floor((damage * this.rules.slamPrayed) / this.rules.slam.max) : damage;
-            this.hurt(prayed, "slam", 1, "melee");
+            this.hurt(prayed, "slam", 0, "melee");
         });
     }
 
     private magicAttack() {
         this.fx.anim(this.boss, SEQ.magic);
-        this.fx.projectile(this.boss, this.player, SPOT.magic, MAGIC_FLIGHT, { start: 200, end: 60, delay: 50, travel: 70 });
-        const max = this.player.protects("magic") ? this.rules.magicPrayedMax : this.rules.magicMax;
-        const damage = this.hooks.roll("magic", max);
+        this.fx.projectile(this.boss, this.player, SPOT.magic, MAGIC_FLIGHT, { start: 350, end: 100, delay: 50, travel: 70, angle: 5, progress: 32 });
+        const damage = this.boltDamage();
         this.later(MAGIC_FLIGHT, () => {
             if (this.phase !== "fight") return;
-            this.fx.spot(SPOT.magicImpact, this.player);
-            this.magicHits++;
+            if (damage > 0) {
+                this.fx.spot(SPOT.magicImpact, this.player);
+                this.fx.sound("synth.dt2_duke_magic_impact_03");
+                this.magicHits++;
+            }
             this.hurt(damage, "magic", 0, "magic");
         });
+    }
+
+    /** A bolt that connects does the lower of two rolls between its bounds; prayer scales it to its own maximum. */
+    private boltDamage(): number {
+        const { magicMin, magicMax, magicPrayedMax } = this.rules;
+        const prayed = this.player.protects("magic");
+        if (this.hooks.roll("magic", magicMax) <= 0) return 0;
+        const bounds = range(magicMin, magicMax);
+        const damage = Math.min(this.fx.roll(bounds), this.fx.roll(bounds));
+        return prayed ? Math.floor((damage * magicPrayedMax) / magicMax) : damage;
     }
 
     private freezingGaze() {
@@ -781,6 +825,7 @@ export class DukeFight {
         this.gazes++;
         this.nextAttack = this.ticks + Math.max(this.attackRate, GAZE_LENGTH);
         this.fx.anim(this.boss, SEQ.gaze);
+        this.fx.sound("synth.dt2_duke_sight_attack_charge_01");
         this.fx.message(MESSAGES.gazeWarning, "a53fff");
         this.gaze = { opened: this.ticks, resolved: false };
         this.hooks.eye(true);
@@ -790,6 +835,7 @@ export class DukeFight {
             if (this.behindPillar()) {
                 this.gazesDodged++;
                 this.fx.message(MESSAGES.gazeAvoid, "229628");
+                this.fx.sound("synth.ice_barrage_impact");
                 return;
             }
             this.fx.message(MESSAGES.gazeFail, "ff3045");
@@ -804,9 +850,12 @@ export class DukeFight {
         });
     }
 
-    /** Vents by distance from the player, nearest first (ties in vent order). */
-    nearestVents(t: Tile = this.player.tile): Tile[] {
-        return [...VENTS].sort((a, b) => chebyshev(a, t) - chebyshev(b, t));
+    /** The vent a flare goes for: the nearest one not smoking already, on a tie the northern, then the western. */
+    targetVent(t: Tile = this.player.tile): Tile {
+        const smoking = (vent: Tile) => this.vents.some((v) => sameTile(v.centre, vent) && this.ticks > v.spawned && this.ticks < v.to);
+        const away = (vent: Tile) => (vent.x - t.x) ** 2 + (vent.z - t.z) ** 2;
+        const free = VENTS.filter((vent) => !smoking(vent));
+        return (free.length > 0 ? free : [...VENTS]).sort((a, b) => away(a) - away(b) || b.z - a.z || a.x - b.x)[0];
     }
 
     private flareCount(): number {
@@ -820,73 +869,88 @@ export class DukeFight {
         this.sinceFlare = 0;
         this.flareEvery = share > 0.75 ? 5 : this.enraged ? 3 : 4;
         const count = this.flareCount();
-        const volley = this.mode === "awakened" && count === AWAKENED_FLARE_OFFSETS.length;
-        const offset = (i: number) => (volley ? AWAKENED_FLARE_OFFSETS[i] : i * ECHO_OFFSET);
-        const vents = this.nearestVents();
+        const offsets = this.mode === "awakened" ? AWAKENED_FLARE_OFFSETS : NORMAL_FLARE_OFFSETS;
         for (let i = 0; i < count; i++) {
             const cast = () => {
                 if (this.phase !== "fight") return;
                 this.fx.anim(this.boss, SEQ.flare);
-                const vent = vents[Math.min(i, vents.length - 1)];
-                this.fx.projectile(translate(this.boss.tile, 3, 1), vent, SPOT.spit, FIGHT_VENT_SPAWN + 1, { start: 87, end: 0, delay: 20, travel: 70, angle: 5, progress: 32 });
-                this.later(FIGHT_VENT_SPAWN, () => this.phase === "fight" && this.spawnVent(vent, false));
+                this.fx.sound("synth.akd_xamphur_magic_attack");
+                const vent = this.targetVent();
+                this.fx.projectile(translate(this.boss.tile, 3, 1), vent, SPOT.spit, FLARE_FLIGHT, { start: 350, end: 0, delay: 20, travel: 70, angle: 5, progress: 32 });
+                const shorter = (this.enraged ? VENT_SHORTER : 0) + (this.mode === "normal" && i > 0 ? VENT_SHORTER : 0);
+                this.later(FIGHT_VENT_SPAWN, () => this.phase === "fight" && this.spawnVent(vent, false, shorter));
             };
             if (i === 0) cast();
-            else this.later(offset(i), cast);
+            else this.later(offsets[i], cast);
         }
-        const last = offset(count - 1);
-        if (!volley) {
-            this.nextAttack = this.ticks + Math.max(this.attackRate, last + 2);
+        if (count === 1) {
+            this.nextAttack = this.ticks + this.attackRate;
             return;
         }
-        // After the volley's last flare his next action (bile or a standard attack) comes a tick early; bile then waits a full attack.
-        const next = last + this.attackRate - 1;
+        // After a volley's last flare his next action (bile or a standard attack) comes a tick early; bile then waits a full attack.
+        const next = offsets[count - 1] + this.attackRate - 1;
         this.nextAttack = this.ticks + next;
-        if (share < BILE_FROM && this.fx.random.next() < BILE_CHANCE) {
+        if (this.mode === "awakened" && share < BILE_FROM && this.fx.random.next() < BILE_CHANCE) {
             this.nextAttack += this.attackRate;
-            this.later(next, () => {
-                if (this.phase !== "fight") return;
-                this.bile = BILE_TICKS;
-                this.fx.message(MESSAGES.bile);
-            });
+            this.later(next, () => this.phase === "fight" && this.spitBile());
         }
+    }
+
+    /** Covers the player in bile, which starts to drip the next tick. */
+    private spitBile() {
+        this.bile = BILE_DRIPS;
+        this.bileStarts = this.ticks + 1;
+        this.bileFrom = null;
+        this.fx.message(MESSAGES.bile);
+        this.fx.anim(this.boss, SEQ.flare);
+        this.fx.sound("synth.bane_tolna_spit");
+        this.fx.projectile(translate(this.boss.tile, 3, 1), this.player, SPOT.bile, 2, { start: 130, end: 160, delay: 32, travel: 19, progress: 32 });
     }
 
     private tickPools() {
-        for (const [key, dries] of [...this.pools]) if (this.ticks > dries) this.pools.delete(key);
-        if (!this.player.alive) return;
-        if (this.pools.has(tileKey(this.player.tile))) {
+        const here = this.player.tile;
+        if (this.player.alive && this.pools.has(tileKey(here))) {
             this.hurt(this.fx.roll(POOL_DAMAGE), "bile");
             this.player.poison = Math.max(this.player.poison, POOL_POISON);
         }
-        if (this.bile > 0) {
-            this.bile--;
-            this.pools.set(tileKey(this.player.tile), this.ticks + POOL_TICKS);
-        }
+        for (const [key, dries] of [...this.pools]) if (this.ticks >= dries) this.pools.delete(key);
+        if (!this.player.alive || this.bile <= 0 || this.ticks < this.bileStarts) return;
+        this.bile--;
+        const from = this.bileFrom;
+        if (from && chebyshev(from, here) === 2) this.drip(this.hooks.between(from, here));
+        this.drip(here);
+        this.bileFrom = here;
+    }
+
+    /** A pool already there keeps its own time. */
+    private drip(at: Tile) {
+        const key = tileKey(at);
+        if (!this.pools.has(key)) this.pools.set(key, this.ticks + POOL_TICKS);
     }
 
     private spawnOrb(west: boolean) {
-        this.orbs.push({ at: orbStart(west), dx: west ? 1 : -1 });
+        const at = orbStart(west);
+        this.orbs.push({ at, dx: west ? 1 : -1 });
+        this.fx.spot(SPOT.orbBurst, at);
+        this.fx.sound("synth.toa_path_of_het_orb_spawn_01", at);
     }
 
+    /** An orb that ended last tick on the player's tile bursts on them; the others roll a tile on. */
     private tickOrbs() {
         for (const orb of [...this.orbs]) {
-            if (this.hitByOrb(orb)) continue;
-            orb.at = translate(orb.at, orb.dx, 0);
-            if (orb.at.x < ORB_X.min || orb.at.x > ORB_X.max) {
-                this.orbs.splice(this.orbs.indexOf(orb), 1);
+            const next = translate(orb.at, orb.dx, 0);
+            const hit = this.player.alive && sameTile(orb.at, this.player.tile);
+            if (!hit && next.x >= ORB_X.min && next.x <= ORB_X.max) {
+                orb.at = next;
                 continue;
             }
-            this.hitByOrb(orb);
+            this.orbs.splice(this.orbs.indexOf(orb), 1);
+            this.fx.spot(SPOT.orbBurst, orb.at);
+            this.fx.sound("synth.shadow_rush_impact", next);
+            if (!hit) continue;
+            this.hurt(this.fx.roll(ORB_DAMAGE), "orb");
+            for (const stat of ["attack", "strength", "defence", "ranged", "magic", "prayer"] as const) this.player.drain(stat, ORB_DRAIN);
         }
-    }
-
-    private hitByOrb(orb: Orb): boolean {
-        if (!sameTile(orb.at, this.player.tile) || !this.player.alive) return false;
-        this.orbs.splice(this.orbs.indexOf(orb), 1);
-        this.hurt(this.fx.roll(range(0, ORB_MAX)), "orb");
-        for (const stat of ["attack", "strength", "defence", "ranged", "magic", "prayer"] as const) this.player.drain(stat, ORB_DRAIN);
-        return true;
     }
 
     /** The player hit him for [rolled]; returns what he takes. */

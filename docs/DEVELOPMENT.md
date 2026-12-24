@@ -470,14 +470,16 @@ adrenaline, smelling salts and ambrosia work as on the wiki (`src/toa/supplies.t
 
 `play.html?sim=vardorvis` (`&mode=awakened` for the awakened fight): the Stranglewood arena from the
 cache. The first hit raises the tendril barrier. Vardorvis slashes every 5 ticks and heals half of
-what he deals, and his strength rises and defence falls as he loses hitpoints. Swinging axes come every
-13 ticks (8 when he's enraged, and always in awakened), 1 to 4 of them by hitpoints, and leave a bleed
-that ticks faster while you run. He dashes into a free corner and leaves spike lines (in place when you
-stand against the barrier), and launches a crack under you when he can't reach you for two attack cycles. Below 570 of 700 his heads gaze: pray the right style or lose 10 prayer
-and protection for 3 ticks (awakened sends two, one of each). He then also strangles: click the spores
-inside the window (5 ticks, 3 awakened) or take 25 (40). At a third of his hitpoints he enrages. The
+what his slashes and spikes deal, and his strength rises and defence falls as he loses hitpoints. Swinging axes
+come every 13 ticks (8 when he's enraged, and always in awakened), 1 to 4 of them by hitpoints, and leave a bleed
+(6, 11 and 16 ticks after the axe, and 2 ticks after every tick you run). Every sixth attack (fifth awakened) he
+dashes round you and leaves spikes (in place when you stand against the barrier), and he launches a crack under
+you when he can't reach you for two attack cycles. Below 570 of 700 (1134 of 1400) his heads gaze: pray the right
+style or lose 10 prayer and protection for 3 ticks (awakened heads also hit 4-6, and come in pairs below half). He
+then also strangles in place of a wave of axes: click the spores inside the window (5 ticks, 3 awakened) or take 25
+(40). Below 231 hitpoints (280 awakened) he enrages. The
 strangle screen is the game's own `vardorvis_qte` interface, drawn from its cache models and animations.
-Logic: `src/bosses/vardorvis/vardorvis.ts` (engine-neutral, `test/vardorvis.test.ts`).
+Logic: `src/bosses/vardorvis/vardorvis.ts` and `spikes.ts` (the dash's tiles; engine-neutral, `test/vardorvis.test.ts`).
 The Gear picker adds the wiki's setups (`gear.ts`): whip and Barrows, Blade of Saeldor and Bandos,
 soulreaper axe and Oathplate, each with the page's inventory. Cooked moonlight antelope heals 14, then 12
 seven ticks later (`src/boss-kit/food.ts`); a haemostatic dressing stops the bleed and heals 5.
@@ -595,13 +597,13 @@ then hide behind rubble). Where the first roar's lasting boulders land tells whi
 first. A hit that enrages it while it's stunned breaks the stun into a special. At a fifth of its hitpoints the abyssal pathfinder walks round the pool: stay in its aura or
 the orbs come through prayer. Awakened: a shorter stun, an orb every tick once enraged, rocks in a
 plus, a wider aura and a tornado from half hitpoints. Kits: twisted bow and Masori plus the wiki's setups by budget (`gear.ts`).
-Logic: `src/bosses/leviathan/leviathan.ts` (engine-neutral, `test/leviathan.test.ts`).
+Logic: `src/bosses/leviathan/leviathan.ts` and `platform.ts` (the island's walkable tiles; engine-neutral, `test/leviathan.test.ts`).
 
 ### The Whisperer
 
 `play.html?sim=whisperer` (`&mode=awakened`): the sunken cathedral in the Lassar Undercity (region
 10595) and its Shadow Realm copy (region 9571), drawn instead while you are in the realm. Disturb the
-Odd Figure to start. She fires volleys of ranged and magic shots, each followed by shadow tentacles,
+Odd Figure to start. Every 8 ticks (10 awakened) she fires a volley of ranged and magic shots followed by shadow tentacles,
 and between volleys uses her three specials in a set order: Corrupted Seeds (crush the light seeds,
 avoid the dark ones, only told apart in the Shadow Realm; the wiki's four routes over two layouts), Screech (hide behind a floating column that
 still has hitpoints) and Soul Siphon (kill the lost souls in the Shadow Realm in the order she chants).
@@ -622,9 +624,10 @@ falling ice in the corridors (8 a cluster), grind them (left-click a mushroom; 6
 Herblore), mine salax salt among the venting floor (3 to 6 a swing by Mining level), fill a
 fermentation vat with 6 of each, collect the poison and feed it to him. The extremities sweep the
 corridors every 15 ticks (frozen 5, 30-70, a quarter of your prayer), ice falls every 2 ticks (3-18,
-frozen 2), the floor vents in three groups every 25 ticks. Awake, he melees anyone touching him
-(corners too: icicles chip up to 11, 5 prayed) and slams the row in front 2 ticks later (25-56, 42
-prayed, always hits); anyone further gets magic (48, 28 prayed, landing 4 ticks after the windup) or, a third
+frozen 2), the floor vents in three groups every 25 ticks. He wakes 2 ticks after the last poison and attacks 5
+later. Awake, he melees anyone touching him (corners too: icicles chip 11, 16 awakened, half that prayed) and slams
+the row in front 2 ticks later (25-56, 42 prayed, always hits); anyone further gets magic (19-48 when it connects,
+awakened 28-71, landing 4 ticks after the windup) or, a third
 of the time, a melee that chips nobody but still slams the front row. Every fifth standard attack is the
 Freezing Gaze (the game's `duke_sight` overlay over the view): only the two columns either side of him
 behind the pillars are safe; anywhere else freezes you for 8 ticks and hits 60-101. Gas flares go to
@@ -677,8 +680,8 @@ lands) and the shadow one into Shadow Stomp. At two thirds and one third he slam
 you to the judge: hop the lava stones (click a stone within 3 tiles), dodge its fire surges, then
 hit it with magic and melee by turns (it prays against your last style and always against ranged;
 every hit that gets through is a max hit). Phase 3: no glyphs, he stays in the middle, alternates
-ranged and magic every 7 ticks (3 through prayer, melee 22), throws Shadow Crash lines (cardinal,
-diagonal, cardinal) and runs waves and flares on a loop. He chases you in phases 1 and 2 until you
+ranged and magic every 7 ticks (3 through prayer, melee 22), throws Shadow Crash lines (three lines of three
+fireballs) and runs crossing waves and flares on a clock of ten actions a round. He chases you in phases 1 and 2 until you
 hit him with magic or ranged. Magic defence is +60 while you use magic, -30 otherwise; defence
 drains stop at 145. Demonbane is 120% on Yama, 200% on flares, and a purging staff autocasts Dark
 Demonbane with Mark of Darkness assumed up (`src/site/gearItems.ts`: base 30, +80% accuracy and +50%
@@ -924,26 +927,32 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   magic projectile is a stand-in (Zulrah's fireball). No exit tendrils.
 - Vespine soldiers: fly like Vespula (no melee, 1 hp floor) until 20%, then land: ranged-immune, they
   explode 33 ticks later (wiki: "after some time").
-- The Leviathan: timings from the server port where the wiki gives none (the orb volley list, recovery
-  and bite timing, rockfall areas, weak-spot arc, the lightning orbs' strips and the pathfinder's
-  corners); outside the pathfinder's aura a quarter of an enraged orb goes through the right prayer
-  (server). Wiki over server: rocks up to 25 and roar chip up to 7, lightning 15-20, tornado 40-50, a
-  stun without a weak-spot hit still resets the volleys once a quarter of its hitpoints has gone. The
+- The Leviathan: volleys, flights, rocks, stun, both specials and the enrage are measured in [Scim.GG](https://github.com/scimgg/scimgg)'s
+  recordings of both modes (`docs/encounters/leviathan-facts-spec.md`, MIT). Not measured, so guesses: how often it
+  bites, the seventh volley's orb count (the sixth's is used), the awakened boulders' most damage, the melee orb's
+  most, which way a player inside a landing boulder is pushed, and what an enrage does to a smoke blast under way. The
   rubble loc draws nothing in rev 236, so lasting rocks use model 49264.
-- The Whisperer: seed layouts, volley timing and the bind/chase from the server port; awakened rules
-  from the wiki (the server has none), with one more soul at each cardinal point.
+- The Whisperer: seed layouts and the bind/chase from the server port; awakened rules from the wiki (the server
+  has none), with one more soul at each cardinal point. The volley clock is read off the wiki's "tentacle dodging"
+  clip: a volley every 8 ticks, tentacles 4 ticks after the first shot, striking 3 later. The awakened 10 is the
+  infobox's attack speed, which fits two more shots and the same rest. Her enrage (pull 5 ticks after the hit that
+  empties her, first shot 8 after) is read off the wiki's enrage clip. Guesses: 6 ticks to her next attack after a
+  melee, and a screech hitting a tick after it starts.
 - Duke Sucellus: from the server: ice falls one tile a corridor every 2 ticks (the server leaves the
   outer west column out; the sim uses the whole corridor), the gaze-safe columns (two either side of
   him, all the way down), cone timing (resolve 2 ticks in, gone after 4). Guesses: an extremity's gaze
   covers its corridor's full width (the server's 3x3 leaves the inner column safe; footage doesn't);
   a pickaxe swing gets salt 30% (iron), 55% (rune), 70% (dragon) or 75% (crystal) of the time, every
   3 ticks, like picking (the wiki only says a better pickaxe is faster); the vat ferments for 7 ticks;
-  awakened poison fills 124 of 370 (3 poisons, as the wiki says); flare gap of 3 ticks (echo); pools hit
-  9-12; the orb hits 0-27; the orb threshold (32%). Measured in [Scim.GG](https://github.com/scimgg/scimgg)'s
+  awakened poison fills 124 of 370 (3 poisons, as the wiki says); the normal fight's gas damage floor; the slam and
+  gaze minimums; how a bolt's damage is spread (the lower of two rolls). Pools hit 9-12, orbs 25-27 from 560
+  hitpoints. Measured in [Scim.GG](https://github.com/scimgg/scimgg)'s
   recordings (`docs/encounters/duke-facts-spec.md`, MIT): the awakened volley's 0/3/5/7 offsets, his next
   action a tick early after it, bile 27 times in 58 then a full attack before the next, pools of 9 ticks
   hurting through their drying tick, bolts landing 4 ticks after the windup, melee 18 times in 55 away from
-  his row (no chip there), orbs every 12 ticks with the 3-tick warning (graphic 382). Stand-ins: the bile pools draw the Olm's acid pool, the
+  his row (no chip there), orbs every 12 ticks with the 3-tick warning (graphic 382), a flare smoking 3 ticks after it is called, burning
+  from the 4th every other tick and gone at 18 (16 enraged), the gaze hitting 5 ticks in and only the tile rows
+  right behind the pillars hiding you. Stand-ins: the bile pools draw the Olm's acid pool, the
   orb the Path of Het orb. The awakened slam (36-81, 60 prayed) and gaze (72-121) minimums scale the
   wiki's maxima. Grinding is a left-click on the mushroom instead of using the pestle on it.
 - Tightrope: protection prayer makes half the deathly guardians' shots miss and halves the rest; the deathly mage's spell graphic (water blast).
@@ -1010,8 +1019,9 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   over max hitpoints (server cap); ambrosia cures poison and venom.
 - Zulrah: timings and sites are measured in [Scim.GG](https://github.com/scimgg/scimgg)'s four packet
   captures (`docs/encounters/zulrah-facts-spec.md`, MIT): spots, spits landing 3 ticks after at any distance,
-  tail sides (left 6, right 5, the next stare 2 ticks after a landing), the 7-tick stun, dive on S, rise
-  on S+3, first act on S+6, the dive 4 ticks after a last orb (one landing then hatches on the first act),
+  tail sides (left 6, right 5, the next stare 2 ticks after a landing), the 7-tick stun, dive on S, rise on S+3, attackable from S+7 until the tick it sinks,
+  first act on S+6, the opening's first clouds 11 ticks after it rises (attackable from the 4th), it surfaces looking at the
+  foot of the island and looks at each cloud or snakeling site it spits at, the dive 4 ticks after a last orb (one landing then hatches on the first act),
   snakelings dying 51 ticks after hatching, tanzanite 2/3 magic, and the nine cloud sites round the U
   (the opening's fixed 4-barrage fill, every barrage two sites at most two steps apart, snakeling orbs on
   the same sites, none twice in a phase). Guessed: later barrages pick a pair at random, keeping clear of
@@ -1026,23 +1036,18 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   leaves them at 70). The hourglasses stop charging while a memory blast plays (wiki) and a slam that
   comes due meanwhile waits for it to end. Memory lights last two ticks each, back to back (the
   server's loc lifetime); the light and orb models skip the engine's one-tick hold on new mobs.
-- Vardorvis: the wiki over the server where they differ: head gazes do no damage, only drain 10 prayer
-  and stop protection for 3 ticks (server: up to 24); the strangle does a flat 25 (awakened 40) if a
-  spore survives (server: 25 + 8 a spore, at most 40); he keeps attacking during the strangle; a dash
-  puts off his next slash by 5 ticks plus the dash count; standing against the barrier makes him dash in
-  place; the bleed hits every tick you run. From the server where the wiki gives no number: one more axe
-  1 time in 4, axes every 13 (8), the strangle gap (25 ticks apart at a 1 in 3 roll). Measured in
-  [Scim.GG](https://github.com/scimgg/scimgg)'s awakened recordings (`docs/encounters/vardorvis-facts-spec.md`,
-  MIT): the first axes 9 ticks after the first hit, spikes striking 3 ticks after the dart (the heal a tick
-  later), single heads 14-28 ticks apart, the awakened wave 8 ticks after an entangle. Guesses: pairs (awakened
-  below half) 10-16 ticks apart, enraged heads every 5 ticks (their logs: 16 of 18 enraged swings carried a
-  pair); the normal fight uses the awakened first-wave time; the awakened fight scales the 570 head threshold
-  and the dash-count thresholds with his hitpoints.
+- Vardorvis: axes, bleeds, dashes, spikes, heads and Strangles follow [Scim.GG](https://github.com/scimgg/scimgg)'s recordings
+  and packet logs (`docs/encounters/vardorvis-facts-spec.md`, `vardorvis-policy.md`, MIT; most of them awakened). Not
+  measured, so the wiki's or a guess: the normal fight's 13 ticks between axes and its first wave (14 ticks after the
+  first hit), the least a normal axe hits, normal heads doing no damage, Protect from Melee letting 25% through
+  (the wiki; the awakened recordings show 10%), a failed Strangle's flat 25 (40), a Strangle taking 1 wave in 8 in
+  the normal fight too, the hitpoints at which a normal dash gets its third dart, and enraging below 280 awakened
+  (the wiki says a third).
 - Phantom Muspah: wiki over server: the starting form is random and sets which special comes first
   (ranged: clouds; melee: homing spikes); homing spikes are existing spikes (never ones beside you or
   under it), move orthogonally and stop at idle spikes; players walk through spikes (Mod Arcane), spikes
   under the Muspah block the shockwave; the shockwave lands 3 ticks after it arrives home and the shield
-  2 later (server: 11 ticks); the shield skip. From the server where the wiki gives no number: its 5 to 1
+  2 later (server: 11 ticks); the shield skip; its melee lands as it swings (the step-back method's tick list). From the server where the wiki gives no number: its 5 to 1
   ranged to magic mix, 2-4 extra spikes a swap, cloud hops and their 3-6 tick drift (the pattern is a
   guess; clouds never cross the wiki's optimal tile, 28,29), cloud hits up to 20, projectile launch points
   (the spit a tile up at the front of its body, the orb 400 units over its middle). Guesses: a magic orb
@@ -1123,7 +1128,8 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
 - Alchemical Hydra (not on the server; wiki, OpenOSRS hydra helper, wiki footage): the vents spray
   together every 8 ticks (player guides), the hydra has to cover the vent tile then; each wrong vent
   adds half the gap to the empowered max, two at most. It attacks from up to 10 tiles while it walks
-  up to you (the wiki's lure tiles show it ends next to you). Its first attack comes 4 ticks in and a
+  up to you (the wiki's lure tiles show it ends next to you); its shots take 1 + (3 + distance) / 4 ticks from its nearest
+  edge (guess). Its first attack comes 4 ticks in and a
   phase change takes 4 ticks. Poison blobs fly 3 ticks and land within 3 tiles of you, pools hurt 1-12
   a tick for 16 ticks (as long as their splat). Lightning leaves the corners 4 ticks after the cast and
   lasts 20 ticks. Flame walls sweep out 4 tiles a tick, the first wall 1 tick after the stun, the second
@@ -1131,7 +1137,8 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   ticks and stops at vents; fire lasts 43 ticks (its spotanim) and hits every tick you stand in it.
   The phase 2 empowered max (52) copies phase 3; the infobox reads "26x2". The on-task slayer helmet
   bonus isn't modelled.
-- Grotesque Guardians (wiki where it gives a number; the rest guessed): Dawn's stone ball 1 attack in 5,
+- Grotesque Guardians (wiki where it gives a number; the rest guessed): each phase changes at 55% (the wiki's
+  own pages say 55% and "around 50%"); Dawn's stone ball 1 attack in 5,
   thrown at your tile and landing 2 ticks later; her kick half the time when you stand beside her; Protect
   from Missiles blocks her orbs fully (the wiki only says to pray against them). Dusk charges his blinding
   burst for 8 ticks after a slash and bursts 3 ticks into the animation for 22-33 (wiki: "high 20s",
@@ -1144,30 +1151,18 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   30 ticks. Where they land after waking and where they fly for the lightning are read off the wiki's
   pictures. The sounds of the few silent animations (sounds.ts) are picked by name; the blinding burst's
   white flash over the screen is a guess.
-- Doom of Mokhaiotl (wiki where it gives numbers; the lab server's port for the rest): the first attack 6 ticks
-  after it digs out (4 ticks after the delve starts), 40% of its attacks are rock throws, a rock throw's split 7 ticks
-  after the throw (6 from delve 5) and the rock 3 ticks after the split, debris 0-21 off your own tile and 10-21 when
-  the rock lands on you, the melee charge comes 2 ticks after half its rock throws, the shockwave 79 ticks into delves
-  1-4 with slams every 2 ticks from 4 ticks after the charge (30-42 each), larvae drop on 1 attack in 5 on a ring 8-12
-  tiles out on your side and crawl a tile every 2 ticks, a larva blast is 5-10 on the Doom (100 on its shield), 0-21 on
-  you. Car phase: 5 ticks' grace, 20-tick charge, zooms 4 tiles past you in one of 8 directions, slams 25-39 within
-  about 15.8 tiles not shadowed by a rock, rocks within 15 crumble. Holy water drops 7 droplets within 4 tiles and
-  restores 28 hitpoints, 14 prayer and 25% special once. The wiki's stored shield damage (up to 50, "citation needed")
-  isn't modelled. The rock model's facing is picked from its tile (no capture of the server's). The shielded
-  boss bar's exact blue is a guess (the wiki only says it turns from green to blue).
-- Yama (not on the server; wiki, cache and the wiki's clips): no source gives the phase 1 specials'
-  damage, so Infernal Rockfall and the shadow spikes hit 25-50 (spikes drain 10 prayer); his
-  standard attack winds up and lands 4 ticks later, specials land 6 ticks after the cast; melee in
-  phase 3 hits up to 60 off prayer and poisons 1 in 4 (20). Which glyphs share the throne's colour
-  (both by the throne and the south one) was read off the wiki's clips. Shadow waves are 2 tiles
-  deep and move 2 a tick, fire streaks run 2 tiles a tick on 3 rows (5 in phase
-  2) and bind 3 ticks. Flares charge 25 ticks ("roughly 15 seconds") and heal 125 (60 in phase 3)
-  at full health, scaled by what's left. Shadow Crash fireballs land 3 ticks after each line, 2 ticks
-  apart, and hit 10-20 on the 5 tiles of their line. Phase 3 loops every 36 ticks: crash, 2 waves,
-  flares, 2 waves, 4 waves and a crash. The judge's fire surges hit 15-29 on 1-2 stones within 6
-  rows ahead of you, its platform fireballs 12-18 (13-18 to itself when it lands under it), the
-  cavern shakes on its 5th and 13th attack for 5-7. The perfect-dodge speedup and wave immunity in
-  phase 3, burn, the glyphs' item buffs and the east (second player's) pocket aren't modelled.
+- Doom of Mokhaiotl: ticks, tiles, odds and damage measured in [Scim.GG](https://github.com/scimgg/scimgg)'s recordings and packet
+  captures (`docs/encounters/doom-facts-spec.md`, MIT), then the wiki, then the lab server's port. Rates are recorded
+  counts, not known rules: a rock throw 52% of the time (9% right after another), a melee charge after 57% of the rock
+  throws. The rock model's facing is picked from its tile, and the shielded boss bar's exact blue is a guess (the wiki
+  only says it turns from green to blue).
+- Yama: phase 3 (its clock, waves, crashes, flares and what prayer lets through) is measured in
+  [Scim.GG](https://github.com/scimgg/scimgg)'s packet captures (`docs/encounters/yama-facts-spec.md`, MIT). No source gives the phase 1
+  specials' damage, so Infernal Rockfall and the shadow spikes hit 25-50 (spikes drain 10 prayer). Also guesses:
+  phase 1 and 2's melee leak (set from the wiki's 6), poison 1 melee in 4, fire streaks (8-15, 2 tiles a tick on 3
+  rows, 5 in phase 2, a 3-tick bind), a flare's blast between the captured hitpoints, the Judge's surges (15-29), fireballs
+  (12-18) and first action. Which glyphs share the throne's colour was read off the wiki's clips. Burn, the
+  glyphs' item buffs and the east (second player's) pocket aren't modelled.
 - Fortis Colosseum: monster hit ticks, projectile flights, the sky javelin, bees, totems, Reentry, Solarflare,
   Volatility and the gaps between waves follow Scim.GG's recordings (`docs/encounters/fortis-colosseum-facts-spec.md`,
   MIT). The wiki says higher Solarflare tiers hit harder; the recordings show 10-20, used for every tier. An offer
@@ -1184,7 +1179,7 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   heals 10 (recorded; the wiki says 15-24). Monsters don't regenerate hitpoints here. The wiki gives the pillar collapse
   as half the player's hitpoints; monsters next to it take the same half (the wiki only says they are hit).
 - Cerberus (wiki only; no server port): her balls fly like the shared npc magic projanim (172 to 124 units, 51
-  cycles in, 46 + 10 a tile), so a hit lands 1 + end/30 ticks after the throw. The triple attack holds her clock: the
+  cycles in, 46 + 10 a tile), so a hit lands floor(end/30) ticks after the throw. The triple attack holds her clock: the
   next attack comes 6 ticks after its bite. Standing up takes 2 ticks and her first attack follows 2 ticks later.
   Souls come out of the skull the tick after the howl and the first throws 4 ticks after it (wiki clip "Summoned
   Souls prayer flick" at about a frame a tick); each throw lands a tick later. The ranged and magic souls throw
@@ -1192,7 +1187,10 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   ticks ("a few seconds"); the fire she spits is `cerberus_special_attack_flame` and a landed pool shows
   `fire_liquid`. Beside her she picks the bite, ranged or magic at random. Ward of Arceuus and antifire potions
   aren't modelled (only the shields are).
-- God Wars generals: the wiki gives no split between Zilyana's melee and magic; the OpenRune port's 3:2 is used.
+- God Wars generals: Graardor's room is measured in [Scim.GG](https://github.com/scimgg/scimgg)'s captures (`docs/encounters/bandos-facts-spec.md`,
+  MIT): his slam's flight, the sergeants' 10 tiles and flights, spells that fail with a puff and no hitsplat, npcs
+  stacking, and the respawn. The other three rooms are assumed to share the reach, stacking and respawn.
+  The wiki gives no split between Zilyana's melee and magic; the OpenRune port's 3:2 is used.
   Her magic graphic shows on you at once and the hit lands a tick later (no source). Out of combat for the altar
   means 17 ticks without being hit or hitting (guess). The respawn option waits 8 ticks before the chamber
   fills. Sounds the cache gives no sequence sound for are mapped by name (Zilyana's swipe, the lion's cast,

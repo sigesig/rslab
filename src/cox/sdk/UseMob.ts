@@ -1,7 +1,7 @@
 import { CacheRenderModel, CacheRenderReference, CacheRenderReferences, Location, Mob, Region } from "osrs-sdk";
 import type { UILayerProjector } from "osrs-sdk";
 import { gv } from "../../assets";
-import { ClickBoxModel } from "./ClickBoxModel";
+import { ClickBox, ClickBoxModel } from "./ClickBoxModel";
 import { locFacing } from "./coords";
 import type { Gameval } from "../../generated/gamevals";
 
@@ -11,9 +11,11 @@ export interface UseMobSpec {
     /** The one option it offers (left click), or null when it offers none right now. */
     option: () => string | null;
     use: () => void;
-    /** What it looks like: an npc or loc gameval, a bare cache model ("model:<id>"), or null to draw nothing. */
+    /** What it looks like: an npc or loc gameval, a bare cache model ("model:<id>"), or null to draw nothing (it then needs a [clickBox] or [clickHeight] to be clicked). */
     model: () => UseModel | null;
-    /** Height in tiles of the invisible box that takes its clicks while it draws nothing (the scenery shows it). */
+    /** The box to click where the map draws the thing itself (no [model]). */
+    clickBox?: ClickBox;
+    /** The same for a box over its own tiles, this many tiles high. */
     clickHeight?: number;
     pose?: () => number;
     /** Fixed facing in radians (a loc's orientation, see locFacing); a loc model without one faces as orientation 0. */
@@ -159,7 +161,8 @@ export class UseMob extends Mob {
     override create3dModel() {
         const model = this.spec?.model();
         if (model) return CacheRenderModel.forRenderable(this, reference(model));
-        const height = this.spec?.clickHeight;
-        return height ? new ClickBoxModel(this, this.size, height) : (null as never);
+        const { clickBox, clickHeight } = this.spec ?? {};
+        const box = clickBox ?? (clickHeight ? { width: this.size, depth: this.size, height: clickHeight } : null);
+        return box ? new ClickBoxModel(box, this) : (null as never);
     }
 }

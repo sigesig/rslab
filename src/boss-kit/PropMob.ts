@@ -20,6 +20,9 @@ export interface PropSpec {
  * ground. Plays its npc's sequences by gameval name and glides a whole run in one tick.
  */
 export class PropMob extends UseMob {
+    /** Out of sight for now, without leaving the room. */
+    hidden = false;
+
     constructor(
         region: Region,
         location: Location,
@@ -35,6 +38,10 @@ export class PropMob extends UseMob {
             noOutline: true,
             passable: !prop.solid,
         });
+    }
+
+    override visible() {
+        return !this.hidden && super.visible();
     }
 
     play(seq: string) {

@@ -12,6 +12,7 @@ import {
     ATTACK_FLIGHT,
     SIGHT_GIVE_UP,
     STUN_TICKS,
+    SURFACE_LOOK,
     TANZANITE_MAGIC,
     WHIP_DELAY,
     ZulrahFight,
@@ -434,4 +435,41 @@ test("tanzanite casts magic about two times in three", () => {
     const magic = styles.filter((x) => x === "magic").length;
     assert.ok(styles.length >= 40, `${styles.length}`);
     assert.ok(Math.abs(magic / styles.length - TANZANITE_MAGIC) < 0.12, `${magic}/${styles.length}`);
+});
+
+test("Zulrah takes attacks 4 ticks after it rises, and spits its first clouds 11 ticks after", () => {
+    const s = setup({ rotation: 1 });
+    s.fight.start();
+    for (let t = 1; t <= 3; t++) {
+        s.step();
+        assert.equal(s.fight.targetable, false, `rise + ${t}`);
+    }
+    s.step();
+    assert.equal(s.fight.targetable, true);
+    const spat = () => s.events.some((e) => e.kind === "projectile");
+    s.run(6);
+    assert.equal(spat(), false);
+    s.step();
+    assert.equal(spat(), true);
+});
+
+test("attacks go through from 4 ticks after Zulrah resurfaces until the tick it sinks", () => {
+    const s = setup({ rotation: 1 });
+    s.fight.start();
+    while (s.fight.state !== "diving") s.step();
+    assert.equal(s.fight.targetable, true);
+    s.step();
+    assert.equal(s.fight.targetable, false);
+    while ((s.fight.state as string) !== "emerging") s.step();
+    for (let t = 0; t < 4; t++, s.step()) assert.equal(s.fight.targetable, false, `resurface + ${t}`);
+    assert.equal(s.fight.targetable, true);
+});
+
+test("Zulrah looks down the island as it surfaces and at the spot it spits a barrage", () => {
+    const s = setup({ rotation: 1 });
+    s.fight.start();
+    s.run(10);
+    assert.deepEqual(s.fight.looksAt, SURFACE_LOOK);
+    s.step();
+    assert.deepEqual(s.fight.looksAt, OPENING_CLOUDS[0][0]);
 });

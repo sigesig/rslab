@@ -262,7 +262,7 @@ class TormentedController extends MonsterRoomController {
                 break;
             }
             case "ranged": {
-                const delay = thrownDelay(this.distanceTo(mob)) + 1;
+                const delay = thrownDelay(this.distanceTo(mob));
                 mob.addSpotAnim({ id: gv("spotanim.luc2_rib_bone_shard_spotanim"), channel: "attack" });
                 this.fx.projectile(npc, player, "spotanim.luc2_rib_bone_shard_projectile", delay, RANGED_HEIGHTS);
                 this.auto(mob, this.ranged, "range", "ranged", delay);

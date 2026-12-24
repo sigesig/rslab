@@ -335,7 +335,7 @@ export class AraxxorController extends MonsterRoomController {
                 const mob = this.broodMobs.get(attack.brood);
                 if (!mob) break;
                 if (attack.brood.kind === "acidic") {
-                    const delay = thrownDelay(this.distanceTo(mob)) + 1;
+                    const delay = thrownDelay(this.distanceTo(mob));
                     this.launch(mob, "spotanim.tob_nylocas_rangedprojectile_sizemid", delay, ACIDIC_PROJECTILE);
                     this.strike(mob, this.broodRanged, "range", "missiles", () => 0, delay, false);
                 } else this.strike(mob, this.broodMelee, "crush", "melee", () => 0, 0, false);

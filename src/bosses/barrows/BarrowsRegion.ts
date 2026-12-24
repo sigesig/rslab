@@ -11,6 +11,7 @@ import { MonsterMob, MonsterSpec, beside, fixedMax } from "../../cox/sdk/Monster
 import { MonsterRoomController, magicDelay, thrownDelay } from "../../cox/sdk/MonsterRoom";
 import { RegionScene } from "../../cox/sdk/RegionScene";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
+import type { ClickBox } from "../../cox/sdk/ClickBoxModel";
 import { UseMob } from "../../cox/sdk/UseMob";
 import { applyRoomCollision } from "../../cox/sdk/mapCollision";
 import type { Gameval } from "../../generated/gamevals";
@@ -96,6 +97,18 @@ const MELEE_ANIM: Record<Exclude<BrotherKey, "ahrim" | "karil">, Gameval> = {
 };
 
 const SKELETONS: readonly BarrowsNpcKey[] = ["skeleton", "skeleton2", "skeletonArmed", "skeletonArmed2"];
+
+/** How far up the things the crypt map draws reach (cache models), in tiles, for clicking them. */
+const SARCOPHAGUS_TALL = 0.85;
+const STAIRS_TALL = 1.5;
+const DOOR_TALL = 2;
+const DOOR_THICK = 0.3;
+
+/** A tunnel door stands on one edge of its tile: west, north, east or south by its angle. */
+const doorBox = ({ angle }: DoorLeaf): ClickBox => {
+    const edge = angle === 1 || angle === 2 ? 1 - DOOR_THICK / 2 : -DOOR_THICK / 2;
+    return angle % 2 === 0 ? { width: DOOR_THICK, depth: 1, height: DOOR_TALL, east: edge } : { width: 1, depth: DOOR_THICK, height: DOOR_TALL, north: edge };
+};
 
 /** Each crypt monster's look-alike cache npcs; a tunnel spawn's variant picks one. */
 const LOOKS: Record<CryptMonster, readonly BarrowsNpcKey[]> = {
@@ -286,40 +299,20 @@ export class BarrowsController extends MonsterRoomController {
             this.uses.push(use);
             this.region.addMob(use);
         };
-        const hitbox = (tile: Tile, name: string, options: () => { option: string; use: () => void }[]) =>
-            add(
-                new UseMob(this.region, toTrainer(tile), {
-                    name,
-                    size: 1,
-                    option: () => null,
-                    use: () => {},
-                    options,
-                    model: () => null,
-                    clickHeight: 1,
-                    noOutline: true,
-                    passable: true,
-                }),
-            );
+        const hitbox = (tile: Tile, name: string, clickBox: ClickBox, option: string, use: () => void) =>
+            add(new UseMob(this.region, toTrainer(tile), { name, size: 1, option: () => option, use, model: () => null, clickBox, noOutline: true, passable: true }));
         if (this.area === "crypt") {
             for (const key of BROTHER_KEYS) {
                 const { sarcophagus, stairs } = BROTHERS[key];
                 const searchFrom = besideFootprint(sarcophagus.x, sarcophagus.z, sarcophagus.width, sarcophagus.height).map(toTrainer);
                 const climbFrom = besideFootprint(stairs.x, stairs.z, stairs.width, stairs.height).map(toTrainer);
-                for (let dx = 0; dx < sarcophagus.width; dx++)
-                    for (let dz = 0; dz < sarcophagus.height; dz++)
-                        hitbox({ x: sarcophagus.x + dx, z: sarcophagus.z + dz }, "Sarcophagus", () => [{ option: "Search", use: () => this.ops.start(searchFrom, () => this.search(key)) }]);
-                for (let dx = 0; dx < stairs.width; dx++)
-                    for (let dz = 0; dz < stairs.height; dz++)
-                        hitbox({ x: stairs.x + dx, z: stairs.z + dz }, "Staircase", () => [{ option: "Climb-up", use: () => this.ops.start(climbFrom, () => this.climbUp(key)) }]);
+                hitbox(sarcophagus, "Sarcophagus", { width: sarcophagus.width, depth: sarcophagus.height, height: SARCOPHAGUS_TALL }, "Search", () => this.ops.start(searchFrom, () => this.search(key)));
+                hitbox(stairs, "Staircase", { width: stairs.width, depth: stairs.height, height: STAIRS_TALL }, "Climb-up", () => this.ops.start(climbFrom, () => this.climbUp(key)));
             }
         }
         if (this.area === "tunnels") {
-            for (const leaf of DOOR_LEAVES) {
-                const open = () => this.ops.start([toTrainer(doorSide(leaf, this.here()))], () => this.openDoor(leaf));
-                hitbox(leaf.tile, "Door", () => [{ option: "Open", use: open }]);
-                const across = doorSide(leaf, leaf.angle === 0 || leaf.angle === 3 ? { x: -1, z: -1 } : { x: 99, z: 99 });
-                hitbox(across, "Door", () => [{ option: "Open", use: open }]);
-            }
+            for (const leaf of DOOR_LEAVES)
+                hitbox(leaf.tile, "Door", doorBox(leaf), "Open", () => this.ops.start([toTrainer(doorSide(leaf, this.here()))], () => this.openDoor(leaf)));
             const ladder = CORNER_LADDERS[this.run.corner];
             add(
                 new UseMob(this.region, toTrainer(ladder), {
@@ -732,7 +725,7 @@ export class BarrowsController extends MonsterRoomController {
         const sim = this.bridge.sim;
         const delay = thrownDelay(this.distanceTo(mob));
         mob.play("seq.barrows_repeating_crossbow_fire");
-        this.fx.projectile(mob.npc, sim, "spotanim.crossbowbolt_travel", delay, { ...BOLT_FLIGHT, travel: 5 + 5 * this.distanceTo(mob) });
+        this.fx.projectile(mob.npc, sim, "spotanim.crossbowbolt_travel", delay, BOLT_FLIGHT);
         const weapon = fixedMax(this.weapons.ranged, BROTHERS.karil.maxHit);
         this.bridge.npcHit(mob, weapon, "range", "missiles", 0, delay);
         if (!tainted || !rollLanded(weapon)) return;
