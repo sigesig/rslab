@@ -20,7 +20,7 @@ export const card: BossCard = {
     ],
     rooms: [
         { name: "Wave 1", query: "wave=1" },
-        { name: "Wave 7 (Red Flag, Dynamic Duo unlock)", query: "wave=7" },
+        { name: "Wave 7", query: "wave=7" },
         { name: "Wave 11", query: "wave=11" },
         { name: "Sol Heredit", query: "wave=12" },
     ],

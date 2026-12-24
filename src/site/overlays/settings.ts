@@ -50,15 +50,15 @@ let markersKey = "";
 let loadingEngine = false;
 
 /**
- * The engine's own xp drop switch (the minimap xp orb's Show/Hide) reads and writes the site's setting, so the
- * orb and the Overlays tab always agree. The engine's saved value is ignored when it loads its settings.
+ * The engine's own switches (the minimap orb's Show/Hide xp drops, its Settings tab's Metronome) read and write the
+ * site's settings, so both places always agree. The engine's saved values are ignored when it loads its settings.
  */
-function shareXpDropSwitch() {
-    Object.defineProperty(Settings, "displayXpDrops", {
+function shareSwitch(engine: "displayXpDrops" | "metronome", site: "xpDrops" | "metronomeSound") {
+    Object.defineProperty(Settings, engine, {
         configurable: true,
-        get: () => current.xpDrops,
+        get: () => current[site],
         set: (on: boolean) => {
-            if (!loadingEngine && on !== current.xpDrops) overlaySettings.set({ xpDrops: !!on });
+            if (!loadingEngine && on !== current[site]) overlaySettings.set({ [site]: !!on });
         },
     });
 }
@@ -129,8 +129,8 @@ export function installOverlaySettings(simKey: string, params: URLSearchParams) 
     const room = params.get("room");
     const key = room ? `${simKey}:${room}` : simKey;
     keepMarkersPerSim(key);
-    shareXpDropSwitch();
+    shareSwitch("displayXpDrops", "xpDrops");
+    shareSwitch("metronome", "metronomeSound");
     installTilePacks(simKey, key);
     Settings.readFromStorage();
-    Settings.set({ metronome: current.metronomeSound });
 }

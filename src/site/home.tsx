@@ -175,7 +175,7 @@ function Home() {
                                     aria-selected={card === selected}
                                     className={`boss-row ${card === selected ? "boss-row-on" : ""} ${card.status === "building" ? "boss-row-soon" : ""}`}
                                     onClick={() => setSelected(card)}
-                                    onDoubleClick={() => card.status === "ready" && (window.location.href = playUrl(card))}
+                                    onDoubleClick={() => card.status === "ready" && (window.location.href = playUrl(card, card.query, gearFor(card)?.key))}
                                 >
                                     <Img className="boss-row-icon" src={bossIcon(card)} />
                                     <span className="boss-row-name">{card.name}</span>
@@ -251,23 +251,25 @@ function Dossier({ card, gear, onGear }: { card: BossCard; gear?: GearSetup; onG
             <div className="dossier-side">
                 {gear && !soon ? <GearPanel setups={setups} chosen={gear} onChoose={onGear} builder={`builder.html?boss=${card.key}&gear=${gear.key}`} /> : null}
                 {soon ? null : <RecordPanel card={card} />}
-                {soon ? null : (
-                    <GuideButton
-                        card={card}
-                        render={(open, count) => (
-                            <button type="button" className="stone-button guide-open" onClick={open}>
-                                Guide: {count} steps
-                            </button>
-                        )}
-                    />
-                )}
-                {soon ? (
-                    <span className="stone-button stone-button-off fight">Work in progress</span>
-                ) : (
-                    <a className="stone-button fight" href={playUrl(card, card.query, gear?.key)}>
-                        {card.kind === "raid" ? "Start a solo raid" : "Fight"}
-                    </a>
-                )}
+                <div className="side-buttons">
+                    {soon ? null : (
+                        <GuideButton
+                            card={card}
+                            render={(open, count) => (
+                                <button type="button" className="stone-button guide-open" onClick={open}>
+                                    Guide: {count} steps
+                                </button>
+                            )}
+                        />
+                    )}
+                    {soon ? (
+                        <span className="stone-button stone-button-off fight">Work in progress</span>
+                    ) : (
+                        <a className="stone-button fight" href={playUrl(card, card.query, gear?.key)}>
+                            {card.kind === "raid" ? "Start a solo raid" : "Fight"}
+                        </a>
+                    )}
+                </div>
             </div>
         </section>
     );
@@ -306,7 +308,7 @@ function RecordPanel({ card }: { card: BossCard }) {
         <div className="record well">
             <span className="record-label">Your record</span>
             {tries.length === 0 && !best && roomsBeaten === 0 ? (
-                <p className="record-empty">No tries yet. Your best kill time and your last tries show here after a fight.</p>
+                <p className="record-empty">No tries yet.<span className="record-more"> Your best kill time and your last tries show here after a fight.</span></p>
             ) : (
                 <>
                     <dl className="record-stats">

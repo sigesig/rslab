@@ -55,6 +55,57 @@ function TileToggle({ setting, label, hint }: { setting: TileSetting; label: str
     );
 }
 
+type EngineFlag = "smoothCacheAnimations" | "relaxCameraPitch" | "displayClickboxes" | "tileCollisionDebug" | "chunkDebug";
+
+function EngineToggle({ setting, label, hint }: { setting: EngineFlag; label: string; hint: string }) {
+    const on = !!useSettingsSnapshot()[setting];
+    const flip = () => Settings.set({ [setting]: !on });
+    return (
+        <div className={`ovl-row${on ? " on" : ""}`} title={hint}>
+            <Switch on={on} label={label} onChange={flip} />
+            <span onClick={flip}>{label}</span>
+        </div>
+    );
+}
+
+const FPS_LIMITS = [
+    { fps: 30, label: "30" },
+    { fps: 60, label: "60" },
+    { fps: 120, label: "120" },
+    { fps: 0, label: "None" },
+];
+
+/** The engine's own options: how the game is drawn, and its debug views. */
+export function EngineSettings() {
+    const { renderFps } = useSettingsSnapshot();
+    return (
+        <>
+            <fieldset className="ovl-section">
+                <legend>Graphics and camera</legend>
+                <label className="ovl-row on" title="Most frames drawn per second">
+                    <span className="ovl-spacer" />
+                    <span>FPS limit</span>
+                    <select className="ovl-select" value={renderFps} onChange={(event) => Settings.set({ renderFps: Number(event.currentTarget.value) })}>
+                        {FPS_LIMITS.map(({ fps, label }) => (
+                            <option key={fps} value={fps}>
+                                {label}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <EngineToggle setting="smoothCacheAnimations" label="Smooth animations" hint="Blend between animation frames" />
+                <EngineToggle setting="relaxCameraPitch" label="Free camera pitch" hint="Let the camera go lower and higher than the game allows" />
+            </fieldset>
+            <fieldset className="ovl-section">
+                <legend>Debug views</legend>
+                <EngineToggle setting="displayClickboxes" label="Clickboxes" hint="Outline what a click on each NPC hits" />
+                <EngineToggle setting="tileCollisionDebug" label="Taken tiles" hint="Mark the tiles something stands on" />
+                <EngineToggle setting="chunkDebug" label="Map chunks" hint="Draw the edges of the map's 8x8 chunks" />
+            </fieldset>
+        </>
+    );
+}
+
 /** Curated tile packs for this fight and the player's own RuneLite import, each off until switched on. */
 function TilePacks() {
     useSyncExternalStore(tilePacks.subscribe, tilePacks.version, tilePacks.version);
