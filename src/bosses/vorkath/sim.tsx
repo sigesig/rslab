@@ -6,6 +6,7 @@ import { DamageSource, KillRecord, STANDARD_BEFORE_SPECIAL, Special, THE_WALK_HI
 import { AntiDragonShield, DragonfireWard, PLAYER_ANTIFIRE } from "./sdk/VorkathItems";
 import { VORKATH_LOADOUTS } from "./sdk/VorkathLoadout";
 import { VorkathRegion } from "./sdk/VorkathRegion";
+import { AcidWalk, SpawnKill } from "./drillRuns";
 
 const SOURCE_NAMES: Record<DamageSource, string> = {
     melee: "Melee",
@@ -135,6 +136,10 @@ export default bossSim<VorkathRegion>({
     Panel,
     live,
     deathNotes,
+    drills: {
+        acid: (region) => new AcidWalk(region.controller!.fight),
+        spawn: (region) => new SpawnKill(region.controller!.fight),
+    },
     sourceNames: SOURCE_NAMES,
     kills: (region) => region.controller?.fight.record.length ?? 0,
     setup: [

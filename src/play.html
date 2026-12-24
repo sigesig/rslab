@@ -234,6 +234,18 @@
         background: rgba(0, 0, 0, 0.6); border: 1px solid #ffff00;
       }
       .practice-banner-tag { color: #000; background: #ffff00; text-shadow: none; padding: 0 5px; margin-right: 8px; text-transform: uppercase; font-size: 13px; }
+      .drill-hud { position: absolute; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none; padding: 5px 12px 6px; text-align: center; color: #ffffff; font-size: 15px; text-shadow: 1px 1px 0 #000; background: rgba(0, 0, 0, 0.6); border: 1px solid #ff981f; }
+      .drill-hud p { margin: 0; white-space: nowrap; }
+      .drill-hud .drill-name { color: #ff981f; font-size: 16px; }
+      .drill-name b { color: #ffffff; font-weight: normal; }
+      .drill-hud .drill-note-ok { color: #00ff00; }
+      .drill-hud .drill-note-bad { color: #ff3a2a; }
+      .drill-pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin: 5px 0; }
+      .drill-pips i { width: 11px; height: 11px; background: #1e1a15; border: 1px solid #000; box-shadow: inset 1px 1px 0 #5a4d3c; }
+      .drill-pips .drill-ok { background: #00a000; }
+      .drill-pips .drill-bad { background: #a00000; }
+      .drill-score { margin: 0 0 6px; color: #ffffff; font-size: 24px; }
+      .drill-misses { list-style: none; margin: 6px 0; padding: 0; color: #ff3a2a; font-size: 15px; }
       .practice-share { margin-top: 6px; }
       .practice-seed { color: #9f9f9f; font-size: 13px; margin: 2px 0; }
       .practice-link { width: 100%; box-sizing: border-box; font-size: 12px; color: #fff; background: #3e3529; border: 1px solid #000; }

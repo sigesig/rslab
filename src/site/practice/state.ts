@@ -11,6 +11,8 @@ class PracticeState {
     invincible = false;
     /** The start phase's label when the fight began somewhere other than its usual start, else null. */
     start: string | null = null;
+    /** The drill this page runs (src/site/drills), else null. A hit that would kill never ends one. */
+    drill: string | null = null;
     /** Times invincibility caught a hit that would have killed the player since the fight was last reset. */
     saves = 0;
     private listeners = new Set<() => void>();
@@ -18,7 +20,7 @@ class PracticeState {
 
     /** Whether anything makes this run easier or different from a real kill (personal bests should skip it). */
     get active() {
-        return this.speed !== 1 || this.invincible || this.start !== null;
+        return this.speed !== 1 || this.invincible || this.start !== null || this.drill !== null;
     }
 
     /** Short labels for each active option, e.g. ["0.5x speed", "Invincible"]. */
@@ -73,7 +75,7 @@ function hookPlayerDeath() {
     hooked = true;
     const detectDeath = Player.prototype.detectDeath;
     Player.prototype.detectDeath = function (this: Player) {
-        if (practice.invincible && this.dying === -1 && this.currentStats.hitpoint <= 0) {
+        if ((practice.invincible || practice.drill !== null) && this.dying === -1 && this.currentStats.hitpoint <= 0) {
             this.currentStats.hitpoint = this.stats.hitpoint;
             practice.saves++;
             practice.changed();

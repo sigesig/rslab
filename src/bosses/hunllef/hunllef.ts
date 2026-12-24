@@ -197,6 +197,9 @@ export class HunllefFight {
     offPrayer = 0;
     floor: Floor | null = null;
     readonly tornadoes: Tornado[] = [];
+    /** Drills turn these off to leave one mechanic. */
+    floorOn = true;
+    tornadoesOn = true;
 
     private cycle = 0;
     private readyAt = FIRST_ATTACK;
@@ -253,7 +256,7 @@ export class HunllefFight {
             this.stomp();
             return true;
         }
-        if (this.sinceTornado >= this.tornadoAt && this.cycle < ATTACKS_PER_STYLE - 1) {
+        if (this.tornadoesOn && this.sinceTornado >= this.tornadoAt && this.cycle < ATTACKS_PER_STYLE - 1) {
             this.summonTornadoes();
         } else if (this.style === "ranged") {
             this.ranged();
@@ -340,6 +343,11 @@ export class HunllefFight {
         this.fx.hazard(this.player, this.roll("typeless", maxHit(this.mode, this.tiers(), false)), STOMP_DELAY, "Stomp");
     }
 
+    /** Its next attack that can be a tornado summon is one. */
+    tornadoesSoon(): void {
+        this.tornadoAt = 0;
+    }
+
     private summonTornadoes(): void {
         this.sinceTornado = 0;
         this.tornadoAt = this.fx.roll(TORNADO_EVERY);
@@ -378,7 +386,7 @@ export class HunllefFight {
 
     /** Burning tiles: a new pattern (never the same twice running) warns, burns, then the next one starts. */
     private tickFloor(): void {
-        if (this.dead) return;
+        if (this.dead || !this.floorOn) return;
         if (!this.floor) {
             if (this.ticks >= this.floorAt) this.newPattern();
             return;

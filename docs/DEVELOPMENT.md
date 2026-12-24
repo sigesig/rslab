@@ -128,6 +128,26 @@ Fight Caves has a **Jad healers** practice start (`?wave=healers`): Jad at half 
 
 To take the whole feature away, set `GUIDES_ON = false` in `src/site/guide.ts`: no buttons, no window, no shots.
 
+## Drills
+
+A drill keeps a real fight inside one mechanic and scores each repeat: Vorkath's acid walk, Hunllef's prayer switches.
+The **Drills** button (homescreen and sim sidebar) lists them, `play.html?sim=<boss>&drill=<key>` starts one, and the
+page then counts clean rounds over the game view until the last one, where the results come up. Damage still lands and
+sounds, but health and prayer refill after each round and nobody dies. A best score per drill is kept in
+`localStorage` (`rs-lab-drills`), not for runs that were slowed down.
+
+A drill never copies a mechanic. Its run (`DrillRun` in `src/core/drills.ts`) looks at the boss's own fight after every
+game tick, steers it back to the mechanic (Vorkath's next special is always acid) and returns the rounds that finished,
+so a timing fixed in the fight is fixed in the drill. To add one:
+
+1. `src/bosses/<key>/drills.ts` exports `drills: DrillCard[]`: name, goal, what a clean round is, how many rounds, and
+   the damage sources it practises, named as in the post-fight stats. Plain data, since the homescreen reads it.
+2. `src/bosses/<key>/drillRuns.ts` has the run. It only gets the engine-neutral fight, so `test/drills.test.ts` plays it.
+   When every attack that checks a prayer is a round, `PrayerDrill` is all it takes.
+3. `sim.tsx` passes `drills: { <key>: (region) => new MyRun(region.controller!.fight) }` to `bossSim`.
+
+`drillFor(boss, source, style)` (`src/site/drills/drills.ts`) finds the drill for something that hit the player.
+
 ## Overlays
 
 **Overlays** in the sidebar turns on training aids, saved in the browser for every boss (`src/site/overlays/`):

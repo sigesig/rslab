@@ -9,6 +9,7 @@ import { HunllefRegion, hunllefLoadouts } from "./HunllefRegion";
 import { ATTACKS_PER_STYLE, MODES, Mode, OFF_PRAYER_SWITCH } from "./hunllef";
 import { GAUNTLET_CARRY_KEY, PrepRegion } from "./PrepRegion";
 import { PrepPanel, SingingBowl } from "./PrepPanels";
+import { TornadoRun, hunllefPrayers } from "./drillRuns";
 
 const modeOf = (params: URLSearchParams): Mode => (params.get("mode") === "normal" ? "normal" : "corrupted");
 
@@ -120,4 +121,8 @@ export default bossSim<HunllefRegion | PrepRegion>({
     live,
     kills: (region) => region instanceof HunllefRegion && region.controller?.fight.dead ? 1 : 0,
     setup: [MODE, PREP],
+    drills: {
+        prayers: (region) => hunllefPrayers((region as HunllefRegion).controller!.fight),
+        tornadoes: (region) => new TornadoRun((region as HunllefRegion).controller!.fight),
+    },
 });
