@@ -30,6 +30,7 @@ const [LIST, SELFTEST, NO_UI, SHOTS] = ["--list", "--selftest", "--no-ui", "--sh
 const ART = existsSync(join(dist, "site-art"));
 /** Which of a sim's model files the self-test leaves out: one well past the first few, without which nothing starts. */
 const MISSING_FILE = 100;
+const STALE = /isn't in the asset bundle|not present in the runtime pack/;
 const LOAD_MS = 240_000;
 /** Cloudflare Workers' limits on the static files of the free plan. */
 const MAX_FILES = 20_000;
@@ -254,5 +255,6 @@ if (SELFTEST) {
 await browser.close();
 close();
 const took = `${Math.round((Date.now() - started) / 6000) / 10} min`;
+if (STALE.test(JSON.stringify(report))) console.log("\nGraphics or sounds the code names are missing from the bundle. If the code is newer than your assets, run `npm run assets` and `npm run build`, then check again.");
 console.log(failures ? `\n${failures} ${SELFTEST ? "old bugs missed" : "problems found"}, ${took}.` : `\nAll good, ${took}.`);
 process.exitCode = failures ? 1 : 0;
