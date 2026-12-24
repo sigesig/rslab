@@ -18,7 +18,7 @@ const ORBS = [
     { style: "magic", projectile: mageOrb.id, impact: mageOrbImpact.id },
     { style: "stab", projectile: meleeOrb.id, impact: meleeOrbImpact.id },
 ] as const;
-const ORB_IMPACT_HEIGHT = 100;
+const ORB_IMPACT_HEIGHT = 100 / 128;
 
 const baseSelect = (Manticore.prototype as unknown as { selectAttackStyle(): number[] }).selectAttackStyle;
 

@@ -30,7 +30,7 @@ export enum FremennikWarbandAnimations {
 const FREM_ATTACK_SPEED = 6; // what to modulo global tick by
 /** They stand still for their first tick in the arena. */
 const FIRST_MOVE_TICK = 2;
-const SEER_IMPACT_HEIGHT = 124;
+const SEER_IMPACT_HEIGHT = 124 / 128;
 
 class FixedMaxMeleeWeapon extends MeleeWeapon {
   constructor(private readonly fixedMaxHit: number) {

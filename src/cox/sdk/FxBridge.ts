@@ -270,9 +270,12 @@ export class FxBridge {
             this.player.addSpotAnim({ id, channel: "room" });
             return;
         }
-        this.region.addEntity(new GraphicsObject(this.region, toTrainer(at), id, { height: height / 128, delay }));
+        this.region.addEntity(new GraphicsObject(this.region, toTrainer(at), id, { height: height / 128 + FLOOR_CLEARANCE, delay }));
     }
 }
+
+/** Floor patterns lie up to 0.03 tiles over the ground and would hide a flat graphic such as a rock's shadow. */
+const FLOOR_CLEARANCE = 0.02;
 
 /**
  * How a projectile flies to [rise] tiles above where the engine aims (half a unit's height, or the target tile's

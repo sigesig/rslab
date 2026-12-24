@@ -58,6 +58,7 @@ import { KillCard, ReplaysButton } from "../site/replay/ReplayPanels";
 import { OverlayHud } from "../site/overlays/OverlayHud";
 import { PracticeBanner, PracticeToggles, ShareLink } from "../site/practice/PracticePanel";
 import { practice, rollSeed } from "../site/practice/state";
+import { GuideButton } from "../site/GuideWindow";
 import { PanelWindows } from "../site/PanelWindows";
 import { RunePouchPanel } from "../site/RunePouchPanel";
 import { AppliedToast, ChoiceButton, LoadingSplash } from "../site/ui";
@@ -434,6 +435,15 @@ function Sidebar({ card, region, loadoutOpen, onLoadoutToggle }: { card: BossCar
                 }
             />
             <ReplaysButton />
+            <GuideButton
+                card={card}
+                part={card.rooms?.find(({ query }) => query === `room=${room}`)?.name}
+                render={(open) => (
+                    <RuneScapeButton type="button" onClick={open}>
+                        Guide
+                    </RuneScapeButton>
+                )}
+            />
             <hr />
             <p style={{ color: "#ff981f", margin: "4px 0" }}>{site.raid === "cox" ? "Chambers of Xeric" : "Tombs of Amascut"}</p>
             {site.raid === "toa" ? <InvocationsButton invocations={TOA} locked={!!RAID && RAID.step > 0} onApply={applyInvocations} /> : null}

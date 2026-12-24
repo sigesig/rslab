@@ -16,20 +16,20 @@ export const guide: GuideStep[] = [
         act: "Swap to the other prayer",
         pray: "magic",
         note: "4 ranged, 4 magic, and so on. Count its attacks.",
-        shot: { query: "mode=corrupted&seed=1", tick: 21, ...CAMERA, after: 600 },
+        shot: { query: "mode=corrupted&seed=1", tick: 23, ...CAMERA, after: 300 },
     },
     {
         see: "A purple orb",
         act: "Turn your prayer back on",
         pray: "magic",
         note: "It switches your prayers off when it lands. It has its own sound too.",
-        shot: { query: "mode=corrupted&seed=1", tick: 70, ...CAMERA, after: 600, ring: [50.1, 41.1, 4] },
+        shot: { query: "mode=corrupted&seed=1", tick: 66, ...CAMERA, after: 100 },
     },
     {
         see: "Tornadoes",
         act: "Run, keep away from them",
         note: "They chase you and hit hard. More come as it gets hurt.",
-        shot: { query: "mode=corrupted&seed=1", tick: 58, ...CAMERA, after: 200, ring: [63.3, 27.7, 7] },
+        shot: { query: "mode=corrupted&seed=1", tick: 58, ...CAMERA, after: 200 },
     },
     {
         see: "Floor tiles light up",

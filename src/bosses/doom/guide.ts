@@ -12,19 +12,19 @@ export const guide: GuideStep[] = [
         see: "It throws a rock",
         act: "Step out as the rock dips",
         note: "Debris rains on your tile and round it, a rock lands where you stood and your overhead turns off: put it back on.",
-        shot: { query: "seed=1", tick: 16 },
+        shot: { query: "seed=1", tick: 13, after: 100 },
     },
     {
         see: "Ranged and magic prayers up, beam charging",
         act: "Hit it with melee",
         note: "Only melee stops the charge, and every hitsplat adds a fifth of your strength bonus. Miss it and the beam hits 60-99.",
-        shot: { query: "seed=1", tick: 50 },
+        shot: { query: "seed=1", tick: 70, after: 300 },
     },
     {
         see: "Volatile earth erupts round it",
         act: "Pop two, stand in the shield",
         note: "The first you pop picks where the earthen shield walks to, the second where it starts. The slams can't hit you inside it.",
-        shot: { query: "seed=1", tick: 84 },
+        shot: { query: "seed=1", tick: 92, after: 300 },
     },
     {
         see: "Larvae drop and crawl to it",

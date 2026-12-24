@@ -27,13 +27,13 @@ export const guide: GuideStep[] = [
         see: "Two void flares",
         act: "Kill both with magic",
         note: "Magic always max hits them. Before the yellow bar fills, or they blow up and heal him.",
-        shot: { query: "seed=1&glyphs=fire", tick: 112, ...CAMERA },
+        shot: { query: "seed=1&glyphs=fire", tick: 114, ...CAMERA, after: 300 },
     },
     {
         see: "Phase 2: meteor shadow under you",
         act: "Run 4 tiles away, or a red glyph",
         note: "1 tile or less from its centre is death, 2 is 80 damage, 3 is 40. Run is off till it lands.",
-        shot: { query: "seed=1&glyphs=fire&phase=p2", tick: 16, ...CAMERA },
+        shot: { query: "seed=1&glyphs=fire&phase=p2", tick: 18, ...CAMERA, after: 300 },
     },
     {
         see: "At 2/3 and 1/3: the judge",
@@ -46,6 +46,6 @@ export const guide: GuideStep[] = [
         act: "Step 1 tile sideways",
         note: "Three lines: straight, diagonal, straight. Keep praying: he alternates ranged and magic.",
         pray: "ranged",
-        shot: { query: "seed=1&phase=p3", tick: 9, after: 150, ...CAMERA },
+        shot: { query: "seed=1&phase=p3", tick: 14, after: 300, ...CAMERA },
     },
 ];

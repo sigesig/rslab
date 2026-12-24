@@ -130,11 +130,25 @@ prayer of its style. `test/deathReport.test.ts` fails when a named hit has no ti
 
 A boss with `src/bosses/<key>/guide.ts` gets a **Guide** button on the homescreen and in its sim's sidebar: numbered
 "see it, do it" cards (what you see in the fight, then the one thing to do), then the fight's loop from `card.ts`
-(`src/site/guide.ts`, `src/site/GuideWindow.tsx`). Each step's `shot` says how `npm run guides` (also part of
-`npm run art`, after `npm run build`) takes its picture from the sim: address parameters with a fixed seed, the world
-tick to stop on, optionally a fixed camera, a yellow ring around the cue, a tile to walk the player to (`walk`), `attack` (the player attacks the boss, for phases that need damage) and `after` (ms of animation before the picture). The pictures land in
-`public/site-art/guide-<key>-<n>.jpg` (not committed, like the banners); a card without one shows text only. To find
-a tick, play the seed and log the fight's attacks with their `globalTickCounter`.
+(`src/site/guide.ts`, `src/site/GuideWindow.tsx`). A guide in parts (`part` on every step) gets a tab for each: a raid
+has one per room, named like the room in `card.ts`, and the sim's button opens the tab of the room you are in.
+
+`npm run guides` (also part of `npm run art`, after `npm run build`) takes each step's picture from the sim. It stops
+the game's clock and steps the ticks by hand, so a picture is of the same moment on every machine. Pictures land in
+`public/site-art/guide-<key>-<n>.jpg` (not committed, like the banners); a card without a `shot` shows text only.
+`node scripts/shoot-guides.mjs cox toa:3,7` takes only those. A `shot` has:
+
+- `query`: the address parameters, with a fixed seed. Shots with the same query share one page in tick order; add
+  `page=2` for a page of its own.
+- `tick` and `after`: the world tick to stop on, then the ms of animation to play.
+- `place` or `walk`: puts the player on a tile, or walks them there. `attack`: they attack the boss (or the monster
+  with that name).
+- `script`: code run with `region` and `player`, for a moment that chance decides (`region.controller.fight` is the
+  fight). `at`: the tick `place`, `walk`, `attack` and `script` happen on.
+- `yaw`, `pitch`, `distance`, `hidePlayer`: the camera. `ring`: a yellow ring round the cue.
+
+To find a tick, play the seed and log the fight's attacks with their `globalTickCounter`. After changing a fight's
+timing, take its pictures again and look at them: the tick may now show something else.
 
 Fight Caves has a **Jad healers** practice start (`?wave=healers`): Jad at half health with his healers out.
 

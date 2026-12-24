@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { BossCard, Step } from "./card";
 import { STEP_COLOURS } from "./LoopDiagram";
-import { GuideStep, guideOf, guideShot } from "./guide";
+import { GuideStep, guideOf, guideShot, partsOf } from "./guide";
 
 /** Plain React and CSS (no engine), so the homescreen and the sims show the same window. */
 const CSS = `
@@ -18,6 +18,10 @@ const CSS = `
 .guide-title { position: absolute; top: -24px; left: 0; right: 0; text-align: center; color: #ff981f; font: 16px 'OSRS', monospace; }
 .guide-close { position: absolute; top: -27px; right: -18px; width: 24px; height: 22px; border: 0; background: none; color: #ff981f; font: 18px 'OSRS', monospace; text-shadow: 1px 1px 0 #000; cursor: pointer; }
 .guide-close:hover { color: #ffff00; }
+.guide-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 2px 8px; }
+.guide-tabs .guide-tab { width: auto; flex: none; margin: 0; padding: 3px 8px; border: 0; background: rgba(0, 0, 0, 0.28); box-shadow: inset 1px 1px 0 #0e0c09, inset -1px -1px 0 #4b4135; color: #ff981f; font: 16px 'GuidePlain11', monospace; text-shadow: 1px 1px 0 #000; cursor: pointer; }
+.guide-tabs .guide-tab:hover { color: #ffff00; }
+.guide-tabs .guide-tab[aria-selected="true"] { background: #6b5c45; color: #ffff00; }
 .guide-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; overflow-y: auto; padding: 4px 2px; }
 .guide-card { display: flex; flex-direction: column; gap: 5px; padding: 5px; background: rgba(0, 0, 0, 0.28); box-shadow: inset 1px 1px 0 #0e0c09, inset -1px -1px 0 #4b4135; }
 .guide-pic { position: relative; aspect-ratio: 830 / 440; overflow: hidden; background: #1b1712; box-shadow: 0 0 0 1px #000; }
@@ -36,12 +40,13 @@ const CSS = `
 .guide-open { cursor: pointer; }
 `;
 
-function Pic({ boss, n, step }: { boss: string; n: number; step: GuideStep }) {
+/** [n] is the card's number in its part, [shot] its number in the whole guide (which names the picture). */
+function Pic({ boss, n, shot, step }: { boss: string; n: number; shot: number; step: GuideStep }) {
     const [missing, setMissing] = useState(false);
     const ring = step.shot?.ring;
     return (
         <div className="guide-pic">
-            {missing ? null : <img src={guideShot(boss, n)} alt="" onError={() => setMissing(true)} />}
+            {missing ? null : <img src={guideShot(boss, shot)} alt="" onError={() => setMissing(true)} />}
             {ring && !missing ? <span className="guide-ring" style={{ left: `${ring[0]}%`, top: `${(ring[1] * 830) / 440}%`, width: `${ring[2] * 2}%`, aspectRatio: "1" }} /> : null}
             <span className="guide-num">{n}</span>
             <span className="guide-see">{step.see}</span>
@@ -49,13 +54,14 @@ function Pic({ boss, n, step }: { boss: string; n: number; step: GuideStep }) {
     );
 }
 
-/** The guide's cards, then the fight's loop as "then repeat". */
-export function GuideCards({ card, steps }: { card: BossCard; steps: GuideStep[] }) {
+/** The guide's cards (of one [part], if it has parts), then the fight's loop as "then repeat". */
+export function GuideCards({ card, steps, part }: { card: BossCard; steps: GuideStep[]; part?: string }) {
+    const shown = steps.map((step, i) => ({ step, shot: i + 1 })).filter(({ step }) => step.part === part);
     return (
         <div className="guide-cards">
-            {steps.map((step, i) => (
-                <div key={i} className="guide-card">
-                    <Pic boss={card.key} n={i + 1} step={step} />
+            {shown.map(({ step, shot }, i) => (
+                <div key={shot} className="guide-card">
+                    <Pic boss={card.key} n={i + 1} shot={shot} step={step} />
                     <span className="guide-act">
                         {step.pray ? <img src={`site-sprites/overhead-${step.pray}.png`} alt="" /> : null}
                         {step.act}
@@ -63,9 +69,9 @@ export function GuideCards({ card, steps }: { card: BossCard; steps: GuideStep[]
                     {step.note ? <span className="guide-note">{step.note}</span> : null}
                 </div>
             ))}
-            {card.loop.length ? (
+            {card.loop.length && !part ? (
                 <div className="guide-card guide-repeat">
-                    <b>{card.kind === "raid" ? "In order" : "Then repeat"}</b>
+                    <b>Then repeat</b>
                     <ol>
                         {card.loop.map((loopStep: Step, i) => (
                             <li key={i} style={{ borderLeftColor: STEP_COLOURS[loopStep.kind ?? "plain"] }}>
@@ -79,8 +85,11 @@ export function GuideCards({ card, steps }: { card: BossCard; steps: GuideStep[]
     );
 }
 
-export function GuideWindow({ card, onClose }: { card: BossCard; onClose: () => void }) {
+/** [openAt] is the part to open on; the first one if it is not given or the guide has no such part. */
+export function GuideWindow({ card, openAt, onClose }: { card: BossCard; openAt?: string; onClose: () => void }) {
     const steps = guideOf(card.key);
+    const parts = partsOf(steps);
+    const [part, setPart] = useState(openAt && parts.includes(openAt) ? openAt : parts[0]);
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
             if (event.key === "Escape") onClose();
@@ -96,22 +105,34 @@ export function GuideWindow({ card, onClose }: { card: BossCard; onClose: () => 
                 <button type="button" className="guide-close" aria-label="Close" onClick={onClose}>
                     ✕
                 </button>
-                <GuideCards card={card} steps={steps} />
+                {parts.length ? (
+                    <div className="guide-tabs" role="tablist">
+                        {parts.map((name) => (
+                            <button key={name} type="button" role="tab" aria-selected={name === part} className="guide-tab" onClick={() => setPart(name)}>
+                                {name}
+                            </button>
+                        ))}
+                    </div>
+                ) : null}
+                <GuideCards key={part} card={card} steps={steps} part={part} />
             </div>
         </div>,
         document.body,
     );
 }
 
-/** A button that opens [card]'s guide, or nothing when the boss has none (or guides are off). */
-export function GuideButton({ card, render }: { card: BossCard; render: (open: () => void, count: number) => React.ReactNode }) {
+/**
+ * A button that opens [card]'s guide (at [part]), or nothing when the boss has none (or guides are off).
+ * [render] gets how long the guide is: "8 steps", or "13 rooms" for a raid.
+ */
+export function GuideButton({ card, part, render }: { card: BossCard; part?: string; render: (open: () => void, size: string) => React.ReactNode }) {
     const [open, setOpen] = useState(false);
-    const count = guideOf(card.key).length;
-    if (count === 0) return null;
+    const steps = guideOf(card.key);
+    if (steps.length === 0) return null;
     return (
         <>
-            {render(() => setOpen(true), count)}
-            {open ? <GuideWindow card={card} onClose={() => setOpen(false)} /> : null}
+            {render(() => setOpen(true), card.kind === "raid" ? `${partsOf(steps).length} rooms` : `${steps.length} steps`)}
+            {open ? <GuideWindow card={card} openAt={part} onClose={() => setOpen(false)} /> : null}
         </>
     );
 }
