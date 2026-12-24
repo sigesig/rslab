@@ -1,5 +1,5 @@
 import { HISTORY_LENGTH, TICK_SECONDS, isTry } from "./attempts.js";
-import type { AttemptSummary } from "./attempts.js";
+import type { AttemptSummary, SourceTotal } from "./attempts.js";
 
 /** Fewest tries that can be split into two halves worth comparing. */
 export const COMPARE_FROM = 6;
@@ -58,4 +58,22 @@ export function compareHalves(tries: AttemptSummary[]): { before: Stretch; lates
     if (tries.length < COMPARE_FROM) return null;
     const half = tries.length >> 1;
     return { before: stretch(tries.slice(-2 * half, -half)), latest: stretch(tries.slice(-half)) };
+}
+
+/** What ended [tries], the most deaths first. */
+export function killers(tries: readonly AttemptSummary[]): { source: string; deaths: number }[] {
+    const counts = new Map<string, number>();
+    for (const { killedBy } of tries) if (killedBy) counts.set(killedBy, (counts.get(killedBy) ?? 0) + 1);
+    return [...counts].map(([source, deaths]) => ({ source, deaths })).sort((a, b) => b.deaths - a.deaths);
+}
+
+/** The avoidable hits of all [tries] together by source, most damage first; null when no try recorded them. */
+export function avoidableHits(tries: readonly AttemptSummary[]): SourceTotal[] | null {
+    if (tries.every((t) => t.avoidable === undefined)) return null;
+    const totals = new Map<string, { hits: number; damage: number }>();
+    for (const { source, hits, damage } of tries.flatMap((t) => t.avoidable ?? [])) {
+        const total = totals.get(source) ?? { hits: 0, damage: 0 };
+        totals.set(source, { hits: total.hits + hits, damage: total.damage + damage });
+    }
+    return [...totals].map(([source, total]) => ({ source, ...total })).sort((a, b) => b.damage - a.damage);
 }

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HISTORY_LENGTH, addToHistory, anyBest, newAttempt, noteCombat, takeOverAttempt, updateBest } from "../src/core/attempts.js";
 import type { AttemptLog, AttemptSummary, Outcome } from "../src/core/attempts.js";
-import { compareHalves, damagePerMinute, missedShare, triesOf, variantsOf } from "../src/core/progress.js";
+import { avoidableHits, compareHalves, damagePerMinute, killers, missedShare, triesOf, variantsOf } from "../src/core/progress.js";
 
 function go(at: number, outcome: Outcome, { ticks = 100, practice = false, variant = "" } = {}): AttemptLog {
     const log = newAttempt("duke", at, "Max", practice, variant);
@@ -12,7 +12,7 @@ function go(at: number, outcome: Outcome, { ticks = 100, practice = false, varia
     return log;
 }
 
-const save = (logs: AttemptLog[]) => logs.reduce(addToHistory, [] as AttemptSummary[]);
+const save = (logs: AttemptLog[]) => logs.reduce((history, log) => addToHistory(history, log), [] as AttemptSummary[]);
 
 const entry = (at: number, outcome: Outcome, rest: Partial<AttemptSummary> = {}): AttemptSummary => ({ at, outcome, ticks: 100, taken: 0, dealt: 0, practice: false, ...rest });
 
@@ -83,4 +83,23 @@ test("each version of a fight has its own best", () => {
     const only = updateBest({}, go(2, "kill", { ticks: 50, variant: "Awakened" })).bests;
     assert.deepEqual([anyBest(only, "duke")?.ticks, anyBest(only, "duke")?.variant], [50, "Awakened"]);
     assert.equal(anyBest(only, "du"), null);
+});
+
+test("killers and avoidable hits add up over the tries, and old tries have none", () => {
+    const log = go(3, "death");
+    log.killedBy = "Acid";
+    const [saved] = addToHistory([], log, [{ source: "Acid", hits: 2, damage: 20, mistake: "dodge" } as never]);
+    assert.equal(saved.killedBy, "Acid");
+    assert.deepEqual(saved.avoidable, [{ source: "Acid", hits: 2, damage: 20 }]);
+    const tries = [entry(1, "death"), entry(2, "death", { killedBy: "Fire", avoidable: [{ source: "Fire", hits: 1, damage: 90 }, { source: "Acid", hits: 1, damage: 5 }] }), entry(4, "death", { killedBy: "Acid" }), saved];
+    assert.deepEqual(killers(tries), [{ source: "Acid", deaths: 2 }, { source: "Fire", deaths: 1 }]);
+    assert.deepEqual(avoidableHits(tries), [{ source: "Fire", hits: 1, damage: 90 }, { source: "Acid", hits: 3, damage: 25 }]);
+    assert.equal(avoidableHits([entry(1, "death")]), null);
+});
+
+test("a try with many avoidable sources keeps the ones that did the most damage", () => {
+    const small = ["a", "b", "c", "d", "e", "f"].map((source) => ({ source, hits: 5, damage: 10 }));
+    const [saved] = addToHistory([], go(1, "death"), [...small, { source: "Crystal bomb", hits: 1, damage: 60 }]);
+    assert.equal(saved.avoidable?.length, 6);
+    assert.deepEqual(saved.avoidable?.[0], { source: "Crystal bomb", hits: 1, damage: 60 });
 });
