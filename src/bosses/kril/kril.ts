@@ -56,9 +56,9 @@ export function smashDrain(prayer: number, spectral: boolean): number {
     return Math.floor(prayer / (spectral ? 4 : 2));
 }
 
-/** The bodyguards (infoboxes): every one attacks every 5 ticks; ranged and magic ones from up to 7 tiles away. */
+/** The bodyguards (infoboxes): every one attacks every 5 ticks; ranged and magic ones from up to 10 tiles away (captured on Graardor's sergeants; the other rooms are assumed to match). */
 export const BODYGUARD_ATTACK_SPEED = 5;
-export const BODYGUARD_REACH = 7;
+export const BODYGUARD_REACH = 10;
 
 export const BODYGUARDS = {
     tstanon: { name: "Tstanon Karlak", style: "melee", max: 15 },

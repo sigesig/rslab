@@ -1,3 +1,5 @@
+import type { Protection } from "./actors.js";
+
 export const TICK_SECONDS = 0.6;
 
 export type Outcome = "kill" | "death" | "restart";
@@ -7,6 +9,12 @@ export interface HitTaken {
     readonly source: string;
     readonly style: string;
     readonly damage: number;
+    /** Hitpoints as it landed. */
+    readonly hp?: number;
+    /** The protection prayer that stops it, when the sim says so itself (its style alone doesn't tell). */
+    readonly need?: Protection;
+    /** The protection prayer that was up when the hit was rolled; null for none. */
+    readonly up?: Protection | null;
 }
 
 export interface HitDealt {
@@ -31,6 +39,8 @@ export interface AttemptLog {
     readonly taken: HitTaken[];
     readonly dealt: HitDealt[];
     readonly prayers: PrayerCheck[];
+    /** The source of the hit that ended it, for a death. */
+    killedBy?: string;
     practice: boolean;
     readonly gear: string;
     /** The version of the fight played when it isn't the usual one ("Awakened", "From wave 69"), else "". */
@@ -173,16 +183,20 @@ export interface AttemptSummary {
     readonly prayerMissed?: number;
     /** What hurt most, biggest first. */
     readonly sources?: readonly SourceTotal[];
+    readonly killedBy?: string;
+    /** Hits the right prayer or a step would have stopped, by source, most damage first; missing when it wasn't recorded. */
+    readonly avoidable?: readonly SourceTotal[];
 }
 
 export const HISTORY_LENGTH = 20;
 const SOURCES_KEPT = 3;
+const AVOIDABLE_KEPT = 6;
 
 /** A full, normal go that ended in a kill or a death: practice runs, taken-over replays and restarts aren't. */
 export const isTry = (entry: AttemptSummary) => !entry.practice && entry.outcome !== "restart";
 
-/** Adds [log] to the front, keeping the last tries of each version of the fight; practice runs and restarts have their own share, so they never push a try out. */
-export function addToHistory(history: AttemptSummary[], log: AttemptLog): AttemptSummary[] {
+/** Adds [log] to the front, keeping the last tries of each version of the fight; practice runs and restarts have their own share, so they never push a try out. [avoidable] is the log's mistakes (deathReport.ts). */
+export function addToHistory(history: AttemptSummary[], log: AttemptLog, avoidable?: readonly SourceTotal[]): AttemptSummary[] {
     if (!log.outcome) return history;
     const stats = summarize(log);
     const entry: AttemptSummary = {
@@ -198,6 +212,8 @@ export function addToHistory(history: AttemptSummary[], log: AttemptLog): Attemp
         prayerChecks: stats.prayerChecks,
         prayerMissed: stats.prayerMissed,
         sources: stats.bySource.filter((s) => s.damage > 0).slice(0, SOURCES_KEPT),
+        killedBy: log.killedBy,
+        avoidable: avoidable && [...avoidable].sort((a, b) => b.damage - a.damage).slice(0, AVOIDABLE_KEPT).map(({ source, damage, hits }) => ({ source, damage, hits })),
     };
     const kept = new Map<string, number>();
     return [entry, ...history].filter((e) => {

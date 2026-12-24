@@ -13,19 +13,19 @@ import type { Gameval } from "../../generated/gamevals";
 import { FLARE_SEQS, GLYPH_LOCS, JUDGE_SEQS, METEOR_SEQS, STONE_LOC, YAMA_SEQS } from "./assets";
 import {
     CENTRE_SW,
+    CRASH_LANDS,
     DEFENCE_FLOOR,
     Element,
     Flare,
     GLYPH_SW,
+    FLARE_INERT,
     JUMP_REACH,
     JUDGE_SIZE,
+    LEAK,
     MAX_HP,
-    P3_MELEE_MAX,
     PLAYER_START,
     POISON,
     POISON_ODDS,
-    PRAYED_MELEE,
-    PRAYED_RANGED_P3,
     SIZE,
     SPECIAL_LANDS,
     STANDARD_MAX,
@@ -63,11 +63,13 @@ const NO_GEAR_BONUS = { styleBonus: 0, voidMultiplier: 1, gearMeleeMultiplier: 1
  */
 const ROCK_FLIGHT = { start: 420, end: 0, delay: 60, travel: SPECIAL_LANDS * 30 - 60, angle: 40, progress: 64 } as const;
 const SPIKE_FLIGHT = { start: 60, end: 0, delay: 60, travel: SPECIAL_LANDS * 30 - 60, angle: 8, progress: 64 } as const;
-const SKULL_FLIGHT = { start: 420, end: 0, delay: 20, travel: 70, angle: 40, progress: 64 } as const;
+const SKULL_FLIGHT = { start: 420, end: 0, delay: 0, travel: CRASH_LANDS * 30, angle: 40, progress: 64 } as const;
 
 /** Standard ranged weapons (bows with arrows): with magic, these always max hit a void flare. */
 const STANDARD_RANGED = /bow/i;
 const NOT_STANDARD = /crossbow|ballista|blowpipe/i;
+
+const MARK_OF_DARKNESS = /purging staff/i;
 
 const SPOT = {
     castFire: "spotanim.vfx_npc_yama_magic_fire_spotanim01",
@@ -133,9 +135,9 @@ class FlareMob extends MonsterMob {
     /** Its health bar, and under it the yellow bar that fills as it charges. */
     override drawHPBar(context: OffscreenCanvasRenderingContext2D, scale: number, verticalOffset?: number) {
         super.drawHPBar(context, scale, verticalOffset);
-        if (this.flare.gone) return;
+        if (this.flare.gone || this.flare.charge < FLARE_INERT) return;
         const width = scale * this.size;
-        const fill = Math.min(1, this.flare.charge / 25);
+        const fill = this.flare.filled;
         const y = -scale * this.height - (verticalOffset ?? 0) + 6;
         context.fillStyle = "#000000";
         context.fillRect(-width / 2, y, width, 4);
@@ -152,7 +154,6 @@ export class YamaController extends MonsterRoomController {
     private readonly glyphMobs: UseMob[] = [];
     private meteor: { mob: PropMob; until: number } | null = null;
     private readonly melee = fixedMax(new MeleeWeapon(), STANDARD_MAX);
-    private readonly p3Melee = fixedMax(new MeleeWeapon(), P3_MELEE_MAX);
     private readonly ranged = fixedMax(new RangedWeapon(), STANDARD_MAX);
     private readonly magic = fixedMax(new MagicWeapon(), STANDARD_MAX);
     private jumpingUntil = 0;
@@ -166,7 +167,7 @@ export class YamaController extends MonsterRoomController {
     constructor(region: YamaRegion, player: Player, seed: number, main?: Element) {
         super(region, player, seed, "Yama");
         const walkable = (t: Tile) => t.x >= 0 && t.z >= 0 && t.x < 64 && t.z < 64 && !(region.mapFlags(t.x, 63 - t.z) & Region.MAP_FULL);
-        this.fight = new YamaFight(this.fx, this.bridge.sim, { walkable, stagger: (ticks) => this.stagger(ticks) }, main);
+        this.fight = new YamaFight(this.fx, this.bridge.sim, { walkable, stagger: (ticks) => this.stagger(ticks), quicken: () => this.quicken() }, main);
         const fight = this.fight;
         this.boss = new YamaMob(region, fight, {
             name: "Yama",
@@ -293,6 +294,14 @@ export class YamaController extends MonsterRoomController {
         });
     }
 
+    /** The purging staff's Dark Demonbane is cast under Mark of Darkness in every sim, so only its wielder has one. */
+    private quicken(): boolean {
+        const name = String((this.player.equipment.weapon as { itemName?: string } | null)?.itemName ?? "");
+        if (!MARK_OF_DARKNESS.test(name)) return false;
+        if (this.player.attackDelay > 0) this.player.attackDelay--;
+        return true;
+    }
+
     protected step() {
         const fight = this.fight;
         const events = fight.tick();
@@ -379,6 +388,7 @@ export class YamaController extends MonsterRoomController {
                 stationary: true,
                 height: 2,
                 attack: () => false,
+                targetable: () => flare.charge >= FLARE_INERT,
                 hit: (rolled) => this.fight.hitFlare(flare, rolled, false),
             });
             this.flareMobs.set(flare, mob);
@@ -433,14 +443,14 @@ export class YamaController extends MonsterRoomController {
                     break;
                 }
                 const p3 = fight.phase === "p3";
-                this.strike(fire ? this.magic : this.ranged, fire ? "magic" : "range", fire ? "magic" : "missiles", (d) => (p3 ? Math.min(d, PRAYED_RANGED_P3) : 0), 0, false);
+                this.strike(fire ? this.magic : this.ranged, fire ? "magic" : "range", fire ? "magic" : "missiles", LEAK.distance[p3 ? 1 : 0], 0, false);
                 this.fx.sound(fire ? "synth.yama_magic_fire_attack_player_explode_01" : "synth.yama_ranged_attack_player_explosion_01");
                 break;
             }
             case "melee": {
                 boss.play("seq.npc_yama01_melee01");
                 const p3 = fight.phase === "p3";
-                this.strike(p3 ? this.p3Melee : this.melee, "slash", "melee", (d) => Math.min(d, PRAYED_MELEE[p3 ? 1 : 0]), 0, true);
+                this.strike(this.melee, "slash", "melee", LEAK.melee[p3 ? 1 : 0], 0, true);
                 break;
             }
             case "special": {
@@ -476,34 +486,37 @@ export class YamaController extends MonsterRoomController {
                 break;
             }
             case "flares":
-                boss.play("seq.npc_yama_summon01");
+                if (fight.phase !== "p3") boss.play("seq.npc_yama_summon01");
                 break;
             case "slam":
                 boss.play("seq.npc_yama01_portal01");
                 this.fx.sound("synth.yama_axe_strike_ground_impact", fight.yama);
                 break;
-            case "crash": {
-                const [first, ...rest] = [event.crash.centre, event.crash.tiles[0], event.crash.tiles[event.crash.tiles.length - 1]];
-                boss.addSpotAnim({ id: gv("spotanim.vfx_npc_yama_fire_skull_spotanim01"), channel: "cast" });
-                for (const t of [first, ...rest]) this.fx.projectile(fight.yama, t, "spotanim.vfx_proj_yama_fire_skull_01", 3, SKULL_FLIGHT);
-                this.fx.later(3, () => {
-                    for (const t of event.crash.tiles)
-                        this.fx.spot(sameTile(t, event.crash.centre) ? "spotanim.vfx_flaming_skull_fire_impact01" : "spotanim.vfx_flaming_skull_shadow_impact01", t);
-                });
+            case "throw":
+                boss.play("seq.npc_yama01_magic01");
+                boss.addSpotAnim({ id: gv("spotanim.vfx_npc_yama_fire_skull_spotanim01"), channel: "skull" });
                 break;
-            }
+            case "crash":
+                for (const t of event.crash.tiles) {
+                    this.fx.projectile(fight.yama, t, "spotanim.vfx_proj_yama_fire_skull_01", CRASH_LANDS, SKULL_FLIGHT);
+                    this.fx.spot("spotanim.vfx_flaming_skull_fire_impact01", t, 0, CRASH_LANDS * 30);
+                }
+                break;
+            case "burst":
+                for (const t of event.crash.burst) this.fx.spot("spotanim.vfx_flaming_skull_shadow_impact01", t);
+                break;
         }
     }
 
-    /** An accuracy-rolled hit, the protection prayer read now; [prayed] shapes what gets through a matching prayer. */
-    private strike(weapon: Weapon, style: string, protection: Protection, prayed: (damage: number) => number, delay: number, poisons: boolean) {
+    /** An accuracy-rolled hit, the protection prayer read now; [leak] is the share that gets through a matching prayer. */
+    private strike(weapon: Weapon, style: string, protection: Protection, leak: number, delay: number, poisons: boolean) {
         if (this.bridge.holdFire) return 0;
         const bonuses = { ...NO_GEAR_BONUS, attackStyle: style };
         weapon._calculatePrayerEffects(this.boss, this.player, bonuses);
         weapon.rollDamage(this.boss, this.player, bonuses);
         let damage = Math.max(0, weapon.damage);
         const onPrayer = this.bridge.sim.protects(protection);
-        if (onPrayer) damage = prayed(damage);
+        if (onPrayer) damage = Math.floor(damage * leak);
         this.attacks++;
         if (onPrayer) this.prayed++;
         this.player.addProjectile(new Projectile(weapon, damage, this.boss, this.player, style, { setDelay: delay + 1, visuals: { hidden: true } }));

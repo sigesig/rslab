@@ -8,6 +8,7 @@ import type { LiveInfo, PrayStyle } from "../../site/LiveCard";
 import type { ZulrahFight } from "./logic/fight";
 import { ZULRAH_LOADOUTS } from "./sdk/loadouts";
 import { ZulrahRegion } from "./sdk/ZulrahRegion";
+import { JadPhase } from "./drillRuns";
 
 const FORMS: Record<Form, { name: string; colour: string; pray: string }> = {
     serpentine: { name: "Green", colour: "#5fc04a", pray: "Protect from Missiles" },
@@ -109,4 +110,5 @@ export default bossSim<ZulrahRegion>({
     live,
     kills: (region) => region.controller?.fight.dead ? 1 : 0,
     setup: [ROTATION],
+    drills: { jad: (region) => new JadPhase(region.controller!.fight) },
 });

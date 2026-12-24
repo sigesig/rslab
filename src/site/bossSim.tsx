@@ -25,6 +25,11 @@ import { PracticeBanner, PracticeToggles, SetupChoices, ShareLink } from "./prac
 import { installPractice, practice, rollSeed } from "./practice/state";
 import { applyEachFight } from "./practice/start";
 import { installSound } from "./sound";
+import type { DrillRun } from "../core/drills";
+import { chosenDrill, drillParams } from "./drills/drills";
+import { DrillHud, DrillResults } from "./drills/DrillHud";
+import { DrillsButton } from "./drills/DrillsWindow";
+import { drillSession } from "./drills/session";
 import { installFaceBoss } from "./faceBoss";
 
 /** Hash of the asset manifest this build was made with (webpack.config.cjs). */
@@ -64,6 +69,8 @@ export interface BossSimOptions<R extends Region> {
     variant?: (region: R) => string;
     /** The live card at the top of the sidebar: phase, hitpoints, what to pray and what comes next. */
     live?: (region: R) => LiveInfo | null;
+    /** What runs each drill of the boss's drills.ts, by key; made anew on the fight as it stands after each reset. */
+    drills?: Record<string, (region: R) => DrillRun>;
     /** The "phase" choice's value for where the fight is now, so the death screen can offer to retry from there. */
     phaseNow?: (region: R) => string | null;
 }
@@ -189,8 +196,14 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
     function App({ card }: { card: BossCard }) {
         const [loadouts] = useState(() => withGear(card.key, options.loadouts));
         const [trainer] = useState(() => {
-            const params = new URLSearchParams(window.location.search);
+            const address = new URLSearchParams(window.location.search);
+            const drill = chosenDrill(card.key, address);
+            const params = drill ? drillParams(drill, address) : address;
             const region = options.create(loadouts, params);
+            if (drill) {
+                drillSession.install(region, card.key, drill, () => options.drills![drill.key](region));
+                return startTrainer(region);
+            }
             const choices = options.setup ?? [];
             practice.start = startLabel(choices, params);
             const phase = choices.find((choice) => choice.start);
@@ -211,11 +224,13 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                     <LoadingSplash state={loading} title={card.name} />
                     <AppliedToast ready={loading?.status === "ready"} />
                     <Chatbox />
-                    <OverlayHud />
+                    <OverlayHud first={drillSession.card ? <DrillHud /> : null} />
                     <PracticeBanner />
+                    <DrillResults boss={card.key} region={region} />
                     {options.Overlay ? <options.Overlay region={region} /> : null}
                     <DeathScreen
                         region={region}
+                        boss={card.key}
                         beforeRetry={() => rollSeed(region)}
                         notes={options.deathNotes as ((region: Region) => string[]) | undefined}
                         retryFrom={() => retryFrom(options.setup ?? [], options.phaseNow ? options.phaseNow(region) : null)}
@@ -256,6 +271,14 @@ export function bossSim<R extends Region>(options: BossSimOptions<R>): SimModule
                         }
                     />
                     <ReplaysButton />
+                    <DrillsButton
+                        card={card}
+                        render={(open) => (
+                            <RuneScapeButton type="button" onClick={open}>
+                                Drills
+                            </RuneScapeButton>
+                        )}
+                    />
                     <GuideButton
                         card={card}
                         render={(open) => (

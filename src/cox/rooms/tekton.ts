@@ -195,7 +195,7 @@ export class TektonFight {
                     this.walkBack();
                 break;
             case "return":
-                for (const p of alive) if (covers(this.npc.tile, TEKTON_SIZE, p.tile)) this.fx.hazard(p, this.fx.roll(STOMP));
+                for (const p of alive) if (covers(this.npc.tile, TEKTON_SIZE, p.tile)) this.fx.hazard(p, this.fx.roll(STOMP), 0, "Trampled");
                 if (chebyshev(this.npc.tile, this.home) <= HOME_REACH || this.ticks > RETURN_TIMEOUT) {
                     this.mode = "anvil";
                     this.ticks = 0;
@@ -268,7 +268,7 @@ export class TektonFight {
                 this.fx.later(SPARK_FLIGHT, () => {
                     this.fx.spot(SPARK_IMPACT, t);
                     for (const victim of players)
-                        if (victim.alive && chebyshev(victim.tile, t) <= SPARK_RADIUS) this.fx.hazard(victim, this.fx.roll(SPARK_DAMAGE));
+                        if (victim.alive && chebyshev(victim.tile, t) <= SPARK_RADIUS) this.fx.hazard(victim, this.fx.roll(SPARK_DAMAGE), 0, "Lava sparks");
                 });
             }
         }

@@ -42,6 +42,7 @@ export const ZILYANA_SPOTANIMS = [
     "spotanim.godwars_lion_magic_spot",
     "spotanim.godwars_lion_magic_proj",
     "spotanim.godwars_lion_magic_impact",
+    "spotanim.failedspell_impact",
     "spotanim.godwars_centaur_arrow_launch",
     "spotanim.godwars_centaur_arrow_proj",
 ] as const satisfies readonly Gameval[];

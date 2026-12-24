@@ -244,9 +244,9 @@ export class VespulaFight {
         let stung = false;
         for (const p of players) {
             const d = edgeDistance(this.vespula.tile, VESPULA_SIZE, p.tile);
-            if (d === 0) this.fx.hazard(p, this.fx.roll(ENRAGED_STOMP));
+            if (d === 0) this.fx.hazard(p, this.fx.roll(ENRAGED_STOMP), 0, "Trampled");
             else if (d === 1 && this.enragedTicks % ENRAGED_STING_TICKS === 0) {
-                this.fx.hazard(p, this.fx.roll(ENRAGED_STING));
+                this.fx.hazard(p, this.fx.roll(ENRAGED_STING), 0, "Enraged sting");
                 stung = true;
             }
         }
@@ -259,7 +259,7 @@ export class VespulaFight {
             if (edgeDistance(this.portal.tile, PORTAL_SIZE, p.tile) > PORTAL_RANGE) continue;
             this.fx.projectile(this.portal, p, PORTAL_ATTACK);
             if (p.stats.prayer > 0) p.drain("prayer", PORTAL_DRAIN);
-            else this.fx.hazard(p, PORTAL_DRAIN, 2);
+            else this.fx.hazard(p, PORTAL_DRAIN, 2, "Abyssal portal");
         }
     }
 
@@ -279,7 +279,7 @@ export class VespulaFight {
             if (grub.groundedTicks >= 0) grub.groundedTicks++;
             if (grub.groundedTicks >= SOLDIER_LIFE) {
                 this.fx.spot(SOLDIER_EXPLODE, soldier.tile);
-                for (const p of players) if (edgeDistance(soldier.tile, SOLDIER_SIZE, p.tile) <= 1) this.fx.hazard(p, this.fx.roll(EXPLOSION));
+                for (const p of players) if (edgeDistance(soldier.tile, SOLDIER_SIZE, p.tile) <= 1) this.fx.hazard(p, this.fx.roll(EXPLOSION), 0, "Exploding soldier");
                 soldier.hp = 0;
             }
             return;

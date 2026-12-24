@@ -8,6 +8,8 @@ import { Tile, chebyshev, sameTile, tile, translate } from "../../core/tile.js";
  * lava after each, and a final phase in the middle of the arena with Shadow Crash, shadow waves and shadow flares.
  * From the OSRS Wiki (Yama, Yama/Strategies, Judge of Yama, Void Flare, Transcript:Yama) and cache data; the wiki
  * gives no tick timings or damage for several attacks, so those numbers are guesses (docs/DEVELOPMENT.md, Yama).
+ * Phase 3's clock, waves, crashes and flares, and how much of a hit prayer lets through, are from packet captures
+ * (Scim.GG, https://github.com/scimgg/scimgg, MIT: docs/encounters/yama-facts-spec.md).
  * Engine-neutral: the region rolls the accuracy-based standard attacks and moves the npcs. Tiles are region-local,
  * x east and z north.
  */
@@ -27,12 +29,13 @@ export const P3_SPEED = 7;
 export const PHASE_HP = [Math.floor((MAX_HP * 2) / 3), Math.floor(MAX_HP / 3)] as const;
 /** After the threshold "he gains 50% damage resistance" until the teleport. */
 export const TRANSITION_RESIST = 0.5;
-/** Every standard attack hits up to 46; Protect from Melee lets 6 through (22 in phase 3), Missiles/Magic 0 (3 in phase 3). */
+/** Every standard attack hits up to 46, in every phase. */
 export const STANDARD_MAX = 46;
-export const PRAYED_MELEE = [6, 22] as const;
-export const PRAYED_RANGED_P3 = 3;
-/** Phase 3's melee swipe "deals even more damage" (guess: a third more). */
-export const P3_MELEE_MAX = 60;
+/**
+ * The share of a roll that gets through the right prayer, rounded down: melee up to 6 (22 in phase 3), ranged and
+ * magic nothing (up to 3 in phase 3). Phase 3's shares are captured, phase 1 and 2's melee is set from the wiki's 6.
+ */
+export const LEAK = { melee: [0.14, 0.48], distance: [0, 0.08] } as const;
 /** "Yama also inflicts poison starting at 20": guess, one damaging melee hit in four. */
 export const POISON = 20;
 export const POISON_ODDS = 4;
@@ -42,7 +45,7 @@ export const DEFENCE_FLOOR = 145;
 /** The arena (region-local): his throne to the north, the five glyphs on the floor in a pentagram. */
 export const PLAYER_START = tile(31, 38);
 /** His south-west tile with his centre on the arena's middle, where he spawns and stands for phase 3. */
-export const CENTRE_SW = tile(29, 29);
+export const CENTRE_SW = tile(29, 28);
 export const ARENA = { minX: 17, maxX: 45, minZ: 21, maxZ: 40 } as const;
 /** The five glyph locs' south-west tiles (3x3); a glyph works from its centre tile. Map order: west, north-west, south, north-east, east. */
 export const GLYPH_SW: readonly Tile[] = [tile(23, 29), tile(25, 36), tile(30, 24), tile(35, 36), tile(37, 29)];
@@ -56,8 +59,8 @@ export const GLYPH_COST = [12, 12, 9, 6, 2] as const;
 
 /** "After three regular attacks ... Yama uses another special attack." */
 export const STANDARDS_PER_SPECIAL = 3;
-/** Ticks from the cast to the snap that lands a magic or ranged standard (guess from the cache: a 3-tick cast). */
-export const SNAP_DELAY = 4;
+/** Ticks from the cast to the snap that lands a magic or ranged standard (captured in phase 3). */
+export const SNAP_DELAY = 3;
 /** Phase 1 and 2 special attacks land 6 ticks after the cast (wiki: contracts make phase 1's land "6->5"). */
 export const SPECIAL_LANDS = 6;
 /** He holds his first attack this long after he appears (guess). */
@@ -73,8 +76,8 @@ export const STOMP = { min: 30, max: 60 } as const;
 export const STOMP_ROOT = 2;
 export const STOMP_DRAIN = 15;
 
-/** Shadow waves: a diagonal band two tiles deep, two tiles further each tick; "up to 20" and prayers off. */
-export const WAVE_DAMAGE = { min: 10, max: 20 } as const;
+/** Shadow waves: a diagonal band two tiles deep, two tiles further each tick; 16-20 (captured) and prayers off. */
+export const WAVE_DAMAGE = { min: 16, max: 20 } as const;
 export const WAVE_STEP = 2;
 /** Fire streaks run along a row "at running speed"; standing in one burns and binds (numbers guessed). */
 export const STREAK_DAMAGE = { min: 8, max: 15 } as const;
@@ -82,34 +85,49 @@ export const STREAK_BIND = 3;
 export const STREAK_STEP = 2;
 export const STREAKS = [3, 5] as const;
 
-/** Void flares: 140 hitpoints (71 in phase 3), charge for "roughly ~15 seconds", then hit 42-45 (23-25) and heal him. */
+/** Void flares: 140 hitpoints (71 in phase 3), nothing can touch them for their first 3 ticks, then they charge. */
 export const FLARE_HP = 140;
 export const P3_FLARE_HP = 71;
-export const FLARE_CHARGE = 25;
-export const FLARE_HIT = { min: 42, max: 45 } as const;
-export const P3_FLARE_HIT = { min: 23, max: 25 } as const;
-/** Heal at full flare health (guess: a twentieth of his hitpoints); a flare under a bind or poison does a quarter. */
-export const FLARE_HEAL = 125;
-export const P3_FLARE_HEAL = 60;
+export const FLARE_INERT = 3;
+/** Ticks from appearing to going off: a pair in phases 1 and 2, a pair in phase 3, the one a phase 3 swing drops. */
+export const FLARE_FUSE = 26;
+export const P3_FLARE_FUSE = 25;
+export const MELEE_FLARE_FUSE = 17;
+/**
+ * A flare's blast by the hitpoints it has left: a quarter of them plus 6-10. Fitted to the wiki's 42-44 at 140 and
+ * the four captured phase 3 blasts (23, 26 and 27 at 71 hitpoints, 10 at 1-3).
+ */
+export const FLARE_BLAST = { min: 6, max: 10 } as const;
+/** He heals 8/3 of what it hits you for (captured). A flare under a bind or poison does a quarter of both. */
+export const FLARE_HEAL = 8 / 3;
 export const FLARE_AFFLICTED = 0.25;
 export const P3_MAX_FLARES = 4;
+/** The four spots phase 3's flares take by turns; only the first one is random. */
+export const P3_FLARE_SPOTS: readonly Tile[] = [tile(26, 25), tile(23, 33), tile(35, 25), tile(38, 33)];
 
-/** Phase 3's loop (guess from the wiki's order): crash, 2 waves, 2 flares, 2 waves, 4 waves with a crash. */
-export const P3_LOOP = 36;
-export const P3_SCHEDULE: readonly { at: number; event: "crash" | "waves2" | "flares" | "waves4" }[] = [
-    { at: 2, event: "crash" },
-    { at: 10, event: "waves2" },
-    { at: 18, event: "flares" },
-    { at: 24, event: "waves2" },
-    { at: 32, event: "waves4" },
-    { at: 33, event: "crash" },
-];
-/** Shadow Crash: three sets of three fireballs, 2 ticks apart, each landing 3 ticks after it shows; up to 20 each. */
-export const CRASH_SETS = 3;
-export const CRASH_GAP = 2;
-export const CRASH_LANDS = 3;
-export const CRASH_SPREAD = 2;
-export const CRASH_DAMAGE = { min: 10, max: 20 } as const;
+/**
+ * Phase 3's clock, in ticks since you came back: an action every 7 from the 5th, in rounds of ten. The 1st, 4th and
+ * 8th are Shadow Crash; the 1st and 8th (and the 4th in the first round) come without a standard attack. The 9th
+ * also brings two void flares.
+ */
+export const P3_FIRST = 5;
+export const P3_ROUND = 10;
+export const P3_CRASHES: readonly number[] = [0, 3, 7];
+export const P3_CRASH_ONLY: readonly number[] = [0, 7];
+export const P3_FLARES = 8;
+/** Each round's shadow waves, crossing pairs: only the second one comes in the first round. */
+export const P3_WAVES: readonly number[] = [16, 30, 37];
+/** The part of the arena the crossing waves cover: x + z and z - x. */
+export const P3_WAVE_SUM = { min: 40, max: 81 } as const;
+export const P3_WAVE_DIFF = { min: -19, max: 19 } as const;
+/** Shadow Crash: three lines of three fireballs, aimed 3, 6 and 9 ticks after he throws, landing 2 ticks after that. */
+export const CRASH_AIMS: readonly number[] = [3, 6, 9];
+export const CRASH_LANDS = 2;
+/** The tick after they land, shadows spread between the outer fireballs and the middle one. */
+export const CRASH_BURST = 3;
+export const CRASH_DAMAGE = { min: 0, max: 20 } as const;
+/** A perfect dodge (one tile off the line, with Mark of Darkness up) keeps the waves off you for 2 ticks (wiki). */
+export const DODGE_IMMUNITY = 2;
 
 /** The transition: he slams his pommel, and you land at the lava pocket 4 ticks later. */
 export const SLAM_TELEPORT = 4;
@@ -151,6 +169,8 @@ export const SHAKE_DAMAGE = { min: 5, max: 7 } as const;
 export const JUDGE_HOLD = 4;
 export const RETURN_DELAY = 2;
 export const NEXT_PHASE_HOLD = 4;
+/** You come back somewhere on these tiles in front of the throne (captured before phase 3). */
+export const RETURN = { x: 29, z: 35, size: 5 } as const;
 
 export const SAY = {
     fire: ["Colabi, infernus", "Ven, estella infernus", "Colabesur infernus"],
@@ -171,18 +191,17 @@ export class Flare {
     afflicted = false;
     gone = false;
     exploded = false;
-    /** Hitpoints it spawned with: its blast and heal scale on how much of that is left. */
-    readonly full: number;
     constructor(
         readonly element: Element,
         readonly npc: SimNpc,
-        readonly hits: { min: number; max: number },
-        readonly heal: number,
-    ) {
-        this.full = npc.hp;
-    }
+        readonly fuse: number,
+    ) {}
     get alive() {
         return !this.gone && this.npc.alive;
+    }
+    /** How full its yellow bar is: it shows once it can be attacked and fills 2 ticks before the blast. */
+    get filled() {
+        return Math.min(1, Math.max(0, (this.charge - FLARE_INERT) / (this.fuse - FLARE_INERT - 2)));
     }
 }
 
@@ -191,7 +210,8 @@ export interface Wave {
     /** The band's south-west-most diagonal: x + z from the south-west, z - x from the south-east. */
     at: number;
     readonly end: number;
-    struck: boolean;
+    /** One of phase 3's crossing waves, kept to the middle of the arena. */
+    readonly crossing: boolean;
 }
 
 export interface Streak {
@@ -203,10 +223,34 @@ export interface Streak {
     swept: Tile[];
 }
 
+export type CrashLine = "vertical" | "horizontal" | "diagonal";
+
 export interface Crash {
     readonly centre: Tile;
+    readonly line: CrashLine;
+    /** The three fireballs, the middle one first. */
     readonly tiles: Tile[];
+    /** Where the shadows spread the tick after. */
+    readonly burst: Tile[];
     readonly landsAt: number;
+    readonly burstsAt: number;
+}
+
+/** From the middle fireball to an outer one. */
+const CRASH_STEP: Record<CrashLine, readonly [number, number]> = { vertical: [0, 3], horizontal: [3, 0], diagonal: [2, -2] };
+/** One tile off the middle fireball, square to the line. */
+const CRASH_DODGE: Record<CrashLine, readonly [number, number]> = { vertical: [1, 0], horizontal: [0, 1], diagonal: [1, 1] };
+
+/** The bowtie the shadows make: two triangles meeting on the middle fireball, opening towards the outer ones. */
+export function crashBurst(centre: Tile, line: CrashLine): Tile[] {
+    const out: Tile[] = [];
+    for (let dx = -5; dx <= 5; dx++)
+        for (let dz = -5; dz <= 5; dz++) {
+            const [ax, az] = [Math.abs(dx), Math.abs(dz)];
+            const inside = line === "vertical" ? ax <= az && az <= 3 : line === "horizontal" ? az <= ax && ax <= 3 : dx * dz <= 0 && dx * -dz >= 0 && ax + az <= 5;
+            if (inside) out.push(translate(centre, dx, dz));
+        }
+    return out;
 }
 
 /** What the region draws or rolls. */
@@ -218,13 +262,17 @@ export type YamaEvent =
     | { kind: "meteor"; centre: Tile }
     | { kind: "flares" }
     | { kind: "slam" }
-    | { kind: "crash"; crash: Crash };
+    | { kind: "throw" }
+    | { kind: "crash"; crash: Crash }
+    | { kind: "burst"; crash: Crash };
 
 export interface YamaWorld {
     /** Open arena floor: no wall or scenery on it. */
     walkable(t: Tile): boolean;
     /** Run is off for a while (Meteor Strike), and what you were doing is cancelled. */
     stagger(ticks: number): void;
+    /** A perfect dodge under Mark of Darkness: your next attack comes a tick sooner. False without Mark of Darkness. */
+    quicken(): boolean;
 }
 
 const edgeGap = (p: number, ps: number, q: number, qs: number) => Math.max(p - (q + qs - 1), q - (p + ps - 1), 0);
@@ -270,7 +318,10 @@ export class YamaFight {
     judgeAttacks = 0;
     judgeNext = 0;
     judgeDeadAt = -1;
-    p3Clock = 0;
+    /** The tick phase 3 began. */
+    p3Start = 0;
+    private flareSpot = 0;
+    private waveImmuneUntil = -1;
     killedAt = -1;
     lastPlayerTile: Tile;
     moved = false;
@@ -354,6 +405,11 @@ export class YamaFight {
         this.later.push({ at: this.ticks + ticks, run });
     }
 
+    private takeDue() {
+        const at = this.later.findIndex((j) => j.at <= this.ticks);
+        return at < 0 ? undefined : this.later.splice(at, 1)[0];
+    }
+
     private say(list: readonly string[]) {
         this.fx.say(this.yama, list[this.fx.random.nextInt(list.length)]);
     }
@@ -367,12 +423,11 @@ export class YamaFight {
     tick(): YamaEvent[] {
         this.ticks++;
         this.moved = !sameTile(this.lastPlayerTile, this.player.tile);
-        for (const job of this.later.filter((j) => j.at <= this.ticks)) {
-            this.later.splice(this.later.indexOf(job), 1);
-            if (!this.dead) job.run();
-        }
+        // One at a time, so a job due now that an earlier one adds still runs this tick.
+        for (let job = this.takeDue(); job; job = this.takeDue()) if (!this.dead) job.run();
         if (!this.dead) {
             this.glyphStep();
+            if (this.phase === "p3") this.p3Waves();
             this.hazards();
             this.flareStep();
             if (this.atJudge) this.judgeStep();
@@ -388,10 +443,9 @@ export class YamaFight {
             this.transition = true;
             this.transitionAt = this.ticks;
         }
-        if (this.phase === "p3") this.p3Schedule();
         if (this.ticks < this.nextAttack) return;
-        if (this.transition) return this.slam();
         if (this.phase === "p3") return this.p3Attack();
+        if (this.transition) return this.slam();
         if (this.standardsLeft > 0) {
             this.standardAttack();
             this.standardsLeft--;
@@ -404,7 +458,10 @@ export class YamaFight {
             this.events.push({ kind: "melee" });
             return;
         }
-        const style = this.style;
+        this.cast(this.style);
+    }
+
+    private cast(style: Standard) {
         this.events.push({ kind: "cast", style });
         this.casting = style;
         const element: Element = style === "magic" ? "fire" : "shadow";
@@ -494,8 +551,8 @@ export class YamaFight {
         this.fx.message("Yama conjures a pair of void flares.", "a53fff");
         const near = this.flareTiles(2);
         this.flares.push(
-            new Flare("fire", new SimNpc("npc.yama_voidflare", near[0], FLARE_HP), FLARE_HIT, FLARE_HEAL),
-            new Flare("shadow", new SimNpc("npc.yama_voidflare", near[1], FLARE_HP), FLARE_HIT, FLARE_HEAL),
+            new Flare("fire", new SimNpc("npc.yama_voidflare", near[0], FLARE_HP), FLARE_FUSE),
+            new Flare("shadow", new SimNpc("npc.yama_voidflare", near[1], FLARE_HP), FLARE_FUSE),
         );
     }
 
@@ -522,16 +579,16 @@ export class YamaFight {
                 this.fx.sound("synth.yama_red_void_flare_death_01", flare.npc.tile);
                 continue;
             }
-            if (++flare.charge < FLARE_CHARGE) continue;
+            if (++flare.charge < flare.fuse) continue;
             flare.gone = true;
             flare.exploded = true;
-            const share = (flare.npc.hp / flare.full) * (flare.afflicted ? FLARE_AFFLICTED : 1);
+            const damage = Math.floor((Math.floor(flare.npc.hp / 4) + this.fx.roll(FLARE_BLAST)) * (flare.afflicted ? FLARE_AFFLICTED : 1));
             flare.npc.hp = 0;
             this.fx.spot(flare.element === "fire" ? "spotanim.vfx_voidflare_explode_red" : "spotanim.vfx_voidflare_explode_blue", flare.npc.tile);
             if (this.isImmune(flare.element)) continue;
-            this.fx.hazard(this.player, Math.round(this.fx.roll(flare.hits) * share), 0, "Void flare");
+            this.fx.hazard(this.player, damage, 1, "Void flare");
             this.fx.spot(flare.element === "fire" ? "spotanim.vfx_voidflare_human_impact_red" : "spotanim.vfx_voidflare_human_impact_blue", this.player);
-            const healed = Math.min(MAX_HP - this.yama.hp, Math.round(flare.heal * share));
+            const healed = Math.min(MAX_HP - this.yama.hp, Math.floor(damage * FLARE_HEAL));
             if (healed > 0 && this.yama.alive) {
                 this.yama.hp += healed;
                 this.heals.push(healed);
@@ -600,11 +657,11 @@ export class YamaFight {
         return from === "sw" ? t.x + t.z : t.z - t.x;
     }
 
-    private startWaves(from: ("sw" | "se")[], offset = 0) {
+    private startWaves(from: ("sw" | "se")[]) {
         this.fx.sound("synth.yama_shadow_wave_pre_attack_01");
         for (const side of from) {
             const values = this.arenaTiles().map((t) => this.waveValue(side, t));
-            this.waves.push({ from: side, at: Math.min(...values) - WAVE_STEP - offset, end: Math.max(...values), struck: false });
+            this.waves.push({ from: side, at: Math.min(...values) - WAVE_STEP, end: Math.max(...values), crossing: false });
         }
     }
 
@@ -619,10 +676,15 @@ export class YamaFight {
     }
 
     waveTiles(wave: Wave): Tile[] {
-        return this.arenaTiles().filter((t) => {
-            const v = this.waveValue(wave.from, t);
-            return v >= wave.at && v < wave.at + WAVE_STEP;
-        });
+        return this.arenaTiles().filter((t) => this.inWave(wave, t));
+    }
+
+    private inWave(wave: Wave, t: Tile): boolean {
+        const v = this.waveValue(wave.from, t);
+        if (v < wave.at || v >= wave.at + WAVE_STEP) return false;
+        if (!wave.crossing) return true;
+        const [sum, diff] = [t.x + t.z, t.z - t.x];
+        return sum >= P3_WAVE_SUM.min && sum <= P3_WAVE_SUM.max && diff >= P3_WAVE_DIFF.min && diff <= P3_WAVE_DIFF.max;
     }
 
     private hazards() {
@@ -633,9 +695,7 @@ export class YamaFight {
                 this.waves.splice(this.waves.indexOf(wave), 1);
                 continue;
             }
-            const v = this.waveValue(wave.from, p);
-            if (!wave.struck && v >= wave.at && v < wave.at + WAVE_STEP && this.inArena(p)) {
-                wave.struck = true;
+            if (this.ticks > this.waveImmuneUntil && this.inArena(p) && this.inWave(wave, p)) {
                 this.fx.hazard(this.player, this.fx.roll(WAVE_DAMAGE), 0, "Shadow wave");
                 this.player.prayerLockTicks = 1;
                 this.fx.sound("synth.yama_shadow_wave_04", p);
@@ -656,10 +716,15 @@ export class YamaFight {
             if (streak.dir === 1 ? streak.x >= streak.end : streak.x <= streak.end) this.streaks.splice(this.streaks.indexOf(streak), 1);
         }
         for (const crash of [...this.crashes]) {
-            if (crash.landsAt > this.ticks) continue;
+            if (crash.landsAt === this.ticks) this.fx.sound("synth.yama_aoe_rock_impact_01", crash.centre);
+            const hits = crash.landsAt === this.ticks ? crash.tiles : crash.burstsAt === this.ticks ? crash.burst : [];
+            if (hits.some((t) => sameTile(t, p))) this.fx.hazard(this.player, this.fx.roll(CRASH_DAMAGE), 0, "Shadow Crash");
+            if (crash.burstsAt > this.ticks) continue;
             this.crashes.splice(this.crashes.indexOf(crash), 1);
-            this.fx.sound("synth.yama_aoe_rock_impact_01", crash.centre);
-            if (crash.tiles.some((t) => sameTile(t, p))) this.fx.hazard(this.player, this.fx.roll(CRASH_DAMAGE), 0, "Shadow Crash");
+            this.events.push({ kind: "burst", crash });
+            const [dx, dz] = CRASH_DODGE[crash.line];
+            const dodged = [1, -1].some((side) => sameTile(p, translate(crash.centre, dx * side, dz * side)));
+            if (dodged && this.world.quicken()) this.waveImmuneUntil = this.ticks + DODGE_IMMUNITY;
         }
     }
 
@@ -667,64 +732,70 @@ export class YamaFight {
         return t.x >= ARENA.minX && t.x <= ARENA.maxX && t.z >= ARENA.minZ && t.z <= ARENA.maxZ;
     }
 
-    private p3Schedule() {
-        const at = this.p3Clock++ % P3_LOOP;
-        for (const step of P3_SCHEDULE) {
-            if (step.at !== at) continue;
-            if (step.event === "crash") {
-                if (!this.beside()) this.shadowCrash();
-            } else if (step.event === "waves2") this.startWaves(["sw", "se"]);
-            else if (step.event === "waves4") {
-                this.startWaves(["sw", "se"]);
-                this.startWaves(["sw", "se"], 6);
-            } else this.p3Flares(2);
-        }
+    /** Phase 3's crossing waves come up from the south, meeting on x = 30. */
+    private p3Waves() {
+        const since = this.ticks - this.p3Start;
+        const round = P3_ROUND * P3_SPEED;
+        const wave = P3_WAVES.findIndex((at) => since >= at && (since - at) % round === 0);
+        if (wave < 0 || (since < round && wave !== 1)) return;
+        this.fx.sound("synth.yama_shadow_wave_pre_attack_01");
+        this.waves.push(
+            { from: "sw", at: P3_WAVE_SUM.min - WAVE_STEP, end: P3_WAVE_SUM.max, crossing: true },
+            { from: "se", at: P3_WAVE_DIFF.min - 1 - WAVE_STEP, end: P3_WAVE_DIFF.max, crossing: true },
+        );
     }
 
-    private p3Flares(count: number) {
+    private p3Flares(count: number, fuse: number) {
         const room = P3_MAX_FLARES - this.flares.filter((f) => f.alive).length;
-        const n = Math.min(count, room);
-        if (n <= 0) return;
-        this.events.push({ kind: "flares" });
-        for (const t of this.flareTiles(n)) {
-            const npc = new SimNpc("npc.yama_voidflare", t, FLARE_HP);
+        const free = (t: Tile) => !sameTile(t, this.player.tile) && !this.flares.some((f) => f.alive && boxDistance(f.npc.tile, 2, t, 2) < 1);
+        for (let i = 0; i < Math.min(count, room); i++) {
+            const turn = this.flareSpot++;
+            const spot = P3_FLARE_SPOTS.map((_, step) => P3_FLARE_SPOTS[(turn + step) % P3_FLARE_SPOTS.length]).find(free);
+            if (!spot) return;
+            const npc = new SimNpc("npc.yama_voidflare", spot, FLARE_HP);
             npc.hp = P3_FLARE_HP;
-            this.flares.push(new Flare("shadow", npc, P3_FLARE_HIT, P3_FLARE_HEAL));
+            this.flares.push(new Flare("shadow", npc, fuse));
         }
     }
 
-    /** Shadow Crash: three lines of three fireballs on you, cardinal, diagonal, then the other cardinal. */
+    /** Shadow Crash: three lines of three fireballs, each on where you stand then: straight, diagonal, the other straight. */
     private shadowCrash() {
-        const first: [number, number] = this.fx.random.bool() ? [0, 1] : [1, 0];
-        const lines: [number, number][] = [first, this.fx.random.bool() ? [1, 1] : [1, -1], [first[1], first[0]]];
-        lines.forEach(([dx, dz], i) => {
-            this.after(i * CRASH_GAP, () => {
+        this.events.push({ kind: "throw" });
+        const first: CrashLine = this.fx.random.bool() ? "vertical" : "horizontal";
+        const lines: CrashLine[] = [first, "diagonal", first === "vertical" ? "horizontal" : "vertical"];
+        lines.forEach((line, i) => {
+            this.after(CRASH_AIMS[i], () => {
                 if (this.phase !== "p3") return;
                 const centre = this.player.tile;
-                const tiles: Tile[] = [];
-                for (let k = -CRASH_SPREAD; k <= CRASH_SPREAD; k++) tiles.push(translate(centre, dx * k, dz * k));
-                const crash: Crash = { centre, tiles, landsAt: this.ticks + CRASH_LANDS };
+                const [dx, dz] = CRASH_STEP[line];
+                const tiles = [centre, translate(centre, -dx, -dz), translate(centre, dx, dz)];
+                const crash: Crash = { centre, line, tiles, burst: crashBurst(centre, line), landsAt: this.ticks + CRASH_LANDS, burstsAt: this.ticks + CRASH_BURST };
                 this.crashes.push(crash);
                 this.events.push({ kind: "crash", crash });
             });
         });
     }
 
+    /** One of phase 3's actions: a swing at you beside him whatever was due (it drops a flare), else what the round has. */
     private p3Attack() {
-        this.nextAttack = this.ticks + this.speed;
+        const action = (this.ticks - this.p3Start - P3_FIRST) / P3_SPEED;
+        const turn = action % P3_ROUND;
+        this.nextAttack = this.ticks + P3_SPEED;
         if (this.beside()) {
             this.events.push({ kind: "melee" });
-            this.p3Flares(1);
-            return;
+            this.p3Flares(1, MELEE_FLARE_FUSE);
+        } else {
+            const crash = P3_CRASHES.includes(turn);
+            if (crash) this.shadowCrash();
+            if (!crash || (action >= P3_ROUND && !P3_CRASH_ONLY.includes(turn))) {
+                this.cast(this.style);
+                this.style = this.style === "magic" ? "ranged" : "magic";
+            }
         }
-        const style = this.style;
-        this.style = style === "magic" ? "ranged" : "magic";
-        this.events.push({ kind: "cast", style });
-        this.casting = style;
-        this.after(SNAP_DELAY, () => {
-            this.casting = null;
-            if (this.phase === "p3") this.events.push({ kind: "snap", style, blocked: false });
-        });
+        if (turn === P3_FLARES) {
+            this.events.push({ kind: "flares" });
+            this.p3Flares(2, P3_FLARE_FUSE);
+        }
     }
 
     private startPhase(phase: "p2" | "p3") {
@@ -746,8 +817,15 @@ export class YamaFight {
             this.flareSlot = this.rollFlareSlot();
         } else {
             this.style = this.lastMain === "shadow" ? "ranged" : "magic";
-            this.p3Clock = 0;
+            this.p3Start = this.ticks;
+            this.nextAttack = this.ticks + P3_FIRST;
+            this.flareSpot = this.fx.random.nextInt(P3_FLARE_SPOTS.length);
+            this.waveImmuneUntil = -1;
         }
+    }
+
+    private returnTile(): Tile {
+        return tile(RETURN.x + this.fx.random.nextInt(RETURN.size), RETURN.z + this.fx.random.nextInt(RETURN.size));
     }
 
     private judgeStep() {
@@ -755,7 +833,7 @@ export class YamaFight {
             if (this.judgeDeadAt < 0) {
                 this.judgeDeadAt = this.ticks;
                 this.after(RETURN_DELAY, () => {
-                    this.fx.teleport(this.player, PLAYER_START);
+                    this.fx.teleport(this.player, this.returnTile());
                     this.startPhase(this.phase === "judge1" ? "p2" : "p3");
                 });
             }
@@ -846,7 +924,7 @@ export class YamaFight {
         }
         this.clearArena();
         this.yama.hp = phase === "p2" ? PHASE_HP[0] : PHASE_HP[1];
-        this.fx.teleport(this.player, PLAYER_START);
+        this.fx.teleport(this.player, this.returnTile());
         this.startPhase(phase);
     }
 }

@@ -1,8 +1,13 @@
-import { Random, Region, Settings, Trainer, Unit, World } from "osrs-sdk";
+import { Player, Random, Region, Settings, Trainer, Unit, World } from "osrs-sdk";
 import type { Projectile } from "osrs-sdk";
+import type { Protection } from "../../core/actors";
+import type { HitPrayer } from "../../core/fx";
 import { addToHistory, bestKey, hadCombat, newAttempt, noteCombat, takeOverAttempt, updateBest } from "../../core/attempts";
 import type { AttemptLog, AttemptSummary, Best, Bests, BestResult, Outcome } from "../../core/attempts";
+import { hurt, mistakes } from "../../core/deathReport";
+import { tipsOf } from "../deathTips";
 import type { StateHistory } from "../../core/stateHistory";
+import { practice } from "../practice/state";
 import { Recording } from "./recorder";
 import type { PointerTrack } from "./recorder";
 import { HISTORY_BUDGET, addTakeoverRoot, clearInput, fightHistory, windBack } from "./takeover";
@@ -71,6 +76,24 @@ function sourceOf(projectile: Projectile, target: Unit, names: Record<string, st
     }
     return STYLE_SOURCES[projectile.attackStyle] ?? (projectile.attackStyle ? projectile.attackStyle[0].toUpperCase() + projectile.attackStyle.slice(1) : "Hazards");
 }
+
+const OVERHEADS: Record<string, Protection> = {
+    "Protect from Magic": "magic",
+    "Protect from Range": "missiles",
+    "Protect from Melee": "melee",
+};
+
+/** The protection prayer the player has up now. */
+export function overheadNow(player: Player | undefined = Trainer.player): Protection | null {
+    const name = player?.prayerController?.overhead()?.name;
+    return name ? (OVERHEADS[name] ?? null) : null;
+}
+
+/** What was up as each hit on the player was rolled (its projectile made). */
+const upAtRoll = new WeakMap<Projectile, Protection | null>();
+
+/** The boss folder of [sim]: raid rooms ("cox-tekton") share their raid's. */
+const cardOf = (sim: string) => sim.replace(/^(cox|toa)-.*/, "$1");
 
 type Listener = () => void;
 
@@ -167,7 +190,10 @@ class FightLog {
             this.end("kill");
             return;
         }
-        if (player && player.currentStats.hitpoint <= 0) this.end("death");
+        if (player && player.currentStats.hitpoint <= 0) {
+            current.attempt.log.killedBy = [...current.attempt.log.taken].reverse().find(hurt)?.source;
+            this.end("death");
+        }
     }
 
     private begin(region: Region, tick = -1, log = newAttempt(this.sim, Date.now(), Settings.loadout ?? "", this.practice(), this.variantNow())) {
@@ -192,6 +218,7 @@ class FightLog {
 
     /** Why [attempt]'s replay can't be taken over at [tick] right now, or null when it can. */
     whyNoTakeOver(attempt: Attempt, tick: number): string | null {
+        if (practice.drill !== null) return "Drills can't be taken over";
         if (!attempt.history) return "This fight's state is no longer kept (only the last few are)";
         if (attempt.region !== this.region || attempt.region !== Trainer.player?.region) return "The fight has moved on to another room";
         if (!attempt.history.has(tick)) {
@@ -246,7 +273,7 @@ class FightLog {
             }
         }
         const all = readJson<Record<string, AttemptSummary[]>>(HISTORY_KEY, {});
-        writeJson(HISTORY_KEY, { ...all, [this.sim]: addToHistory(all[this.sim] ?? [], attempt.log) });
+        writeJson(HISTORY_KEY, { ...all, [this.sim]: addToHistory(all[this.sim] ?? [], attempt.log, mistakes(attempt.log, tipsOf(cardOf(this.sim)))) });
         this.finishedAttempts = [attempt, ...this.finishedAttempts];
         this.finishedAttempts.slice(VIDEOS_KEPT).forEach((old) => {
             old.history = null;
@@ -293,8 +320,8 @@ class FightLog {
         this.end("restart");
     }
 
-    /** A hit landing on [target] this tick. */
-    onLanded(target: Unit, projectile: Projectile) {
+    /** A hit landing on [target] this tick; [hp] is what they had as it did. */
+    onLanded(target: Unit, projectile: Projectile, hp: number) {
         if (this.counted.has(projectile)) return;
         const player = this.region?.players[0];
         if (!this.current && this.won && player && this.region && projectile.damage >= 0 && startsFight(player, target, projectile)) {
@@ -310,7 +337,9 @@ class FightLog {
         if (target === player) {
             const own = projectile.from === player || !projectile.from;
             if (own && projectile.damage === 0) return;
-            log.taken.push({ tick, source: sourceOf(projectile, target, this.sourceNames), style: projectile.attackStyle ?? "", damage: projectile.damage });
+            const prayer = (projectile.options as { prayer?: HitPrayer }).prayer;
+            const up = prayer ? prayer.up : projectile.options.checkPrayerAtHit ? overheadNow(player as Player) : upAtRoll.get(projectile);
+            log.taken.push({ tick, source: sourceOf(projectile, target, this.sourceNames), style: projectile.attackStyle ?? "", damage: projectile.damage, hp, need: prayer?.need, up });
             if (!own) noteCombat(log, tick);
         } else if (projectile.from === player && target !== player) {
             log.dealt.push({ tick, target: target.mobName?.() ?? "", damage: projectile.damage });
@@ -352,10 +381,18 @@ function installHooks() {
     };
     const processIncomingAttacks = Unit.prototype.processIncomingAttacks;
     Unit.prototype.processIncomingAttacks = function (this: Unit) {
+        let hp = this.currentStats.hitpoint;
         processIncomingAttacks.call(this);
         for (const projectile of this.incomingProjectiles) {
-            if (projectile.remainingDelay === 0) fightLog.onLanded(this, projectile);
+            if (projectile.remainingDelay !== 0) continue;
+            fightLog.onLanded(this, projectile, hp);
+            hp = Math.min(this.stats.hitpoint, Math.max(0, hp - projectile.damage));
         }
+    };
+    const addProjectile = Player.prototype.addProjectile;
+    Player.prototype.addProjectile = function (this: Player, projectile: Projectile) {
+        upAtRoll.set(projectile, overheadNow(this));
+        return addProjectile.call(this, projectile);
     };
     const debug = window as unknown as { simDebug?: Record<string, unknown> };
     debug.simDebug = { ...debug.simDebug, fightLog, Trainer, takeover: { fightHistory, windBack, addTakeoverRoot, Random } };

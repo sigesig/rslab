@@ -2,14 +2,15 @@ import { Protection, SimNpc, SimPlayer } from "../../core/actors.js";
 import { Fx, SimLoc } from "../../core/fx.js";
 import { Range, range } from "../../core/rng.js";
 import { Tile, chebyshev, sameTile, tile, tileKey, translate } from "../../core/tile.js";
+import { BEAM_TILES, LIGHTNING_ORB_TILES, PLATFORM, sectionsApart } from "./platform.js";
 
 /**
  * The Leviathan, the Scar's sea creature: a 7x7 boss in a pool that fires volleys of orbs which
  * speed up volley by volley, roars rocks down after each one, takes a shadow spell to stun, then
  * answers a hit on its weak spot with Lightning Barrage or Smoke Blast, and enrages at a fifth of
- * its hitpoints round an abyssal pathfinder. Port of the lab server's content/bosses/leviathan,
- * checked against the wiki (The Leviathan, The Leviathan/Strategies). Tiles are region-local
- * (region 8291, plane 0), x east and z north.
+ * its hitpoints round an abyssal pathfinder. Checked against the wiki (The Leviathan, The Leviathan/Strategies);
+ * timings, rolls and tiles marked "recorded" are from the packet captures of both modes in Scim.GG's facts spec
+ * (github.com/scimgg/scimgg, MIT). Tiles are region-local (region 8291, plane 0), x east and z north.
  */
 
 export type LeviathanMode = "normal" | "awakened";
@@ -24,8 +25,17 @@ export interface ModeRules {
     readonly biteMax: number;
     readonly smoke: Range;
     readonly stunTicks: number;
+    /** The volley it opens with, an index into [VOLLEYS]. */
+    readonly opening: number;
+    /** Chance an attack is a bite while you stand beside the pool (recorded: 4 in 16 and 1 in 9; awakened 1 in 76 or rarer). */
+    readonly biteChance: number;
     /** Ticks between orbs once enraged. */
     readonly enragedRate: number;
+    /** Client cycles an enraged orb flies, and the ticks from the enrage's rocks to the first one. */
+    readonly enragedTravel: number;
+    readonly enragedFirst: number;
+    /** Share of an enraged orb that goes through the right prayer outside the pathfinder's aura. */
+    readonly pierce: number;
     /** Tiles round the pathfinder's 3x3 that its aura covers (5x5, awakened 7x7). */
     readonly auraBorder: number;
     /** Every rockfall drops five lasting boulders in a plus on the player, not one. */
@@ -43,7 +53,12 @@ export const MODES: Record<LeviathanMode, ModeRules> = {
         biteMax: 50,
         smoke: range(0, 60),
         stunTicks: 15,
+        opening: 0,
+        biteChance: 1 / 8,
         enragedRate: 2,
+        enragedTravel: 120,
+        enragedFirst: 5,
+        pierce: 0.25,
         auraBorder: 1,
         plusBoulders: false,
         tornado: false,
@@ -53,9 +68,14 @@ export const MODES: Record<LeviathanMode, ModeRules> = {
         levels: { attack: 525, strength: 630, defence: 287, magic: 280, ranged: 280 },
         orbMax: { melee: 86, ranged: 41, magic: 55 },
         biteMax: 86,
-        smoke: range(70, 80),
-        stunTicks: 7,
+        smoke: range(0, 75),
+        stunTicks: 8,
+        opening: 1,
+        biteChance: 1 / 100,
         enragedRate: 1,
+        enragedTravel: 60,
+        enragedFirst: 6,
+        pierce: 0.5,
         auraBorder: 2,
         plusBoulders: true,
         tornado: true,
@@ -154,29 +174,25 @@ export interface VolleyStage {
     readonly shots: number;
     /** Melee orbs join ranged and magic ones. */
     readonly allStyles: boolean;
-    /** Client cycles the orb flies once launched (30 a tick); it lands ceil((30 + travel) / 30) ticks after. */
+    /** Client cycles the orb flies once launched (30 a tick); it lands floor((30 + travel) / 30) ticks after. */
     readonly travel: number;
 }
 
-/**
- * The seven volleys in order (wiki list; shot counts from the server). The wiki gives the sixth two
- * ticks and the seventh one tick to react, so their orbs fly faster than the server's (README).
- */
+/** The seven volleys in order (wiki list; orb counts and flights recorded, the seventh's count copies the sixth's). */
 export const VOLLEYS: readonly VolleyStage[] = [
     { interval: 3, shots: 6, allStyles: false, travel: 120 },
     { interval: 2, shots: 8, allStyles: false, travel: 120 },
     { interval: 2, shots: 8, allStyles: true, travel: 90 },
-    { interval: 1, shots: 12, allStyles: false, travel: 90 },
-    { interval: 1, shots: 10, allStyles: true, travel: 90 },
+    { interval: 1, shots: 12, allStyles: false, travel: 60 },
     { interval: 1, shots: 10, allStyles: true, travel: 60 },
-    { interval: 1, shots: 12, allStyles: true, travel: 30 },
+    { interval: 1, shots: 10, allStyles: true, travel: 30 },
+    { interval: 1, shots: 10, allStyles: true, travel: 20 },
 ];
 
 const ORB_DELAY = 30;
-export const orbTicks = (travel: number): number => Math.ceil((ORB_DELAY + travel) / 30);
-const ENRAGED_TRAVEL = 120;
-/** Outside the pathfinder's aura, a quarter of an enraged orb goes through the right prayer (server). */
-const PENETRATION = 0.25;
+/** The last volley's orb hits before its 50 recorded cycles are up: it is drawn arriving with the hit. */
+const MIN_FLIGHT = 20;
+export const orbTicks = (travel: number): number => Math.floor((ORB_DELAY + travel) / 30);
 
 export const ORBS = {
     melee: {
@@ -206,7 +222,7 @@ export const SEQ = {
     orbStart: "seq.npc_leviathan_01_projectile_start_01",
     orbLoop: "seq.npc_leviathan_01_projectile_loop_01",
     orbSingle: "seq.npc_leviathan_01_projectile_single_01",
-    stun: "seq.npc_leviathan_01_projectile_end_01",
+    orbEnd: "seq.npc_leviathan_01_projectile_end_01",
     stunIdle: "seq.npc_leviathan_01_stun_idle",
     roar: "seq.npc_leviathan_01_stun_01",
     beamStart: "seq.npc_leviathan_01_360_start",
@@ -227,13 +243,22 @@ const ORB_SOUNDS = {
 
 const RISE_DELAY = 3;
 const FIRST_VOLLEY_DELAY = 4;
+/** From a roar's rocks to the next volley; a tick more after a volley of an orb a tick, whose roar follows its throw's end. */
 const RECOVERY = 5;
 const BITE_TICKS = 4;
 
-/** Debris (wiki: rocks hit up to 25, the roar's chip up to 7). */
-const BOULDER_DAMAGE = range(10, 25);
-const CHIP_DAMAGE = range(1, 7);
-const SCATTER = range(12, 30);
+/** Debris: the wiki's "up to 25"; the roar's chip was 4 to 7 in all 449 recorded. */
+const BOULDER_DAMAGE = range(0, 25);
+const CHIP_DAMAGE = range(4, 7);
+/**
+ * The two ways a roar's loose rocks fall, as recorded in 683 roars: close round the pool, or spread out to the edges.
+ * [counts] is how often each number of rocks from [least] up fell; [rings] how likely a tile that many steps from the
+ * centre is to get one.
+ */
+const ROCK_PATTERNS = [
+    { times: 356, least: 9, counts: [2, 8, 11, 26, 32, 38, 43, 46, 44, 34, 28, 19, 13, 5, 2, 3, 0, 1, 1], rings: [0, 0, 0, 0, 0.38, 0.138, 0.097, 0.064, 0.016] },
+    { times: 327, least: 15, counts: [2, 1, 2, 14, 7, 17, 18, 22, 31, 33, 23, 31, 39, 22, 18, 21, 13, 4, 3, 4, 1, 1], rings: [0, 0, 0, 0, 0.055, 0.045, 0.082, 0.098, 0.121, 0.083, 0.038] },
+] as const;
 const BREAK_DELAYS = [20, 50, 80] as const;
 const BREAK_SPOTS = ["spotanim.spotanim_brain_01_falling_break_01", "spotanim.spotanim_brain_01_falling_break_02"] as const;
 export const STAY_SPOTS = [
@@ -245,17 +270,23 @@ export const STAY_SPOTS = [
 const STAY_DELAY = 50;
 const BOULDER_LAND_BASE = 6;
 const landingTicks = (delay: number) => BOULDER_LAND_BASE + Math.floor((delay - BREAK_DELAYS[0]) / 30);
-const HINT_RADIUS = 4;
+const HINT_RADIUS = 1;
 const RUBBLE_CLEAR_DELAY = 7;
 
-/** Where the first roar's lasting boulders land tells which special comes first (wiki). */
+/** Where the first roar's two extra lasting boulders land, a tile round these at most, tells which special comes first. */
 export const HINTS: Record<Special, readonly Tile[]> = {
     lightning: [tile(25, 36), tile(41, 36)],
-    smoke: [tile(33, 43), tile(33, 29)],
+    smoke: [tile(33, 43), tile(34, 29)],
 };
 
-/** Weak spot: the half-turn behind where it faced when stunned, give or take this much (server). */
-const WEAK_SPOT_ARC = 650;
+/** The wound is on the far side: three or four of the platform's eight sections round from where you stood at the stun. */
+const WOUND_SECTIONS = 3;
+/** A shadow spell takes hold 2 ticks after the cast at any distance (recorded). */
+export const STUN_DELAY = 2;
+/** An attack thrown up to a tick after the stun still finds the wound; it acts again the tick after that. */
+const WOUND_LATE = 1;
+/** The longest it holds still for a wound attack in flight. */
+const WOUND_HOLD = 6;
 const STUNNED_CAP = 10;
 const WEAK_SPOT_RANGED_MIN = 0.65;
 const SPECIAL_DAMAGE = 0.67;
@@ -263,33 +294,26 @@ const AURA_RANGED_MIN = 0.2;
 /** A stun without a weak-spot hit still resets the volleys once a quarter of its hitpoints has gone since the last reset (wiki). */
 const RESET_DAMAGE = 0.25;
 
-const LIGHTNING_WINDUP = 3;
-const LIGHTNING_END = LIGHTNING_WINDUP + 35;
-const LIGHTNING_ORB_EVERY = 4;
-const LIGHTNING_ORBS = range(1, 3);
-const LIGHTNING_PLAYER_CHANCE = 3;
-/** Wiki: the beam and its orbs hit about 15-20. */
-const LIGHTNING_DAMAGE = range(15, 20);
-const LIGHTNING_ORB_CYCLES = 150;
-const SHADOW_LEAD = 60;
-const WINDUP_TURN = 300;
-const BEAM_TURN = 100;
-const BEAM_LENGTH = 15;
-const BEAM_WIDEN_EVERY = 3;
-const PERPENDICULAR = 512;
+/** Lightning Barrage, in ticks after the wound: it spins up, the beam shows for 35 ticks, then the next volley. */
+const LIGHTNING_SPIN = 3;
+const LIGHTNING_FIRST_BEAM = 7;
+const LIGHTNING_BEAMS = 35;
+const LIGHTNING_RECOVERY = 6;
+/** The beam points one of 20 ways, 18 degrees apart and half a step off the compass points, turning a step a tick. */
+const BEAM_STEP = 18;
+const SPOKE_STEPS = 4;
+/** All 24 recorded beam hits; the orbs "a similar amount" (wiki), 11 the one recorded. */
+const BEAM_DAMAGE = range(18, 22);
+const LIGHTNING_ORB_DAMAGE = range(0, 22);
+/** How often a burst of 1, 2, 3... orbs was recorded. */
+const BURST_COUNTS = [26, 49, 87, 98, 106, 89, 62, 52, 57, 37, 22, 13, 6, 5] as const;
+const LIGHTNING_ORB_TICKS = [4, 5, 6] as const;
 
-/** The lightning orbs' four strips: north, west, south and east of the pool (server). */
-export const STRIPS: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] = [
-    { minX: 25, maxX: 41, minZ: 42, maxZ: 45 },
-    { minX: 24, maxX: 27, minZ: 32, maxZ: 45 },
-    { minX: 25, maxX: 41, minZ: 27, maxZ: 30 },
-    { minX: 39, maxX: 42, minZ: 32, maxZ: 45 },
-];
-
-const SMOKE_SPIT_START = 4;
+/** Smoke Blast: ten spits from the 4th tick after the wound, the blast 3 ticks after the last. */
+const SMOKE_SPIT_START = 3;
 const SMOKE_SPITS = 10;
-const SMOKE_BLAST_DELAY = 2;
-const SMOKE_END_DELAY = 3;
+const SMOKE_BLAST_DELAY = 3;
+const SMOKE_RECOVERY = 8;
 const DEBRIS_TICKS = 2;
 export const EXPLOSION_SPOTS = [
     "spotanim.vfx_leviathan_explosion_03",
@@ -305,18 +329,25 @@ export const smokeDelay = (t: Tile): number => Math.max(0, (Math.abs(t.x - CENTR
 export const smokeSpot = (t: Tile): string => EXPLOSION_SPOTS[Math.floor((bearing(CENTRE, t) + 128) / 256) % 8];
 
 export const ENRAGE_FRACTION = 0.2;
-const ENRAGED_ROCKFALL_EVERY = 8;
+/** Once enraged, rocks fall 8 ticks after its roar and then every 10. */
+const ENRAGED_ROCKFALL_FIRST = 8;
+const ENRAGED_ROCKFALL_EVERY = 10;
 export const PATHFINDER_SIZE = 3;
 /** The pathfinder's south-west tile at each corner, clockwise from the north-west (server). */
 export const PATHFINDER_CORNERS: readonly Tile[] = [tile(26, 41), tile(38, 41), tile(38, 30), tile(26, 30)];
 const PATHFINDER_SPAWN_DELAY = 3;
 const PATHFINDER_WALK_DELAY = 3;
 const PATHFINDER_PULSES = 4;
+/** A lasting rock this close to a corner's middle sends the pathfinder to the next corner. */
+const PATHFINDER_CLEARANCE = 2;
 
 const TORNADO_FRACTION = 0.5;
 /** Wiki: "around 40-50 damage". */
 const TORNADO_DAMAGE = range(40, 50);
-const TORNADO_SPAWN_DISTANCE = 5;
+/** The tiles it was recorded rising on. */
+export const TORNADO_SPAWNS: readonly Tile[] = [tile(34, 41), tile(42, 35), tile(36, 42), tile(28, 30), tile(30, 44), tile(36, 46), tile(25, 35), tile(34, 44)];
+/** After a hit it stays on that tile, hidden in the graphic on the player, before it chases again. */
+const TORNADO_PAUSE = 7;
 
 export const MESSAGES = {
     stun: "Your spell stuns the Leviathan!",
@@ -338,26 +369,75 @@ export interface Pathfinder {
     walking: boolean;
 }
 
+/** What held when a player's attack was thrown: its damage is judged by that, not by when it lands. */
+export interface Shot {
+    /** Thrown while it was stunned: capped at 10. */
+    readonly stunned: boolean;
+    /** Thrown at the wound from behind it. */
+    readonly wound: boolean;
+    /** Thrown during a special: a third less. */
+    readonly special: boolean;
+    /** Thrown from inside the pathfinder's aura. */
+    readonly aura: boolean;
+}
+
+/** One step of the game's 8-way direction from [from] towards [to]: diagonal once the short side is over half the long one. */
+export function directionTowards(from: Tile, to: Tile): { dx: number; dz: number } {
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    const ax = Math.abs(dx);
+    const az = Math.abs(dz);
+    const diagonal = ax === az || (ax > az ? 2 * az > ax || (2 * az === ax && dx * dz < 0) : 2 * ax > az || (2 * ax === az && dx * dz > 0));
+    if (diagonal) return { dx: Math.sign(dx), dz: Math.sign(dz) };
+    return ax > az ? { dx: Math.sign(dx), dz: 0 } : { dx: 0, dz: Math.sign(dz) };
+}
+
+/** Where its orbs and spits leave from: two tiles out of its middle towards the target. */
+export function launchTile(to: Tile): Tile {
+    const { dx, dz } = directionTowards(CENTRE, to);
+    return translate(CENTRE, 2 * dx, 2 * dz);
+}
+
+const degreesTo = (t: Tile): number => ((Math.atan2(t.x - CENTRE.x, t.z - CENTRE.z) * 180) / Math.PI + 360) % 360;
+const wrapDegrees = (d: number): number => ((d % 360) + 360) % 360;
+/** Degrees clockwise from north as a Jagex bearing. */
+const jagexAngle = (degrees: number): number => normalise(Math.round(1024 + (degrees * FULL_TURN) / 360));
+
+/** The beam's first direction: the one at or anticlockwise of where it faces, less half a step (recorded). */
+export const firstBeam = (facing: number): number => wrapDegrees(BEAM_STEP / 2 + Math.floor((facing - BEAM_STEP) / BEAM_STEP) * BEAM_STEP);
+
+/** One tick's turn: a step towards [target], or none when that's under half a step away. */
+export function turnBeam(beam: number, target: Tile): number {
+    const towards = wrapDegrees(degreesTo(target) - beam + 180) - 180;
+    return Math.abs(towards) < BEAM_STEP / 2 ? beam : wrapDegrees(beam + Math.sign(towards) * BEAM_STEP);
+}
+
+/** Every fourth direction throws a burst of orbs. */
+export const onSpoke = (beam: number): boolean => Math.round((beam - BEAM_STEP / 2) / BEAM_STEP) % SPOKE_STEPS === 0;
+
 /** Hooks the renderer answers: graphics on the boss and its tails, rolls through engine accuracy. */
 export interface LeviathanHooks {
     /** A graphic that plays on the Leviathan itself (its lure lighting up, the beam). */
     bossSpot(spot: string): void;
-    /** The tails round the arena flinch (a stun, a weak-spot hit). */
-    tailsFlinch(): void;
-    /** An attack's damage through the engine's accuracy roll, 0..[max]. */
+    /** The tails round the arena flick: on a bite and on the roar of a weak-spot hit. */
+    tailsFlinch(on: "bite" | "wound"): void;
+    /** An attack's damage, 0..[max]: its orbs and bites never miss (recorded). */
     roll(style: OrbStyle, max: number): number;
+    /** The stun took hold: the player's next attack comes at once. */
+    stunLanded(): void;
 }
 
 const defaultHooks = (fx: Fx): LeviathanHooks => ({
     bossSpot: () => {},
     tailsFlinch: () => {},
+    stunLanded: () => {},
     roll: (_style, max) => fx.roll(range(0, max)),
 });
 
 /** What hit the player and whether the wiki counts it against a perfect kill. */
 export type DamageSource = "orb" | "bite" | "debris" | "chip" | "lightning" | "smoke" | "tornado";
 
-type PlanKind = "pause" | "bite" | "volley" | "stun" | "special" | "lightning" | "smoke" | "finish";
+type PlanKind = "pause" | "volley" | "stun" | "lightning" | "smoke" | "enrage";
 
 /**
  * The attack under way, as plain data: [at] is where it goes on from, [n] its loop count. Kept as data rather than
@@ -367,17 +447,16 @@ interface Plan {
     kind: PlanKind;
     at: number;
     n: number;
-    /** pause: ticks; finish: recovery ticks. */
+    /** pause, enrage: ticks to wait first. */
     ticks: number;
     /** volley: index into [VOLLEYS] it fires. */
     stage: number;
-    /** special: which one, and whether the tails flinch first (a weak-spot hit). */
-    special: Special;
-    flinch: boolean;
+    /** enrage: it was throwing an orb a tick, so its roar waits for the throw to end. */
+    trailing: boolean;
 }
 
 function newPlan(kind: PlanKind, fields: Partial<Plan> = {}): Plan {
-    return { kind, at: 0, n: 0, ticks: 0, stage: 0, special: "lightning", flinch: false, ...fields };
+    return { kind, at: 0, n: 0, ticks: 0, stage: 0, trailing: false, ...fields };
 }
 
 export class LeviathanFight {
@@ -392,21 +471,33 @@ export class LeviathanFight {
     private resets = 0;
     private damageSinceReset = 0;
     stunned = false;
-    private stunBearing = 0;
+    private stunTile: Tile = PLAYER_START;
+    /** The last tick an attack from behind finds the wound. */
+    private woundUntil = -1;
+    /** It holds still until then for a wound attack in flight. */
+    private woundHold = -1;
+    /** The attack a stun cut short, picked up again if the wound isn't hit. */
+    private paused: Plan | null = null;
+    /** At a fifth of its hitpoints it roars on its next action. */
+    private enrageDue = false;
     special: Special | null = null;
     nextSpecial: Special | null = null;
-    /** Where the lightning beam points, a Jagex bearing from the centre. */
-    beamAngle = 0;
+    /** Where the lightning beam points, in degrees clockwise from north; null before it shows. */
+    beamDegrees: number | null = null;
+    private spinDegrees = 0;
+    private beamTarget: Tile = PLAYER_START;
     beaming = false;
     /** The latest bearing the Leviathan faces when it's not following the player (stun, beam). */
     faceAngle: number | null = null;
     readonly rubble = new Map<string, Rubble>();
+    /** Tiles a rock is on its way to, with how many: no other rock is thrown there. */
+    private readonly falling = new Map<string, number>();
     pathfinder: Pathfinder | null = null;
     tornado: SimNpc | null = null;
-    private tornadoDue = false;
+    /** Until then the tornado stays where it caught the player, hidden. */
+    private tornadoStill = 0;
     private script: Plan | null = null;
     private wait = 0;
-    private lastAbility: "bite" | "volley" | null = null;
     private nextRockfall = 0;
     private nextEnragedOrb = 0;
     /** Tiles hit by the last beam sweep, for the renderer and tests. */
@@ -429,6 +520,7 @@ export class LeviathanFight {
     ) {
         this.rules = MODES[mode];
         this.boss = new SimNpc("npc.leviathan", BOSS_SW, this.rules.hitpoints);
+        this.stage = this.rules.opening;
         this.hooks = { ...defaultHooks(fx), ...hooks };
     }
 
@@ -471,8 +563,15 @@ export class LeviathanFight {
 
     /** Whether [t] is behind the Leviathan as it was stunned, where its wound is. */
     behind(t: Tile = this.player.tile): boolean {
-        const back = normalise(this.stunBearing + FULL_TURN / 2);
-        return Math.abs(turnDelta(bearing(CENTRE, t), back)) <= WEAK_SPOT_ARC;
+        return sectionsApart(t, this.stunTile) >= WOUND_SECTIONS;
+    }
+
+    get playerTile(): Tile {
+        return this.player.tile;
+    }
+
+    get tornadoHidden(): boolean {
+        return this.ticks < this.tornadoStill;
     }
 
     /** One game tick, after due hits have landed. */
@@ -485,13 +584,15 @@ export class LeviathanFight {
         }
         this.tickPathfinder();
         this.tickTornado();
+        if (this.ticks <= this.woundHold) return;
         if (this.script) {
             this.wait--;
             if (this.wait <= 0) this.advance();
         }
         if (this.script || this.dead) return;
-        if (this.phase === "enraged") this.enragedTurn();
-        else this.chooseAbility();
+        if (this.enrageDue) this.enrage(false);
+        else if (this.phase === "enraged") this.enragedTurn();
+        else this.run(newPlan("volley"));
     }
 
     private rise() {
@@ -509,6 +610,10 @@ export class LeviathanFight {
 
     private advance() {
         while (this.script && this.wait <= 0) {
+            if (this.enrageDue) {
+                this.enrage(false);
+                return;
+            }
             const script = this.script;
             const wait = this.step(script);
             if (this.script !== script) continue;
@@ -527,10 +632,6 @@ export class LeviathanFight {
                 case "pause":
                     if (plan.at++ === 0) return plan.ticks;
                     return null;
-                case "bite":
-                    if (plan.at++ > 0) return null;
-                    this.bite();
-                    return BITE_TICKS;
                 case "volley": {
                     const stage = VOLLEYS[plan.stage];
                     if (plan.at === 0) {
@@ -542,15 +643,16 @@ export class LeviathanFight {
                     }
                     if (plan.at === 1) {
                         if (plan.n < stage.shots) {
+                            if (this.bites()) return BITE_TICKS;
                             const styles: OrbStyle[] = stage.allStyles ? ["melee", "ranged", "magic"] : ["ranged", "magic"];
                             this.orb(this.fx.random.pick(styles), stage.travel, plan.n > 0 && stage.interval === 1);
                             plan.at = 2;
                             return 1;
                         }
-                        this.rockfall(true, true);
+                        this.roar(stage.interval === 1);
                         this.stage = Math.min(this.stage + 1, VOLLEYS.length - 1);
                         plan.at = 4;
-                        return RECOVERY;
+                        return stage.interval === 1 ? RECOVERY + 1 : RECOVERY;
                     }
                     if (plan.at === 2 && stage.interval > 1) {
                         this.fx.anim(this.boss, SEQ.orbSingle);
@@ -566,41 +668,56 @@ export class LeviathanFight {
                 }
                 case "stun":
                     if (plan.at++ === 0) return this.rules.stunTicks;
-                    this.endStun();
-                    return null;
-                case "special":
-                    if (plan.at === 0) {
-                        plan.at = 1;
-                        return 1;
-                    }
-                    if (plan.flinch) {
-                        this.fx.anim(this.boss, SEQ.stun);
-                        this.hooks.tailsFlinch();
-                    }
-                    plan.kind = plan.special;
-                    plan.at = 0;
-                    continue;
-                case "lightning":
-                    if (plan.at === 0) {
-                        this.startLightning();
-                        plan.at = 1;
-                    }
-                    if (plan.at === 1) {
-                        if (plan.n < LIGHTNING_END) this.lightningTick(plan.n++);
-                        else {
-                            this.beaming = false;
-                            this.fx.anim(this.boss, SEQ.beamEnd);
-                            plan.at = 2;
+                    if (plan.at === 2) {
+                        this.stunned = false;
+                        this.faceAngle = null;
+                        if (this.damageSinceReset >= this.boss.maxHp * RESET_DAMAGE) {
+                            this.resetVolleys();
+                            this.paused = null;
+                            return RECOVERY;
                         }
-                        return 1;
+                        return WOUND_LATE + 1;
                     }
-                    Object.assign(plan, { kind: "finish", at: 0, ticks: 3 });
-                    continue;
+                    this.script = this.paused;
+                    this.paused = null;
+                    return null;
+                case "lightning":
+                    switch (plan.at) {
+                        case 0:
+                            this.fx.message(MESSAGES.lightning, "a53fff");
+                            this.fx.sound("synth.dt2_levboss_lightning_start_01");
+                            plan.at = 1;
+                            return LIGHTNING_SPIN;
+                        case 1:
+                            this.spinDegrees = degreesTo(this.player.tile);
+                            this.faceAngle = jagexAngle(this.spinDegrees);
+                            this.beamDegrees = null;
+                            this.fx.anim(this.boss, SEQ.beamStart);
+                            plan.at = 2;
+                            return LIGHTNING_FIRST_BEAM - LIGHTNING_SPIN - 1;
+                        case 2:
+                            this.beamTarget = this.player.tile;
+                            plan.at = 3;
+                            return 1;
+                        case 3:
+                            if (plan.n++ < LIGHTNING_BEAMS) {
+                                this.beam();
+                                return 1;
+                            }
+                            this.beaming = false;
+                            this.beamTiles = [];
+                            this.fx.anim(this.boss, SEQ.beamEnd);
+                            plan.at = 4;
+                            return 1;
+                        case 4:
+                            this.endSpecial();
+                            plan.at = 5;
+                            return LIGHTNING_RECOVERY - 1;
+                    }
+                    return null;
                 case "smoke":
                     switch (plan.at) {
                         case 0:
-                            this.faceAngle = null;
-                            this.fx.anim(this.boss, SEQ.roar);
                             this.fx.message(MESSAGES.smoke, "a53fff");
                             plan.at = 1;
                             return SMOKE_SPIT_START;
@@ -609,39 +726,45 @@ export class LeviathanFight {
                             plan.at = 2;
                             return 1;
                         case 2:
+                            plan.n++;
+                            this.spit();
                             if (plan.n < SMOKE_SPITS) {
-                                plan.n++;
                                 this.fx.anim(this.boss, SEQ.spitLoop);
-                                this.spit();
                                 return 1;
                             }
+                            this.fx.anim(this.boss, SEQ.explode);
+                            this.hooks.bossSpot("spotanim.spotanim_leviathan_explode");
                             plan.at = 3;
                             return SMOKE_BLAST_DELAY;
                         case 3:
-                            this.fx.anim(this.boss, SEQ.explode);
+                            this.fx.anim(this.boss, SEQ.beamEnd);
                             this.hooks.bossSpot("spotanim.spotanim_leviathan_explode_02");
                             this.smokeWave();
                             plan.at = 4;
-                            return SMOKE_END_DELAY;
+                            return 1;
+                        case 4:
+                            this.endSpecial();
+                            plan.at = 5;
+                            return SMOKE_RECOVERY - 1;
                     }
-                    Object.assign(plan, { kind: "finish", at: 0, ticks: 4 });
-                    continue;
-                case "finish":
-                    if (plan.at++ === 0) {
-                        this.special = null;
-                        this.beaming = false;
-                        this.faceAngle = null;
-                        this.beamTiles = [];
-                        this.lastAbility = "volley";
-                        return plan.ticks;
-                    }
-                    if (this.phase === "enraged") {
-                        this.nextEnragedOrb = this.ticks;
-                        this.nextRockfall = Math.max(this.nextRockfall, this.ticks + ENRAGED_ROCKFALL_EVERY);
-                    } else this.run(newPlan("volley"));
+                    return null;
+                case "enrage":
+                    if (plan.at++ === 0 && plan.ticks > 0) return plan.ticks;
+                    this.roar(plan.trailing);
+                    this.summonPathfinder();
+                    this.nextRockfall = this.ticks + ENRAGED_ROCKFALL_FIRST;
+                    this.nextEnragedOrb = this.ticks + this.rules.enragedFirst;
                     return null;
             }
         }
+    }
+
+    private endSpecial() {
+        this.special = null;
+        this.beaming = false;
+        this.faceAngle = null;
+        this.beamDegrees = null;
+        this.beamTiles = [];
     }
 
     private interrupt() {
@@ -649,24 +772,16 @@ export class LeviathanFight {
         this.wait = 0;
     }
 
-    private chooseAbility() {
-        const canBite = this.besidePool(this.player.tile) && this.lastAbility !== "bite";
-        if (canBite && this.fx.random.bool()) {
-            this.lastAbility = "bite";
-            this.run(newPlan("bite"));
-            return;
-        }
-        this.lastAbility = "volley";
-        this.run(newPlan("volley"));
-    }
-
-    private bite() {
+    /** Beside the pool an attack now and then is a bite instead; it doesn't count as one of the volley's orbs. */
+    private bites(): boolean {
+        if (!this.besidePool(this.player.tile) || this.fx.random.next() >= this.rules.biteChance) return false;
         this.fx.anim(this.boss, this.fx.random.pick(SEQ.bite));
+        this.hooks.tailsFlinch("bite");
+        const prayed = this.player.protects("melee");
         this.fx.later(1, () => {
-            if (this.dead || !this.besidePool(this.player.tile)) return;
-            if (this.player.protects("melee")) return;
-            this.hurt(this.hooks.roll("melee", this.rules.biteMax), "bite");
+            if (!this.dead && !prayed) this.hurt(this.hooks.roll("melee", this.rules.biteMax), "bite", 0, "melee");
         });
+        return true;
     }
 
     /** Fires one orb; it hits on impact unless the matching prayer is up then. */
@@ -676,7 +791,8 @@ export class LeviathanFight {
         this.hooks.bossSpot(follow ? look.follow : look.launch);
         this.fx.sound(ORB_SOUNDS[style], this.boss);
         const ticks = orbTicks(travel);
-        this.fx.projectile(step(CENTRE, bearing(CENTRE, this.player.tile), 2.5), this.player, look.projectile, ticks, { start: 548, end: 100, delay: ORB_DELAY, travel, angle: 30, progress: 124 });
+        const delay = Math.min(ORB_DELAY, ticks * 30 - MIN_FLIGHT);
+        this.fx.projectile(launchTile(this.player.tile), this.player, look.projectile, ticks, { start: 550, end: 100, delay, travel: ticks * 30 - delay, angle: 30, progress: 124 });
         this.fx.later(ticks, () => this.orbLands(style, penetrates));
     }
 
@@ -689,71 +805,120 @@ export class LeviathanFight {
             return;
         }
         const rolled = this.hooks.roll(style, this.rules.orbMax[style]);
-        const damage = prayed ? Math.floor(rolled * PENETRATION) : rolled;
+        const damage = prayed ? Math.floor(rolled * this.rules.pierce) : rolled;
         if (!prayed) {
             this.orbsLanded++;
             this.fx.spot(ORBS[style].impact, this.player, 100);
             this.fx.sound(style === "ranged" ? "synth.dt2_levboss_ranged_impact_sound_01" : style === "magic" ? "synth.dt2_levboss_magic_impact_sound_01" : "synth.dt2_levboss_melee_impact_sound_01");
         }
-        this.hurt(damage, "orb");
+        this.hurt(damage, "orb", 0, PROTECTION[style]);
     }
 
-    private hurt(damage: number, source: DamageSource, delay = 0) {
+    private hurt(damage: number, source: DamageSource, delay = 0, need?: Protection) {
         if (damage <= 0) return;
         this.taken[source] += damage;
-        this.fx.hazard(this.player, damage, delay, source);
+        this.fx.hazard(this.player, damage, delay, source, need);
     }
 
-    /** The roar after a volley (or on its own when enraged): rocks fall, one lands for good on the player. */
-    private rockfall(animated: boolean, hints: boolean) {
-        if (animated) this.fx.anim(this.boss, SEQ.roar);
+    /** The roar after a volley: rocks fall and it chips you. After an orb a tick its throw ends first, the roar a tick later. */
+    private roar(trailing: boolean) {
+        this.fx.anim(this.boss, trailing ? SEQ.orbEnd : SEQ.roar);
         this.fx.sound("synth.rumbling");
-        if (hints && this.nextSpecial === null) {
+        this.rockfall();
+        this.fx.later(1, () => {
+            if (this.dead) return;
+            if (trailing) this.fx.anim(this.boss, SEQ.roar);
+            this.hurt(this.fx.roll(CHIP_DAMAGE), "chip");
+        });
+    }
+
+    /** One set of debris: a lasting rock on the player, loose ones round the arena, and the first time two that tell the special. */
+    private rockfall() {
+        const lasting = this.underPlayer();
+        if (this.nextSpecial === null) {
             const first: Special = this.fx.random.bool() ? "lightning" : "smoke";
             this.nextSpecial = first;
             for (const hint of HINTS[first]) {
                 const at = this.nearestFree(hint, HINT_RADIUS);
-                if (at) this.stayingBoulder(at);
+                if (at && !lasting.some((t) => sameTile(t, at))) lasting.push(at);
             }
         }
-        const free = this.freeTiles();
-        for (const at of this.fx.random.shuffle(free).slice(0, this.fx.roll(SCATTER))) this.breakingBoulder(at);
-        for (const at of this.underPlayer()) this.stayingBoulder(at);
-        if (animated) this.fx.later(2, () => this.hurt(this.fx.roll(CHIP_DAMAGE), "chip"));
+        for (const at of lasting) this.stayingBoulder(at);
+        for (const at of this.looseRocks()) this.breakingBoulder(at);
+    }
+
+    private weighted(weights: readonly number[]): number {
+        let left = this.fx.random.next() * weights.reduce((sum, w) => sum + w, 0);
+        for (let i = 0; i < weights.length; i++) {
+            left -= weights[i];
+            if (left < 0) return i;
+        }
+        return weights.length - 1;
+    }
+
+    private looseRocks(): Tile[] {
+        const pattern = ROCK_PATTERNS[this.weighted(ROCK_PATTERNS.map((p) => p.times))];
+        const rings: readonly number[] = pattern.rings;
+        const tiles = this.freeTiles().filter((t) => !this.falling.has(tileKey(t)) && (rings[chebyshev(t, CENTRE)] ?? 0) > 0);
+        const weights = tiles.map((t) => rings[chebyshev(t, CENTRE)]);
+        const out: Tile[] = [];
+        for (let left = pattern.least + this.weighted(pattern.counts); left > 0 && tiles.length > 0; left--) {
+            const i = this.weighted(weights);
+            out.push(tiles[i]);
+            tiles.splice(i, 1);
+            weights.splice(i, 1);
+        }
+        return out;
     }
 
     /** The tile(s) a roar drops lasting rubble on: the player's, or a plus round it when awakened. */
     private underPlayer(): Tile[] {
         const at = this.player.tile;
-        if (!inArena(at)) return [];
-        if (!this.rules.plusBoulders) return [at];
-        return [at, translate(at, 0, 1), translate(at, 1, 0), translate(at, 0, -1), translate(at, -1, 0)].filter((t) => this.free(t));
+        const tiles = this.rules.plusBoulders ? [at, translate(at, 0, 1), translate(at, 1, 0), translate(at, 0, -1), translate(at, -1, 0)] : [at];
+        return tiles.filter((t) => this.free(t) && !this.falling.has(tileKey(t)));
+    }
+
+    /** Runs [land] when the rock thrown at [at] comes down, and keeps the tile taken until then. */
+    private fall(at: Tile, ticks: number, land: () => void) {
+        const key = tileKey(at);
+        this.falling.set(key, (this.falling.get(key) ?? 0) + 1);
+        this.fx.later(ticks, () => {
+            const left = (this.falling.get(key) ?? 1) - 1;
+            if (left > 0) this.falling.set(key, left);
+            else this.falling.delete(key);
+            if (this.dead) return;
+            this.fx.sound("synth.barbassault_splat", at);
+            this.fx.sound("synth.dt2_levboss_brain_impact_01", at);
+            land();
+        });
     }
 
     private breakingBoulder(at: Tile) {
         const delay = this.fx.random.pick(BREAK_DELAYS);
         this.fx.spot(this.fx.random.pick(BREAK_SPOTS), at, 0, delay);
-        this.fx.later(landingTicks(delay), () => {
-            if (!this.dead && sameTile(this.player.tile, at)) this.hurt(this.fx.roll(BOULDER_DAMAGE), "debris", 1);
+        this.fall(at, landingTicks(delay), () => {
+            if (sameTile(this.player.tile, at)) this.hurt(this.fx.roll(BOULDER_DAMAGE), "debris");
         });
     }
 
     private stayingBoulder(at: Tile) {
         const angle = this.fx.random.nextInt(STAY_SPOTS.length);
         this.fx.spot(STAY_SPOTS[angle], at, 0, STAY_DELAY);
-        this.fx.later(landingTicks(STAY_DELAY), () => this.land(at, angle));
+        this.fall(at, landingTicks(STAY_DELAY), () => this.land(at, angle));
     }
 
-    /** A lasting rock lands: rubble that blocks the player and line of sight; whoever stood there is hit and shoved aside. */
-    private land(at: Tile, angle = this.fx.random.nextInt(STAY_SPOTS.length)) {
+    /**
+     * A lasting rock lands: rubble that blocks the player and line of sight. Whoever stood there is hit and pushed a
+     * tile south-west (recorded each time), or to another open tile beside it when that one is taken.
+     */
+    private land(at: Tile, angle: number) {
         if (this.dead || !this.free(at)) return;
         this.rubble.set(tileKey(at), { loc: this.fx.addLoc("loc.leviathan_rubble", at), angle });
         if (!sameTile(this.player.tile, at)) return;
-        this.hurt(this.fx.roll(BOULDER_DAMAGE), "debris", 1);
-        const out: Tile[] = [];
-        for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (dx || dz) out.push(translate(at, dx, dz));
-        const free = out.filter((t) => this.free(t));
-        if (free.length > 0) this.fx.teleport(this.player, this.fx.random.pick(free));
+        this.hurt(this.fx.roll(BOULDER_DAMAGE), "debris");
+        const southWest = translate(at, -1, -1);
+        const to = this.free(southWest) ? southWest : this.nearestFree(at, 1);
+        if (to) this.fx.teleport(this.player, to);
     }
 
     freeTiles(area: { minX: number; maxX: number; minZ: number; maxZ: number } = ARENA): Tile[] {
@@ -772,148 +937,128 @@ export class LeviathanFight {
         return null;
     }
 
-    /** A shadow spell landed on it (hit or splash): stuns it between and during volleys. */
-    shadowSpell(): boolean {
-        if (this.phase !== "fight" || this.stunned || this.special !== null || this.volleys < 1) return false;
-        this.interrupt();
+    /** A shadow spell took hold ([STUN_DELAY] ticks after the cast at [from]): stuns it between and during volleys. */
+    shadowSpell(from: Tile = this.player.tile): boolean {
+        if (this.phase !== "fight" || this.stunned || this.enrageDue || this.special !== null || this.volleys < 1) return false;
+        this.paused = this.script?.kind === "stun" ? this.paused : this.script;
         this.stunned = true;
-        this.stunBearing = bearing(CENTRE, this.player.tile);
-        this.faceAngle = this.stunBearing;
-        this.fx.anim(this.boss, SEQ.stun);
-        this.hooks.tailsFlinch();
+        this.stunTile = from;
+        this.woundUntil = this.ticks + this.rules.stunTicks + WOUND_LATE;
+        this.faceAngle = bearing(CENTRE, from);
+        this.fx.later(1, () => {
+            if (this.stunned) this.hooks.bossSpot("spotanim.shadow_barrage_impact_large");
+        });
         this.fx.message(MESSAGES.stun, "06600c");
+        this.hooks.stunLanded();
         this.run(newPlan("stun"));
         return true;
     }
 
-    private endStun() {
-        this.stunned = false;
-        this.faceAngle = null;
-        if (this.damageSinceReset >= this.boss.maxHp * RESET_DAMAGE) this.resetVolleys();
-        this.lastAbility = "volley";
-        this.run(newPlan("volley"));
-    }
-
-    /** A counted stun sends the volleys back to the list's (n + 1)th entry after its nth reset (wiki). */
+    /**
+     * A counted stun sends the volleys back to the list's (n + 1)th entry after its nth reset (wiki); awakened, every
+     * recorded reset went to the third.
+     */
     private resetVolleys() {
         this.resets++;
-        this.stage = Math.min(this.stage, this.resets);
+        this.stage = this.mode === "awakened" ? 2 : Math.min(this.stage, this.resets);
         this.damageSinceReset = 0;
     }
 
+    /** A player's attack leaves for it now: what its damage will be judged by. */
+    launch(): Shot {
+        const wound = this.phase === "fight" && this.special === null && this.ticks <= this.woundUntil && this.behind();
+        if (wound) this.woundHold = this.ticks + WOUND_HOLD;
+        return { stunned: this.stunned, wound, special: this.special !== null, aura: this.phase === "enraged" && this.inAura() };
+    }
+
+    /** A roll from a raised minimum: twice, keeping the higher, as 525 recorded hits fit best. */
+    private raisedRoll(maxHit: number, minimum: number): number {
+        const roll = () => this.fx.roll(range(Math.floor(maxHit * minimum), maxHit));
+        return Math.max(roll(), roll());
+    }
+
     /**
-     * A player hit landing on it, rolled 0..[maxHit] by the engine. Stunned, it takes 10 at most unless
-     * hit from behind; from behind ranged hits at least 65% of the max and magic hits double, and the
-     * hit sets off its special. Specials take a third off. Enraged, the pathfinder's aura lifts ranged
-     * to at least a fifth of the max and doubles magic.
+     * A player hit landing on it, rolled 0..[maxHit] by the engine and judged by when it was thrown ([shot]). Thrown
+     * at it stunned, it takes 10 at most unless it hits the wound; there ranged rolls from 65% of the max, magic hits
+     * double, and the hit sets off its special. Specials take a third off. From the pathfinder's aura ranged rolls
+     * from a fifth of the max and magic doubles.
      */
-    hitBoss(rolled: number, style: "melee" | "ranged" | "magic", maxHit: number): number {
+    hitBoss(rolled: number, style: "melee" | "ranged" | "magic", maxHit: number, shot: Shot = this.launch()): number {
         if (this.phase === "submerged" || this.dead) return 0;
         let damage = Math.max(0, rolled);
-        const wasStunned = this.stunned;
-        if (this.stunned) {
-            if (this.behind()) {
-                if (style === "ranged") damage = Math.max(damage, Math.floor(maxHit * WEAK_SPOT_RANGED_MIN));
-                if (style === "magic") damage *= 2;
-                this.weakSpot();
-            } else damage = Math.min(damage, STUNNED_CAP);
-        } else if (this.special !== null) damage = Math.floor(damage * SPECIAL_DAMAGE);
-        else if (this.phase === "enraged" && this.inAura()) {
-            if (style === "ranged") damage = Math.max(damage, Math.floor(maxHit * AURA_RANGED_MIN));
+        if (shot.wound || shot.aura) {
+            if (style === "ranged") damage = this.raisedRoll(maxHit, shot.wound ? WEAK_SPOT_RANGED_MIN : AURA_RANGED_MIN);
             if (style === "magic") damage *= 2;
-        }
+        } else if (shot.stunned) damage = Math.min(damage, STUNNED_CAP);
+        else if (shot.special) damage = Math.floor(damage * SPECIAL_DAMAGE);
         const dealt = Math.min(this.boss.hp, damage);
         this.boss.hp -= dealt;
         this.damageSinceReset += dealt;
-        if (this.boss.hp <= 0) this.die();
-        else {
-            if (this.phase === "fight" && this.boss.hp <= this.boss.maxHp * ENRAGE_FRACTION) this.enrage(wasStunned);
-            if (this.rules.tornado && !this.tornado && !this.tornadoDue && this.boss.hp <= this.boss.maxHp * TORNADO_FRACTION) this.tornadoDue = true;
+        if (this.boss.hp <= 0) {
+            this.die();
+            return dealt;
+        }
+        const enrages = this.phase === "fight" && this.boss.hp <= this.boss.maxHp * ENRAGE_FRACTION;
+        if (shot.wound && this.phase === "fight" && this.special === null) this.weakSpot(enrages);
+        else if (enrages && this.special !== null) this.enrage(false);
+        else if (enrages) {
+            this.enrageDue = true;
+            if (this.stunned) this.wait = 0;
         }
         return dealt;
     }
 
-    private weakSpot() {
+    /** The wound was hit: it roars out of the stun into its next special, or, at a fifth of its hitpoints, into its enrage. */
+    private weakSpot(enrages: boolean) {
         this.interrupt();
+        this.paused = null;
         this.stunned = false;
+        this.faceAngle = null;
+        this.woundUntil = -1;
+        this.woundHold = -1;
         this.resetVolleys();
         const special: Special = this.nextSpecial ?? (this.fx.random.bool() ? "lightning" : "smoke");
         this.nextSpecial = special === "lightning" ? "smoke" : "lightning";
-        this.special = special;
         this.fx.message(MESSAGES.weakSpot, "06600c");
-        this.run(newPlan("special", { special, flinch: true }));
+        this.fx.anim(this.boss, SEQ.roar);
+        this.hooks.tailsFlinch("wound");
+        if (enrages) {
+            this.fx.message(special === "lightning" ? MESSAGES.lightning : MESSAGES.smoke, "a53fff");
+            this.enrage(true);
+            return;
+        }
+        this.special = special;
+        this.run(newPlan(special));
     }
 
-    private startLightning() {
-        this.beamAngle = bearing(CENTRE, this.player.tile);
-        this.faceAngle = this.beamAngle;
-        this.fx.message(MESSAGES.lightning, "a53fff");
-        this.fx.anim(this.boss, SEQ.beamStart);
+    /** One tick of the beam: it lights its direction's tiles, hits whoever began the tick on one and throws orbs on a spoke. */
+    private beam() {
+        const beam = this.beamDegrees === null ? firstBeam(this.spinDegrees) : turnBeam(this.beamDegrees, this.beamTarget);
+        this.beamTarget = this.player.tile;
+        this.beamDegrees = beam;
+        this.beaming = true;
+        this.faceAngle = jagexAngle(beam);
+        this.beamTiles = [...BEAM_TILES[beam]];
+        this.fx.anim(this.boss, SEQ.beamLoop);
+        this.fx.sound("synth.dt2_levboss_lightning_attack_01");
         this.hooks.bossSpot("spotanim.beam_360_attack_vfx_01");
-    }
-
-    private lightningTick(t: number) {
-        if (t % LIGHTNING_ORB_EVERY === 0) this.lightningOrbs();
-        if (t < LIGHTNING_WINDUP) this.turnBeam(WINDUP_TURN);
-        else {
-            this.beaming = true;
-            this.fx.anim(this.boss, SEQ.beamLoop);
-            this.hooks.bossSpot("spotanim.beam_360_attack_vfx_01");
-            this.fireBeam();
-            this.turnBeam(BEAM_TURN);
-        }
-    }
-
-    private turnBeam(maxStep: number) {
-        const wanted = bearing(CENTRE, this.player.tile);
-        const delta = Math.max(-maxStep, Math.min(maxStep, turnDelta(wanted, this.beamAngle)));
-        this.beamAngle = normalise(this.beamAngle + delta);
-        this.faceAngle = this.beamAngle;
-    }
-
-    /** The tiles one sweep of the beam covers: a cone from the centre, a tile wider every three tiles out. */
-    beamCone(angle: number = this.beamAngle): Tile[] {
-        const struck = new Map<string, Tile>();
-        for (let depth = 1; depth <= BEAM_LENGTH; depth++) {
-            const width = 1 + Math.floor((depth - 1) / BEAM_WIDEN_EVERY);
-            const forward = step(CENTRE, angle, depth);
-            const tiles = [forward];
-            for (let side = 1; side < width; side++) {
-                const offset = Math.floor((side + 1) / 2);
-                const perpendicular = angle + (side % 2 === 1 ? PERPENDICULAR : -PERPENDICULAR);
-                tiles.push(step(forward, perpendicular, offset));
-            }
-            for (const t of tiles) {
-                if (width > 1 && !inArena(t)) continue;
-                struck.set(tileKey(t), t);
-            }
-        }
-        return [...struck.values()];
-    }
-
-    private fireBeam() {
-        const cone = this.beamCone();
-        this.beamTiles = cone;
-        cone.forEach((t, i) => {
-            if (this.open(t)) this.fx.spot("spotanim.vfx_leviathan_360_ground", t, 0, 2 + 2 * Math.min(i, BEAM_LENGTH));
-        });
-        if (cone.some((t) => sameTile(t, this.player.tile))) this.hurt(this.fx.roll(LIGHTNING_DAMAGE), "lightning", 1);
+        for (const t of this.beamTiles) this.fx.spot("spotanim.vfx_leviathan_360_ground", t, 0, 2 * chebyshev(t, CENTRE));
+        if (this.beamTiles.some((t) => sameTile(t, this.player.tile))) this.hurt(this.fx.roll(BEAM_DAMAGE), "lightning");
+        if (onSpoke(beam)) this.lightningOrbs();
     }
 
     private lightningOrbs() {
-        const struck = new Map<string, Tile>();
-        for (const strip of STRIPS) for (const t of this.fx.random.shuffle(this.freeTiles(strip)).slice(0, this.fx.roll(LIGHTNING_ORBS))) struck.set(tileKey(t), t);
-        if (this.fx.random.nextInt(LIGHTNING_PLAYER_CHANCE) === 0) {
-            const p = this.player.tile;
-            if (STRIPS.some((s) => p.x >= s.minX && p.x <= s.maxX && p.z >= s.minZ && p.z <= s.maxZ)) struck.set(tileKey(p), p);
-        }
-        for (const at of struck.values()) {
-            this.fx.projectile(CENTRE, at, "spotanim.dt2_leviathan_bomb01", LIGHTNING_ORB_CYCLES / 30, { start: 800, end: 0, delay: 40, travel: LIGHTNING_ORB_CYCLES - 40, angle: 3 });
-            this.fx.spot("spotanim.gargboss_debris_shadow_90", at, 0, LIGHTNING_ORB_CYCLES - SHADOW_LEAD);
-            this.fx.spot("spotanim.vfx_leviathan_360_lightning", at, 0, LIGHTNING_ORB_CYCLES);
-            this.fx.later(LIGHTNING_ORB_CYCLES / 30, () => {
-                this.fx.sound("synth.dt2_levboss_lightning_attack_01", at);
-                if (!this.dead && sameTile(this.player.tile, at)) this.hurt(this.fx.roll(LIGHTNING_DAMAGE), "lightning", 1);
+        const count = 1 + this.weighted(BURST_COUNTS);
+        for (const at of this.fx.random.shuffle([...LIGHTNING_ORB_TILES]).slice(0, count)) {
+            const ticks = this.fx.random.pick(LIGHTNING_ORB_TICKS);
+            const delay = 20 * (ticks - 3);
+            this.fx.projectile(CENTRE, at, "spotanim.dt2_leviathan_bomb01", ticks, { start: 800, end: 0, delay, travel: ticks * 30 - delay, angle: 3, progress: 200 });
+            this.fx.spot("spotanim.gargboss_debris_shadow_90", at, 0, 30 * (ticks - 3));
+            this.fx.later(ticks, () => {
+                if (this.dead || this.phase === "enraged") return;
+                this.fx.spot("spotanim.vfx_leviathan_360_lightning", at);
+                this.fx.sound("synth.dt2_levboss_lightning_impact_02", at);
+                if (sameTile(this.player.tile, at)) this.hurt(this.fx.roll(LIGHTNING_ORB_DAMAGE), "lightning");
             });
         }
     }
@@ -921,80 +1066,63 @@ export class LeviathanFight {
     /** Spits a rock at the player's tile; it lands two ticks later as lasting rubble. */
     private spit() {
         const at = this.player.tile;
-        if (!this.free(at)) return;
-        this.fx.projectile(step(CENTRE, bearing(CENTRE, at), 2.5), at, "spotanim.projanim_brain_01", DEBRIS_TICKS, { start: 600, end: 0, travel: DEBRIS_TICKS * 30, angle: 40 });
-        this.fx.spot("spotanim.gargboss_debris_shadow_90", at);
+        this.fx.projectile(launchTile(at), at, "spotanim.projanim_brain_01", DEBRIS_TICKS, { start: 600, end: 100, delay: 0, travel: DEBRIS_TICKS * 30, angle: 40, progress: 80 });
         this.fx.later(DEBRIS_TICKS, () => {
-            if (this.dead) return;
+            if (this.dead || this.special !== "smoke" || !this.free(at)) return;
             this.fx.spot("spotanim.projanim_brain_01_impact_01", at);
-            this.land(at);
+            this.fx.sound("synth.barbassault_splat", at);
+            this.land(at, 0);
         });
     }
 
     /** The blast rolls out over every tile it can see; only rubble between it and the player saves them. */
     private smokeWave() {
+        this.fx.sound("synth.dt2_levboss_explosion_01");
         for (const t of this.freeTiles()) if (this.seen(t)) this.fx.spot(smokeSpot(t), t, 0, smokeDelay(t));
-        const at = this.player.tile;
-        this.fx.later(Math.floor(smokeDelay(at) / 30), () => {
-            if (this.dead || !this.seen(this.player.tile)) return;
-            this.hurt(this.fx.roll(this.rules.smoke), "smoke", 1);
-        });
+        if (this.seen(this.player.tile)) this.hurt(this.fx.roll(this.rules.smoke), "smoke");
     }
 
-    /** Enrage at a fifth of its hitpoints; a hit that gets there while it's stunned is answered with a special (wiki). */
-    private enrage(retaliate = false) {
-        const chosen = this.special !== null;
-        const special: Special | null = retaliate ? (this.special ?? this.nextSpecial ?? (this.fx.random.bool() ? "lightning" : "smoke")) : null;
+    /**
+     * Enrage at a fifth of its hitpoints: a roar's rocks and the pathfinder's arrival, on its next action, or the tick
+     * after a weak-spot hit that got it there (recorded: the special that hit called for never comes).
+     */
+    private enrage(wounded: boolean) {
+        const trailing = wounded || (this.script?.kind === "volley" && VOLLEYS[this.script.stage].interval === 1);
         this.phase = "enraged";
+        this.enrageDue = false;
         this.interrupt();
+        this.paused = null;
         this.stunned = false;
-        this.special = null;
-        this.beaming = false;
-        this.faceAngle = null;
-        this.beamTiles = [];
-        this.summonPathfinder();
-        this.fx.later(PATHFINDER_SPAWN_DELAY, () => {
-            if (!this.dead) this.fx.message(MESSAGES.enrage, "ff289d");
-        });
-        this.rockfall(true, false);
-        this.nextRockfall = this.ticks + RECOVERY + ENRAGED_ROCKFALL_EVERY;
-        this.nextEnragedOrb = this.ticks + RECOVERY;
-        if (special !== null) {
-            if (!chosen) this.nextSpecial = special === "lightning" ? "smoke" : "lightning";
-            this.special = special;
-            this.run(newPlan("special", { special }));
-            return;
-        }
-        this.run(newPlan("pause", { ticks: RECOVERY }));
+        this.woundHold = -1;
+        this.endSpecial();
+        this.run(newPlan("enrage", { trailing, ticks: wounded ? 1 : 0 }));
     }
 
     private enragedTurn() {
         if (this.ticks >= this.nextRockfall) {
             this.nextRockfall = this.ticks + ENRAGED_ROCKFALL_EVERY;
-            this.rockfall(false, false);
+            this.rockfall();
         }
         if (this.ticks < this.nextEnragedOrb) return;
         this.nextEnragedOrb = this.ticks + this.rules.enragedRate;
-        if (this.besidePool(this.player.tile) && this.lastAbility !== "bite" && this.fx.random.bool()) {
-            this.lastAbility = "bite";
+        if (this.bites()) {
             this.nextEnragedOrb = this.ticks + BITE_TICKS;
-            this.run(newPlan("bite"));
             return;
         }
-        this.lastAbility = "volley";
-        this.orb(this.fx.random.pick(["ranged", "magic"] as const), ENRAGED_TRAVEL, false, true);
-        this.fx.later(1, () => {
-            if (!this.dead) this.fx.anim(this.boss, SEQ.orbSingle);
-        });
+        const looping = this.rules.enragedRate === 1;
+        this.orb(this.fx.random.pick(["ranged", "magic"] as const), this.rules.enragedTravel, looping, this.pathfinder !== null);
+        if (!looping)
+            this.fx.later(1, () => {
+                if (!this.dead) this.fx.anim(this.boss, SEQ.orbSingle);
+            });
     }
 
+    /** Its arrival shows at once on the first corner, clockwise from the north-west, with no lasting rock near its middle. */
     private summonPathfinder() {
+        const rocks = [...this.rubble.values()].map((r) => r.loc.tile);
         const corner = Math.max(
             0,
-            PATHFINDER_CORNERS.findIndex((sw) => {
-                for (let dx = 0; dx < PATHFINDER_SIZE; dx++) for (let dz = 0; dz < PATHFINDER_SIZE; dz++) if (this.rubble.has(tileKey(translate(sw, dx, dz)))) return false;
-                return true;
-            }),
+            PATHFINDER_CORNERS.findIndex((sw) => rocks.every((t) => chebyshev(t, translate(sw, 1, 1)) > PATHFINDER_CLEARANCE)),
         );
         const sw = PATHFINDER_CORNERS[corner];
         const middle = translate(sw, 1, 1);
@@ -1009,6 +1137,7 @@ export class LeviathanFight {
                 this.fx.spot("spotanim.leviathan_buff_spawn", translate(middle, dx, dz), 124, pulse * 30);
         this.fx.later(PATHFINDER_SPAWN_DELAY, () => {
             if (this.dead) return;
+            this.fx.message(MESSAGES.enrage, "ff289d");
             const npc = new SimNpc("npc.leviathan_buff_npc", sw, 1);
             this.pathfinder = { npc, corner, walking: false };
             this.fx.anim(npc, "seq.npc_buff01_spawn01");
@@ -1030,27 +1159,29 @@ export class LeviathanFight {
         p.npc.tile = translate(p.npc.tile, Math.sign(target.x - p.npc.tile.x), Math.sign(target.z - p.npc.tile.z));
     }
 
-    /** Awakened, from half hitpoints: a tornado homes in on the player and hits them on contact. */
+    /**
+     * Awakened, from half hitpoints: a tornado steps onto the tile you stood on as the tick began, over pool and
+     * rubble alike, and catches you only if you end the tick there. It hits a tick later and stays there 7 ticks.
+     */
     private tickTornado() {
-        if (this.tornadoDue && !this.tornado && this.phase !== "submerged") {
-            this.tornadoDue = false;
-            this.tornado = new SimNpc("npc.leviathan_tornado", this.tornadoSpawn(), 1);
+        const t = this.tornado;
+        if (!t) {
+            if (!this.rules.tornado || this.boss.hp > this.boss.maxHp * TORNADO_FRACTION) return;
+            this.tornado = new SimNpc("npc.leviathan_tornado", this.fx.random.pick(TORNADO_SPAWNS), 1);
             return;
         }
-        const t = this.tornado;
-        if (!t) return;
+        if (this.ticks < this.tornadoStill) return;
         const p = this.player.tile;
-        const next = translate(t.tile, Math.sign(p.x - t.tile.x), Math.sign(p.z - t.tile.z));
-        t.tile = this.free(next) || !inArena(next) ? next : translate(t.tile, Math.sign(p.x - t.tile.x), 0);
-        if (sameTile(t.tile, p)) {
+        if (this.ticks !== this.tornadoStill && sameTile(t.tile, p)) {
             this.hurt(this.fx.roll(TORNADO_DAMAGE), "tornado");
-            t.tile = this.tornadoSpawn();
+            this.fx.spot("spotanim.leviathan_tornado_spotanim", this.player);
+            this.tornadoStill = this.ticks + TORNADO_PAUSE;
+            return;
         }
-    }
-
-    private tornadoSpawn(): Tile {
-        const far = this.freeTiles().filter((t) => chebyshev(t, this.player.tile) >= TORNADO_SPAWN_DISTANCE && chebyshev(t, this.player.tile) <= TORNADO_SPAWN_DISTANCE + 2);
-        return far.length > 0 ? this.fx.random.pick(far) : this.fx.random.pick(this.freeTiles());
+        const { dx, dz } = directionTowards(t.tile, p);
+        const next = translate(t.tile, dx, dz);
+        const overPool = next.x >= BOSS_SW.x - 1 && next.x <= BOSS_SW.x + SIZE && next.z >= BOSS_SW.z - 1 && next.z <= BOSS_SW.z + SIZE;
+        if (overPool || PLATFORM.has(tileKey(next))) t.tile = next;
     }
 
     private die() {

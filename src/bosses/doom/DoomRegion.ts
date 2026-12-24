@@ -60,6 +60,9 @@ const OVERHEAD: Record<OrbStyle, "Protect from Melee" | "Protect from Range" | "
 };
 
 /** What a player's hit carried while it flew: whether it was demonbane (for the shield) and whether it kills larvae like demonbane. */
+/** The player's attack delay once the engine has counted a tick off a delay set to 0. */
+const PASSED_DELAY = -1;
+
 interface Incoming {
     bane: boolean;
     larvaBane: boolean;
@@ -71,9 +74,10 @@ function incomingOf(projectile: Projectile): Incoming {
     return { bane, larvaBane: bane || AYAK.test(name) || HOLY_WATER.test(name) };
 }
 
-/** Remembers what each hit on [mob] carried until it lands. */
-function trackIncoming(mob: { current: Incoming | null }, projectile: Projectile) {
+/** Remembers what each hit on [mob] carried until it lands, and tells [fired] an attack was launched. */
+function trackIncoming(mob: { current: Incoming | null; fired?: (incoming: Incoming) => void }, projectile: Projectile) {
     const incoming = incomingOf(projectile);
+    mob.fired?.(incoming);
     const beforeHit = projectile.beforeHit.bind(projectile);
     projectile.beforeHit = () => {
         mob.current = incoming;
@@ -88,6 +92,7 @@ class DoomMob extends MonsterMob {
     /** Which npc bundle is drawn: the one holding the sequence it last started (see DOOM_GROUPS). */
     bundle: DoomNpc = "npc.dom_boss";
     current: Incoming | null = null;
+    fired?: (incoming: Incoming) => void;
 
     constructor(
         region: Region,
@@ -167,6 +172,7 @@ class DoomMob extends MonsterMob {
 /** A demonic larva: crawls where the fight moves it, prays what its colour says, dies to two hits (one demonbane). */
 class LarvaMob extends MonsterMob {
     current: Incoming | null = null;
+    fired?: (incoming: Incoming) => void;
 
     constructor(
         region: Region,
@@ -185,7 +191,34 @@ class LarvaMob extends MonsterMob {
         super.addProjectile(projectile);
     }
 
+    /** Whether the hits in the air will kill it. */
+    get doomed(): boolean {
+        const coming = this.incomingProjectiles.reduce((sum, p) => {
+            const style: OrbStyle = p.weapon instanceof MagicWeapon ? "magic" : p.weapon instanceof RangedWeapon ? "ranged" : "melee";
+            return sum + (LARVA_PRAYS[this.larva.kind].includes(style) ? 0 : incomingOf(p).larvaBane ? 2 : 1);
+        }, 0);
+        return coming >= this.larva.npc.hp;
+    }
+
     readonly isDemon = true;
+}
+
+/** Volatile earth: any hit destroys it. */
+class NodeMob extends MonsterMob {
+    fired?: (incoming: Incoming) => void;
+
+    override incomingAttackRollModifiers(): IncomingAttackRollModifiers {
+        return { guaranteedHit: true, maxDamage: false };
+    }
+
+    override addProjectile(projectile: Projectile) {
+        this.fired?.(incomingOf(projectile));
+        super.addProjectile(projectile);
+    }
+
+    get doomed(): boolean {
+        return this.incomingProjectiles.length > 0;
+    }
 }
 
 export class DoomController extends MonsterRoomController {
@@ -215,7 +248,11 @@ export class DoomController extends MonsterRoomController {
             this.bridge.sim,
             {
                 walkable: (t) => onFloor(t) && !this.walls(t),
-                roll: (style, max) => this.roll(style, max),
+                roll: (style, max, sure) => (sure ? Math.max(1, this.fx.random.nextInt(max + 1)) : this.roll(style, max)),
+                doomed: (npc) => {
+                    const mob = this.mobs.get(npc);
+                    return mob instanceof LarvaMob && mob.doomed;
+                },
                 envenom: () => this.bridge.poison.envenom(),
                 strengthBonus: () => player.bonuses?.other?.meleeStrength ?? 0,
                 restore: (hitpoints, prayer, special) => {
@@ -264,9 +301,47 @@ export class DoomController extends MonsterRoomController {
         return Math.max(0, weapon.damage);
     }
 
+    /** The delay the player had left when an attack was let through it, or null when none was. */
+    private heldDelay: number | null = null;
+    private letThrough: Incoming | null = null;
+    /** The charge whose one early punish was used. */
+    private punishedCharge = -1;
+
+    /**
+     * Larvae, volatile earth and the melee punish can be attacked while an earlier attack's delay runs (wiki). A
+     * demonbane weapon or the Eye of Ayak adds none of its own on a larva or volatile earth; anything else restarts
+     * the delay. Hits already on their way to finish the target hold the player's fire.
+     */
+    private attacksThroughDelay() {
+        const player = this.player;
+        if (this.heldDelay !== null) {
+            const left = this.heldDelay - 1;
+            if (!this.letThrough) player.attackDelay = left + (player.attackDelay - PASSED_DELAY);
+            else if (this.letThrough.larvaBane) player.attackDelay = left + Math.max(0, player.attackDelay - player.attackSpeed);
+            this.heldDelay = null;
+            this.letThrough = null;
+        }
+        const target = player.aggro;
+        const small = target instanceof LarvaMob || target instanceof NodeMob;
+        if (small && target.doomed) {
+            player.attackDelay = Math.max(player.attackDelay, 2);
+            return;
+        }
+        const charge = this.fight.charge;
+        const punish = target !== null && target === this.boss && charge?.kind === "melee" && charge.startedAt !== this.punishedCharge && player.equipment.weapon instanceof MeleeWeapon && !player.manualSpellCastSelection;
+        if (!small && !punish) return;
+        this.heldDelay = Math.max(1, player.attackDelay);
+        player.attackDelay = 0;
+        (target as LarvaMob | NodeMob | DoomMob).fired = (incoming) => {
+            this.letThrough = punish ? { bane: false, larvaBane: false } : incoming;
+            if (punish) this.punishedCharge = charge!.startedAt;
+        };
+    }
+
     protected step() {
         this.ops.tick();
         this.fight.tick();
+        this.attacksThroughDelay();
         this.syncBoss();
         this.syncLarvae();
         this.syncNodes();
@@ -298,7 +373,7 @@ export class DoomController extends MonsterRoomController {
             death: "seq.dom_despawn",
             regenTicks: 1_000_000,
             stationary: true,
-            targetable: () => fight.present,
+            targetable: () => fight.present && !fight.shieldBroken,
             model: () => mob?.bundle ?? "npc.dom_boss",
             meter: () => (fight.present ? fight.shownHp : null),
             overheads: () => (fight.praysDistance ? ["Protect from Range", "Protect from Magic"] : []),
@@ -357,7 +432,6 @@ export class DoomController extends MonsterRoomController {
                 const incoming = mob?.current ?? null;
                 if (mob) mob.current = null;
                 const dealt = fight.larvaHit(larva, style === "melee" ? "melee" : style === "ranged" ? "ranged" : "magic", incoming?.larvaBane ?? false);
-                if (incoming?.larvaBane && dealt > 0 && !larva.npc.alive) this.player.attackDelay = 0;
                 return dealt;
             },
         };
@@ -387,7 +461,7 @@ export class DoomController extends MonsterRoomController {
         const fight = this.fight;
         for (const node of fight.nodes) {
             if (this.nodeMobs.has(node) || node.gone || node.popped) continue;
-            const mob = new MonsterMob(this.region, toTrainer(node.npc.tile), node.npc, {
+            const mob = new NodeMob(this.region, toTrainer(node.npc.tile), node.npc, {
                 name: "Volatile earth",
                 npc: "npc.dom_shockwave_path_node",
                 seqs: NODE_SEQS,
@@ -406,7 +480,6 @@ export class DoomController extends MonsterRoomController {
                 attack: () => false,
                 hit: () => fight.nodeHit(node),
             });
-            mob.incomingAttackRollModifiers = () => ({ guaranteedHit: true, maxDamage: false });
             this.add(mob);
             this.nodeMobs.set(node, mob);
             mob.play("seq.area_node_spawn");

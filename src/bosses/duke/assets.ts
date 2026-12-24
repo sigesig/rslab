@@ -41,8 +41,8 @@ export const DUKE_LOCS = {
  * slots it never plays repeat its first sequence, which the bundle stores once.
  */
 export const DUKE_GROUPS = {
-    "npc.duke_sucellus_asleep": [SEQ.asleep, SEQ.wake, SEQ.reset],
-    "npc.duke_sucellus_awake": [SEQ.idle, SEQ.melee, SEQ.magic, SEQ.flare, SEQ.gaze],
+    "npc.duke_sucellus_asleep": [SEQ.asleep, SEQ.reset],
+    "npc.duke_sucellus_awake": [SEQ.idle, SEQ.wake, SEQ.melee, SEQ.magic, SEQ.flare, SEQ.gaze],
     "npc.duke_sucellus_dead": ["seq.npc_duke_sucellus01_death_singleframe_01", SEQ.death],
 } as const satisfies Record<string, readonly Gameval[]>;
 
@@ -89,6 +89,8 @@ const DUKE_SPOTANIMS = [
     SPOT.stunned,
     SPOT.freeze,
     SPOT.orbWarning,
+    SPOT.orbBurst,
+    SPOT.bile,
 ] as const satisfies readonly Gameval[];
 
 export const ASSETS = {

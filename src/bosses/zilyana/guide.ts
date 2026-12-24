@@ -26,7 +26,7 @@ export const guide: GuideStep[] = [
     {
         see: "Zilyana dies",
         act: "Kill the guards, or leave them",
-        note: "Everything comes back 1:30 after she dies. Growler first if he is on you.",
+        note: "Everything comes back about 1:35 after she falls. Growler first if he is on you.",
     },
     {
         see: "Low on prayer",

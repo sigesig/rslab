@@ -12,7 +12,7 @@ export const LEVIATHAN_SEQS = [
     SEQ.orbStart,
     SEQ.orbLoop,
     SEQ.orbSingle,
-    SEQ.stun,
+    SEQ.orbEnd,
     SEQ.stunIdle,
     SEQ.roar,
     SEQ.beamStart,
@@ -25,7 +25,7 @@ export const LEVIATHAN_SEQS = [
 ] as const satisfies readonly Gameval[];
 
 export const PATHFINDER_SEQS = ["seq.npc_buff01_idle01", "seq.npc_buff01_spawn01", "seq.npc_buff01_despawn01"] as const satisfies readonly Gameval[];
-export const TAIL_SEQS = ["seq.npc_leviathan_tail01_idle01", "seq.npc_leviathan_tail01_stun01", "seq.npc_leviathan_tail01_stunvariant01", "seq.npc_leviathan_tail01_stunvariant02"] as const satisfies readonly Gameval[];
+export const TAIL_SEQS = ["seq.npc_leviathan_tail01_idle01", "seq.npc_leviathan_tail01_stun01", "seq.npc_leviathan_tail01_stunvariant01", "seq.npc_leviathan_tail01_stunvariant02", "seq.npc_leviathan_tail01_melee01", "seq.npc_leviathan_tail01_meleevariant01", "seq.npc_leviathan_tail01_meleevariant02"] as const satisfies readonly Gameval[];
 
 export const LEVIATHAN_SPOTANIMS = [
     ...Object.values(ORBS).flatMap((o) => [o.projectile, o.launch, o.follow, o.impact]),
@@ -41,7 +41,10 @@ export const LEVIATHAN_SPOTANIMS = [
     "spotanim.vfx_leviathan_360_lightning",
     "spotanim.dt2_leviathan_bomb01",
     "spotanim.gargboss_debris_shadow_90",
+    "spotanim.spotanim_leviathan_explode",
     "spotanim.spotanim_leviathan_explode_02",
+    "spotanim.shadow_barrage_impact_large",
+    "spotanim.leviathan_tornado_spotanim",
     "spotanim.leviathan_buff_spawn",
 ] as const satisfies readonly Gameval[];
 

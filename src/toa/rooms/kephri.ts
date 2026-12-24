@@ -564,7 +564,7 @@ export class KephriFight {
         const p = this.player;
         if (!p.alive || !this.dung.has(tileKey(p.tile))) return;
         this.fx.say(p, "Ouch!");
-        this.fx.hazard(p, Math.max(1, this.scaling.maxHit(PILE_DAMAGE)));
+        this.fx.hazard(p, Math.max(1, this.scaling.maxHit(PILE_DAMAGE)), 0, "Dung pile");
         this.shove(p);
     }
 
@@ -609,7 +609,7 @@ export class KephriFight {
         const egg = { npc, dark };
         this.eggs.push(egg);
         this.fx.anim(npc, "seq.nightmare_infection_spotanim_spawn");
-        if (sameTile(this.player.tile, at)) this.fx.hazard(this.player, Math.max(1, this.scaling.maxHit(EGG_PLACED_DAMAGE)));
+        if (sameTile(this.player.tile, at)) this.fx.hazard(this.player, Math.max(1, this.scaling.maxHit(EGG_PLACED_DAMAGE)), 0, "Falling egg");
         this.later(EGG_DETONATE_DELAY, () => this.detonate(egg));
     }
 
@@ -639,7 +639,7 @@ export class KephriFight {
         for (let dx = -1; dx <= 1; dx++)
             for (let dz = -1; dz <= 1; dz++) this.fx.spot(this.fx.random.pick(EXPLOSIONS), translate(egg.npc.tile, dx, dz), 38);
         if (chebyshev(this.player.tile, egg.npc.tile) <= 1)
-            this.fx.hazard(this.player, this.fx.roll(range(0, this.scaling.maxHit(EGG_EXPLOSION))));
+            this.fx.hazard(this.player, this.fx.roll(range(0, this.scaling.maxHit(EGG_EXPLOSION))), 0, "Exploding egg");
     }
 
     hitAgile(npc: SimNpc, damage: number): number {
@@ -856,7 +856,7 @@ export class KephriFight {
         this.fx.anim(guardian.npc, "seq.npc_scarab_ranged_attack");
         const flight = Math.max(1, Math.floor((SPIT_FLIGHT_BASE + SPIT_FLIGHT_PER_TILE * distance) / CYCLES_PER_TICK));
         this.fx.projectile(guardian.npc, p, "spotanim.toa_scarab_ranged_projectile01", flight, SCARAB_SHOT);
-        this.fx.hazard(p, this.fx.roll(range(0, this.scaling.maxHit(SPIT_MAX))), flight);
+        this.fx.hazard(p, this.fx.roll(range(0, this.scaling.maxHit(SPIT_MAX))), flight, "Spitting scarab");
         if (!guardian.poisoned) {
             guardian.poisoned = true;
             this.later(flight, () => {
@@ -890,7 +890,7 @@ export class KephriFight {
             const prayed = p.protects("magic");
             this.later(ARCANE_HIT_DELAY, () => {
                 if (prayed || p.protects("magic")) damage = this.scaling.prayed(damage, BLAST_PENETRATION);
-                this.fx.hazard(p, damage);
+                this.fx.hazard(p, damage, 0, "Arcane scarab", "magic");
             });
         }
         this.relocate(guardian);

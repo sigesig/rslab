@@ -217,3 +217,150 @@ test("geometry: edge distance, car destinations stay in the arena, lines are Bre
     assert.deepEqual(line[line.length - 1], tile(4, 2));
     assert.equal(line.length, 4);
 });
+
+/** The ticks (from [from]) an animation or spot of [name] was played on. */
+function ticksOf(s: ReturnType<typeof setup>, name: string, ticks: number): number[] {
+    const out: number[] = [];
+    for (let i = 1; i <= ticks; i++) {
+        const seen = s.events.length;
+        s.run(1);
+        if (s.events.slice(seen).some((e) => (e.kind === "npc-anim" && e.seq === name) || ((e.kind === "spot" || e.kind === "projectile") && e.spot === name))) out.push(i);
+    }
+    return out;
+}
+
+function shielded(level: number, seed = 3) {
+    const s = setup({ level, seed });
+    s.run(5);
+    s.fight.boss.hp = 400;
+    until(s, () => s.fight.form === "shielded");
+    return s;
+}
+
+test("captures: a broken shield digs in at once, is underground 5 ticks later and pays 4 + 1 per 2 ticks it stood", () => {
+    const s = shielded(8);
+    s.run(10);
+    const before = s.fight.boss.hp;
+    s.fight.bossHit(SHIELD_POOL, "ranged", true);
+    assert.equal(s.fight.shieldBroken, true);
+    assert.equal(s.fight.bossHit(50, "ranged", true), 0);
+    s.run(4);
+    assert.equal(s.fight.form, "shielded");
+    s.run(1);
+    assert.equal(s.fight.form, "burrowed");
+    assert.equal(s.fight.boss.hp, before);
+    s.run(2);
+    assert.equal(before - s.fight.boss.hp, 4 + 5);
+});
+
+test("captures: its own beam lands a tick after it fires and the shield ends 2 ticks after, at no cost", () => {
+    const s = shielded(8);
+    const fired = ticksOf(s, "seq.dom_beam_fire", 17);
+    assert.deepEqual(fired, [17]);
+    const beam = s.fight.taken.beam;
+    s.run(1);
+    assert.equal(s.fight.taken.beam - beam, 99);
+    const dug = ticksOf(s, "seq.dom_burrow", 3);
+    assert.deepEqual(dug, [1]);
+});
+
+test("captures: larvae reaching a shielded Doom heal the shield, not its hitpoints", () => {
+    const s = shielded(8);
+    s.fight.bossHit(200, "ranged", true);
+    const hp = s.fight.boss.hp;
+    let guard = 0;
+    while (s.fight.charges === 0 && guard++ < 60) {
+        if (s.fight.charge && s.fight.charge.endsAt - s.fight.ticks < 3) s.fight.bossHit(1, "ranged", true);
+        s.run(1);
+    }
+    assert.ok(s.fight.charges > 0);
+    assert.equal(s.fight.boss.hp, hp);
+    assert.ok(s.fight.bossHeals.length > 0);
+});
+
+test("captures: after surfacing it attacks 5 ticks on, the earth rises 6 on, 5 waves from 27 on, 2 apart, and it attacks the tick after", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+        const s = shielded(8, seed);
+        s.player.tile = tile(41, 47);
+        s.fight.bossHit(SHIELD_POOL, "ranged", true);
+        until(s, () => s.fight.form === "burrowed", 10);
+        until(s, () => s.fight.form === "fight", 120);
+        s.player.tile = s.fight.centre.x > 31 ? tile(20, 48) : tile(42, 48);
+        const surfaced = s.fight.ticks;
+        const attacks: number[] = [];
+        let rocks = 0;
+        const waves: number[] = [];
+        let nodes = -1;
+        for (let i = 1; i <= 36; i++) {
+            const seen = s.events.length;
+            const wave = s.fight.taken.shockwave;
+            s.player.hp = 99;
+            s.run(1);
+            const names = s.events.slice(seen).flatMap((e) => (e.kind === "npc-anim" ? [e.seq] : []));
+            if (names.some((n) => n === "seq.dom_standard_range_attack" || n === "seq.dom_rock_throw_attack")) attacks.push(s.fight.ticks - surfaced);
+            if (names.includes("seq.dom_rock_throw_attack") && i <= 27) rocks++;
+            if (s.fight.taken.shockwave > wave) waves.push(s.fight.ticks - surfaced);
+            if (nodes < 0 && s.fight.nodes.some((n) => !n.gone)) nodes = s.fight.ticks - surfaced;
+        }
+        assert.equal(attacks[0], 5, `seed ${seed}`);
+        assert.equal(nodes, 6);
+        assert.ok(s.fight.nodes.length >= 14 && s.fight.nodes.length <= 27);
+        assert.ok(rocks >= 1, `seed ${seed}: no rock throw before the waves`);
+        assert.deepEqual(waves, [27, 29, 31, 33, 35]);
+        assert.ok(attacks.filter((t) => t < 36).every((t) => t <= 17), `seed ${seed}: ${attacks}`);
+        assert.ok(attacks.includes(36), `seed ${seed}: ${attacks}`);
+    }
+});
+
+test("captures: standing diagonally beside it draws the tongue; two tiles off it never does", () => {
+    for (const [at, tongue] of [[tile(28, 34), true], [tile(27, 33), false]] as const) {
+        const s = setup({ at });
+        const seen = ticksOf(s, "seq.dom_melee_attack", 30);
+        assert.equal(seen.length > 0, tongue);
+    }
+});
+
+test("captures: larvae go straight until level then diagonally, and are gone after 30 ticks", () => {
+    const s = setup({ level: 4 });
+    s.run(5);
+    until(s, () => s.fight.larvae.length > 0);
+    const larva = s.fight.larvae[0];
+    larva.npc.tile = tile(CENTRE.x - 9, CENTRE.z - 4);
+    const born = larva.bornAt;
+    const trail: string[] = [];
+    while (larva.alive && s.fight.ticks < born + 40) {
+        const at = tileKey(larva.npc.tile);
+        if (trail[trail.length - 1] !== at) trail.push(at);
+        s.run(1);
+    }
+    assert.deepEqual(trail.slice(0, 7), [22, 23, 24, 25, 26, 27, 28].map((x, i) => tileKey(tile(x, i < 6 ? 33 : 34))));
+    const stuck = setup({ level: 4 });
+    stuck.run(5);
+    until(stuck, () => stuck.fight.larvae.length > 0);
+    const walled = stuck.fight.larvae[0];
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (dx || dz) stuck.fight.rocks.set(tileKey(translate(walled.npc.tile, dx, dz)), translate(walled.npc.tile, dx, dz));
+    until(stuck, () => walled.gone, 31);
+    assert.equal(stuck.fight.ticks - walled.bornAt, 30);
+});
+
+test("captures: a spray of acid is a chain from 3 tiles out, never on the player's tile", () => {
+    const s = setup({ level: 8 });
+    s.run(5);
+    for (let i = 0; i < 40; i++) {
+        s.player.hp = 99;
+        if (s.fight.charge) {
+            s.run(1);
+            continue;
+        }
+        s.fight.acid.clear();
+        s.player.tile = translate(CENTRE, 6, 0);
+        s.fight.bossHit(1, "ranged", false);
+        s.run(1);
+        const tiles = [...s.fight.acid.values()].map((a) => a.tile);
+        assert.ok(tiles.length >= 1 && tiles.length <= 4);
+        assert.ok(tiles.some((t) => [translate(CENTRE, 3, 0), translate(CENTRE, -3, 0), translate(CENTRE, 0, 3), translate(CENTRE, 0, -3)].some((f) => tileKey(f) === tileKey(t))));
+        assert.ok(!tiles.some((t) => tileKey(t) === tileKey(s.player.tile)));
+        s.fight.boss.hp = 675;
+        s.player.hp = 99;
+    }
+});

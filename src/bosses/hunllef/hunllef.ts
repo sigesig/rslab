@@ -198,6 +198,9 @@ export class HunllefFight {
     offPrayer = 0;
     floor: Floor | null = null;
     readonly tornadoes: Tornado[] = [];
+    /** Drills turn these off to leave one mechanic. */
+    floorOn = true;
+    tornadoesOn = true;
 
     private cycle = 0;
     private readyAt = FIRST_ATTACK;
@@ -255,7 +258,7 @@ export class HunllefFight {
             this.stomp();
             return true;
         }
-        if (this.sinceTornado >= this.tornadoAt && this.cycle < ATTACKS_PER_STYLE - 1) {
+        if (this.tornadoesOn && this.sinceTornado >= this.tornadoAt && this.cycle < ATTACKS_PER_STYLE - 1) {
             this.summonTornadoes();
         } else if (this.style === "ranged") {
             this.ranged();
@@ -311,7 +314,7 @@ export class HunllefFight {
         this.fx.anim(this.boss, "seq.hunllef_attack_ranged");
         this.fx.sound(style === "ranged" ? "synth.sote_hunleff_ranged" : "synth.sote_hunleff_magic", this.boss);
         this.fx.projectile(this.centre, this.player, spot + this.rules.suffix, PROJECTILE_TICKS, PROJECTILE_HEIGHTS);
-        this.fx.hazard(this.player, damage, PROJECTILE_TICKS, style === "ranged" ? "Ranged attacks" : "Magic attacks");
+        this.fx.hazard(this.player, damage, PROJECTILE_TICKS, style === "ranged" ? "Ranged attacks" : "Magic attacks", style === "ranged" ? "missiles" : "magic");
         if (impact) this.fx.later(PROJECTILE_TICKS, () => this.fx.spot(impact + this.rules.suffix, this.player, 124));
         return damage;
     }
@@ -340,6 +343,11 @@ export class HunllefFight {
         this.fx.anim(this.boss, "seq.hunllef_attack_melee");
         this.fx.message(MESSAGES.stomp);
         this.fx.hazard(this.player, this.roll("typeless", maxHit(this.mode, this.tiers(), false)), STOMP_DELAY, "Stomp");
+    }
+
+    /** Its next attack that can be a tornado summon is one. */
+    tornadoesSoon(): void {
+        this.tornadoAt = 0;
     }
 
     private summonTornadoes(): void {
@@ -380,7 +388,7 @@ export class HunllefFight {
 
     /** Burning tiles: a new pattern (never the same twice running) warns, burns, then the next one starts. */
     private tickFloor(): void {
-        if (this.dead) return;
+        if (this.dead || !this.floorOn) return;
         if (!this.floor) {
             if (this.ticks >= this.floorAt) this.newPattern();
             return;

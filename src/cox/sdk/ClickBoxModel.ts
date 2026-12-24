@@ -1,29 +1,41 @@
+import type { Model } from "osrs-sdk";
 import * as THREE from "three";
-import type { Location3, Model, Renderable } from "osrs-sdk";
 
-/** Draws nothing but can be clicked: for something the room's scenery already draws, which the engine never clicks. */
+/** Where the invisible box you click stands, in tiles from its npc's south-west corner. */
+export interface ClickBox {
+    width: number;
+    depth: number;
+    height: number;
+    east?: number;
+    north?: number;
+}
+
+type At = Parameters<Model["draw"]>[3];
+
+/** Something to click that draws nothing: scenery the map already draws (map scenery can't be clicked). */
 export class ClickBoxModel implements Model {
-    private readonly mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
+    private readonly mesh: THREE.Mesh;
 
     constructor(
-        owner: Renderable,
-        private readonly tiles: number,
-        private readonly height: number,
+        private readonly box: ClickBox,
+        unit: object,
     ) {
-        this.mesh = new THREE.Mesh(new THREE.BoxGeometry(tiles, height, tiles), new THREE.MeshBasicMaterial({ visible: false }));
-        this.mesh.userData.clickable = owner.selectable;
-        this.mesh.userData.unit = owner;
+        this.mesh = new THREE.Mesh(new THREE.BoxGeometry(box.width, box.height, box.depth));
+        this.mesh.visible = false;
+        this.mesh.userData.clickable = true;
+        this.mesh.userData.unit = unit;
     }
 
-    draw(scene: THREE.Scene, _clockDelta: number, _tickPercent: number, { x, y, z }: Location3) {
+    draw(scene: THREE.Scene, _clockDelta: number, _tickPercent: number, at: At) {
         if (this.mesh.parent !== scene) scene.add(this.mesh);
-        this.mesh.position.set(x + this.tiles / 2, z + this.height / 2, y - this.tiles / 2);
+        const { width, depth, height, east = 0, north = 0 } = this.box;
+        this.mesh.position.set(at.x + east + width / 2, at.z + height / 2, at.y - north - depth / 2);
+        this.mesh.updateMatrixWorld();
     }
 
     destroy(scene: THREE.Scene) {
         scene.remove(this.mesh);
         this.mesh.geometry.dispose();
-        this.mesh.material.dispose();
     }
 
     getWorldPosition() {

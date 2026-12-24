@@ -9,6 +9,7 @@ import { toTrainer } from "../../cox/sdk/coords";
 import { MonsterMob, beside, fixedMax, stepMob } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
 import { RoomRegion } from "../../cox/sdk/RoomRegion";
+import { showNow } from "../../cox/sdk/showNow";
 import { UseMob } from "../../cox/sdk/UseMob";
 import {
     AKKHA_BASE_HP,
@@ -169,16 +170,10 @@ class AkkhaController extends MonsterRoomController {
         }
     }
 
-    /**
-     * Adds a light or orb so it draws from this tick on. The engine holds mobs added mid-tick until
-     * the next one, which cut each two-tick memory light down to one tick on screen.
-     */
+    /** Adds a light or orb, drawn from this tick on: each memory light only lasts two. */
     private showNow(mob: UseMob) {
         this.region.addMob(mob);
-        const waiting = this.region.newMobs.indexOf(mob);
-        if (waiting < 0) return;
-        this.region.newMobs.splice(waiting, 1);
-        this.region.mobs.unshift(mob);
+        showNow(this.region, mob);
     }
 
     /** Akkha leaves the arena while the memory lights play, and comes back at his spawn. */

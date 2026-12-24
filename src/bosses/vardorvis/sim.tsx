@@ -6,7 +6,7 @@ import { DT2_MODE, startChoice } from "../../site/practice/choices";
 import { ModelStrip, spriteNamed } from "../../boss-kit/ModelStrip";
 import SPRITES from "./sprites.json";
 import { VardorvisRegion, vardorvisLoadout, vardorvisScytheLoadout } from "./VardorvisRegion";
-import { ENRAGE_FRACTION, MODES, VardorvisMode } from "./vardorvis";
+import { MODES, VardorvisMode } from "./vardorvis";
 
 const modeOf = (params: URLSearchParams): VardorvisMode => (params.get("mode") === "awakened" ? "awakened" : "normal");
 
@@ -149,7 +149,7 @@ export default bossSim({
     applyStart: (region) => {
         const fight = region.controller?.fight;
         if (!fight) return false;
-        fight.boss.hp = Math.ceil(fight.boss.maxHp * ENRAGE_FRACTION);
+        fight.boss.hp = fight.rules.enrageBelow;
         return true;
     },
 });

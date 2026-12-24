@@ -29,6 +29,7 @@ export const KREE_SPOTANIMS = [
     "spotanim.godwars_armadyl_bolt_attack_spotanim",
     "spotanim.godwars_armadyl_bolt_attack_projanim",
     "spotanim.godwars_armadyl_bolt_hit_spotanim",
+    "spotanim.failedspell_impact",
 ] as const satisfies readonly Gameval[];
 
 const animationsOf = (seqs: readonly Gameval[]) => Object.fromEntries(seqs.map((name, i) => [`s${i}`, gv(name)]));

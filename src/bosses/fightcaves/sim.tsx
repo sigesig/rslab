@@ -6,6 +6,7 @@ import { usePoll, setParam } from "../../boss-kit/hooks";
 import { FightCavesRegion } from "./FightCavesRegion";
 import { JAD_WAVE, ROTATIONS, SPAWN_CYCLE, ROTATION_STARTS, WAVES, waveSpawns } from "./caves";
 import { caveLoadouts } from "./loadouts";
+import { PrayerDrill, refill } from "../../core/drills";
 
 /** Jad already below half health with his four healers out. */
 const HEALERS_START = "healers";
@@ -87,4 +88,11 @@ export default bossSim({
     },
     kills: (region) => region.controller?.run.won ? 1 : 0,
     setup: [START],
+    drills: {
+        jad: (region) => {
+            const controller = region.controller!;
+            controller.healersOn = false;
+            return new PrayerDrill(() => controller.jad && refill(controller.jad.npc));
+        },
+    },
 });

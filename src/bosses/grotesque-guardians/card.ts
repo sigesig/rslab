@@ -13,7 +13,7 @@ export const card: BossCard = {
     cover: { file: "Fighting Grotesque Guardians.png" },
     art: { query: "seed=1&phase=lightning", wait: 16, yaw: Math.PI, pitch: -0.75, distance: 16 },
     loop: [
-        { label: "Dawn, then 50%", kind: "ranged" },
+        { label: "Dawn, then 55%", kind: "ranged" },
         { label: "Dusk + falling rocks", kind: "melee" },
         { label: "Lightning, spheres", kind: "special" },
         { label: "Enraged Dusk: prison", kind: "phase" },

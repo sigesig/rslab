@@ -2,7 +2,7 @@ import { ImageLoader, Item, MagicWeapon, MeleeWeapon, Pathing, Player } from "os
 import type { ItemName, Loadout, Weapon } from "osrs-sdk";
 import { FxEvent } from "../../core/fx";
 import { Tile, tile } from "../../core/tile";
-import { locFacing, toTrainer } from "../../cox/sdk/coords";
+import { locFacing, toSim, toTrainer } from "../../cox/sdk/coords";
 import { Errands } from "../../cox/sdk/Errand";
 import { MonsterMob, MonsterSpec } from "../../cox/sdk/MonsterMob";
 import { MonsterRoomController } from "../../cox/sdk/MonsterRoom";
@@ -197,6 +197,10 @@ class DukeController extends MonsterRoomController {
             bossSpot: (spot) => this.boss?.addSpotAnim({ id: gv(spot as Gameval), channel: "lure" }),
             eye: (opened) => this.showGazeEye(opened),
             frozen: () => player.frozen > 0,
+            between: (from, to) => {
+                const { path } = Pathing.path(region, toTrainer(from), toTrainer(to), 2, player);
+                return path.length >= 2 ? toSim(path[0]) : to;
+            },
         });
         const fight = this.fight;
         const rules = MODES[mode];

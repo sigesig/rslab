@@ -102,13 +102,15 @@ export const BALL_DELAY = 51;
 export const BALL_LENGTH = -5;
 export const BALL_STEP = 10;
 export const ballCycles = (distance: number) => BALL_DELAY + BALL_LENGTH + BALL_STEP * Math.max(1, distance);
-/** The hit lands 1 + end/30 ticks after the throw (the server's rule); the ball is drawn arriving by then. */
-export const ballTicks = (distance: number) => 1 + Math.floor(ballCycles(distance) / 30);
-export const ballHeights = (distance: number, start = 172): ProjectileHeights => ({
+/**
+ * The hit lands floor(end / 30) ticks after the throw, which is the wiki's magic hit delay (1 + (1 + distance) / 3) and
+ * what Scim.GG's captures show for npc shots; the ball is drawn arriving on that tick.
+ */
+export const ballTicks = (distance: number) => Math.max(1, Math.floor(ballCycles(distance) / 30));
+export const ballHeights = (start = 172): ProjectileHeights => ({
     start,
     end: 124,
     delay: BALL_DELAY,
-    travel: ballCycles(distance) - BALL_DELAY,
     angle: 16,
     progress: 64,
     forward: 2,
@@ -354,7 +356,7 @@ export class CerberusFight {
         if (style === "melee") return { kind: "standard", style, ticks: 0, triple };
         const distance = Math.max(1, this.distance());
         const ticks = ballTicks(distance);
-        this.fx.projectile(this.boss, this.player, style === "magic" ? "spotanim.hh_hellfire_burst" : "spotanim.hh_bone_ball_spin", ticks, ballHeights(distance, style === "magic" ? 150 : 200));
+        this.fx.projectile(this.boss, this.player, style === "magic" ? "spotanim.hh_hellfire_burst" : "spotanim.hh_bone_ball_spin", ticks, ballHeights(style === "magic" ? 150 : 200));
         this.after(ticks, () => this.fx.spot(style === "magic" ? "spotanim.hh_hellfire_hit" : "spotanim.hh_bone_ball_burst", this.player, 0));
         return { kind: "standard", style, ticks, triple };
     }
@@ -393,7 +395,7 @@ export class CerberusFight {
                 const damage = prayed ? 0 : this.world.soulDamage();
                 this.after(SOUL_FLIGHT, () => {
                     if (prayed) this.player.drain("prayer", drain);
-                    else this.fx.hazard(this.player, damage, 0, "Summoned soul");
+                    else this.fx.hazard(this.player, damage, 0, "Summoned soul", PROTECTION[soul.style]);
                 });
                 out.push({ kind: "soul", soul, ticks: SOUL_FLIGHT });
             } else if (soul.attacked && this.ticks === soul.leftAt) this.fx.say(soul.npc, this.pick(SOUL_WORDS));

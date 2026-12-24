@@ -25,10 +25,14 @@ export const SERGEANT_SEQS = [
 ] as const satisfies readonly Gameval[];
 
 export const GRAARDOR_SPOTANIMS = [
+    "spotanim.godwars_bandos_spot",
     "spotanim.godwars_bandos_proj",
+    "spotanim.windwave_impact",
+    "spotanim.failedspell_impact",
     "spotanim.godwars_goblin2_sonic_attk_spot",
     "spotanim.godwars_goblin2_sonic_attk_proj",
-    "spotanim.godwars_goblin2_sonic_impact",
+    "spotanim.earthwave_impact",
+    "spotanim.godwars_sergeant_goblin3_ranged",
     "spotanim.godwars_goblin3_handaxe_proj",
 ] as const satisfies readonly Gameval[];
 

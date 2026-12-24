@@ -7,6 +7,7 @@ import {
   CacheRenderModel,
   CacheRenderReferences,
   DelayedAction,
+  ProjectileOptions,
   EquipmentControls,
   Collision,
   Region,
@@ -805,7 +806,7 @@ export class SolHeredit extends Mob {
             this,
             this.aggro,
             "stab",
-            { visuals: { hidden: true }, setDelay: 0 },
+            { visuals: { hidden: true }, setDelay: 0, source: "Grapple" } as ProjectileOptions,
           ),
         );
         EquipmentControls.instance?.resetEquipmentInteractions();
@@ -864,7 +865,7 @@ export class SolHeredit extends Mob {
         this,
         this.aggro,
         "stab",
-        { visuals: { hidden: true }, setDelay: 1, checkPrayerAtHit: true },
+        { visuals: { hidden: true }, setDelay: 1, checkPrayerAtHit: true, source: "Triple parry" } as ProjectileOptions,
       ),
     );
   };

@@ -1,5 +1,5 @@
-import { CACHE_ASSETS, MagicWeapon, MeleeWeapon, Pathing, Player, Projectile, RangedWeapon, Region } from "osrs-sdk";
-import type { IncomingAttackRoll, IncomingAttackRollModifiers, Loadout, Weapon } from "osrs-sdk";
+import { CACHE_ASSETS, Pathing, Player, Projectile, Region } from "osrs-sdk";
+import type { IncomingAttackRoll, IncomingAttackRollModifiers, Loadout } from "osrs-sdk";
 import { SimNpc } from "../../core/actors";
 import { FxEvent } from "../../core/fx";
 import { Tile, tile, tileKey } from "../../core/tile";
@@ -15,7 +15,7 @@ import { installShadowSpells, isShadowSpell } from "../../boss-kit/gear";
 import type { Gameval } from "../../generated/gamevals";
 import { gv } from "../../assets";
 import { LEVIATHAN_SEQS, PATHFINDER_SEQS, RUBBLE_MODEL, TAIL_SEQS } from "./assets";
-import { ARENA, BOSS_SW, CENTRE, FULL_TURN, LeviathanFight, LeviathanMode, MODES, OrbStyle, PATHFINDER_SIZE, PLAYER_START, SEQ, SIZE, bearing, inArena } from "./leviathan";
+import { ARENA, BOSS_SW, CENTRE, FULL_TURN, LeviathanFight, LeviathanMode, MODES, PATHFINDER_SIZE, PLAYER_START, SEQ, SIZE, STUN_DELAY, Shot, bearing, inArena } from "./leviathan";
 
 const items = CACHE_ASSETS.items;
 
@@ -66,7 +66,10 @@ const TAILS: { npc: Gameval; at: Tile; faces: Tile }[] = [
     { npc: "npc.leviathan_tail_ring_3", at: tile(48, 53), faces: tile(33, 36) },
 ];
 const TAIL_SIZE = 7;
-const TAIL_FLINCH: Gameval[] = ["seq.npc_leviathan_tail01_stun01", "seq.npc_leviathan_tail01_stunvariant01", "seq.npc_leviathan_tail01_stunvariant02"];
+const TAIL_FLINCH: Record<"bite" | "wound", Gameval[]> = {
+    bite: ["seq.npc_leviathan_tail01_melee01", "seq.npc_leviathan_tail01_meleevariant01", "seq.npc_leviathan_tail01_meleevariant02"],
+    wound: ["seq.npc_leviathan_tail01_stun01", "seq.npc_leviathan_tail01_stunvariant01", "seq.npc_leviathan_tail01_stunvariant02"],
+};
 
 /** The pool round the Leviathan: the blocked tiles in this box. */
 const POOL = { minX: BOSS_SW.x - 1, maxX: BOSS_SW.x + SIZE, minZ: BOSS_SW.z - 1, maxZ: BOSS_SW.z + SIZE };
@@ -77,10 +80,11 @@ function rotationFor(cx: number, cy: number, angle: number): number {
     return -Pathing.angle(cx, cy, cx - Math.sin(theta) * 10, cy + Math.cos(theta) * 10);
 }
 
-/** What the boss needs to know about a hit while it flies: the attacker's max hit and whether it was a shadow spell. */
+/** What the boss needs to know about a hit while it flies: its max, what held as it left, and whether it stunned. */
 interface Incoming {
     max: number;
-    shadow: boolean;
+    shot: Shot;
+    stuns: boolean;
 }
 
 /** The Leviathan: never moves, hidden under water until it rises, turns to its beam, and reads each hit's max. */
@@ -92,6 +96,7 @@ class LeviathanMob extends MonsterMob {
         region: Region,
         location: { x: number; y: number },
         private readonly fight: LeviathanFight,
+        private readonly later: (ticks: number, run: () => void) => void,
         spec: MonsterSpec,
     ) {
         super(region, location, fight.boss, spec);
@@ -119,7 +124,11 @@ class LeviathanMob extends MonsterMob {
     }
 
     override addProjectile(projectile: Projectile) {
-        const incoming: Incoming = { max: this.lastMax, shadow: isShadowSpell(projectile.weapon) };
+        const incoming: Incoming = { max: this.lastMax, shot: this.fight.launch(), stuns: false };
+        if (isShadowSpell(projectile.weapon)) {
+            const from = this.fight.playerTile;
+            this.later(STUN_DELAY, () => (incoming.stuns = this.fight.shadowSpell(from)));
+        }
         const beforeHit = projectile.beforeHit.bind(projectile);
         projectile.beforeHit = () => {
             this.current = incoming;
@@ -132,7 +141,6 @@ class LeviathanMob extends MonsterMob {
 class LeviathanController extends MonsterRoomController {
     readonly fight: LeviathanFight;
     private readonly boss: LeviathanMob;
-    private readonly weapons: Record<OrbStyle, Weapon> = { melee: new MeleeWeapon(), ranged: new RangedWeapon(), magic: new MagicWeapon() };
     private readonly tails: PropMob[] = [];
     private readonly rubbleMobs = new Map<string, { mob: UseMob; move: number; los: number }>();
     private pathfinderMob: PropMob | null = null;
@@ -145,12 +153,13 @@ class LeviathanController extends MonsterRoomController {
         const pool = (t: Tile) => t.x >= POOL.minX && t.x <= POOL.maxX && t.z >= POOL.minZ && t.z <= POOL.maxZ && !!(region.mapFlags(t.x, 63 - t.z) & Region.MAP_FULL);
         this.fight = new LeviathanFight(this.fx, mode, open, pool, this.bridge.sim, {
             bossSpot: (spot) => this.boss?.addSpotAnim({ id: gvId(spot), channel: "lure" }),
-            tailsFlinch: () => this.tails.forEach((t) => t.play(this.fx.random.pick(TAIL_FLINCH))),
-            roll: (style, max) => this.roll(style, max),
+            tailsFlinch: (on) => this.tails.forEach((t) => t.play(this.fx.random.pick(TAIL_FLINCH[on]))),
+            roll: (_style, max) => this.fx.random.nextInt(max + 1),
+            stunLanded: () => (this.player.attackDelay = 0),
         });
         const fight = this.fight;
         const rules = MODES[mode];
-        this.boss = new LeviathanMob(region, toTrainer(BOSS_SW), fight, {
+        this.boss = new LeviathanMob(region, toTrainer(BOSS_SW), fight, (ticks, run) => this.fx.later(ticks, run), {
             name: mode === "awakened" ? "The Leviathan (awakened)" : "The Leviathan",
             npc: "npc.leviathan",
             seqs: LEVIATHAN_SEQS,
@@ -170,12 +179,14 @@ class LeviathanController extends MonsterRoomController {
             hit: (rolled, style) => {
                 const incoming = this.boss.current;
                 this.boss.current = null;
-                if (incoming?.shadow && fight.shadowSpell()) this.player.attackDelay = 0;
+                if (incoming?.stuns) return 0;
                 if (style === "melee") {
                     this.fx.message("Your melee attacks can't reach the lure!");
                     return 0;
                 }
-                return fight.hitBoss(rolled, style, incoming?.max ?? rolled);
+                const dealt = fight.hitBoss(rolled, style, incoming?.max ?? rolled, incoming?.shot ?? { ...fight.launch(), wound: false });
+                this.bridge.apply(this.playProps(this.fx.drain()));
+                return dealt;
             },
         });
         this.add(this.boss);
@@ -195,24 +206,6 @@ class LeviathanController extends MonsterRoomController {
 
     protected get cleared() {
         return this.fight.dead;
-    }
-
-    /** One of its attacks through the engine's accuracy against the player, for 0..[max]. */
-    private roll(style: OrbStyle, max: number): number {
-        const weapon = this.weapons[style];
-        weapon._maxHit = () => max;
-        const bonuses = {
-            attackStyle: style === "melee" ? "crush" : style === "ranged" ? "range" : "magic",
-            styleBonus: 0,
-            voidMultiplier: 1,
-            gearMeleeMultiplier: 1,
-            gearMageMultiplier: 1,
-            gearRangeMultiplier: 1,
-            overallMultiplier: 1,
-        };
-        weapon._calculatePrayerEffects(this.boss, this.player, bonuses);
-        weapon.rollDamage(this.boss, this.player, bonuses);
-        return Math.max(0, weapon.damage);
     }
 
     protected step() {
@@ -286,6 +279,7 @@ class LeviathanController extends MonsterRoomController {
             return;
         }
         const at = toTrainer(t.tile);
+        if (this.tornadoMob) this.tornadoMob.hidden = this.fight.tornadoHidden;
         if (!this.tornadoMob) {
             this.tornadoMob = new PropMob(this.region, at, { name: "Tornado", npc: "npc.leviathan_tornado", seqs: [], size: 1 });
             this.region.addMob(this.tornadoMob);
