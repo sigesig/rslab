@@ -9,6 +9,7 @@ import {
     JadHealers,
     Kind,
     WAVE_GAP,
+    jadFireTicks,
     jadStyle,
     mejkotHealTarget,
     tokkul,
@@ -158,4 +159,8 @@ test("Jad's ranged/magic pick is a fair coin, from the first attack on, across s
         const share = n / fights;
         assert.ok(share > 0.48 && share < 0.52, `attack ${attack + 1}: magic ${share}`);
     }
+});
+
+test("Jad's fire takes longer from further away", () => {
+    assert.deepEqual([1, 4, 8, 12, 15].map(jadFireTicks), [0, 1, 2, 3, 4]);
 });

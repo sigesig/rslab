@@ -16,7 +16,8 @@ const SEQS: Record<OlmPart, readonly Gameval[]> = { head: OLM_HEAD_SEQS, left: O
 const LOCS: Record<OlmPart, Gameval> = { head: "loc.olm_head", left: "loc.olm_hand_left", right: "loc.olm_hand_right" };
 const NAMES: Record<OlmPart, string> = { head: "Great Olm", left: "Great Olm (Left claw)", right: "Great Olm (Right claw)" };
 
-const WALL_DEPTH_SHIFT = 1.5;
+/** The cache locs are eight tiles deep, so each model sits deeper in the wall than the unit's own tiles. */
+const WALL_DEPTH_SHIFT: Record<OlmPart, number> = { head: 0.5, left: 1.5, right: 0.5 };
 const ROTATION_EAST = -Math.PI / 2;
 const ROTATION_WEST = Math.PI / 2;
 
@@ -101,9 +102,9 @@ export class OlmPartMob extends Mob {
         return this.side === "east" ? ROTATION_EAST : ROTATION_WEST;
     }
 
-    /** The cache loc is eight tiles deep, so its model sits deeper in the wall than the unit's tiles. */
     override getPerceivedLocation() {
-        const shift = this.side === "east" ? WALL_DEPTH_SHIFT : -WALL_DEPTH_SHIFT;
+        const depth = WALL_DEPTH_SHIFT[this.part] ?? 0;
+        const shift = this.side === "east" ? depth : -depth;
         return { x: this.location.x + shift, y: this.location.y, z: 0 };
     }
 
@@ -119,11 +120,11 @@ export class OlmPartMob extends Mob {
         return 3;
     }
 
-    /** Plays [seq]; idle loops become the resting pose, anything else plays once. */
+    /** Plays [seq]; idle loops and the pose under the ground become the resting pose, anything else plays once. */
     play(seq: string) {
         const index = SEQS[this.part].indexOf(seq as Gameval);
         if (index < 0) return;
-        if (seq.includes("_idle")) this.idleIndex = index + 1;
+        if (/_(idle|initial)/.test(seq)) this.idleIndex = index + 1;
         else this.playAnimation(index + 1);
     }
 
@@ -132,6 +133,7 @@ export class OlmPartMob extends Mob {
     }
 
     override addProjectile(projectile: Projectile) {
+        this.fight.launched(this.npc, projectile.damage, styleOf(projectile.attackStyle));
         const beforeHit = projectile.beforeHit.bind(projectile);
         projectile.beforeHit = () => {
             beforeHit();

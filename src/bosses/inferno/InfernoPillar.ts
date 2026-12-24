@@ -1,5 +1,6 @@
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "./assets";
+import { infernoSound } from "./audio";
 
 const PILLAR_LOCS = [
   INFERNO_ASSETS.locs.pillar100.id,
@@ -9,7 +10,7 @@ const PILLAR_LOCS = [
 ];
 "use strict";
 import type { UILayerProjector } from "osrs-sdk";
-import { Entity, Projectile, Unit, UnitBonuses, Region, Settings, DelayedAction, Model, ImageLoader, Location, EntityNames, UnitStats, BasicModel, Assets } from "osrs-sdk";
+import { Entity, Projectile, Unit, UnitBonuses, Region, Settings, DelayedAction, Model, SoundCache, ImageLoader, Location, EntityNames, UnitStats, BasicModel, Assets } from "osrs-sdk";
 
 import { filter, remove } from "lodash";
 
@@ -215,6 +216,7 @@ export class InfernoPillar extends Entity {
       const damage = Math.floor((unit.currentStats.hitpoint ?? 0) / 2);
       if (damage > 0) unit.addProjectile(new Projectile(null, damage, unit, unit, "typeless", { setDelay: 0 }));
     }
+    SoundCache.play(infernoSound("pillarCollapse"));
     this.dead();
   }
 

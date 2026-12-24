@@ -6,11 +6,15 @@ import { DelayedAction, Entity, Region, CollisionType, LineOfSightMask, Random, 
 
 import { SolarFlareModel } from "../rendering/SolarFlareModel";
 
+/** Recorded hits span this at every level (Scim.GG, MIT); the wiki says higher levels hit harder but gives no numbers. */
+const MIN_DAMAGE = 10;
+const MAX_DAMAGE = 20;
+
 const DEBUG_SOLAR_FLARE_TIMING = false;
 
 export class SolarFlareOrb extends Entity {
-  moveTick = 4;
-  waitTicks = 4;
+  moveTick: number;
+  waitTicks = 0;
   direction = { x: 0, y: 0 };
   lastLocation: Location;
   private boundaries: [Location, Location, Location, Location];
@@ -20,9 +24,12 @@ export class SolarFlareOrb extends Entity {
     region: Region,
     location: Location,
     private level: number,
-    startAtIndex: number
+    startAtIndex: number,
+    /** Ticks from its arrival to its first step. */
+    firstStep: number,
   ) {
     super(region, location);
+    this.moveTick = firstStep - 1;
     this.boundaries = [
        { x: location.x, y: location.y }, 
        { x: location.x + 4, y: location.y },
@@ -72,13 +79,15 @@ export class SolarFlareOrb extends Entity {
 
   tick() {
     const player = Trainer.player;
+    const moves = this.waitTicks <= 0 && this.moveTick <= 0;
+    // It burns whoever it leaves behind, not whoever it rests on.
     if (
-      this.moveTick <= 0 &&
+      moves &&
       player.dying < 0 &&
       player.location.x === this.location.x &&
       player.location.y === this.location.y
     ) {
-      const damage = this.level <= 1 ? 5 + Math.floor(Random.get() * 5) : 10 + Math.floor(Random.get() * 10);
+      const damage = MIN_DAMAGE + Math.floor(Random.get() * (MAX_DAMAGE - MIN_DAMAGE + 1));
       // The overlap is detected before the flare leaves its current tile.
       // Queue after player processing so the hitsplat lands next tick.
       DelayedAction.registerDelayedAction(
@@ -94,7 +103,7 @@ export class SolarFlareOrb extends Entity {
         player.prayerController.findPrayerByName("Protect from Magic")?.deactivate();
       }
     }
-    if (this.waitTicks <= 0 && this.moveTick <= 0) {
+    if (moves) {
       this.lastLocation = {
         x: this.location.x,
         y: this.location.y,

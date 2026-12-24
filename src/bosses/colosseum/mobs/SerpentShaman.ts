@@ -1,12 +1,17 @@
 import {
   CacheRenderModel,
   CacheRenderReferences,
-  MagicWeapon,
   Mob,
   UnitBonuses,
 } from "osrs-sdk";
 
 import { COLOSSEUM_ASSETS } from "../assets";
+import { colosseumSound, playColosseumSound } from "../audio";
+import { shamanShot } from "../shots";
+import { ShotMagicWeapon } from "./weapons";
+
+const CAST_HEIGHT = 92;
+const IMPACT_HEIGHT = 124;
 
 /** Semantic pose indices mapped to the cache sequences extracted for NPC 12811. */
 export enum SerpentShamanAnimations {
@@ -29,14 +34,18 @@ export class SerpentShaman extends Mob {
 
   override setStats() {
     this.weapons = {
-      magic: new MagicWeapon({
-        visuals: {
-          spotAnim: {
-            id: COLOSSEUM_ASSETS.spotAnims.serpentShamanProjectile.id
+      magic: new ShotMagicWeapon(
+        {
+          shot: shamanShot,
+          onShot: (target, shot, accurate) => {
+            this.addSpotAnim({ id: COLOSSEUM_ASSETS.spotAnims.serpentShamanCast.id, channel: "cast", height: CAST_HEIGHT });
+            if (!accurate) return;
+            target.addSpotAnim({ id: COLOSSEUM_ASSETS.spotAnims.serpentShamanImpact.id, channel: "impact", height: IMPACT_HEIGHT, delay: shot.end });
+            playColosseumSound("shamanLand", shot.end);
           },
-          startCycleOffset: 20,
         },
-      }),
+        { visuals: { spotAnim: { id: COLOSSEUM_ASSETS.spotAnims.serpentShamanProjectile.id } } },
+      ),
     };
     this.stats = {
       attack: 100,
@@ -95,6 +104,10 @@ export class SerpentShaman extends Mob {
   }
 
   override get deathAnimationLength() {
-    return 3;
+    return 4;
+  }
+
+  override hitSound(damaged: boolean) {
+    return damaged ? colosseumSound("humanHurt") : null;
   }
 }

@@ -14,6 +14,10 @@ import {
 } from "osrs-sdk";
 
 import { COLOSSEUM_ASSETS } from "../assets";
+import { colosseumSound, playColosseumSound } from "../audio";
+import { ARCHER_SHOT, SEER_SHOT } from "../shots";
+import { playDefend } from "./defend";
+import { ShotMagicWeapon, ShotRangedWeapon } from "./weapons";
 
 export enum FremennikWarbandAnimations {
   Idle = 0,
@@ -24,30 +28,14 @@ export enum FremennikWarbandAnimations {
 }
 
 const FREM_ATTACK_SPEED = 6; // what to modulo global tick by
+/** They stand still for their first tick in the arena. */
+const FIRST_MOVE_TICK = 2;
+const SEER_IMPACT_HEIGHT = 124;
 
 class FixedMaxMeleeWeapon extends MeleeWeapon {
   constructor(private readonly fixedMaxHit: number) {
-    super();
-  }
-
-  override _maxHit() {
-    return this.fixedMaxHit;
-  }
-}
-
-class FixedMaxRangedWeapon extends RangedWeapon {
-  constructor(private readonly fixedMaxHit: number) {
-    super({ visuals: { spotAnim: { id: COLOSSEUM_ASSETS.spotAnims.fremennikArcherProjectile.id } } });
-  }
-
-  override _maxHit() {
-    return this.fixedMaxHit;
-  }
-}
-
-class FixedMaxMagicWeapon extends MagicWeapon {
-  constructor(private readonly fixedMaxHit: number) {
-    super({ visuals: { spotAnim: { id: COLOSSEUM_ASSETS.spotAnims.fremennikSeerProjectile.id } } });
+    // The hit shows the tick after the swing.
+    super({ setDelay: 2 });
   }
 
   override _maxHit() {
@@ -85,12 +73,27 @@ abstract class FremennikWarbander extends Mob {
   }
 
   override canAttack() {
-    const coloRegion = this.region as unknown as { getWaveTick(): number };
-    return !this.movedThisTick && super.canAttack() && (coloRegion.getWaveTick() % FREM_ATTACK_SPEED === this.fremAttackTickOffset);
+    return !this.movedThisTick && super.canAttack() && (this.waveTick() % FREM_ATTACK_SPEED === this.fremAttackTickOffset);
+  }
+
+  private waveTick() {
+    return (this.region as unknown as { getWaveTick(): number }).getWaveTick();
+  }
+
+  override get deathAnimationLength() {
+    return 4;
+  }
+
+  override damageTaken() {
+    playDefend(this, FremennikWarbandAnimations.Defend);
+  }
+
+  override hitSound(damaged: boolean) {
+    return damaged ? colosseumSound("humanHurt") : null;
   }
 
   override canMove() {
-    if (!this.aggro || this.isFrozen() || this.isStunned() || this.isDying()) return false;
+    if (!this.aggro || this.waveTick() < FIRST_MOVE_TICK || this.isFrozen() || this.isStunned() || this.isDying()) return false;
     const preferred = {
       x: this.aggro.location.x + this.preferredTargetOffset.x,
       y: this.aggro.location.y + this.preferredTargetOffset.y,
@@ -168,7 +171,7 @@ export class FremennikWarbandArcher extends FremennikWarbander {
   }
 
   override setStats() {
-    this.weapons = { range: new FixedMaxRangedWeapon(14) };
+    this.weapons = { range: new ShotRangedWeapon({ shot: () => ARCHER_SHOT }, { visuals: { spotAnim: { id: COLOSSEUM_ASSETS.spotAnims.fremennikArcherProjectile.id } } }, 14) };
     this.stats = { attack: 110, strength: 110, defence: 80, range: 110, magic: 110, hitpoint: 50 };
     this.currentStats = { ...this.stats };
   }
@@ -221,7 +224,17 @@ export class FremennikWarbandSeer extends FremennikWarbander {
   }
 
   override setStats() {
-    this.weapons = { magic: new FixedMaxMagicWeapon(12) };
+    this.weapons = { magic: new ShotMagicWeapon(
+        {
+          shot: () => SEER_SHOT,
+          onShot: (target, shot) => {
+            target.addSpotAnim({ id: COLOSSEUM_ASSETS.spotAnims.fremennikSeerImpact.id, channel: "impact", height: SEER_IMPACT_HEIGHT, delay: shot.end });
+            playColosseumSound("seerCast");
+          },
+        },
+        { visuals: { spotAnim: { id: COLOSSEUM_ASSETS.spotAnims.fremennikSeerProjectile.id } } },
+        12,
+      ) };
     this.stats = { attack: 110, strength: 110, defence: 80, range: 110, magic: 110, hitpoint: 50 };
     this.currentStats = { ...this.stats };
   }

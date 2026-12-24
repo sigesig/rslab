@@ -1,19 +1,23 @@
 import { CacheRenderModel, CacheRenderReferences } from "osrs-sdk";
 import { INFERNO_ASSETS } from "../assets";
+import { infernoSound } from "../audio";
 "use strict";
 
 import { Weapon, Unit, AttackBonuses, ProjectileOptions, Random, Mob, Location, Region, UnitOptions, Projectile, MeleeWeapon, UnitBonuses, UnitTypes, EntityNames } from "osrs-sdk";
 
+/** Wiki says 15-24, but the damage recorded Jads take before dying fits 10 a heal (Scim.GG, inferno-facts-spec.md). */
+const HEAL = 10;
+
 class HealWeapon extends Weapon {
   calculateHitDelay(distance: number) {
-    return 3;
+    return 1;
   }
   static isMeleeAttackStyle(style: string) {
     return true;
   }
 
   attack(from: Unit, to: Unit, bonuses: AttackBonuses = {}, options: ProjectileOptions): boolean {
-    this.damage = -Math.floor(Random.get() * 20);
+    this.damage = -HEAL;
     this.registerProjectile(from, to, bonuses, options);
     return true;
   }
@@ -22,20 +26,13 @@ class HealWeapon extends Weapon {
 export class YtHurKot extends Mob {
   myJad: Unit;
 
-  constructor(region: Region, location: Location, options: UnitOptions) {
+  constructor(region: Region, location: Location, options: UnitOptions, firstAct = 1) {
     super(region, location, options);
+    this.stunned = firstAct;
     this.myJad = this.aggro as Unit;
   }
   mobName() {
     return EntityNames.YT_HUR_KOT;
-  }
-
-  attackStep() {
-    super.attackStep();
-
-    if (this.myJad.isDying()) {
-      this.dead();
-    }
   }
 
   shouldChangeAggro(projectile: Projectile) {
@@ -51,7 +48,7 @@ export class YtHurKot extends Mob {
 
     this.weapons = {
       heal: new HealWeapon(),
-      crush: new MeleeWeapon(),
+      crush: new MeleeWeapon({ sound: infernoSound("meleer") }),
     };
 
     // non boosted numbers
@@ -114,6 +111,10 @@ export class YtHurKot extends Mob {
 
   attackAnimation(tickPercent: number, context) {
     context.transform(1, 0, Math.sin(-tickPercent * Math.PI * 2) / 2, 1, 0, 0);
+  }
+
+  hitSound() {
+    return infernoSound("meleerHit");
   }
 
   create3dModel() {

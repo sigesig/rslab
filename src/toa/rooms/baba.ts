@@ -38,6 +38,9 @@ const ROCK_NORTH_Z = 38;
 const ROCK_SOUTH_Z = 26;
 const FALL_TICKS = 6;
 const FALL_STEP = 2;
+/** When the falling rock is heard to land, in client cycles, by path level tier. */
+const ROCK_IMPACT_SOUND = [150, 90, 30];
+const SOUND_RANGE = 15;
 const IMPACT = 19;
 const IMPACT_SPREAD = 5;
 const RUBBLE_HP_PER_PLAYER = 10;
@@ -252,6 +255,7 @@ export class BabaFight {
         }
         if (!beside) return null;
         this.fx.anim(this.baba, "seq.npc_baba_attack_melee");
+        this.meleeRoar();
         this.hooks.melee(this.scaling.maxHit(MELEE_MAX));
         this.autos++;
         this.nextAttack = this.ticks + ATTACK_RATE;
@@ -293,10 +297,21 @@ export class BabaFight {
         this.rockfallReady = this.ticks + ROCKFALL_COOLDOWN;
         this.throwAt = this.ticks + THROW_DELAY;
         this.fx.anim(this.baba, "seq.npc_baba_attack_melee");
+        this.meleeRoar();
+        this.fx.sound("synth.toa_baba_circular_rocks_falling_01");
+        this.fx.sound("synth.toa_baba_circular_rocks_impact_01", undefined, undefined, ROCK_IMPACT_SOUND[this.tier]);
         const edge = (z: number) => tile(ROCK_EDGE_MIN_X + this.fx.random.nextInt(ROCK_EDGE_MAX_X - ROCK_EDGE_MIN_X + 1), z);
         this.marker(this.player.tile, false);
         this.marker(edge(ROCK_NORTH_Z), true);
         this.marker(edge(ROCK_SOUTH_Z), true);
+    }
+
+    /** The three sounds her swipe makes a tick after it starts (recorded on her phantom, Scim.GG). */
+    private meleeRoar() {
+        this.fx.later(1, () => {
+            if (this.dead) return;
+            for (const roar of ["synth.toa_baba_attack_melee_roar_01", "synth.toa_baba_attack_melee_movement_01", "synth.toa_baba_attack_melee_high_pitched_tone_01"]) this.fx.sound(roar, this.baba, SOUND_RANGE);
+        });
     }
 
     private marker(at: Tile, rubble: boolean) {
