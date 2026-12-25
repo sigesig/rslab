@@ -267,9 +267,14 @@ export const JAD_MELEE_SPEED = 4;
 export const JAD_PRAYER_TICKS = 3;
 export const JAD_ROCK_TICKS = 2;
 
-/** Ticks his fire flies once the prayer counted: 2 cycles and 8 a tile from his middle, 30 cycles a tick (recorded). */
+/** Client cycles from the prayer counting to his fire leaving and arriving: 2, and 8 a tile from his middle (recorded). */
+export function jadFireFlight(distance: number): { start: number; end: number } {
+    return { start: 2, end: 2 + 8 * (distance + 2) };
+}
+
+/** Ticks until his fire hits, 30 cycles each rounded down: next to him it hits on the tick it leaves. */
 export function jadFireTicks(distance: number): number {
-    return Math.floor((2 + 8 * (distance + 2)) / 30);
+    return Math.floor(jadFireFlight(distance).end / 30);
 }
 
 /** Below this many hitpoints Jad calls his healers (wiki). */

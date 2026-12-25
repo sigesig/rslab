@@ -14,6 +14,7 @@ takes about fifteen minutes on four cores. Something every sim has wrong is prin
 | `npm run check` | every sim, the homescreen, the loadout builder, the source and the files |
 | `npm run check -- zulrah toa:akkha` | one sim, or one scene of it |
 | `npm run check -- --list` | the names of all scenes |
+| `npm run check -- inferno --seed 7` | other luck: the same seed (1 unless you say) plays the same fights every time |
 | `npm run check -- --no-ui` | leave out the buttons and windows |
 | `npm run check -- --selftest` | put old bugs back one at a time; each has to be found |
 | `npm run check -- --shots` | a picture of every scene's end in `.check/` |

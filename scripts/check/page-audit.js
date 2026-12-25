@@ -159,7 +159,9 @@
         const off = offs.reduce((best, next) => (Math.abs(next) < Math.abs(best) ? next : best));
         facts.timedHits++;
         const detail = `${off > 0 ? "+" : ""}${off.toFixed(2)} ticks from the drawn landing`;
-        if (off < -EARLY) flag("timing", `${same[0].name} hits before it arrives`, detail);
+        // A flight of under a tick is rounded down to none, in the game too: it hits as it leaves (Jad's fire next to him).
+        const atOnce = hit.lands === hit.thrown && same.every((flight) => flight.lands - flight.tick < 1);
+        if (off < -EARLY && !atOnce) flag("timing", `${same[0].name} hits before it arrives`, detail);
         else if (off > 1.1) flag("timing", `${same[0].name} hits long after it arrives`, detail);
     }
 
@@ -441,7 +443,16 @@
 
     const pick = (x, y) => view().translateClick(x, y, world, viewport());
 
-    /** Whether some point on [mob]'s body gives the mouse that mob first, from any of four sides. */
+    /** Whether a click on [found], front to back, reaches [mob]: an npc to fight that stands on the same tile hides it, but its right-click menu has to list it. */
+    const reaches = (found, mob) => {
+        const front = found?.[0];
+        if (front === mob) return true;
+        if (!front?.canBeAttacked?.() || !found.includes(mob)) return false;
+        const { x, y } = front.location;
+        return mob.location.x >= x && mob.location.x < x + front.size && mob.location.y <= y && mob.location.y > y - front.size;
+    };
+
+    /** Whether some point on [mob]'s body lets the mouse reach that mob, from any of four sides. */
     function canClick(mob) {
         const middle = centre(mob);
         for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
@@ -456,7 +467,7 @@
                         const x = area.minX + ((area.maxX - area.minX) * i) / steps;
                         const y = area.minY + ((area.maxY - area.minY) * j) / steps;
                         if (x < 0 || y < 0 || x >= width || y >= height) continue;
-                        if (pick(x, y)?.mobs?.[0] === mob) return true;
+                        if (reaches(pick(x, y)?.mobs, mob)) return true;
                     }
             } finally {
                 back();
@@ -654,6 +665,12 @@
 
     async function restart() {
         const before = region().mobs.length + region().newMobs.length;
+        // How long the page took to load is in the clock and the dice: start both afresh, or no two runs are the same.
+        clock.roll(window.__seed ?? 1);
+        world.tickTimer = clock.now;
+        world.nextTickTimer = clock.now + TICK_MS;
+        world.clientTickTimer = clock.now;
+        world.clientTickAccumulator = 0;
         D.Trainer.reset();
         forgetFlights();
         present = [new Map(), new Map()];

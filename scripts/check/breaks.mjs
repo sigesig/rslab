@@ -42,11 +42,14 @@ export const BREAKS = [
         scene: "zulrah",
         finds: "timing", says: /hits before it arrives/,
         apply: () => {
+            // On the class: a restart makes a new player.
             const player = window.simDebug.Trainer.player;
-            const add = player.addProjectile.bind(player);
-            player.addProjectile = (projectile) => {
-                if (projectile.remainingDelay > 2) projectile.remainingDelay -= 1;
-                return add(projectile);
+            let owner = player;
+            while (!Object.prototype.hasOwnProperty.call(owner, "addProjectile") || owner === player) owner = Object.getPrototypeOf(owner);
+            const add = owner.addProjectile;
+            owner.addProjectile = function (projectile) {
+                if (this.isPlayer && projectile.remainingDelay > 2) projectile.remainingDelay -= 1;
+                return add.call(this, projectile);
             };
         },
     },

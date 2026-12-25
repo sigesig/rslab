@@ -8,6 +8,7 @@ export const KNOWN = [
     { scene: /^homescreen$/, check: "assets", what: /model-sprites\/room-.*(at|wave)=/, why: "waves and brothers have no picture; the page leaves it out" },
     { scene: /^kril$/, check: "timing", what: /^Balfrug Kreeyath/, why: "his damage lands as he casts (wiki: an abnormal projectile)" },
     { scene: /^cox/, check: "clicks", what: /^"Take Keystone crystal" does nothing/, why: "it lies across the tightrope" },
+    { scene: /^cox/, check: "facing", what: /^Vasa Nistirio attacks without facing you/, why: "he throws his boulders on the walk to a crystal and faces where he is going" },
     { scene: /^toa:apmeken$/, check: "clicks", what: /^"Take (Hammers|Potions)" does nothing/, why: "they are behind the entrance barrier" },
     { scene: /^colosseum/, check: "timing", what: /^Shockwave Colossus: spotanim 2520 hits before/, why: "recorded fights: its hit comes up to a tick before the flight ends" },
     { scene: /^vardorvis/, check: "timing", what: /spotanim 2521 hits before/, why: "his melee swing lands a tick after it starts, while the head's shot launched with it is still in the air" },
