@@ -54,7 +54,7 @@ function live(region: CerberusRegion): LiveInfo | null {
     const fight = region.controller?.fight;
     if (!fight) return null;
     if (fight.dead) return { title: "Dead", hp: { now: 0, max: HITPOINTS } };
-    if (fight.state === "sitting") return { title: "Sitting", next: "Step into her chamber to wake her" };
+    if (fight.state === "sitting") return { title: "Sitting", next: fight.wakesAt < 0 ? "Step into her chamber to wake her" : "About to stand up" };
     const souls = fight.souls.filter((s) => !s.attacked);
     const next = fight.upcoming;
     const melee = besideBox(fight.boss.tile, SIZE, fight.player.tile);
@@ -86,7 +86,7 @@ export default bossSim({
     applyStart: (region, start) => {
         const fight = region.controller?.fight;
         const at = STARTS[start];
-        if (!fight || !at || fight.state !== "fighting") return false;
+        if (!fight || !at || fight.state === "sitting") return false;
         fight.boss.hp = at.hp;
         fight.attacks = at.attacks;
         return true;

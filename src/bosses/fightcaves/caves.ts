@@ -194,8 +194,11 @@ export const KEK_RECOIL = 1;
 /** Each Tz-Kih hit drains a prayer point, damage or not (wiki, Tz-Kih). */
 export const KIH_PRAYER_DRAIN = 1;
 
-/** Ticks between the last kill of a wave and the next wave (guess: the Inferno's 8). */
-export const WAVE_GAP = 8;
+/**
+ * The next wave shows 5 ticks after the killing hit (4 waves in two videos, docs/DEVELOPMENT.md). The run sees the kill
+ * a tick later and new monsters are drawn a tick late, so it counts 3.
+ */
+export const WAVE_GAP = 3;
 
 /** Ticks from entering to wave 1 (the TzHaar's "prepare to fight" line). */
 export const FIRST_WAVE_DELAY = 5;

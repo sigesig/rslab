@@ -26,7 +26,7 @@ export class TripleAttack implements DrillRun {
     }
 }
 
-/** A howl every other attack, with her own attack in between as in the fight. */
+/** A howl every third attack, with her own two in between as in the fight. */
 export class Souls implements DrillRun {
     private total = 0;
     private prayed = 0;
@@ -35,7 +35,7 @@ export class Souls implements DrillRun {
 
     tick(): Round[] {
         const { fight } = this;
-        if (fight.state !== "fighting") return [];
+        if (fight.state === "sitting") return [];
         fight.boss.hp = SOULS_BELOW - 1;
         const out: Round[] = [];
         if (fight.soulsTotal - this.total >= SOULS) {

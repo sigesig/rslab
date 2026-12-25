@@ -9,7 +9,8 @@ import {
     ATTACK_SPEED,
     Attack,
     CerberusFight,
-    FIRST_ATTACK,
+    HOWL_SPEED,
+    SIT_TICKS,
     FLAME_DAMAGE,
     HITPOINTS,
     LAVA_LANDING,
@@ -71,10 +72,14 @@ test("she sits until you step into her chamber, stands up and opens with the tri
     assert.equal(s.fight.state, "sitting");
     assert.equal(s.attacks.length, 0);
     s.player.tile = IN_ARENA;
+    s.run(SIT_TICKS);
+    assert.equal(s.fight.state, "sitting");
+    assert.ok(!s.fight.attackable);
+    assert.ok(s.fight.flamesUp);
     s.run(1);
     assert.equal(s.fight.state, "standing");
-    assert.ok(s.fight.flamesUp);
-    s.run(STAND_TICKS + FIRST_ATTACK);
+    assert.ok(s.fight.attackable);
+    s.run(STAND_TICKS);
     const first = s.attacks.filter((a) => a.attack.kind === "standard");
     assert.equal(first.length, 1);
     assert.deepEqual(first[0].attack, { ...first[0].attack, style: "magic", triple: true });
@@ -110,8 +115,7 @@ test("souls: three in a row, west to east, 2 ticks apart; prayed drains 30 (15 s
         const s = setup({ spectral });
         s.player.tile = IN_ARENA;
         s.player.stats.prayer = 99;
-        s.run(1);
-        s.run(STAND_TICKS);
+        s.run(1 + SIT_TICKS + STAND_TICKS);
         s.fight.attacks = 6;
         s.fight.boss.hp = 399;
         let howl = -1;
@@ -125,6 +129,7 @@ test("souls: three in a row, west to east, 2 ticks apart; prayed drains 30 (15 s
         if (howls.length === 0) continue; // the 10% skip
         howl = howls[0].at;
         assert.equal(souls.length, 3);
+        assert.equal(s.attacks.find((a) => a.at > howl && a.attack.kind === "standard")!.at - howl, HOWL_SPEED);
         assert.equal(souls[0].at - howl, SOUL_FIRST);
         assert.equal(souls[1].at - souls[0].at, SOUL_GAP);
         assert.deepEqual(
@@ -141,7 +146,7 @@ test("souls: three in a row, west to east, 2 ticks apart; prayed drains 30 (15 s
 test("lava: a pool lands on your tile; 10 on landing, 15 every 2 ticks while you stay", () => {
     const s = setup({ seed: 2 });
     s.player.tile = IN_ARENA;
-    s.run(1 + STAND_TICKS);
+    s.run(1 + SIT_TICKS + STAND_TICKS);
     s.fight.attacks = 4;
     s.fight.boss.hp = 150;
     s.run(30);
@@ -176,7 +181,7 @@ test("walking back over the flames resets her: full hitpoints, the count from th
 test("standing under her she holds her attacks; beside her she bites too", () => {
     const s = setup();
     s.player.tile = tile(24, 36);
-    s.run(1 + STAND_TICKS + FIRST_ATTACK + TRIPLE_GAP * 2 + 30);
+    s.run(1 + SIT_TICKS + STAND_TICKS + TRIPLE_GAP * 2 + 30);
     assert.equal(s.attacks.filter((a) => a.attack.kind === "standard" && !a.attack.triple).length, 0);
     assert.ok(besideBox(tile(22, 34), 5, tile(24, 33)));
     assert.ok(!besideBox(tile(22, 34), 5, tile(21, 33)), "not diagonally");
@@ -190,7 +195,7 @@ test("standing under her she holds her attacks; beside her she bites too", () =>
 test("once she dies, the souls and lava stop", () => {
     const s = setup({ seed: 2 });
     s.player.tile = IN_ARENA;
-    s.run(1 + STAND_TICKS);
+    s.run(1 + SIT_TICKS + STAND_TICKS);
     s.fight.attacks = 13;
     s.fight.boss.hp = 150;
     s.run(8);
@@ -207,7 +212,7 @@ test("once she dies, the souls and lava stop", () => {
 test("her death takes the flames down, but a soul that already threw still hits", () => {
     const s = setup({ seed: 2 });
     s.player.tile = IN_ARENA;
-    s.run(1 + STAND_TICKS);
+    s.run(1 + SIT_TICKS + STAND_TICKS);
     s.fight.attacks = 13;
     s.fight.boss.hp = 300;
     let thrownAt = -1;
@@ -220,7 +225,7 @@ test("her death takes the flames down, but a soul that already threw still hits"
     s.run(1);
     assert.ok(s.fight.dead);
     assert.ok(!s.fight.flamesUp);
-    assert.ok(s.hits.some((h) => h.source === "Summoned soul" && h.at === thrownAt + 1));
+    assert.ok(s.hits.some((h) => h.source === "Summoned soul" && h.at === thrownAt));
     const before = s.hits.length;
     s.run(30);
     assert.equal(s.hits.length, before, "the souls that hadn't thrown are gone");
