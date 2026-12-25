@@ -823,8 +823,8 @@ once every pillar is down.
 
 `play.html?sim=cerberus` (`src/bosses/cerberus`): the west chamber of Cerberus' Lair (region 4883) from the cache,
 from the portcullis (Exit: back to the passage, fight reset) up to the Soul Devourer skull and the soul river.
-She sits until you step into her chamber, then stands up (2 ticks) and fights from where she sits; she never walks
-in after you (wiki: "Cerberus does not move in to attack players"). A wall of flames rises across the chamber's
+She sits for 6 ticks after you step into her chamber, then stands up (you can attack her from then on, her triple
+starts 2 ticks later) and fights from where she sits; she never walks in after you (wiki: "Cerberus does not move in to attack players"). A wall of flames rises across the chamber's
 mouth behind you; walking over it costs 5 hitpoints each way, and leaving her chamber that way makes her sit back
 down with full hitpoints and the attack count from the start (the wiki's reset for the no-ghosts strategy).
 Her attacks follow the wiki's pattern table (`scheduled()` in `cerberus.ts`, tested): attack 1 and every 10th is
@@ -834,7 +834,7 @@ every 7th below 400 hitpoints the summoned souls, every 5th below 200 the lava p
 from anywhere, and the bite too when you stand beside her (not diagonally); nothing while you stand under her.
 Every hit has the infobox max of 23 and an accuracy roll from her stats; the right protection prayer at the
 throw blocks it all. The souls (red melee, green ranged, blue magic, in a random order) rise out of the skull into
-the row in front of it and throw west to east, 2 ticks apart: prayed, 30 prayer drained (15 with a spectral
+the row in front of it and throw west to east, 12, 14 and 16 ticks after the howl: prayed, 30 prayer drained (15 with a spectral
 spirit shield worn); unprayed, 30 damage (22 on an elysian spirit shield's 70% proc). The lava: one pool on your
 tile and two at random on her floor, spat as fire that lands 1 + (1 + distance) / 3 ticks later; 10 on landing,
 then 15 every 2 ticks you stand on one (12 with an anti-dragon or dragonfire shield). When she dies the souls
@@ -925,8 +925,9 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   landing tile with the portal colour every 2 ticks. Attack order, hit ticks, projectile flights, hands, hazards
   and sounds follow [Scim.GG](https://github.com/scimgg/scimgg)'s recordings (`docs/encounters/great-olm-facts-spec.md`,
   MIT). Where they differ from the wiki the recordings are used: fire wall 41-65 (wiki 50-65), leaping flames 5-10
-  (wiki 8-10), bomb radius 3 (wiki 4). Not modelled: the wall alcoves, the claws' regrow bars, the exit
-  crystal and chest.
+  (wiki 8-10), bomb radius 3 (wiki 4). A lone claw is back 33 ticks after it falls, which
+  [MjthYCYM89A](https://www.youtube.com/watch?v=MjthYCYM89A) (2026-08-14) 2:13.4-2:33.0 also shows. Not modelled: the
+  wall alcoves, the claws' regrow bars, the exit crystal and chest.
 - Olm's fire wall: you can't walk through it. **Douse** on a segment (from beside it, inside or outside the
   walls) puts that one tile out and leaves a gap; whoever is still between the walls when they burn out takes
   41-65. Water carried is poured first (water-filled gourd vial, bucket of water, watering can), else the
@@ -1111,8 +1112,10 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   and he attacks 2 ticks after it is gone. Waking and dying take 7 ticks. Enchanted bolts proc
   with the Kandarin hard diary done (ruby 6.6%, diamond 11%). Explorer's ring, the wiki's bottom
   ring, has no combat stats, so the budget ranged kits leave the ring slot empty.
-- Fight Cave: Tz-Kih drain 1 prayer a hit (wiki); the next wave comes 8 ticks after the last kill and
-  the first 5 ticks in (a guess); Jad's prayer is read 3 ticks after the wind-up, a rock lands 2 ticks after
+- Fight Cave: Tz-Kih drain 1 prayer a hit (wiki); the next wave comes 5 ticks after the killing hit
+  ([yxzL-LQ-t_c](https://www.youtube.com/watch?v=yxzL-LQ-t_c) (2020-05-02) 1:53.8-1:56.9,
+  [jr_RqLeR2Cg](https://www.youtube.com/watch?v=jr_RqLeR2Cg) (2021-04-18) 1:42.2-1:45.2, 3:43.3-3:46.2 and
+  4:06.1-4:09.1) and the first 5 ticks in (a guess); Jad's prayer is read 3 ticks after the wind-up, a rock lands 2 ticks after
   that and his fire after its flight, 0-4 ticks by distance (recorded by Scim.GG on the Inferno's Jad); next to the player Jad bites a third of the time;
   Yt-MejKot heals 1-10; healers go back to Jad once the player is 15 tiles away ("too far" on the wiki).
   The cave walls are teal until the loc recolour fix in the cache reader (Zulrah PR) is in.
@@ -1205,9 +1208,15 @@ Where the wiki gives no number the sim uses the server's guess (see `docs/quirks
   as half the player's hitpoints; monsters next to it take the same half (the wiki only says they are hit).
 - Cerberus (wiki only; no server port): her balls fly like the shared npc magic projanim (172 to 124 units, 51
   cycles in, 46 + 10 a tile), so a hit lands floor(end/30) ticks after the throw. The triple attack holds her clock: the
-  next attack comes 6 ticks after its bite. Standing up takes 2 ticks and her first attack follows 2 ticks later.
-  Souls come out of the skull the tick after the howl and the first throws 4 ticks after it (wiki clip "Summoned
-  Souls prayer flick" at about a frame a tick); each throw lands a tick later. The ranged and magic souls throw
+  next attack comes 6 ticks after its bite. Read off two videos, `v1`
+  [-HMKjSXsOT0](https://www.youtube.com/watch?v=-HMKjSXsOT0) (2026-07-07) and `v2`
+  [bgrt7xAEzmA](https://www.youtube.com/watch?v=bgrt7xAEzmA) (2026-03-04): she stands up 6 ticks after you enter or she
+  respawns (v1 3:37.0-3:40.3, v2 4:43.5-4:47.2 and 5:49.6-5:53.2) and starts the triple 2 ticks later (first ball seen at
+  v1 3:42.6, v2 4:49.6 and 5:55.5, 51 cycles after its throw). Howls at v1 4:06.7 and v2 5:13.5: the souls show 7
+  ticks later (4:10.9, 5:18.0), and the prayer drains come 12, 14 and 16 ticks after the howl, before the throw is
+  drawn (4:13.8, 4:15.0, 4:16.3; 5:20.8, 5:21.9, 5:23.2). Her next attack comes 8 ticks after the howl (v1 4:11.5),
+  the others every 6 (v1 3:45.0-4:06.7). How long the triple's balls fly isn't settled: they may land a tick or two
+  later than here. The ranged and magic souls throw
   Cerberus' own balls (only the melee soul has a projectile of its own, `spectre_melee_proj`). Lava pools last 10
   ticks ("a few seconds"); the fire she spits is `cerberus_special_attack_flame` and a landed pool shows
   `fire_liquid`. Beside her she picks the bite, ranged or magic at random. Ward of Arceuus and antifire potions

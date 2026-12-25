@@ -28,13 +28,15 @@ export const ELYSIAN_CHANCE = 0.7;
 export const SOUL_DRAIN = 30;
 export const SOUL_DRAIN_SPECTRAL = 15;
 /**
- * Guessed (wiki clip "Summoned Souls prayer flick", ~1 frame per tick): the souls come out of the skull the tick after
- * the howl, drift into their row a tile a tick, and the westmost soul attacks 4 ticks after the howl; each throw
- * lands a tick after it leaves.
+ * Read off two 2026 videos (docs/DEVELOPMENT.md): the souls show 7 ticks after the howl, drift into their row a tile
+ * a tick, and the westmost attacks 12 ticks after the howl. The drain or damage comes on that tick, the throw is only
+ * drawn after it. Her own next attack comes 8 ticks after the howl. A new npc is drawn a tick late, so they rise at 6.
  */
-export const SOUL_FIRST = 4;
+export const SOUL_RISE = 6;
+export const SOUL_FIRST = 12;
 export const SOUL_GAP = 2;
-export const SOUL_FLIGHT = 1;
+export const SOUL_FLIGHT = 3;
+export const HOWL_SPEED = 8;
 /** Ticks a soul waits after its attack before it drifts back into the skull. */
 export const SOUL_LINGER = 2;
 /** Lava: 10 damage to anyone on a pool's tile as it lands, then 15 every 2 ticks while stood on. */
@@ -49,9 +51,9 @@ export const LAVA_TICKS = 10;
 export const LAVA_POOLS = 3;
 /** Crossing the flames at the chamber's mouth costs 5 hitpoints each way. */
 export const FLAME_DAMAGE = 5;
-/** Guessed: standing up takes her 2-tick animation, and her first attack comes 2 ticks after. */
+/** Same videos: she sits 6 ticks more once you are in, can be attacked as she starts to stand, and attacks 2 ticks later. */
+export const SIT_TICKS = 6;
 export const STAND_TICKS = 2;
-export const FIRST_ATTACK = 2;
 
 /**
  * Cerberus' west chamber (region 4883, local tiles): her south-west tile, the summoned souls' row in front of the
@@ -60,7 +62,7 @@ export const FIRST_ATTACK = 2;
 export const BOSS_TILE = tile(22, 34);
 export const SOUL_ROW: readonly Tile[] = [tile(23, 40), tile(24, 40), tile(25, 40)];
 /** Where the souls rise from: inside the Soul Devourer skull behind the row; they drift a tile a tick. */
-export const SOUL_SKULL_Z = 42;
+export const SOUL_SKULL_Z = 44;
 export const FLAMES: readonly Tile[] = [tile(23, 27), tile(24, 27), tile(25, 27)];
 export const PLAYER_START = tile(24, 23);
 /** The chamber floor (x 15-33, z 28-40): south of it you have left her chamber. */
@@ -122,7 +124,7 @@ export type Attack =
     | { kind: "standard"; style: CombatStyle; ticks: number; triple: boolean }
     | { kind: "howl" }
     | { kind: "lava"; tiles: Tile[] }
-    | { kind: "soul"; soul: Soul; ticks: number };
+    | { kind: "soul"; soul: Soul };
 
 export class Soul {
     attacked = false;
@@ -133,6 +135,7 @@ export class Soul {
         readonly style: CombatStyle,
         readonly npc: SimNpc,
         readonly row: Tile,
+        readonly roseAt: number,
         readonly attackAt: number,
     ) {}
 }
@@ -189,9 +192,11 @@ export class CerberusFight {
     souls: Soul[] = [];
     readonly pools = new Map<string, Pool>();
     ticks = 0;
-    /** Sitting (not attackable), standing up, or fighting. */
+    /** Sitting (not attackable), standing up (attackable), or fighting. */
     state: "sitting" | "standing" | "fighting" = "sitting";
     stoodAt = -1;
+    /** When she starts to stand, once you are in her chamber (-1 before). */
+    wakesAt = -1;
     /** Attacks made so far this fight; the next is number [attacks] + 1. */
     attacks = 0;
     nextAttack = 0;
@@ -219,7 +224,7 @@ export class CerberusFight {
     }
 
     get attackable() {
-        return this.state === "fighting" && !this.dead;
+        return this.state !== "sitting" && !this.dead;
     }
 
     distance(): number {
@@ -257,12 +262,12 @@ export class CerberusFight {
         }
         const here = this.player.tile;
         if (this.state !== "sitting" && !inArena(here) && here.z < ARENA.minZ) this.reset();
-        else if (this.state === "sitting" && inArena(here)) this.standUp();
+        else if (this.state === "sitting") this.wake(inArena(here));
         this.lava();
         this.soulTurns(out);
         if (this.state === "standing" && this.ticks >= this.stoodAt + STAND_TICKS) {
             this.state = "fighting";
-            this.nextAttack = this.ticks + FIRST_ATTACK;
+            this.nextAttack = this.ticks;
         }
         if (this.state === "fighting") {
             const attack = this.attack();
@@ -272,14 +277,21 @@ export class CerberusFight {
         return out;
     }
 
-    private standUp() {
-        this.state = "standing";
-        this.stoodAt = this.ticks;
-        this.fx.anim(this.boss, "seq.cerberus_idle_to_stand");
+    private wake(inside: boolean) {
+        if (!inside) {
+            this.wakesAt = -1;
+            return;
+        }
         if (!this.flamesUp) {
             this.flamesUp = true;
             this.fx.message("A wall of fire roars up behind you.", "ff981f");
         }
+        if (this.wakesAt < 0) this.wakesAt = this.ticks + SIT_TICKS;
+        if (this.ticks < this.wakesAt) return;
+        this.state = "standing";
+        this.stoodAt = this.ticks;
+        this.wakesAt = -1;
+        this.fx.anim(this.boss, "seq.cerberus_idle_to_stand");
     }
 
     /** You left her chamber: she sits back down, every hitpoint back, the pattern from the start. */
@@ -308,7 +320,7 @@ export class CerberusFight {
         if (crossed) this.fx.hazard(this.player, FLAME_DAMAGE, 0, "Flames");
     }
 
-    /** Her lava and the wall of flames go with her (a soul's throw lands the next tick, before this runs). */
+    /** Her lava, the wall of flames and the souls still to throw go with her. */
     private die() {
         this.killedAt = this.ticks;
         this.fx.anim(this.boss, "seq.cerberus_death");
@@ -335,6 +347,7 @@ export class CerberusFight {
                 return this.standard("magic", true);
             case "souls":
                 this.lastSpecial = "souls";
+                this.nextAttack = this.ticks + HOWL_SPEED;
                 return this.howl();
             case "lava":
                 this.lastSpecial = "lava";
@@ -371,8 +384,8 @@ export class CerberusFight {
         }
         for (const soul of this.souls) soul.gone = true;
         const at = this.ticks;
-        this.after(1, () => {
-            this.souls = styles.map((style, i) => new Soul(style, new SimNpc(SOUL_NPC[style], tile(SOUL_ROW[i].x, SOUL_SKULL_Z), 1), SOUL_ROW[i], at + SOUL_FIRST + SOUL_GAP * i));
+        this.after(SOUL_RISE, () => {
+            this.souls = styles.map((style, i) => new Soul(style, new SimNpc(SOUL_NPC[style], tile(SOUL_ROW[i].x, SOUL_SKULL_Z), 1), SOUL_ROW[i], this.ticks, at + SOUL_FIRST + SOUL_GAP * i));
         });
         return { kind: "howl" };
     }
@@ -382,22 +395,18 @@ export class CerberusFight {
         for (const soul of this.souls) {
             if (soul.gone) continue;
             const t = soul.npc.tile;
-            if (!soul.attacked && t.z > soul.row.z) soul.npc.tile = translate(t, 0, -1);
+            if (!soul.attacked && t.z > soul.row.z && this.ticks > soul.roseAt) soul.npc.tile = translate(t, 0, -1);
             if (!soul.attacked && this.ticks >= soul.attackAt) {
                 soul.attacked = true;
                 soul.leftAt = this.ticks + SOUL_LINGER;
                 this.fx.anim(soul.npc, SOUL_SEQ[soul.style]);
-                this.fx.projectile(soul.npc, this.player, SOUL_SPOT[soul.style], SOUL_FLIGHT, { start: 60, end: 64, delay: 10, travel: 20 });
+                this.fx.projectile(soul.npc, this.player, SOUL_SPOT[soul.style], SOUL_FLIGHT, { start: 60, end: 64, delay: 25, travel: 60 });
                 const prayed = this.player.protects(PROTECTION[soul.style]);
                 this.soulsTotal++;
                 if (prayed) this.soulsPrayed++;
-                const drain = this.world.soulDrain();
-                const damage = prayed ? 0 : this.world.soulDamage();
-                this.after(SOUL_FLIGHT, () => {
-                    if (prayed) this.player.drain("prayer", drain);
-                    else this.fx.hazard(this.player, damage, 0, "Summoned soul", PROTECTION[soul.style]);
-                });
-                out.push({ kind: "soul", soul, ticks: SOUL_FLIGHT });
+                if (prayed) this.player.drain("prayer", this.world.soulDrain());
+                else this.fx.hazard(this.player, this.world.soulDamage(), 0, "Summoned soul", PROTECTION[soul.style]);
+                out.push({ kind: "soul", soul });
             } else if (soul.attacked && this.ticks === soul.leftAt) this.fx.say(soul.npc, this.pick(SOUL_WORDS));
             else if (soul.attacked && this.ticks > soul.leftAt) {
                 if (t.z >= SOUL_SKULL_Z) soul.gone = true;
