@@ -11,14 +11,14 @@ export const guide: GuideStep[] = [
         act: "Magic, then Missiles, then Melee",
         pray: "magic",
         note: "Two ticks apart. The bite hits wherever you stand. Count from here: this is attack 1.",
-        shot: { query: "seed=1", tick: 15, walk: IN, after: 200, ...CAMERA },
+        shot: { query: "seed=1", tick: 17, walk: IN, at: 4, after: 440, ...CAMERA },
     },
     {
         see: "Grey ball or spiky ball",
         act: "Protect from Magic",
         pray: "magic",
         note: "Under 400 hitpoints, keep counting: attack 7 is the souls, below 200 every 5th is lava.",
-        shot: { query: "seed=1", tick: 24, after: 300, ...CAMERA },
+        shot: { query: "seed=1&page=2", tick: 27, walk: IN, at: 4, after: 440, ...CAMERA },
     },
     {
         see: "\"Aaarrrooooooo\" and three souls in front of the skull",
