@@ -3,7 +3,7 @@
 // objects facing the wrong way, hits that miss their projectile, things that aren't drawn or can't be clicked, missing
 // files, crashes and broken buttons. Run it before a deploy; docs/CHECKS.md says what it covers and what it can't.
 // Needs `npm run build` first and Playwright.
-// Usage: npm run check [-- [scene ...] [--jobs N] [--ticks N] [--no-ui] [--list] [--selftest] [--shots]]
+// Usage: npm run check [-- [scene ...] [--jobs N] [--ticks N] [--seed N] [--no-ui] [--list] [--selftest] [--shots]]
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -24,6 +24,8 @@ const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(name) ? Number(args.splice(args.indexOf(name), 2)[1]) : fallback);
 const flagged = (name) => args.includes(name) && !!args.splice(args.indexOf(name), 1);
 const TICKS = option("--ticks", 100);
+/** The same seed plays the same fights; another one plays others. */
+const SEED = option("--seed", 1);
 const JOBS = option("--jobs", Math.max(1, Math.min(6, availableParallelism(), Math.floor(freemem() / 2 ** 31))));
 const [LIST, SELFTEST, NO_UI, SHOTS] = ["--list", "--selftest", "--no-ui", "--shots"].map(flagged);
 /** Banners and guide pictures come from `npm run art`; without them that is one finding, not one for every picture. */
@@ -95,6 +97,7 @@ async function checkScene(browser, base, truth, scene, { ui, broken } = {}) {
         // Software rendering brings up a notice about it that players with a graphics card never see.
         await page.addInitScript(() => localStorage.setItem("rs-lab-accel-notice", "1"));
         await page.addInitScript({ path: join(here, "page-clock.js") });
+        await page.addInitScript((seed) => (window.__seed = seed), SEED);
         if (truth) await page.addInitScript((value) => (window.__cacheTruth = value), truth);
         if (broken?.missing) {
             let nth = 0;
@@ -104,8 +107,8 @@ async function checkScene(browser, base, truth, scene, { ui, broken } = {}) {
         const state = await page.waitForFunction(() => (document.querySelector("[role=alert].splash")?.innerText ?? (window.simDebug?.trainer && !document.querySelector(".splash") && window.simDebug.trainer.world.globalTickCounter > 0 && "ready")) || false, null, { timeout: LOAD_MS, polling: 250 });
         const said = await state.jsonValue();
         if (said !== "ready") throw new Error(`the sim doesn't start: ${said.replace(/\s+/g, " ")}`);
-        await page.evaluate(readFileSync(join(here, "page-audit.js"), "utf8"));
         await page.evaluate(() => window.__clock.start());
+        await page.evaluate(readFileSync(join(here, "page-audit.js"), "utf8"));
         if (broken?.apply) await page.evaluate(broken.apply);
         const step = async (name, run) => {
             try {
@@ -115,6 +118,7 @@ async function checkScene(browser, base, truth, scene, { ui, broken } = {}) {
             }
         };
         const audit = (name, ...rest) => step(name, () => page.evaluate(([fn, params]) => window.__audit[fn](...params), [name, rest]));
+        await audit("restart");
         await audit("checkClock");
         await audit("restart");
         await audit("checkClickable");
@@ -192,7 +196,7 @@ function print(name, problems, note = "") {
     for (const problem of old) console.log(`       known: ${problem.what} (${known(name, problem).why})`);
 }
 
-const list = await scenarios(root, SELFTEST ? [] : args).catch((error) => {
+const list = await scenarios(root, SELFTEST ? [] : args, SEED).catch((error) => {
     console.error(error.message);
     process.exit(2);
 });

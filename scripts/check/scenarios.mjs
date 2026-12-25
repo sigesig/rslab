@@ -29,7 +29,7 @@ const PHASES = {
 const QUIET = ["barrows:tunnels", "cox:iceDemon", "cox:tightrope", "cox:thieving", "cox:crabs", "cox:raid=5", "duke", "duke:phase=prep", "hunllef:prep=1", "toa:apmeken", "toa:scabaras", "toa:crondis", "toa:het", "toa:toa=5", "yama:phase=judge1"];
 
 /** Every scene to check as { sim, name, query, quiet }; [wanted] keeps those of a sim ("toa") or one scene ("toa:akkha"). */
-export async function scenarios(root, wanted = []) {
+export async function scenarios(root, wanted = [], seed = 1) {
     const bosses = join(root, "src", "bosses");
     const all = [];
     for (const sim of readdirSync(bosses).sort()) {
@@ -39,7 +39,7 @@ export async function scenarios(root, wanted = []) {
         const queries = [...new Set([...(card.rooms?.map((room) => room.query) ?? [""]), ...(PHASES[sim] ?? [])])];
         for (const query of queries) {
             const name = query ? `${sim}:${query.replace(/^[^=]+=/, (key) => (/^(room|at)=$/.test(key) ? "" : key))}` : sim;
-            all.push({ sim, name, query: `sim=${sim}&seed=1${query ? `&${query}` : ""}`, quiet: QUIET.includes(name) });
+            all.push({ sim, name, query: `sim=${sim}&seed=${seed}${query ? `&${query}` : ""}`, quiet: QUIET.includes(name) });
         }
     }
     if (!wanted.length) return all;

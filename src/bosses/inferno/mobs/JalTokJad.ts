@@ -42,12 +42,15 @@ class JadMagicWeapon extends MagicWeapon {
   }
 
   registerProjectile(from: Unit, to: Unit) {
+    const { setDelay, visuals } = shotOptions(SHOTS.jadMagic, from, to);
     to.addProjectile(
       new Projectile(this, this.damage, from, to, "magic", {
-        setDelay: shotOptions(SHOTS.jadMagic, from, to).setDelay,
+        setDelay,
         hitSound: infernoSound("fireWaveHit", 0.075),
         visuals: {
           spotAnim: { id: INFERNO_ASSETS.spotAnims.jadMage.id },
+          startCycleOffset: visuals?.startCycleOffset,
+          endCycleOffset: visuals?.endCycleOffset,
           motionInterpolator: new ArcProjectileMotionInterpolator(1),
           projectileSound: infernoSound("fireWaveCastAndFire", 0.075),
         },

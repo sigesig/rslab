@@ -32,6 +32,7 @@ import {
     SPAWN_TILES,
     Spawn,
     SpawnPoint,
+    jadFireFlight,
     jadFireTicks,
     jadStyle,
     mejkotHealTarget,
@@ -403,10 +404,13 @@ class CavesController extends MonsterRoomController {
         } else mob.play("seq.lordmagmus_smash");
         this.fx.later(JAD_PRAYER_TICKS, () => {
             if (!mob.npc.alive) return;
-            const flight = style === "magic" ? jadFireTicks(this.distanceTo(mob)) : JAD_ROCK_TICKS;
+            const distance = this.distanceTo(mob);
+            const flight = style === "magic" ? jadFireTicks(distance) : JAD_ROCK_TICKS;
+            const { start, end } = jadFireFlight(distance);
+            const underATick = flight === 0 ? { delay: start, travel: end - start } : undefined;
             if (style === "magic")
                 for (const spot of ["spotanim.tzhaar_fire_spit_travel", "spotanim.tzhaar_fire_spit_follow_travel", "spotanim.tzhaar_fire_spit_end_travel"] as const)
-                    this.fx.projectile(mob.npc, this.bridge.sim, spot, Math.max(1, flight));
+                    this.fx.projectile(mob.npc, this.bridge.sim, spot, Math.max(1, flight), underATick);
             else this.fx.spot("spotanim.tzhaar_rock_smash", this.bridge.sim);
             const weapon = fixedMax(style === "magic" ? this.weapons.magic : this.weapons.ranged, max);
             this.bridge.npcHit(mob, weapon, style === "magic" ? "magic" : "range", style === "magic" ? "magic" : "missiles", 0, flight);
